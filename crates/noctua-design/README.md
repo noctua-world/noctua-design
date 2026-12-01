@@ -6,10 +6,10 @@ other being `@noctua-world/design-react`.
 
 ```toml
 [dependencies]
-noctua-design = "0.3.2"
+noctua-design = "0.4.0"
 
 [build-dependencies]
-noctua-design-dist = "0.3.2"   # what the page links
+noctua-design-dist = "0.4.0"   # what the page links
 ```
 
 ```rust
