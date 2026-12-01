@@ -1776,9 +1776,12 @@ the one failure each tolerates. `cargo xtask release` prepares the version.
 read a caret on `0.3.1` as every `0.3.x` from it up, so a change a caller must act on, released as
 a patch, reaches every consumer with no edit and no warning. Such a change is marked `!` after its
 type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
-pull request's title and body, which become the commit a squash merge makes. `cargo xtask release`
-reads every message since the last tag and refuses a version below the one a marked change asks
-for.
+pull request's title and body, which become the commit a squash merge makes. A break seen only once
+its commit was pushed is marked by a later commit of the same pull request, the release commit at
+the latest, rather than by rewriting a pushed branch, since a squash merge keeps none of the
+branch's own messages; the pull request's title and body are changed to carry it at the next push,
+its version and tag with them. `cargo xtask release` reads every message since the last tag and
+refuses a version below the one a marked change asks for.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,
 `noctua-design-icons`, `noctua-design-grammars`, `noctua-design-theme` and `noctua-design-lineage`
