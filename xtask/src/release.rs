@@ -397,6 +397,36 @@ mod tests {
         assert_eq!(least((0, 3, 1), &["feat: a flow".to_owned()]), None);
     }
 
+    /// `AGENTS.md` has a breaking change marked in its pull request's title
+    /// and body, for the commit a squash merge makes. A squash takes neither
+    /// unless whoever merges passes them: this repository's own default writes
+    /// the branch's commit messages as the body, and the subject of a branch
+    /// of one commit as the title. So every paragraph that tells of a squash
+    /// merge says how the title and the body are given to it.
+    #[test]
+    fn a_squash_merge_is_told_to_take_its_pull_requests_title_and_body() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../AGENTS.md");
+        let text = std::fs::read_to_string(path).expect("AGENTS.md");
+        let told: Vec<String> = text
+            .split("\n\n")
+            .map(|paragraph| paragraph.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|paragraph| paragraph.contains("squash"))
+            .collect();
+        assert!(
+            !told.is_empty(),
+            "AGENTS.md no longer tells of a squash merge, so this test holds nothing there: \
+             move it to where that is told now"
+        );
+        for paragraph in told {
+            assert!(
+                paragraph.contains("--subject") && paragraph.contains("--body-file"),
+                "AGENTS.md tells of a squash merge without saying that whoever merges passes the \
+                 pull request's title and body, which the repository's default does not take:\n\
+                 {paragraph}"
+            );
+        }
+    }
+
     #[test]
     fn a_version_is_three_numbers() {
         assert_eq!(parse("0.4.0"), Some((0, 4, 0)));
