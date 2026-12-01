@@ -2607,7 +2607,7 @@ const LOG_LINE: &[Example] = &[
 
 const TASK_FLOW: &[Example] = &[
     example!(
-        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…", continue_label: "…", … }"#,
+        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…", continue_label: "…", back_label: "…", … }"#,
         Key::ExampleTaskFlowBasic
     ),
     example!(

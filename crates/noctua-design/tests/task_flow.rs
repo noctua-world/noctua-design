@@ -144,6 +144,7 @@ fn current_and_done_are_read_as_both_halves_read_them() {
                 progress_label: "{{current}}/{{total}}",
                 done_label: "done",
                 continue_label: "Continue",
+                back_label: "Back",
             }
         }
     }
@@ -176,6 +177,7 @@ fn a_number_outside_the_list_is_the_first_task() {
                 progress_label: "{{current}}/{{total}}",
                 done_label: "done",
                 continue_label: "Continue",
+                back_label: "Back",
             }
         }
     }
@@ -186,8 +188,10 @@ fn a_number_outside_the_list_is_the_first_task() {
     );
 }
 
-/// The back control's wrapper is on the page whenever `back_label` is, and
-/// hidden on the first task, so moving on shows it by an attribute.
+/// The back control's wrapper is always on the page, and hidden on the first
+/// task, so moving on shows it by an attribute. `back_label` is required,
+/// because a narrow box puts the list away and leaves the back control as the
+/// only way back: a flow without one does not compile.
 #[test]
 fn the_back_control_is_hidden_on_the_first_task_alone() {
     fn first() -> Element {
@@ -220,21 +224,52 @@ fn the_back_control_is_hidden_on_the_first_task_alone() {
     );
 }
 
-/// A flow with no back label draws no back control at all.
+/// Only ASCII whitespace is trimmed, as the React half trims it. Rust's own
+/// `trim` takes U+0085 and leaves U+FEFF, so `2` followed by U+0085 was task 2
+/// here and task 1 in React, and a line of U+0085 alone was no task here and
+/// one in React.
 #[test]
-fn without_a_back_label_there_is_no_back_control() {
-    fn app() -> Element {
+fn only_ascii_whitespace_is_trimmed() {
+    fn next_line() -> Element {
         rsx! {
             TaskFlow {
                 name: "signup",
-                tasks: "Name\nLanguage",
-                current: "2",
+                tasks: "Name\n\u{85}\nEmail",
+                current: "2\u{85}",
                 list_label: "Tasks",
                 progress_label: "{{current}}/{{total}}",
                 done_label: "done",
                 continue_label: "Continue",
+                back_label: "Back",
             }
         }
     }
-    assert!(!render(app).contains("nd-task-flow-back"));
+
+    fn byte_order_mark() -> Element {
+        rsx! {
+            TaskFlow {
+                name: "signup",
+                tasks: "Name\nEmail",
+                current: "\u{feff}2",
+                list_label: "Tasks",
+                progress_label: "{{current}}/{{total}}",
+                done_label: "done",
+                continue_label: "Continue",
+                back_label: "Back",
+            }
+        }
+    }
+    let html = render(next_line);
+    assert!(
+        tag(&html, "class=\"nd-task-flow\"").contains("data-nd-current=\"1\""),
+        "{html}"
+    );
+    assert_eq!(
+        html.matches("class=\"nd-task-flow-go\"").count(),
+        3,
+        "{html}"
+    );
+    assert!(
+        tag(&render(byte_order_mark), "class=\"nd-task-flow\"").contains("data-nd-current=\"1\""),
+    );
 }

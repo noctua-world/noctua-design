@@ -31,8 +31,11 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 #
 # - `nd-task-flow-draft`, with `name`, `task` and `draft`, whenever a control of
 #   the current task changes. `draft` is the form's entries as `[name, value]`
-#   pairs. A password and a file are never in it, so what a caller keeps
-#   across a reload holds no secret.
+#   pairs. A password, a one-time code and a file are never in it, a password
+#   the reader revealed included, so what a caller keeps across a reload holds
+#   no secret. A password is the box of an `Input` of `kind` `password`, a
+#   control whose `autocomplete` names a password or a one-time code, or any
+#   control seen as `type="password"` in the flow.
 # - `nd-task-flow-finish`, with `name`, `task`, `draft` and `data`, the form's
 #   whole `FormData`, when the task is submitted. The platform's own checks of
 #   `required` and the rest run first.
@@ -46,7 +49,8 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 # in the flow, or was lost from it when the old task went, the script moves the
 # focus to the new task's heading. A screen reader reads its name there, and
 # the progress sentence describes it. A change made while the reader is
-# elsewhere moves nothing and says nothing.
+# elsewhere moves nothing and says nothing: the focus on another element, or a
+# press anywhere outside the flow, focusable or not, puts the reader elsewhere.
 #
 # A TASK IN THE LIST IS A BUTTON. A done task goes back to it and the current
 # one takes the focus to its heading. A task still to come is `disabled`, since
@@ -64,7 +68,7 @@ doc = "What this flow is, as a script finds it. Every event the flow says carrie
 [prop.tasks]
 type = "text"
 required = true
-doc = "The name of every task, one per line and in order, such as *Introduction* then *Language*. A task's number is its line. Blank lines are skipped. Required."
+doc = "The name of every task, one per line and in order, such as *Introduction* then *Language*. Blank lines are skipped, so a task's number is its place among the lines that are not blank. Required."
 
 [prop.current]
 type = "text"
@@ -102,7 +106,8 @@ doc = "The name of the control that finishes the task on the left, such as *Cont
 
 [prop.back_label]
 type = "text"
-doc = "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Without it the list is the only way back."
+required = true
+doc = "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Required, because a narrow box puts the list away, and then this control is the only way back."
 
 [prop.children]
 type = "children"

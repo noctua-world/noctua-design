@@ -3714,6 +3714,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("done_label", Value::Data("done")),
                 ("list_label", Value::Data("Tasks")),
@@ -3730,6 +3731,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("2")),
                 ("done", Value::Data("1")),
@@ -3748,6 +3750,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("3")),
                 ("done_label", Value::Data("done")),
@@ -3765,6 +3768,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("9")),
                 ("done_label", Value::Data("done")),
@@ -3782,6 +3786,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("+2")),
                 ("done_label", Value::Data("done")),
@@ -3799,6 +3804,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("2")),
                 ("done", Value::Data("3, 1,1,x,+2,7")),
@@ -3817,6 +3823,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("2")),
                 ("done_label", Value::Data("done")),
@@ -3836,6 +3843,42 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
             props: &[
                 ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
+                ("current", Value::Data("\u{feff}2")),
+                ("done_label", Value::Data("done")),
+                ("list_label", Value::Data("Tasks")),
+                ("name", Value::Data("signup")),
+                ("progress_label", Value::Data("Task {current} of {total}")),
+                ("tasks", Value::Data("Name\n\u{feff}\nEmail")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "TaskFlow",
+        "case-task-flow-8",
+        &[Node::Component {
+            name: "TaskFlow",
+            props: &[
+                ("back_label", Value::Data("Back")),
+                ("continue_label", Value::Data("Continue")),
+                ("current", Value::Data("2\u{85}")),
+                ("done_label", Value::Data("done")),
+                ("list_label", Value::Data("Tasks")),
+                ("name", Value::Data("signup")),
+                ("progress_label", Value::Data("Task {current} of {total}")),
+                ("tasks", Value::Data("Name\n\u{85}\nEmail")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "TaskFlow",
+        "case-task-flow-9",
+        &[Node::Component {
+            name: "TaskFlow",
+            props: &[
+                ("back_label", Value::Data("Back")),
+                ("continue_label", Value::Data("Continue")),
                 ("done_label", Value::Data("done")),
                 ("list_label", Value::Data("Tasks")),
                 ("name", Value::Data("signup")),
@@ -3847,7 +3890,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "TaskFlow",
-        "case-task-flow-8",
+        "case-task-flow-10",
         &[Node::Component {
             name: "TaskFlow",
             props: &[
@@ -3866,43 +3909,28 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "TaskFlow",
-        "case-task-flow-9",
-        &[Node::Component {
-            name: "TaskFlow",
-            props: &[
-                ("continue_label", Value::Data("Continue")),
-                ("current", Value::Data("2")),
-                ("done_label", Value::Data("done")),
-                ("list_label", Value::Data("Tasks")),
-                ("name", Value::Data("signup")),
-                ("progress_label", Value::Data("Task {current} of {total}")),
-                ("tasks", Value::Data("Name\nLanguage")),
-            ],
-            children: &[],
-        }],
-    ),
-    (
-        "TaskFlow",
-        "case-task-flow-10",
-        &[Node::Component {
-            name: "TaskFlow",
-            props: &[
-                ("continue_label", Value::Data("Continue")),
-                ("done_label", Value::Data("done")),
-                ("list_label", Value::Data("Tasks")),
-                ("name", Value::Data("signup")),
-                ("progress_label", Value::Data("Task {current} of {total}")),
-                ("tasks", Value::Data("Name\nLanguage")),
-            ],
-            children: &[],
-        }],
-    ),
-    (
-        "TaskFlow",
         "case-task-flow-11",
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
+                ("continue_label", Value::Data("Continue")),
+                ("done_label", Value::Data("done")),
+                ("list_label", Value::Data("Tasks")),
+                ("name", Value::Data("signup")),
+                ("progress_label", Value::Data("Task {current} of {total}")),
+                ("tasks", Value::Data("Name\nLanguage")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "TaskFlow",
+        "case-task-flow-12",
+        &[Node::Component {
+            name: "TaskFlow",
+            props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("current", Value::Data("2")),
                 ("done", Value::Data("1")),
@@ -3918,29 +3946,12 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "TaskFlow",
-        "case-task-flow-12",
-        &[Node::Component {
-            name: "TaskFlow",
-            props: &[
-                ("continue_label", Value::Data("Continue")),
-                ("done_label", Value::Data("done")),
-                ("list_label", Value::Data("Tasks")),
-                ("name", Value::Data("signup")),
-                ("progress_label", Value::Data("Task {current} of {total}")),
-                ("tasks", Value::Data("Name\nLanguage")),
-            ],
-            children: &[],
-        }],
-    ),
-    (
-        "TaskFlow",
         "case-task-flow-13",
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
-                ("current", Value::Data("2")),
-                ("done", Value::Data("1")),
                 ("done_label", Value::Data("done")),
                 ("list_label", Value::Data("Tasks")),
                 ("name", Value::Data("signup")),
@@ -3956,6 +3967,26 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "TaskFlow",
             props: &[
+                ("back_label", Value::Data("Back")),
+                ("continue_label", Value::Data("Continue")),
+                ("current", Value::Data("2")),
+                ("done", Value::Data("1")),
+                ("done_label", Value::Data("done")),
+                ("list_label", Value::Data("Tasks")),
+                ("name", Value::Data("signup")),
+                ("progress_label", Value::Data("Task {current} of {total}")),
+                ("tasks", Value::Data("Name\nLanguage")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "TaskFlow",
+        "case-task-flow-15",
+        &[Node::Component {
+            name: "TaskFlow",
+            props: &[
+                ("back_label", Value::Data("Back")),
                 ("continue_label", Value::Data("Continue")),
                 ("done_label", Value::Data("done")),
                 ("list_label", Value::Data("Tasks")),

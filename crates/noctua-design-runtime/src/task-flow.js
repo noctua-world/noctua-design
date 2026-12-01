@@ -26,14 +26,25 @@
 //    while the reader is somewhere else on the page moves nothing.
 // 3. A press on the current task in the list takes the focus to its heading.
 //
+// WHERE THE READER IS. The focus entering the flow, or a press inside it, puts
+// the reader in it. The focus moving to an element outside, or a press
+// anywhere outside, focusable or not, takes them out. A focus that goes to
+// `<body>` with no press keeps them in, because that is a control taken off
+// the page with its task, or a window put behind another.
+//
 // WHAT IT NEVER DOES. It never changes `current` or `done`, never writes a
 // value into a control, and never keeps anything: the flow's state is the
 // caller's, and a caller that keeps what this says brings a half-finished
 // flow back after a reload (`NOCTUA.md §10.10`).
 //
-// A DRAFT HOLDS NO SECRET. A password and a file are left out of it, so what a
-// caller keeps across a reload is never one. `data` on a finish is the whole
-// form, because the caller has to act on all of it once.
+// A DRAFT HOLDS NO SECRET. A password, a one-time code and a file are left out
+// of it, so what a caller keeps across a reload is never one. A password is
+// told by what a reveal does not change, because `Input`'s reveal control
+// turns its box into `type="text"` while the reader reads it: the box of an
+// `Input` that draws a reveal control, an `autocomplete` naming a password or
+// a one-time code, and any control seen as `type="password"` in this flow,
+// remembered by its name. `data` on a finish is the whole form, because the
+// caller has to act on all of it once.
 
 /** The attribute `current` becomes, which is all the observer reads. */
 const CURRENT = "data-nd-current";
@@ -64,19 +75,42 @@ export function releaseTaskFlows(root = document) {
   }
 }
 
+/** The `autocomplete` tokens that name a secret. */
+const SECRET_FILL = /(^|\s)(current-password|new-password|one-time-code)(\s|$)/i;
+
 /**
- * The entries of `form` a caller may keep: every one but a password's and a
- * file's, as `[name, value]` pairs in the order the form holds them.
+ * Whether `control` holds a secret, now or once a reader reveals it: a
+ * password box, the box of an `Input` that draws a reveal control, or one
+ * whose `autocomplete` names a password or a one-time code.
  */
-export function draftOf(form) {
-  const secret = new Set(
-    [...form.elements]
-      .filter((control) => control.type === "password" && control.name)
-      .map((control) => control.name),
-  );
+export function isSecret(control) {
+  if (!(control instanceof Element)) return false;
+  if (control.type === "password") return true;
+  if (SECRET_FILL.test(control.getAttribute("autocomplete") ?? "")) return true;
+  const input = control.closest("[data-nd-input]");
+  return input !== null && input.querySelector("[data-nd-input-reveal]") !== null;
+}
+
+/**
+ * The entries of `form` a caller may keep: every one but a secret's and a
+ * file's, as `[name, value]` pairs in the order the form holds them.
+ *
+ * `secret` holds the names already known to be secret, and every secret
+ * control of `form` is added to it, so a control seen as a password once stays
+ * one after a reveal no marker announced.
+ */
+export function draftOf(form, secret = new Set()) {
+  remember(form, secret);
   return [...new FormData(form)].filter(
     ([name, value]) => typeof value === "string" && !secret.has(name),
   );
+}
+
+/** Adds the name of every secret control of `form` to `secret`. */
+function remember(form, secret) {
+  for (const control of form.elements) {
+    if (control.name && isSecret(control)) secret.add(control.name);
+  }
 }
 
 function enhance(flow) {
@@ -96,15 +130,23 @@ function enhance(flow) {
 
   /** What the last draft said, so a change that changes nothing is not said. */
   let said = null;
-  /** Whether the keyboard was last in this flow. */
+  /** Whether the reader was last in this flow, by the focus or by a press. */
   let inside = false;
   /** The task the observer last saw. */
   let seen = flow.getAttribute(CURRENT);
+  /** The name of every control this flow has seen holding a secret. */
+  const secret = new Set();
+  /** Learns the secret controls of the task drawn now, before a reveal can hide one. */
+  const learn = () => {
+    const form = task();
+    if (form) remember(form, secret);
+  };
+  learn();
 
   const changed = (event) => {
     const form = task();
     if (!form || !form.contains(event.target)) return;
-    const draft = draftOf(form);
+    const draft = draftOf(form, secret);
     const text = JSON.stringify(draft);
     if (text === said) return;
     said = text;
@@ -121,7 +163,7 @@ function enhance(flow) {
     const form = task();
     if (event.target !== form) return;
     event.preventDefault();
-    const draft = draftOf(form);
+    const draft = draftOf(form, secret);
     said = JSON.stringify(draft);
     say("nd-task-flow-finish", { draft, data: new FormData(form) });
   }, { signal });
@@ -146,21 +188,31 @@ function enhance(flow) {
 
   flow.addEventListener("focusin", () => {
     inside = true;
+    learn();
   }, { signal });
   flow.addEventListener("focusout", (event) => {
     // A focus that leaves for another element outside has left. One that
     // goes nowhere may be a control taken off the page with its task, and
-    // the reader is still here: the observer below decides from the page.
+    // the reader is still here: a press, below, or the observer decides.
     if (event.relatedTarget instanceof Element && !flow.contains(event.relatedTarget)) {
       inside = false;
     }
   }, { signal });
+  // A PRESS SAYS WHERE THE READER IS, focusable or not. A press on a paragraph
+  // elsewhere sends the focus to `<body>` with no element to name, as a
+  // control that went with its task does, and a focus already on `<body>`
+  // sends no `focusout` at all. A press inside keeps the reader here whatever
+  // it focuses, since WebKit on macOS gives a pressed button no focus.
+  document.addEventListener("pointerdown", (event) => {
+    inside = event.target instanceof Node && flow.contains(event.target);
+  }, { capture: true, signal });
 
   const observer = new MutationObserver(() => {
     const now = flow.getAttribute(CURRENT);
     if (now === seen) return;
     seen = now;
     said = null;
+    learn();
     // THE FOCUS IS STILL WHERE IT WAS. An observer runs once the caller has
     // drawn the new task, so a focus on a control that stayed is in the flow,
     // and one on a control that went is on `<body>`.

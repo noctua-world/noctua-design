@@ -65,7 +65,7 @@ macro_rules! tasks {
             tasks!(@shown $flow, "1", "-name", "text", "nickname", Key::ExampleTaskFlowDisplayName),
             tasks!(@hidden $flow, "2", "-email", "email", "email", Key::ExampleTaskFlowAddress),
             tasks!(@hidden $flow, "3", "-password", "password", "new-password",
-                Key::ExampleTaskFlowNewPassword),
+                Key::ExampleTaskFlowNewPassword, REVEAL),
         ]
     };
     ($flow:literal, 2) => {
@@ -73,27 +73,40 @@ macro_rules! tasks {
             tasks!(@hidden $flow, "1", "-name", "text", "nickname", Key::ExampleTaskFlowDisplayName),
             tasks!(@shown $flow, "2", "-email", "email", "email", Key::ExampleTaskFlowAddress),
             tasks!(@hidden $flow, "3", "-password", "password", "new-password",
-                Key::ExampleTaskFlowNewPassword),
+                Key::ExampleTaskFlowNewPassword, REVEAL),
         ]
     };
     (@shown $flow:literal, $number:literal, $suffix:literal, $kind:literal, $fill:literal,
-        $label:expr) => {
+        $label:expr $(, $reveal:ident)?) => {
         tasks!(@task $flow, $suffix, $kind, $fill, $label, &[
             ("class", Value::Text("nd-example-task")),
             ("data-nd-example-task", Value::Text($number)),
-        ])
+        ] $(, $reveal)?)
     };
     (@hidden $flow:literal, $number:literal, $suffix:literal, $kind:literal, $fill:literal,
-        $label:expr) => {
+        $label:expr $(, $reveal:ident)?) => {
         tasks!(@task $flow, $suffix, $kind, $fill, $label, &[
             ("class", Value::Text("nd-example-task")),
             ("data-nd-example-task", Value::Text($number)),
             ("hidden", Value::Bool(true)),
             ("disabled", Value::Bool(true)),
-        ])
+        ] $(, $reveal)?)
     };
     (@task $flow:literal, $suffix:literal, $kind:literal, $fill:literal, $label:expr,
         $attributes:expr) => {
+        tasks!(@input $flow, $suffix, $kind, $fill, $label, $attributes, [])
+    };
+    // A PASSWORD CAN BE SHOWN, as `Input` asks of every password, so the
+    // examples hold the flow to a box that stops being `type="password"`.
+    (@task $flow:literal, $suffix:literal, $kind:literal, $fill:literal, $label:expr,
+        $attributes:expr, REVEAL) => {
+        tasks!(@input $flow, $suffix, $kind, $fill, $label, $attributes, [
+            ("reveal_label", Value::Message(Key::ExampleInputReveal)),
+            ("conceal_label", Value::Message(Key::ExampleInputConceal)),
+        ])
+    };
+    (@input $flow:literal, $suffix:literal, $kind:literal, $fill:literal, $label:expr,
+        $attributes:expr, [$($extra:expr,)*]) => {
         Node::Element {
             tag: "fieldset",
             attributes: $attributes,
@@ -104,6 +117,7 @@ macro_rules! tasks {
                     ("label", Value::Message($label)),
                     ("kind", Value::Text($kind)),
                     ("autocomplete", Value::Text($fill)),
+                    $($extra,)*
                 ],
                 children: &[],
             }],
@@ -115,7 +129,7 @@ pub(super) use tasks;
 /// Every `TaskFlow` example. 4 of them.
 pub(crate) const EXAMPLES: &[Tree] = &[
     (
-        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…", continue_label: "…", … }"#,
+        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…", continue_label: "…", back_label: "…", … }"#,
         &[Node::Element {
             tag: "div",
             attributes: stage!("nd-example-tasks"),
@@ -134,6 +148,7 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                         "continue_label",
                         Value::Message(Key::ExampleTaskFlowContinue),
                     ),
+                    ("back_label", Value::Message(Key::ExampleTaskFlowBack)),
                 ],
                 children: tasks!("example-task-flow-basic", 1),
             }],
@@ -219,6 +234,7 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                     "continue_label",
                     Value::Message(Key::ExampleTaskFlowContinue),
                 ),
+                ("back_label", Value::Message(Key::ExampleTaskFlowBack)),
             ],
             children: &[Node::Component {
                 name: "Input",

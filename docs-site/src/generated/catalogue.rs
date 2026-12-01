@@ -15617,7 +15617,7 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 elements: &[],
                 default: None,
                 attribute: None,
-                required: false,
+                required: true,
                 variants: true,
                 specimen: None,
                 doc: Key::ComponentTaskFlowPropBackLabelDoc,

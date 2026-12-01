@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 export interface TaskFlowProps {
   /** What this flow is, as a script finds it. Every event the flow says carries it, and every id inside starts with `nd-task-flow-` and this name. **Required**. */
   name: string;
-  /** The name of every task, one per line and in order, such as *Introduction* then *Language*. A task's number is its line. Blank lines are skipped. Required. */
+  /** The name of every task, one per line and in order, such as *Introduction* then *Language*. Blank lines are skipped, so a task's number is its place among the lines that are not blank. Required. */
   tasks: string;
   /** The number of the task on the left, counted from 1. Absent, or a number outside the list, is the first task. */
   current?: string;
@@ -26,8 +26,8 @@ export interface TaskFlowProps {
   pendingLabel?: string;
   /** The name of the control that finishes the task on the left, such as *Continue*. It submits the task's controls. Required. */
   continueLabel: string;
-  /** The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Without it the list is the only way back. */
-  backLabel?: string;
+  /** The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Required, because a narrow box puts the list away, and then this control is the only way back. */
+  backLabel: string;
   className?: string;
   children?: ReactNode;
 }

@@ -4578,7 +4578,9 @@ fn task_flow(
     let continue_label_ = scope
         .find(props, "continue_label")
         .expect("TaskFlow.continue_label is required and this tree does not set it");
-    let back_label_ = scope.find(props, "back_label");
+    let back_label_ = scope
+        .find(props, "back_label")
+        .expect("TaskFlow.back_label is required and this tree does not set it");
     let class_ = scope.find(props, "class").unwrap_or_default();
 
     rsx! {

@@ -16,16 +16,18 @@ import { Button } from "./button.js";
 import { Icon } from "./icon.js";
 import { check } from "@noctua-world/design-tokens/icons/check.js";
 export function TaskFlow({ name, tasks, current, done, listLabel, progressLabel, doneLabel, pendingLabel, continueLabel, backLabel, className, children, ...rest }) {
+  // ASCII whitespace off both ends, as Rust's `trim_ascii`, and nothing else.
+  const trimmed = (text) => String(text).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
   // A number in `current` or `done`. See the Dioxus half: ASCII digits only.
   const number = (text) => {
-    const trimmed = String(text).trim();
-    return /^[0-9]+$/.test(trimmed) ? Number(trimmed) : NaN;
+    const digits = trimmed(text);
+    return /^[0-9]+$/.test(digits) ? Number(digits) : NaN;
   };
   const root = ["nd-task-flow", className].filter(Boolean).join(" ");
   const id = `nd-task-flow-${name}`;
   const names = String(tasks ?? "")
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map(trimmed)
     .filter((line) => line !== "");
   const total = names.length;
   const asked = current == null ? NaN : number(current);
@@ -87,13 +89,11 @@ export function TaskFlow({ name, tasks, current, done, listLabel, progressLabel,
           "div",
           { key: "a", className: "nd-task-flow-actions" },
           h(Button, { key: "n", label: continueLabel, submit: "submit" }),
-          backLabel != null
-            ? h(
-                "span",
-                { key: "b", className: "nd-task-flow-back", hidden: at === 1 },
-                h(Button, { label: backLabel, variant: "transparent" }),
-              )
-            : null,
+          h(
+            "span",
+            { key: "b", className: "nd-task-flow-back", hidden: at === 1 },
+            h(Button, { label: backLabel, variant: "transparent" }),
+          ),
         ),
       ),
       h(

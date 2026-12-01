@@ -10,44 +10,56 @@
 [[case]]
 name = "every task is in the list, numbered, and the first is current"
 note = "Without `current` the flow starts at its first task. Every task is a button, and the ones still to come are disabled, so the list says the whole flow and offers only what can be done."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-task-flow" = "signup", "data-nd-current" = "1", "data-nd-done" = "" }, present = ["nav.nd-task-flow-list[aria-label=Tasks] > ol > li:nth-child(3) > button.nd-task-flow-go[data-nd-task='3'][disabled]", "li[data-nd-state=current] > button[data-nd-task='1'][aria-current=step]", "li[data-nd-state=pending] > button[data-nd-task='2'][disabled]"], hidden = ["button[aria-current]:not([data-nd-task='1'])", ".nd-task-flow-go .nd-icon-glyph"] }
 
 [[case]]
 name = "current and done say where the reader is"
 note = "A done task is ticked and can be gone back to, the current one is the step, and the one after is still to come. The heading is the current task's name, and the progress fills in its two numbers."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-current" = "2", "data-nd-done" = "1" }, present = ["li[data-nd-state=done][data-nd-done=true] > button[data-nd-task='1']:not([disabled]):not([aria-current]) > .nd-icon-glyph", "li[data-nd-state=current]:not([data-nd-done])", "li[data-nd-state=current] > button[data-nd-task='2'][aria-current=step]:not([disabled])", "li[data-nd-state=pending] > button[data-nd-task='3'][disabled]", ".nd-task-flow-mark[data-nd-state=done] + .nd-task-flow-mark[data-nd-state=current] + .nd-task-flow-mark[data-nd-state=pending]"], hidden = ["button[data-nd-task='2'] > .nd-icon-glyph"] }
 
 [[case]]
 name = "the heading is the current task's name, and the progress describes it"
 note = "The focus is sent to the heading when the task changes, so it takes no tab stop of its own and names the progress sentence as its description."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "3", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "3", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { present = ["form.nd-task-flow-task[method=post] > h2.nd-task-flow-heading[tabindex='-1'][aria-describedby='nd-task-flow-signup-progress']", "p.nd-task-flow-progress-text#nd-task-flow-signup-progress", ".nd-task-flow-marks[aria-hidden=true]"] }
 
 [[case]]
 name = "a number outside the list is the first task"
 note = "A caller that kept a task the flow no longer has is brought back to the start, not to a heading with no name."
-props = { name = "signup", tasks = "Name\nLanguage", current = "9", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage", current = "9", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-current" = "1" }, present = ["button[data-nd-task='1'][aria-current=step]"] }
 
 [[case]]
 name = "a number is digits and nothing else"
 note = "Both halves read `+2` and a word as no number at all, so the two cannot disagree on a value one language parses and the other does not."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "+2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "+2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-current" = "1" } }
 
 [[case]]
 name = "done is written back sorted, each once, and only numbers in the list"
 note = "The attribute is what a stylesheet and a test read, so the two halves have to agree on it whatever the caller wrote."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "3, 1,1,x,+2,7", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "3, 1,1,x,+2,7", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-done" = "1,3" }, present = ["li[data-nd-state=done] > button[data-nd-task='3']:not([disabled])"] }
 
 [[case]]
 name = "blank lines in the tasks are skipped"
 note = "A list written one name per line in a template carries blank lines, and a blank line is no task."
-props = { name = "signup", tasks = "\nName\n\n  Language  \n", current = "2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "\nName\n\n  Language  \n", current = "2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { attrs = { "data-nd-current" = "2" }, present = ["li:nth-child(2) > button[data-nd-task='2'][aria-current=step]"], hidden = ["li:nth-child(3)"] }
+
+[[case]]
+name = "only ASCII whitespace is trimmed, so a byte order mark is not"
+note = "JavaScript's own trim takes U+FEFF and Rust's leaves it, so both halves trim spaces, tabs and line breaks alone. A line holding a byte order mark is a task, and a number after one is no number."
+props = { name = "signup", tasks = "Name\n\uFEFF\nEmail", current = "\uFEFF2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
+expect = { attrs = { "data-nd-current" = "1" }, present = ["li:nth-child(3) > button[data-nd-task='3'][disabled]"] }
+
+[[case]]
+name = "only ASCII whitespace is trimmed, so a next line character is not"
+note = "Rust's own trim takes U+0085 and JavaScript's leaves it, so both halves trim spaces, tabs and line breaks alone. A line holding a next line character is a task, and a number before one is no number."
+props = { name = "signup", tasks = "Name\n\u0085\nEmail", current = "2\u0085", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
+expect = { attrs = { "data-nd-current" = "1" }, present = ["li:nth-child(3) > button[data-nd-task='3'][disabled]"] }
 
 [[case]]
 name = "the back control is hidden on the first task"
@@ -62,41 +74,35 @@ props = { name = "signup", tasks = "Name\nLanguage", current = "2", done = "1", 
 expect = { visible = [".nd-task-flow-back:not([hidden]) > button.nd-button[type=button]"] }
 
 [[case]]
-name = "without a back label there is no back control"
-note = "A flow whose list is its only way back draws no control that does nothing."
-props = { name = "signup", tasks = "Name\nLanguage", current = "2", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
-expect = { hidden = [".nd-task-flow-back"] }
-
-[[case]]
 name = "the continue control submits the task"
 note = "The task is a real form, so the platform checks it and Enter in one of its controls finishes it."
-props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 expect = { visible = ["form.nd-task-flow-task > .nd-task-flow-actions > button.nd-button[type=submit]"] }
 
 [[case]]
 name = "the words a screen reader hears are hidden from sight"
 note = "A done task says `done_label` after its name and one still to come says `pending_label`. The current one says nothing, because `aria-current` says it."
-props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", pending_label = "not started", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage\nEmail", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", pending_label = "not started", continue_label = "Continue", back_label = "Back" }
 expect = { present = ["button[data-nd-task='1'] > .nd-visually-hidden:not(:empty)", "button[data-nd-task='2'] > .nd-visually-hidden:empty", "button[data-nd-task='3'] > .nd-visually-hidden:not(:empty)"] }
 
 [[case]]
 name = "a press on the current task takes the focus to its heading"
 note = "The list is also a way back to the task. The heading is where the focus lands when the task changes, so it is where this press leaves it."
-props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 steps = ["click:button[aria-current=step]"]
 expect = { focus = "h2.nd-task-flow-heading", attrs = { "data-nd-current" = "1" } }
 
 [[case]]
 name = "a press on a done task turns nothing by itself"
 note = "The caller holds the state. The press says `nd-task-flow-go`, and a script here that moved the task would be a second copy of it."
-props = { name = "signup", tasks = "Name\nLanguage", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage", current = "2", done = "1", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 steps = ["click:button[data-nd-task='1']"]
 expect = { attrs = { "data-nd-current" = "2", "data-nd-done" = "1" }, focus = "button[data-nd-task='1']" }
 
 [[case]]
 name = "Enter in a control finishes the task and leaves the page where it is"
 note = "The script takes the submit in place of the post, so the reader stays on the page and the caller decides what comes next."
-props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue" }
+props = { name = "signup", tasks = "Name\nLanguage", list_label = "Tasks", progress_label = "Task {current} of {total}", done_label = "done", continue_label = "Continue", back_label = "Back" }
 steps = ["focus:input", "type:Ada", "key:Enter"]
 expect = { attrs = { "data-nd-current" = "1" }, focus = "input", value = "Ada" }
 

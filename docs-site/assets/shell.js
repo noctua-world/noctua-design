@@ -160,7 +160,7 @@ import { enhanceDrawers, releaseDrawers } from "./drawer.js";
 import { enhanceSplits, releaseSplits } from "./split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "./key-capture.js";
 import { enhanceLogs, releaseLogs } from "./log.js";
-import { enhanceTaskFlows, releaseTaskFlows } from "./task-flow.js";
+import { enhanceTaskFlows, isSecret, releaseTaskFlows } from "./task-flow.js";
 import { enhanceTabs, releaseTabs } from "./tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "./date-input.js";
 import { enhanceSearches, releaseSearches } from "./search.js";
@@ -1997,9 +1997,19 @@ function releaseLineExpanders(root = document) {
 //
 // `data-nd-current` is written last, so the flow's own script, which watches
 // that one attribute, finds the new task drawn when it moves the focus.
+//
+// ONE FLOW, HOWEVER MANY COPIES DRAW IT. An example switched to React keeps its
+// Dioxus half in the document, hidden, with the same ids, so the React
+// heading's `aria-describedby` names the hidden half's progress sentence, the
+// first in the document with that id. Every copy of a flow is drawn from one
+// state whenever it moves, so whichever copy an id resolves to says the
+// current task.
 
 /** Every example whose flow the page keeps, so a subtree can be released. */
 const taskHosts = new WeakMap();
+
+/** Each kept flow's state and the copies that draw it, by where it is kept. */
+const taskFlowsKept = new Map();
 
 /** Where a flow's state is kept, before its name. */
 const TASK_STATE = "nd-example-task-flow:";
@@ -2010,7 +2020,6 @@ function enhanceTaskFlowHosts(root = document) {
     const flow = stage.querySelector("[data-nd-task-flow]");
     if (!flow) continue;
     const binding = new AbortController();
-    taskHosts.set(stage, binding);
     const key = TASK_STATE + flow.getAttribute("data-nd-task-flow");
     const total = flow.querySelectorAll(".nd-task-flow-item").length;
 
@@ -2023,7 +2032,7 @@ function enhanceTaskFlowHosts(root = document) {
         // Kept in `state` alone, for as long as the page is open.
       }
     };
-    const kept = () => {
+    const stored = () => {
       try {
         const state = JSON.parse(sessionStorage.getItem(key) ?? "null");
         return state && Number.isInteger(state.current) && Array.isArray(state.done) ? state : null;
@@ -2031,18 +2040,38 @@ function enhanceTaskFlowHosts(root = document) {
         return null;
       }
     };
-    const state = kept() ?? {
-      current: Number(flow.getAttribute("data-nd-current")) || 1,
-      done: (flow.getAttribute("data-nd-done") || "").split(",").filter(Boolean).map(Number),
-      drafts: {},
+    let kept = taskFlowsKept.get(key);
+    if (!kept) {
+      const state = stored() ?? {
+        current: Number(flow.getAttribute("data-nd-current")) || 1,
+        done: (flow.getAttribute("data-nd-done") || "").split(",").filter(Boolean).map(Number),
+        drafts: {},
+      };
+      state.drafts ??= {};
+      kept = { state, copies: new Set() };
+      taskFlowsKept.set(key, kept);
+    }
+    const { state, copies } = kept;
+    const draw = () => drawTaskFlow(stage, flow, state);
+    copies.add(draw);
+    taskHosts.set(stage, () => {
+      binding.abort();
+      copies.delete(draw);
+      if (copies.size === 0) taskFlowsKept.delete(key);
+    });
+    draw();
+    /** Draws every copy of the flow but `except`. */
+    const drawAll = (except = null) => {
+      for (const one of copies) if (one !== except) one();
     };
-    state.drafts ??= {};
-    drawTaskFlow(stage, flow, state);
 
     const { signal } = binding;
     flow.addEventListener("nd-task-flow-draft", (event) => {
       state.drafts[event.detail.task] = event.detail.draft;
       keep(state);
+      // The other copies take the draft too, so a half switched back to
+      // shows what was typed in this one.
+      drawAll(draw);
     }, { signal });
     flow.addEventListener("nd-task-flow-finish", (event) => {
       const { task, draft } = event.detail;
@@ -2053,12 +2082,12 @@ function enhanceTaskFlowHosts(root = document) {
       const order = [...Array(total).keys()].map((index) => ((task + index) % total) + 1);
       state.current = order.find((one) => !state.done.includes(one)) ?? task;
       keep(state);
-      drawTaskFlow(stage, flow, state);
+      drawAll();
     }, { signal });
     flow.addEventListener("nd-task-flow-go", (event) => {
       state.current = event.detail.task;
       keep(state);
-      drawTaskFlow(stage, flow, state);
+      drawAll();
     }, { signal });
   }
 }
@@ -2113,8 +2142,9 @@ function drawTaskFlow(stage, flow, { current, done, drafts }) {
     if (!mine) continue;
     const draft = drafts[at] ?? [];
     for (const control of task.querySelectorAll("input[name], textarea[name], select[name]")) {
-      // A draft holds no password, so a password box comes back empty.
-      if (control.type === "password") continue;
+      // A draft holds no secret, so a password box comes back empty, even one
+      // the reader revealed.
+      if (isSecret(control)) continue;
       const entry = draft.find(([name]) => name === control.name);
       if (entry) control.value = entry[1];
     }
@@ -2126,7 +2156,7 @@ function drawTaskFlow(stage, flow, { current, done, drafts }) {
 
 function releaseTaskFlowHosts(root = document) {
   for (const stage of root.querySelectorAll(".nd-example-tasks")) {
-    taskHosts.get(stage)?.abort();
+    taskHosts.get(stage)?.();
     taskHosts.delete(stage);
   }
 }

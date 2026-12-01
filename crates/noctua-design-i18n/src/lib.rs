@@ -21821,7 +21821,7 @@ impl Locale {
                     "What this flow is, as a script finds it. Every event the flow says carries it, and every id inside starts with `nd-task-flow-` and this name. **Required**."
                 }
                 Key::ComponentTaskFlowPropTasksDoc => {
-                    "The name of every task, one per line and in order, such as *Introduction* then *Language*. A task's number is its line. Blank lines are skipped. Required."
+                    "The name of every task, one per line and in order, such as *Introduction* then *Language*. Blank lines are skipped, so a task's number is its place among the lines that are not blank. Required."
                 }
                 Key::ComponentTaskFlowPropCurrentDoc => {
                     "The number of the task on the left, counted from 1. Absent, or a number outside the list, is the first task."
@@ -21845,7 +21845,7 @@ impl Locale {
                     "The name of the control that finishes the task on the left, such as *Continue*. It submits the task's controls. Required."
                 }
                 Key::ComponentTaskFlowPropBackLabelDoc => {
-                    "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Without it the list is the only way back."
+                    "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Required, because a narrow box puts the list away, and then this control is the only way back."
                 }
                 Key::ComponentTaskFlowPropChildrenDoc => {
                     "The controls of the task on the left, such as `Field`s, drawn with the values the caller kept. They are submitted together when the task is finished."
@@ -29665,7 +29665,7 @@ impl Locale {
                     "O que é este fluxo, como um script o encontra. Todo evento que o fluxo diz o leva, e todo id dentro dele começa com `nd-task-flow-` e este nome. **Obrigatório**."
                 }
                 Key::ComponentTaskFlowPropTasksDoc => {
-                    "O nome de cada tarefa, um por linha e em ordem, como *Introdução* e depois *Idioma*. O número de uma tarefa é a linha dela. Linhas em branco são puladas. Obrigatório."
+                    "O nome de cada tarefa, um por linha e em ordem, como *Introdução* e depois *Idioma*. Linhas em branco são puladas, então o número de uma tarefa é o lugar dela entre as linhas que não estão em branco. Obrigatório."
                 }
                 Key::ComponentTaskFlowPropCurrentDoc => {
                     "O número da tarefa à esquerda, contado a partir de 1. Ausente, ou um número fora da lista, é a primeira tarefa."
@@ -29689,7 +29689,7 @@ impl Locale {
                     "O nome do controle que termina a tarefa à esquerda, como *Continuar*. Ele envia os controles da tarefa. Obrigatório."
                 }
                 Key::ComponentTaskFlowPropBackLabelDoc => {
-                    "O nome do controle que volta uma tarefa, como *Voltar*. Ele não é desenhado na primeira tarefa. Sem ele a lista é o único caminho de volta."
+                    "O nome do controle que volta uma tarefa, como *Voltar*. Ele não é desenhado na primeira tarefa. Obrigatório, porque uma caixa estreita guarda a lista, e então este controle é o único caminho de volta."
                 }
                 Key::ComponentTaskFlowPropChildrenDoc => {
                     "Os controles da tarefa à esquerda, como `Field`s, desenhados com os valores que quem chama guardou. Eles são enviados juntos quando a tarefa termina."
@@ -37683,7 +37683,7 @@ impl Locale {
                     "⟦Whaat thiis floow iis, aas aa scriipt fiinds iit. EEveery eeveent thee floow saays caarriiees iit, aand eeveery iid iinsiidee staarts wiith `nd-taask-floow-` aand thiis naamee. **Reequuiireed**.⟧"
                 }
                 Key::ComponentTaskFlowPropTasksDoc => {
-                    "⟦Thee naamee oof eeveery taask, oonee peer liinee aand iin oordeer, suuch aas *IIntrooduuctiioon* theen *Laanguuaagee*. AA taask's nuumbeer iis iits liinee. Blaank liinees aaree skiippeed. Reequuiireed.⟧"
+                    "⟦Thee naamee oof eeveery taask, oonee peer liinee aand iin oordeer, suuch aas *IIntrooduuctiioon* theen *Laanguuaagee*. Blaank liinees aaree skiippeed, soo aa taask's nuumbeer iis iits plaacee aamoong thee liinees thaat aaree noot blaank. Reequuiireed.⟧"
                 }
                 Key::ComponentTaskFlowPropCurrentDoc => {
                     "⟦Thee nuumbeer oof thee taask oon thee leeft, coouunteed froom 1. AAbseent, oor aa nuumbeer oouutsiidee thee liist, iis thee fiirst taask.⟧"
@@ -37707,7 +37707,7 @@ impl Locale {
                     "⟦Thee naamee oof thee coontrool thaat fiiniishees thee taask oon thee leeft, suuch aas *Coontiinuuee*. IIt suubmiits thee taask's coontrools. Reequuiireed.⟧"
                 }
                 Key::ComponentTaskFlowPropBackLabelDoc => {
-                    "⟦Thee naamee oof thee coontrool thaat gooees baack oonee taask, suuch aas *Baack*. IIt iis noot draawn oon thee fiirst taask. Wiithoouut iit thee liist iis thee oonly waay baack.⟧"
+                    "⟦Thee naamee oof thee coontrool thaat gooees baack oonee taask, suuch aas *Baack*. IIt iis noot draawn oon thee fiirst taask. Reequuiireed, beecaauusee aa naarroow boox puuts thee liist aawaay, aand theen thiis coontrool iis thee oonly waay baack.⟧"
                 }
                 Key::ComponentTaskFlowPropChildrenDoc => {
                     "⟦Thee coontrools oof thee taask oon thee leeft, suuch aas `Fiieeld`s, draawn wiith thee vaaluuees thee caalleer keept. Theey aaree suubmiitteed toogeetheer wheen thee taask iis fiiniisheed.⟧"

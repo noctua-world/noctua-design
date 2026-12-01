@@ -20,7 +20,7 @@ use crate::components::{Button, ButtonSubmit, ButtonVariant, Icon, IconSize};
 pub fn TaskFlow(
     /// What this flow is, as a script finds it. Every event the flow says carries it, and every id inside starts with `nd-task-flow-` and this name. **Required**.
     name: String,
-    /// The name of every task, one per line and in order, such as *Introduction* then *Language*. A task's number is its line. Blank lines are skipped. Required.
+    /// The name of every task, one per line and in order, such as *Introduction* then *Language*. Blank lines are skipped, so a task's number is its place among the lines that are not blank. Required.
     tasks: String,
     /// The number of the task on the left, counted from 1. Absent, or a number outside the list, is the first task.
     current: Option<String>,
@@ -36,17 +36,19 @@ pub fn TaskFlow(
     pending_label: Option<String>,
     /// The name of the control that finishes the task on the left, such as *Continue*. It submits the task's controls. Required.
     continue_label: String,
-    /// The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Without it the list is the only way back.
-    back_label: Option<String>,
+    /// The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Required, because a narrow box puts the list away, and then this control is the only way back.
+    back_label: String,
     /// Extra classes for the root element.
     #[props(default)]
     class: String,
     /// The content.
     children: Element,
 ) -> Element {
-    // A number in `current` or `done`: ASCII digits, and nothing else.
+    // A number in `current` or `done`: ASCII digits, and nothing else. Only
+    // ASCII whitespace is trimmed, here and around a task, as the React half
+    // trims it.
     fn number(text: &str) -> Option<usize> {
-        let text = text.trim();
+        let text = text.trim_ascii();
         if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
@@ -58,7 +60,7 @@ pub fn TaskFlow(
     let id = format!("nd-task-flow-{name}");
     let names: Vec<String> = tasks
         .lines()
-        .map(str::trim)
+        .map(str::trim_ascii)
         .filter(|line| !line.is_empty())
         .map(str::to_owned)
         .collect();
@@ -140,10 +142,8 @@ pub fn TaskFlow(
                     div { class: "nd-task-flow-fields", {children} }
                     div { class: "nd-task-flow-actions",
                         Button { label: continue_label, submit: ButtonSubmit::Submit }
-                        if let Some(back) = back_label {
-                            span { class: "nd-task-flow-back", hidden: at == 1,
-                                Button { label: back, variant: ButtonVariant::Transparent }
-                            }
+                        span { class: "nd-task-flow-back", hidden: at == 1,
+                            Button { label: back_label, variant: ButtonVariant::Transparent }
                         }
                     }
                 }

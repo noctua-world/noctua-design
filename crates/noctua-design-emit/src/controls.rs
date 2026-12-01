@@ -4738,14 +4738,21 @@ const KEY_CAPTURE_REACT: &str = r#"  const keyboard_ = keyboard ?? "linux";
 /// is written back sorted, each number once, and only numbers in the list.
 /// `spec/components/task_flow.cases.toml` holds the two halves to that.
 ///
+/// Only ASCII whitespace is trimmed, around a line of `tasks` and around a
+/// number, and a line of nothing else is blank. Each language's own trim
+/// reaches further, and not alike: Rust's `str::trim` takes U+0085 and leaves
+/// U+FEFF, and JavaScript's `String.prototype.trim` takes U+FEFF and leaves
+/// U+0085, so `current` written `2` and either was task 2 in one half and
+/// task 1 in the other.
+///
 /// # Every state is an attribute on an element that stays
 ///
 /// A task in the list is a `<button>` whatever its state: `disabled` while it is
 /// still to come, `aria-current="step"` while it is the current one. Its tick
 /// is drawn on every task and shown by the stylesheet on a done one, and the
 /// word a screen reader hears after its name is on every task, empty on the
-/// current one. The back control's wrapper is on the page whenever
-/// `back_label` is, and `hidden` on the first task. So moving from one task to
+/// current one. The back control's wrapper is always on the page, and
+/// `hidden` on the first task. So moving from one task to
 /// the next changes attributes and text, and no element a reader's keyboard is
 /// on is replaced, which a caller that patches the page needs.
 ///
@@ -4754,9 +4761,11 @@ const KEY_CAPTURE_REACT: &str = r#"  const keyboard_ = keyboard ?? "linux";
 /// The number, the name and the word a screen reader hears are three runs, and
 /// an engine computing a button's name joins inline runs with nothing between
 /// them. A space between each is in both bodies.
-const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII digits, and nothing else.
+const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII digits, and nothing else. Only
+    // ASCII whitespace is trimmed, here and around a task, as the React half
+    // trims it.
     fn number(text: &str) -> Option<usize> {
-        let text = text.trim();
+        let text = text.trim_ascii();
         if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
             return None;
         }
@@ -4768,7 +4777,7 @@ const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII 
     let id = format!("nd-task-flow-{name}");
     let names: Vec<String> = tasks
         .lines()
-        .map(str::trim)
+        .map(str::trim_ascii)
         .filter(|line| !line.is_empty())
         .map(str::to_owned)
         .collect();
@@ -4850,10 +4859,8 @@ const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII 
                     div { class: "nd-task-flow-fields", {children} }
                     div { class: "nd-task-flow-actions",
                         Button { label: continue_label, submit: ButtonSubmit::Submit }
-                        if let Some(back) = back_label {
-                            span { class: "nd-task-flow-back", hidden: at == 1,
-                                Button { label: back, variant: ButtonVariant::Transparent }
-                            }
+                        span { class: "nd-task-flow-back", hidden: at == 1,
+                            Button { label: back_label, variant: ButtonVariant::Transparent }
                         }
                     }
                 }
@@ -4888,16 +4895,18 @@ const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII 
 "#;
 
 /// The same flow, in React. Read it beside `TASK_FLOW_DIOXUS`.
-const TASK_FLOW_REACT: &str = r#"  // A number in `current` or `done`. See the Dioxus half: ASCII digits only.
+const TASK_FLOW_REACT: &str = r#"  // ASCII whitespace off both ends, as Rust's `trim_ascii`, and nothing else.
+  const trimmed = (text) => String(text).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
+  // A number in `current` or `done`. See the Dioxus half: ASCII digits only.
   const number = (text) => {
-    const trimmed = String(text).trim();
-    return /^[0-9]+$/.test(trimmed) ? Number(trimmed) : NaN;
+    const digits = trimmed(text);
+    return /^[0-9]+$/.test(digits) ? Number(digits) : NaN;
   };
   const root = ["nd-task-flow", className].filter(Boolean).join(" ");
   const id = `nd-task-flow-${name}`;
   const names = String(tasks ?? "")
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map(trimmed)
     .filter((line) => line !== "");
   const total = names.length;
   const asked = current == null ? NaN : number(current);
@@ -4959,13 +4968,11 @@ const TASK_FLOW_REACT: &str = r#"  // A number in `current` or `done`. See the D
           "div",
           { key: "a", className: "nd-task-flow-actions" },
           h(Button, { key: "n", label: continueLabel, submit: "submit" }),
-          backLabel != null
-            ? h(
-                "span",
-                { key: "b", className: "nd-task-flow-back", hidden: at === 1 },
-                h(Button, { label: backLabel, variant: "transparent" }),
-              )
-            : null,
+          h(
+            "span",
+            { key: "b", className: "nd-task-flow-back", hidden: at === 1 },
+            h(Button, { label: backLabel, variant: "transparent" }),
+          ),
         ),
       ),
       h(

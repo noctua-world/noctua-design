@@ -147,6 +147,35 @@ test("the step is said once, by the focus, and no region repeats it", async ({ p
   expect(await focused(page), "a change made elsewhere took the keyboard").toBe("h1");
 });
 
+test("a press on text elsewhere takes the reader out of the flow, so a change moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await open(page);
+  await field(page, HERO, "name").focus();
+  await page.keyboard.type("Ada");
+
+  // A PARAGRAPH FAR BELOW, which takes no focus: the press sends the focus to
+  // `<body>` with no element to name, as a control that went with its task
+  // does.
+  await page.evaluate(() => {
+    const takes = "a, button, input, select, textarea, [tabindex]";
+    const far = [...document.querySelectorAll("main p")]
+      .filter((one) => !one.closest("[data-nd-task-flow]") && !one.querySelector(takes) && !one.closest(takes))
+      .filter((one) => one.checkVisibility() && one.textContent.trim() !== "")
+      .at(-1);
+    far.setAttribute("data-probe-far", "");
+  });
+  await page.locator("[data-probe-far]").click();
+  expect(await focused(page)).toBe("body");
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before, "the paragraph is not far from the flow").toBeGreaterThan(500);
+
+  // The caller moves the flow on, as another seat or a command would.
+  await flow(page, HERO).evaluate((one) => one.setAttribute("data-nd-current", "2"));
+  await page.waitForTimeout(50);
+  expect(await focused(page), "a change made elsewhere took the focus").toBe("body");
+  expect(await page.evaluate(() => window.scrollY), "a change made elsewhere scrolled the page").toBe(before);
+});
+
 test("a draft holds no password, and a finish carries the whole form", async ({ page }) => {
   await open(page);
   const heard = await listen(page);
@@ -169,6 +198,59 @@ test("a draft holds no password, and a finish carries the whole form", async ({ 
   // And so the caller kept none: the page's storage holds no password.
   const kept = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
   expect(kept).not.toContain("correct horse");
+});
+
+test("a password the reader revealed stays out of every draft", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  await field(page, HERO, "name").fill("Ada");
+  await go(page, HERO).click();
+  await field(page, HERO, "email").fill("ada@example.com");
+  await go(page, HERO).click();
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "3");
+
+  // THE INPUT'S OWN REVEAL CONTROL turns the box into `type="text"`, and the
+  // reader goes on typing in it.
+  const box = field(page, HERO, "password");
+  await box.focus();
+  await page.keyboard.type("correct horse");
+  const reveal = flow(page, HERO).locator("[data-nd-input-reveal]");
+  await expect(reveal).toBeVisible();
+  await reveal.click();
+  await expect(box).toHaveAttribute("type", "text");
+  await expect(box).toBeFocused();
+  await page.keyboard.type(" battery staple");
+  await go(page, HERO).click();
+
+  const all = await heard();
+  const drafts = all.filter((one) => one.type === "nd-task-flow-draft" && one.task === 3);
+  expect(drafts.length, "no draft was said for the password task").toBeGreaterThan(0);
+  for (const one of drafts) {
+    expect(JSON.stringify(one.draft), "a revealed password reached a draft").not.toMatch(/horse|staple/);
+  }
+  const last = all.filter((one) => one.type === "nd-task-flow-finish").at(-1);
+  expect(last.draft, "a revealed password reached the finish's draft").toEqual([]);
+  expect(last.data).toEqual([[`${HERO}-password`, "correct horse battery staple"]]);
+  const kept = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  expect(kept, "the caller kept a revealed password").not.toMatch(/horse|staple/);
+
+  // A BOX SEEN AS A PASSWORD ONCE STAYS ONE, by its name, when it carries no
+  // other marker and a script of the caller's own reveals it.
+  const remembered = await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { draftOf } = await import(new URL("task-flow.js", tag.src).href);
+    const form = document.createElement("form");
+    form.innerHTML = '<input type="password" name="pin" value="1234"><input name="note" value="hi">';
+    const secret = new Set();
+    const hidden = draftOf(form, secret);
+    form.querySelector("[name=pin]").type = "text";
+    return { hidden, after: draftOf(form, secret), fresh: draftOf(form) };
+  });
+  expect(remembered.hidden).toEqual([["note", "hi"]]);
+  expect(remembered.after, "a password revealed by the caller's own script reached a draft").toEqual([
+    ["note", "hi"],
+  ]);
+  expect(remembered.fresh).toEqual([["pin", "1234"], ["note", "hi"]]);
 });
 
 test("a flow its caller kept comes back after a reload, where the reader left it", async ({ page }) => {
@@ -251,6 +333,51 @@ for (const width of [320, 1280]) {
     }
   });
 }
+
+test("a narrow flow keeps a way back to a done task", async ({ page }) => {
+  // THE LIST IS PUT AWAY BELOW `sm`, so the back control is the only way back,
+  // and every flow draws one. The basic example sets the required props alone.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  const name = "example-task-flow-basic";
+  await field(page, name, "name").fill("Ada");
+  await go(page, name).click();
+  await expect(flow(page, name)).toHaveAttribute("data-nd-current", "2");
+  await expect(flow(page, name).locator(".nd-task-flow-list")).toBeHidden();
+  const back = flow(page, name).locator(".nd-task-flow-back > .nd-button");
+  await expect(back, "a narrow flow on its second task has no way back").toBeVisible();
+  await expect(back).toBeEnabled();
+  await back.click();
+  await expect(flow(page, name)).toHaveAttribute("data-nd-current", "1");
+  await expect(field(page, name, "name")).toHaveValue("Ada");
+});
+
+test("an example walked in React says its own step", async ({ page }) => {
+  await open(page);
+  const name = "example-task-flow-basic";
+  const frame = page.locator(`[data-nd-frame]:has([data-nd-task-flow="${name}"])`).last();
+  await frame.locator('[data-nd-action="frame-impl"]').first().click();
+  const slot = frame.locator("[data-nd-react-slot]");
+  const react = slot.locator(`[data-nd-task-flow="${name}"]`);
+  await expect(react).toHaveCount(1, { timeout: 20000 });
+
+  // THE HIDDEN DIOXUS HALF KEEPS THE SAME IDS, so the React heading's
+  // description is the first progress sentence in the document with its id.
+  await slot.locator(`input[name="${name}-name"]`).fill("Ada");
+  await slot.locator(`input[name="${name}-name"]`).press("Enter");
+  await expect(react).toHaveAttribute("data-nd-current", "2");
+  const title = react.locator(".nd-task-flow-heading");
+  await expect(title).toHaveText("Email");
+  await expect(title, "the React heading is described by a stale step").toHaveAccessibleDescription("Task 2 of 3");
+
+  // And the Dioxus half, switched back to, is where the reader left the flow.
+  await frame.locator('[data-nd-action="frame-impl"]').first().click();
+  await expect(slot.locator("[data-nd-task-flow]")).toHaveCount(0);
+  await expect(flow(page, name)).toHaveAttribute("data-nd-current", "2");
+  await expect(heading(page, name)).toHaveText("Email");
+  await task(page, name, 1).click();
+  await expect(field(page, name, "name")).toHaveValue("Ada");
+});
 
 test("the accessibility tree names the list, the step and the heading", async ({ page }) => {
   await open(page);

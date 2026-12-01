@@ -1276,7 +1276,9 @@ control finishes the task. The numbered list on the right is an `<ol>` of button
 `<nav>`: a done task goes back to it, the current one is `aria-current="step"` and takes the focus
 to its heading, and one still to come is `disabled`. Below the `sm` step of the flow's own box the
 list is put away and the progress sentence with one mark per task stands above the task, by a
-container query, so two columns are never stacked.
+container query, so two columns are never stacked. The back control is then the only way to a done
+task, which is why `back_label` is required: every flow can be narrow, in a window of 320 by 240
+(`NOCTUA.md §12.19`) or a narrow column on a wide one.
 
 **The state is the caller's, and the flow stores nothing.** `tasks` is the names, one per line,
 because the root draws them twice and a Dioxus component cannot look inside its children. `current`
@@ -1284,9 +1286,15 @@ and `done` say where the reader is, and the children are the current task's cont
 the values the caller kept. `dist/task-flow.js` says every change and makes none:
 `nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
 place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
-password or a file, so what a caller keeps across a reload holds no secret. On this site the page is
-the caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload
-brings an example back where the reader left it.
+password, a one-time code or a file, so what a caller keeps across a reload holds no secret. **A
+password is told by what a reveal does not change**: `Input`'s reveal control turns its box into
+`type="text"`, so `isSecret` in `dist/task-flow.js` takes the box of an `Input` that draws a reveal
+control, an `autocomplete` naming a password or a one-time code, and a control the flow once saw as
+`type="password"`, by its name. On this site the page is the caller, in session storage
+(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
+the reader left it. Both halves of an example switched to React are drawn from that one state,
+because the hidden Dioxus half keeps the same ids, and the React heading is described by whichever
+progress sentence comes first in the document.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
@@ -1297,8 +1305,11 @@ text and inserts nothing, and no element the keyboard is on is replaced.
 **The step is said once, by the focus.** When `current` changes while the keyboard is in the flow,
 or was lost from it with the old task, the script moves the focus to the new heading, which the
 progress sentence describes. No live region says it again, and a change made while the reader is
-elsewhere moves nothing. `tests/browser/task-flow.spec.js` holds the keyboard walk, the narrow box,
-the reload, the tree and a second seat.
+elsewhere moves nothing. **A press says where the reader is as well as the focus**: a press on a
+paragraph outside the flow sends the focus to `<body>` with no `relatedTarget`, which is also what a
+control taken off the page with its task leaves, so the script tells the two apart by the press.
+`tests/browser/task-flow.spec.js` holds the keyboard walk, the narrow box, the reload, the tree, a
+second seat, a revealed password and an example walked in React.
 
 ### The reading column
 
