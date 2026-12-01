@@ -7,9 +7,10 @@
 // alone walks a flow and the focus lands on each new task's heading once, that
 // a narrow box puts the list away for a progress sentence by a query on the
 // flow's own width, that a flow kept by its caller comes back after a reload
-// with its drafts and without a password, the accessibility tree, a second
-// seat's hover and focus drawn as the first's, and the page with the script
-// blocked.
+// with its drafts and without a password, that each way a secret is told
+// keeps one out of a draft alone, that a press outside takes the reader out
+// only once the focus has left, the accessibility tree, a second seat's hover
+// and focus drawn as the first's, and the page with the script blocked.
 
 import { expect, test } from "@playwright/test";
 
@@ -164,7 +165,13 @@ test("a press on text elsewhere takes the reader out of the flow, so a change mo
       .at(-1);
     far.setAttribute("data-probe-far", "");
   });
-  await page.locator("[data-probe-far]").click();
+  // HELD DOWN, so the change comes before the press's `click`: the focus left
+  // as the button went down, and that is when the reader left.
+  const far = page.locator("[data-probe-far]");
+  await far.scrollIntoViewIfNeeded();
+  const box = await far.boundingBox();
+  await page.mouse.move(box.x + 4, box.y + box.height / 2);
+  await page.mouse.down();
   expect(await focused(page)).toBe("body");
   const before = await page.evaluate(() => window.scrollY);
   expect(before, "the paragraph is not far from the flow").toBeGreaterThan(500);
@@ -174,6 +181,115 @@ test("a press on text elsewhere takes the reader out of the flow, so a change mo
   await page.waitForTimeout(50);
   expect(await focused(page), "a change made elsewhere took the focus").toBe("body");
   expect(await page.evaluate(() => window.scrollY), "a change made elsewhere scrolled the page").toBe(before);
+  await page.mouse.up();
+});
+
+/** A page that a finger reaches, and the touches CDP sends it. */
+async function touchPage(browser) {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 400, height: 700 } });
+  const page = await context.newPage();
+  await open(page);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, x, y) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: Math.round(x), y: Math.round(y), id: 1 }],
+    });
+  // Every press and every click from now on, by where it landed.
+  await page.evaluate((name) => {
+    window.pressed = [];
+    const flowOf = () => document.querySelector(`[data-nd-task-flow="${name}"]`);
+    for (const type of ["pointerdown", "click"]) {
+      document.addEventListener(
+        type,
+        (event) => window.pressed.push(`${type}:${flowOf().contains(event.target) ? "in" : event.target.tagName}`),
+        { capture: true },
+      );
+    }
+  }, HERO);
+  return { context, page, touch, pressed: () => page.evaluate(() => window.pressed) };
+}
+
+/** A paragraph outside the flow, in the window and taking no focus: where a finger lands on it. */
+const textOutside = (page) =>
+  page.evaluate((name) => {
+    const flow = document.querySelector(`[data-nd-task-flow="${name}"]`);
+    const takes = "a, button, input, select, textarea, label, [tabindex]";
+    for (const one of document.querySelectorAll("main p")) {
+      if (flow.contains(one) || one.closest(takes) || one.querySelector(takes)) continue;
+      const box = one.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight || box.width === 0) continue;
+      const x = box.left + 4;
+      const y = box.top + box.height / 2;
+      if (one.contains(document.elementFromPoint(x, y))) return { x, y };
+    }
+    return null;
+  }, HERO);
+
+test("a finger panning the page from text elsewhere leaves the reader in the flow", async ({ browser }) => {
+  const { context, page, touch, pressed } = await touchPage(browser);
+  // A CALLER THAT TAKES THE OLD TASK'S CONTROLS OFF THE PAGE, as the desktop's
+  // patcher does, before the page's own caller draws the next task: the
+  // keyboard is then on `<body>`, and only where the reader was says it goes
+  // to the new heading.
+  await page.evaluate(() => {
+    document.addEventListener(
+      "nd-task-flow-finish",
+      (event) => {
+        const stage = event.target.closest(".nd-example-tasks");
+        stage.querySelector(`[data-nd-example-task="${event.detail.task}"]`)?.remove();
+      },
+      { capture: true },
+    );
+  });
+  await field(page, HERO, "name").tap();
+  await page.keyboard.type("Ada");
+  expect(await focused(page)).toBe(`input:${HERO}-name`);
+
+  // A PAN, from a paragraph outside the flow: the finger goes down there and
+  // moves up the page, which scrolls it and moves no focus.
+  const from = await textOutside(page);
+  expect(from, "no paragraph outside the flow is in the window").not.toBeNull();
+  const before = await page.evaluate(() => window.scrollY);
+  await touch("touchStart", from.x, from.y);
+  for (let step = 1; step <= 6; step += 1) await touch("touchMove", from.x, from.y - step * 30);
+  await touch("touchEnd", 0, 0);
+  await expect.poll(() => page.evaluate(() => window.scrollY), { message: "the finger did not pan" }).not.toBe(before);
+  expect(await pressed(), "the pan's press was not heard outside the flow").toContain("pointerdown:P");
+  expect(await pressed(), "a pan made a click").not.toContain("click:P");
+  expect(await focused(page), "a pan moved the focus").toBe(`input:${HERO}-name`);
+
+  // ENTER FINISHES THE TASK, its controls go, and the keyboard is the flow's.
+  await page.keyboard.press("Enter");
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "2");
+  await expect.poll(() => focused(page), { message: "a pan took the reader out of the flow" }).toBe("heading:Email");
+  await context.close();
+});
+
+test("a finger tapping text elsewhere takes the reader out of the flow, so a change moves nothing", async ({
+  browser,
+}) => {
+  const { context, page, touch, pressed } = await touchPage(browser);
+  await field(page, HERO, "name").tap();
+  await page.keyboard.type("Ada");
+
+  // A TAP: the focus leaves once the finger lifts, after the press was said,
+  // and only the tap's `click` comes after that.
+  const at = await textOutside(page);
+  expect(at, "no paragraph outside the flow is in the window").not.toBeNull();
+  await touch("touchStart", at.x, at.y);
+  // A finger rests a moment, and the press's own task runs before it lifts.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await touch("touchEnd", 0, 0);
+  await expect.poll(() => focused(page), { message: "a tap on text kept the focus" }).toBe("body");
+  expect(await pressed()).toEqual(expect.arrayContaining(["pointerdown:P", "click:P"]));
+  const before = await page.evaluate(() => window.scrollY);
+
+  await flow(page, HERO).evaluate((one) => one.setAttribute("data-nd-current", "2"));
+  await page.waitForTimeout(50);
+  expect(await focused(page), "a change made elsewhere took the focus").toBe("body");
+  expect(await page.evaluate(() => window.scrollY), "a change made elsewhere scrolled the page").toBe(before);
+  await context.close();
 });
 
 test("a draft holds no password, and a finish carries the whole form", async ({ page }) => {
@@ -252,6 +368,130 @@ test("a password the reader revealed stays out of every draft", async ({ page })
   ]);
   expect(remembered.fresh).toEqual([["pin", "1234"], ["note", "hi"]]);
 });
+
+// EACH WAY A SECRET IS TOLD, ALONE. The examples' password box is
+// `type="password"` when the flow first looks and names `new-password`, so it
+// answers to three of the four at once, and a test of it holds none of them.
+// Each case below draws into the shown task a field the server drew, as a
+// caller drawing its task's controls would, that only one of them tells.
+
+/**
+ * Draws into the task `name` shows now the field around `selector` as the
+ * server drew it on the page at `from`, enabled, with every `rename[0]` in it
+ * spelt `rename[1]` and its controls' `autocomplete` set to `fill` (`null`
+ * takes it away), and gives it the system's behaviour.
+ */
+async function drawField(page, name, { from, selector, rename = ["", ""], fill }) {
+  await page.evaluate(
+    async ({ name, from, selector, rename, fill }) => {
+      const served = new DOMParser().parseFromString(await (await fetch(from)).text(), "text/html");
+      const markup = served.querySelector(selector).closest(".nd-field").outerHTML;
+      const holder = document.createElement("template");
+      holder.innerHTML = rename[0] ? markup.replaceAll(rename[0], rename[1]) : markup;
+      const field = holder.content.firstElementChild;
+      for (const one of [field, ...field.querySelectorAll("[disabled]")]) one.removeAttribute("disabled");
+      field.setAttribute("data-nd-disabled", "false");
+      for (const control of field.querySelectorAll("input")) {
+        if (fill === null) control.removeAttribute("autocomplete");
+        else if (fill !== undefined) control.setAttribute("autocomplete", fill);
+      }
+      const shown = document.querySelector(`[data-nd-task-flow="${name}"] [data-nd-example-task]:not([hidden])`);
+      shown.append(field);
+      const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+      const { enhanceInputs } = await import(new URL("inputs.js", tag.src).href);
+      enhanceInputs(shown);
+    },
+    { name, from, selector, rename, fill },
+  );
+}
+
+/** Every draft the flow said, a finish's included, and what the page kept, as text. */
+const everythingKept = async (page, heard) =>
+  JSON.stringify({
+    drafts: (await heard()).map((one) => one.draft),
+    kept: await page.evaluate(() => ({ ...sessionStorage })),
+  });
+
+test("every box of a one-time code stays out of every draft, with the platform's offer off", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  // `OtpField { autocomplete: false }`, as an authenticator app's code asks:
+  // boxes of `type="text"` with no `autocomplete` and no reveal control.
+  await drawField(page, HERO, { from: url(PAGE.otpField), selector: '[data-nd-otp-field="otp-off"]' });
+  const boxes = page.locator('input[name="otp-off"]');
+  await expect(boxes).toHaveCount(4);
+  for (const box of await boxes.all()) {
+    await expect(box).toHaveAttribute("type", "text");
+    expect(await box.getAttribute("autocomplete")).toBeNull();
+  }
+  await field(page, HERO, "name").fill("Ada");
+  await boxes.first().focus();
+  await page.keyboard.type("5678");
+  await expect(boxes.last()).toHaveValue("8");
+  await go(page, HERO).click();
+
+  const said = await heard();
+  expect(said.filter((one) => one.type === "nd-task-flow-draft").length).toBeGreaterThan(0);
+  expect(await everythingKept(page, heard), "a one-time code reached a draft").not.toContain("otp-off");
+  const last = said.filter((one) => one.type === "nd-task-flow-finish").at(-1);
+  expect(last.draft).toEqual([[`${HERO}-name`, "Ada"]]);
+  expect(last.data.filter(([key]) => key === "otp-off")).toEqual([
+    ["otp-off", "5"],
+    ["otp-off", "6"],
+    ["otp-off", "7"],
+    ["otp-off", "8"],
+  ]);
+});
+
+test("a revealable box the flow never saw as a password stays out of every draft", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  // THE EXAMPLES' PASSWORD INPUT AS THE SERVER DREW IT, named afresh and
+  // naming no secret fill, drawn while the flow is on another task.
+  await drawField(page, HERO, {
+    from: url(PAGE.taskFlow),
+    selector: `#nd-input-${HERO}-password`,
+    rename: [`${HERO}-password`, `${HERO}-pin`],
+    fill: null,
+  });
+  const box = field(page, HERO, "pin");
+  await expect(box).toHaveAttribute("type", "password");
+  // REVEALED BEFORE THE FLOW SAW IT, as WebKit's press does, giving the
+  // reveal control no focus: the box is `type="text"` when it takes the focus.
+  await flow(page, HERO).locator(`[data-nd-input="${HERO}-pin"] [data-nd-input-reveal]`).evaluate((one) => one.click());
+  await expect(box).toHaveAttribute("type", "text");
+  await expect(box).toBeFocused();
+  await page.keyboard.type("4321");
+  await field(page, HERO, "name").fill("Ada");
+
+  expect(await everythingKept(page, heard), "a revealed box reached a draft").not.toContain("4321");
+  const drafts = (await heard()).filter((one) => one.type === "nd-task-flow-draft");
+  expect(drafts.at(-1).draft).toEqual([[`${HERO}-name`, "Ada"]]);
+});
+
+for (const fill of ["one-time-code", "current-password"]) {
+  test(`a text box whose autocomplete is ${fill} stays out of every draft`, async ({ page }) => {
+    await open(page);
+    const heard = await listen(page);
+    // THE EXAMPLES' NAME INPUT, a plain text box with no reveal control,
+    // named afresh and naming a secret fill.
+    await drawField(page, HERO, {
+      from: url(PAGE.taskFlow),
+      selector: `#nd-input-${HERO}-name`,
+      rename: [`${HERO}-name`, `${HERO}-code`],
+      fill,
+    });
+    const box = field(page, HERO, "code");
+    await expect(box).toHaveAttribute("type", "text");
+    await box.focus();
+    await page.keyboard.type("918273");
+    await field(page, HERO, "name").fill("Ada");
+
+    expect(await everythingKept(page, heard), `a box filled as ${fill} reached a draft`).not.toContain("918273");
+    const drafts = (await heard()).filter((one) => one.type === "nd-task-flow-draft");
+    expect(drafts.at(-1).draft).toEqual([[`${HERO}-name`, "Ada"]]);
+  });
+}
 
 test("a flow its caller kept comes back after a reload, where the reader left it", async ({ page }) => {
   await open(page);
@@ -350,6 +590,52 @@ test("a narrow flow keeps a way back to a done task", async ({ page }) => {
   await back.click();
   await expect(flow(page, name)).toHaveAttribute("data-nd-current", "1");
   await expect(field(page, name, "name")).toHaveValue("Ada");
+});
+
+test("a narrow flow with every task done reaches each of them again, across a reload too", async ({ page }) => {
+  // THE BACK CONTROL REACHES ONLY THE TASK BEFORE, and the list is put away,
+  // so a done task after the current one is reached by what the caller makes
+  // current next. Walked back to the first task, a flow that stayed put on
+  // Continue kept the other two out of reach for good.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  const name = "example-task-flow-basic";
+  const one = flow(page, name);
+  const at = async (number) => {
+    await expect(one).toHaveAttribute("data-nd-current", String(number));
+  };
+  await field(page, name, "name").fill("Ada");
+  await go(page, name).click();
+  await at(2);
+  await field(page, name, "email").fill("ada@example.com");
+  await go(page, name).click();
+  await at(3);
+  await field(page, name, "password").fill("correct horse battery staple");
+  await go(page, name).click();
+  await expect(one).toHaveAttribute("data-nd-done", "1,2,3");
+  await expect(one.locator(".nd-task-flow-list")).toBeHidden();
+
+  // Wherever the reader stands, Continue goes on to the next task in order.
+  const back = one.locator(".nd-task-flow-back > .nd-button");
+  while ((await one.getAttribute("data-nd-current")) !== "1") await back.click();
+  await expect(back).toBeHidden();
+  const walked = [];
+  for (let step = 0; step < 3; step += 1) {
+    await go(page, name).click();
+    await expect
+      .poll(async () => one.getAttribute("data-nd-current"), { message: "Continue left a done flow where it was" })
+      .not.toBe(walked.at(-1) ?? "1");
+    walked.push(await one.getAttribute("data-nd-current"));
+  }
+  expect(walked, "a done task after the current one is out of reach").toEqual(["2", "3", "1"]);
+
+  // AND A RELOAD DOES NOT TRAP IT: the state comes back on the first task.
+  await page.reload();
+  await showParts(page);
+  await at(1);
+  await expect(one).toHaveAttribute("data-nd-done", "1,2,3");
+  await go(page, name).click();
+  await at(2);
 });
 
 test("an example walked in React says its own step", async ({ page }) => {

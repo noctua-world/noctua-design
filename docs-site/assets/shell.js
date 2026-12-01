@@ -2078,9 +2078,12 @@ function enhanceTaskFlowHosts(root = document) {
       state.drafts[task] = draft;
       if (!state.done.includes(task)) state.done.push(task);
       // The next task not done, after this one and then from the start. A
-      // flow with every task done stays on the one just finished.
+      // flow with every task done goes on to the next task in order, because
+      // a narrow flow puts its list away and the back control reaches only
+      // the task before: staying put would leave a done task after this one
+      // out of reach, across a reload too.
       const order = [...Array(total).keys()].map((index) => ((task + index) % total) + 1);
-      state.current = order.find((one) => !state.done.includes(one)) ?? task;
+      state.current = order.find((one) => !state.done.includes(one)) ?? order[0];
       keep(state);
       drawAll();
     }, { signal });

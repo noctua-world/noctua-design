@@ -33,9 +33,10 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 #   the current task changes. `draft` is the form's entries as `[name, value]`
 #   pairs. A password, a one-time code and a file are never in it, a password
 #   the reader revealed included, so what a caller keeps across a reload holds
-#   no secret. A password is the box of an `Input` of `kind` `password`, a
-#   control whose `autocomplete` names a password or a one-time code, or any
-#   control seen as `type="password"` in the flow.
+#   no secret. A secret is the box of an `Input` that draws a reveal control,
+#   every box of an `OtpField`, a control whose `autocomplete` names a password
+#   or a one-time code, or any control seen as `type="password"` in the flow.
+#   A code in a control of the caller's own that is none of these is text.
 # - `nd-task-flow-finish`, with `name`, `task`, `draft` and `data`, the form's
 #   whole `FormData`, when the task is submitted. The platform's own checks of
 #   `required` and the rest run first.
@@ -50,7 +51,9 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 # focus to the new task's heading. A screen reader reads its name there, and
 # the progress sentence describes it. A change made while the reader is
 # elsewhere moves nothing and says nothing: the focus on another element, or a
-# press anywhere outside the flow, focusable or not, puts the reader elsewhere.
+# press anywhere outside the flow, focusable or not, that takes the focus out
+# of it, puts the reader elsewhere. A finger panning the page moves no focus,
+# and leaves the reader in the flow.
 #
 # A TASK IN THE LIST IS A BUTTON. A done task goes back to it and the current
 # one takes the focus to its heading. A task still to come is `disabled`, since
