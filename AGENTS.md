@@ -1288,18 +1288,20 @@ and `done` say where the reader is, and the children are the current task's cont
 the values the caller kept. `dist/task-flow.js` says every change and makes none:
 `nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
 place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
-password, a one-time code or a file, so what a caller keeps across a reload holds no secret. **A
-secret is told by what a reveal does not change, and by the component that draws it**: `Input`'s
-reveal control turns its box into `type="text"`, and an `OtpField` with `autocomplete` off draws
-boxes of `type="text"` with no token, so `isSecret` in `dist/task-flow.js` takes the box of an
-`Input` that draws a reveal control, every box of an `OtpField`, an `autocomplete` naming a
-password or a one-time code, and a control the flow once saw as `type="password"`, by its name. A
-test holds each of the four alone, since the examples' password box answers to three. On this site
-the page is the caller, in session storage
-(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
-the reader left it. Both halves of an example switched to React are drawn from that one state,
-because the hidden Dioxus half keeps the same ids, and the React heading is described by whichever
-progress sentence comes first in the document.
+file, nor a password or a one-time code the flow tells for a secret, so what a caller keeps across
+a reload holds none. **A secret is told by what a reveal does not change, and by the component
+that draws it**: `Input`'s reveal control turns its box into `type="text"`, and an `OtpField` with
+`autocomplete` off draws boxes of `type="text"` with no token, so `isSecret` in `dist/task-flow.js`
+takes the box of an `Input` that draws a reveal control, every box of an `OtpField`, an
+`autocomplete` naming a password or a one-time code, and a control the flow once saw as
+`type="password"`, by its name. **A code in a control of the caller's own that is none of these is
+text**, and every draft carries it, so a flow that asks for a one-time code asks for it with an
+`OtpField`, or with a control whose `autocomplete` names `one-time-code`. A test holds each of the
+four alone, since the examples' password box answers to three. On this site the page is the
+caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload
+brings an example back where the reader left it. Both halves of an example switched to React are
+drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
+is described by whichever progress sentence comes first in the document.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
