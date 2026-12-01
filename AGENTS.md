@@ -1764,6 +1764,14 @@ publishing**, and the error does not mention the filename. Both are idempotent: 
 halfway is repeated with `workflow_dispatch` for the existing tag, because "already published" is
 the one failure each tolerates. `cargo xtask release` prepares the version.
 
+**A breaking change takes the minor while the version is 0.x, and the major after.** Cargo and npm
+read a caret on `0.3.1` as every `0.3.x` from it up, so a change a caller must act on, released as
+a patch, reaches every consumer with no edit and no warning. Such a change is marked `!` after its
+type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
+pull request's title and body, which become the commit a squash merge makes. `cargo xtask release`
+reads every message since the last tag and refuses a version below the one a marked change asks
+for.
+
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,
 `noctua-design-icons`, `noctua-design-grammars`, `noctua-design-theme` and `noctua-design-lineage`
 — `noctua-design-dist`, and the crates of faces, `noctua-design-fonts` and one

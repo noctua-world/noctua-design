@@ -12,8 +12,20 @@
 //! moment to discover the tree is not in that state is before the number is
 //! written into every manifest that names one — `plan` is the list.
 //! `noctua-colors` learned this in the same order.
+//!
+//! # Why a breaking change refuses a patch
+//!
+//! Cargo and npm read `^0.3.1` as every `0.3.x` from `0.3.1` up, so a consumer
+//! takes a patch with no edit and no warning. A change a caller must act on —
+//! marked `!` after the type or the scope, or by a `BREAKING CHANGE:` footer —
+//! released as a patch reaches them as a silent change of behaviour: 0.3.2 was
+//! prepared that way, with an info line whose content stopped being announced.
+//! So the version after one is the next minor while it is `0.x`, and the next
+//! major from `1.0`, counted from the last tag; `least` says which, and `run`
+//! refuses anything below it before it writes or runs the gate.
 
 use std::path::Path;
+use std::process::Command;
 
 use crate::{check, ui};
 
@@ -22,14 +34,26 @@ use crate::{check, ui};
 /// # Errors
 ///
 /// On a version that is not three integers, on a version already released, on a
-/// failing gate, or on a manifest whose formatting moved out from under the
-/// rewrite below.
+/// version too small for a breaking change since the last tag, on a failing
+/// gate, or on a manifest whose formatting moved out from under the rewrite
+/// below.
 pub(crate) fn run(root: &Path, spec: &Path, version: &str, dry_run: bool) -> Result<(), String> {
-    let parts: Vec<&str> = version.split('.').collect();
-    if parts.len() != 3 || parts.iter().any(|part| part.parse::<u32>().is_err()) {
-        return Err(format!(
-            "`{version}` is not a version. Expected three numbers, such as 0.2.0"
-        ));
+    let asked = parse(version).ok_or_else(|| {
+        format!("`{version}` is not a version. Expected three numbers, such as 0.2.0")
+    })?;
+    if let Some((tag, messages)) = since_last_tag(root) {
+        if let Some(last) = tag.strip_prefix('v').and_then(parse) {
+            if let Some((needed, subject)) = least(last, &messages) {
+                if asked < needed {
+                    let (major, minor, patch) = needed;
+                    return Err(format!(
+                        "`{subject}` is a breaking change since {tag}, so this release is \
+                         {major}.{minor}.{patch} at least, because a consumer's caret on the \
+                         last release would take {version} with no edit"
+                    ));
+                }
+            }
+        }
     }
 
     let manifest = root.join("Cargo.toml");
@@ -80,6 +104,78 @@ pub(crate) fn run(root: &Path, spec: &Path, version: &str, dry_run: bool) -> Res
     ));
     ui::detail("    git push --follow-tags");
     Ok(())
+}
+
+/// A version's three numbers, or `None` for anything else.
+fn parse(version: &str) -> Option<(u32, u32, u32)> {
+    let mut parts = version.split('.').map(str::parse::<u32>);
+    let out = (
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+    );
+    parts.next().is_none().then_some(out)
+}
+
+/// The last release tag reachable from `HEAD`, and the message of every commit
+/// since it.
+///
+/// `None` with no git, no tag, or a tree that is not a repository: the first
+/// release has nothing to be compared with, and a tarball has no history to
+/// read, which is said rather than taken as a pass.
+fn since_last_tag(root: &Path) -> Option<(String, Vec<String>)> {
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let Some(tag) = git(&["describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"]) else {
+        ui::detail("no release tag to compare with, so no breaking change was looked for");
+        return None;
+    };
+    let tag = tag.trim().to_owned();
+    let log = git(&["log", "--format=%B%x1e", &format!("{tag}..HEAD")])?;
+    let messages = log
+        .split('\u{1e}')
+        .map(str::trim)
+        .filter(|message| !message.is_empty())
+        .map(str::to_owned)
+        .collect();
+    Some((tag, messages))
+}
+
+/// Whether a commit message marks a breaking change: `!` after the type or the
+/// scope of its subject, or a `BREAKING CHANGE:` footer, as Conventional
+/// Commits writes them.
+fn breaking(message: &str) -> bool {
+    let subject = message.lines().next().unwrap_or_default();
+    let marked = subject.split_once(':').is_some_and(|(head, _)| {
+        head.strip_suffix('!').is_some_and(|head| {
+            let kind = head.split_once('(').map_or(head, |(kind, _)| kind);
+            !kind.is_empty() && kind.bytes().all(|byte| byte.is_ascii_lowercase())
+        })
+    });
+    marked
+        || message.lines().any(|line| {
+            line.starts_with("BREAKING CHANGE:") || line.starts_with("BREAKING-CHANGE:")
+        })
+}
+
+/// The smallest version a release may take after `last`, and the subject of
+/// the first breaking change that asks for it, or `None` when no message since
+/// it marks one.
+fn least(last: (u32, u32, u32), messages: &[String]) -> Option<((u32, u32, u32), String)> {
+    let change = messages.iter().find(|message| breaking(message))?;
+    let subject = change.lines().next().unwrap_or_default().to_owned();
+    let needed = match last {
+        (0, minor, _) => (0, minor + 1, 0),
+        (major, _, _) => (major + 1, 0, 0),
+    };
+    Some((needed, subject))
 }
 
 /// Every file that names the version, and how many times.
@@ -271,6 +367,42 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.contains("silently done nothing"), "{error}");
+    }
+
+    /// The release 0.3.2 was prepared as: a change to what the info line
+    /// announces, released as a patch a caret on 0.3.1 takes.
+    #[test]
+    fn a_breaking_change_takes_the_minor_while_the_version_is_zero() {
+        let messages = [
+            "fix: a row that wraps".to_owned(),
+            "feat!: add TaskFlow, and give the info line a part for notices alone".to_owned(),
+        ];
+        let (needed, subject) = least((0, 3, 1), &messages).expect("a breaking change");
+        assert_eq!(needed, (0, 4, 0));
+        assert!(subject.starts_with("feat!:"), "{subject}");
+        assert!(parse("0.3.2").unwrap() < needed);
+        assert!(parse("0.4.0").unwrap() >= needed);
+        assert_eq!(least((1, 2, 3), &messages).unwrap().0, (2, 0, 0));
+    }
+
+    #[test]
+    fn a_footer_or_a_scope_marks_a_breaking_change_and_nothing_else_does() {
+        assert!(breaking("feat(footer)!: notices alone"));
+        assert!(breaking(
+            "release: 0.4.0\n\nBREAKING CHANGE: move notices to `notice`."
+        ));
+        assert!(!breaking("feat: a flow of tasks"));
+        assert!(!breaking("fix: say \"done!: twice\" once"));
+        assert!(!breaking("docs: BREAKING CHANGE: in prose"));
+        assert_eq!(least((0, 3, 1), &["feat: a flow".to_owned()]), None);
+    }
+
+    #[test]
+    fn a_version_is_three_numbers() {
+        assert_eq!(parse("0.4.0"), Some((0, 4, 0)));
+        assert_eq!(parse("0.4"), None);
+        assert_eq!(parse("0.4.0.1"), None);
+        assert_eq!(parse("0.4.x"), None);
     }
 
     #[test]
