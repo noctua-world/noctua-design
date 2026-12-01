@@ -193,6 +193,7 @@ drift check has nothing to say about a file nothing produces any more.
 cargo xtask build     # compile spec/ into tokens, icons, props types and dist/
 cargo xtask check     # THE gate: spec, source gates, drift, fmt, clippy, tests, independence,
                       #   references, payload. ui::heading in xtask/src/check.rs is the live list
+cargo xtask check --merge-message -   # …or judge only a pull request's title and body (Publishing)
 cargo xtask dev       # build, serve on :8080, rebuild on any change under spec/ or docs-site/
 cargo xtask docs      # pre-render the site into docs-site/dist/, one build per locale
 cargo xtask docs --verify   # …and run the browser suite against it
@@ -1300,9 +1301,10 @@ text**, and every draft carries it, so a flow that asks for a one-time code asks
 four alone, since the examples' password box answers to three. **Every sentence that keeps a secret
 out of a draft says it is one the flow tells**, because a promise of no secret at all is what a
 reader takes away, whatever exception a later sentence gives: `xtask/src/promises.rs` holds this
-file, the contract, `task-flow.js` and the site's caller to it. On this site the page is the
-caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload
-brings an example back where the reader left it. Both halves of an example switched to React are
+file, the contract, `task-flow.js` and the site's caller to it, and a pull request's title and body
+with them (Publishing). On this site the page is the caller, in session storage
+(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
+the reader left it. Both halves of an example switched to React are
 drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
 is described by whichever progress sentence comes first in the document.
 
@@ -1791,7 +1793,14 @@ commit of the same pull request, the release commit at the latest, rather than b
 pushed branch, since a squash commit made so keeps none of the branch's own messages; the pull
 request's title and body are changed to carry it at the next push, its version and tag with them.
 `cargo xtask release` reads every message since the last tag and refuses a version below the one a
-marked change asks for.
+marked change asks for. **CI judges the title and body before a merge takes them**:
+`.github/workflows/pull-request.yml` runs `cargo xtask check --merge-message` at every push to a
+pull request and every edit of its title or body, and refuses a title and body that leave out a
+break a commit since the last tag marks, that name a version above that tag other than the one the
+branch makes (any in the title, a tag such as `v0.4.0`, or one beside the word `release`), or that
+promise more of a task flow's draft than the flow can tell. Whoever merges judges the text they
+pass the same way, with
+`gh pr view <number> --json title,body --jq '.title + "\n\n" + .body' | cargo xtask check --merge-message -`.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,
 `noctua-design-icons`, `noctua-design-grammars`, `noctua-design-theme` and `noctua-design-lineage`

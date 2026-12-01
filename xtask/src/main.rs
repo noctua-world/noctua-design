@@ -14,7 +14,6 @@ mod build;
 mod check;
 mod faces;
 mod gates;
-#[cfg(test)]
 mod promises;
 mod references;
 mod release;
@@ -52,6 +51,18 @@ enum Command {
         /// spec. CI never passes this.
         #[arg(long)]
         spec_only: bool,
+
+        /// Judge the commit a squash merge of a pull request writes — its
+        /// title, a blank line and its body, from this file, or from standard
+        /// input for `-` — against the branch at `HEAD`, and nothing else.
+        ///
+        /// Behind `check` rather than a sixth verb, because it is a gate: the
+        /// merge's commit marks every break since the last tag, names no
+        /// version above it but the branch's, and promises no more of a task
+        /// flow's draft than the flow can tell. CI's `pull-request.yml` runs it
+        /// at every push to a pull request and every edit of one.
+        #[arg(long, value_name = "FILE", conflicts_with = "spec_only")]
+        merge_message: Option<PathBuf>,
     },
 
     /// Watch spec/ and the components, rebuild, and serve the docs site.
@@ -94,7 +105,11 @@ fn main() -> ExitCode {
 
     let outcome = match cli.command {
         Command::Build => build::run(&root, &spec).map(|_| ()),
-        Command::Check { spec_only } => check::run(&root, &spec, spec_only),
+        Command::Check {
+            merge_message: Some(path),
+            ..
+        } => read_message(&path).and_then(|message| release::merge_message(&root, &message)),
+        Command::Check { spec_only, .. } => check::run(&root, &spec, spec_only),
         Command::Dev { port } => dev(&root, &spec, port),
         Command::Docs { verify } => docs(&root, verify),
         Command::Release { version, dry_run } => release::run(&root, &spec, &version, dry_run),
@@ -107,6 +122,19 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// The message `check --merge-message` judges: the file at `path`, or
+/// standard input for `-`.
+fn read_message(path: &Path) -> Result<String, String> {
+    if path == Path::new("-") {
+        let mut message = String::new();
+        std::io::Read::read_to_string(&mut std::io::stdin(), &mut message)
+            .map_err(|error| format!("could not read the message from standard input: {error}"))?;
+        return Ok(message);
+    }
+    std::fs::read_to_string(path)
+        .map_err(|error| format!("could not read the message at {}: {error}", path.display()))
 }
 
 /// `dev` — builds everything, then serves the documentation site it built and

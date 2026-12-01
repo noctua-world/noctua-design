@@ -23,6 +23,20 @@
 //! So the version after one is the next minor while it is `0.x`, and the next
 //! major from `1.0`, counted from the last tag; `least` says which, and `run`
 //! refuses anything below it before it writes or runs the gate.
+//!
+//! # Why a squash merge's message is judged
+//!
+//! Whoever merges a pull request by squash gives the commit its title and body
+//! (`AGENTS.md`, Publishing), so they are all `main` keeps of the branch. A
+//! break the branch's commits mark, a version the branch moved past, or a
+//! promise its commits took back reaches `main`'s history from there, and a
+//! title and body written before the branch's last push are where each one
+//! hides: pull request #5 kept a title with no `!`, a body naming the
+//! `release: 0.3.2` and `v0.3.2` of a branch that had become 0.4.0, and the
+//! draft that holds no secret, after its commits had changed all three.
+//! `merge_message` holds the message to the branch, and CI's
+//! `pull-request.yml` runs it at every push to a pull request and every edit
+//! of its title or body.
 
 use std::path::Path;
 use std::process::Command;
@@ -176,6 +190,113 @@ fn least(last: (u32, u32, u32), messages: &[String]) -> Option<((u32, u32, u32),
         (major, _, _) => (major + 1, 0, 0),
     };
     Some((needed, subject))
+}
+
+/// Judges `message`, the commit a squash merge of a pull request writes on
+/// `main` — its title, a blank line and its body — against the branch it
+/// merges, which is `HEAD`.
+///
+/// It is all `main` keeps of the branch, so it marks a break any commit since
+/// the last tag marks, names no version above that tag but the one the branch
+/// makes, and promises no more of a task flow's draft than the flow can tell
+/// ([`crate::promises`]). Every refusal is printed, not only the first.
+///
+/// # Errors
+///
+/// On a message with no title, on a tree with no release tag to read the
+/// branch from, which is a checkout without the history, and on each refusal
+/// above.
+pub(crate) fn merge_message(root: &Path, message: &str) -> Result<(), String> {
+    ui::heading("merge message");
+    let title = message.lines().next().unwrap_or_default().trim();
+    if title.is_empty() {
+        return Err("the message has no title, so the merge's commit would have no subject".into());
+    }
+    let (tag, messages) = since_last_tag(root).ok_or(
+        "no release tag is reachable from HEAD, so what the branch changed since the last \
+         release could not be read: a checkout for this needs every commit and tag",
+    )?;
+    let last = tag
+        .strip_prefix('v')
+        .and_then(parse)
+        .ok_or_else(|| format!("the last tag, {tag}, is not a `v` and a version"))?;
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml"))
+        .map_err(|error| format!("could not read Cargo.toml: {error}"))?;
+    let current = workspace_version(&manifest)?;
+    let makes = parse(&current).ok_or_else(|| format!("`{current}` is not a version"))?;
+
+    let refused = refusals(message, (&tag, last), &messages, (&current, makes));
+    if refused.is_empty() {
+        ui::ok(&format!(
+            "the title and body mark every break since {tag} and name {current} alone"
+        ));
+        return Ok(());
+    }
+    for refusal in &refused {
+        ui::failure(refusal);
+    }
+    ui::detail("change the pull request's title and body, which the merge takes as its commit");
+    Err(format!("{} refusal(s) of the merge message", refused.len()))
+}
+
+/// What [`merge_message`] refuses in `message`, given the last tag and its version,
+/// the message of every commit since it, and the version the branch makes.
+fn refusals(
+    message: &str,
+    (tag, last): (&str, (u32, u32, u32)),
+    messages: &[String],
+    (current, makes): (&str, (u32, u32, u32)),
+) -> Vec<String> {
+    let mut refused = Vec::new();
+    if let Some(change) = messages.iter().find(|change| breaking(change)) {
+        if !breaking(message) {
+            let subject = change.lines().next().unwrap_or_default();
+            refused.push(format!(
+                "`{subject}` is a breaking change since {tag}, and the title has no `!` after its \
+                 type and the body no `BREAKING CHANGE:` footer at the start of a line, so the \
+                 commit on main says nothing a caller has to do"
+            ));
+        }
+    }
+    for (named, version) in versions(message) {
+        if version > last && version != makes {
+            refused.push(format!(
+                "the message names {named}, above {tag}, and the branch makes {current}"
+            ));
+        }
+    }
+    refused.extend(crate::promises::overpromises(message));
+    refused
+}
+
+/// Every version `message` names as one of this repository's: any in its
+/// title, which names the release a pull request makes, and in its body a tag,
+/// `v0.4.0`, or a version beside the word `release`, as a release commit's
+/// subject writes it and as "the 0.4.0 release" does. A version of anything
+/// else in the body is three bare numbers with no `release` beside them, and
+/// is not read.
+fn versions(message: &str) -> Vec<(String, (u32, u32, u32))> {
+    let release =
+        |word: Option<&&str>| word.is_some_and(|word| word.eq_ignore_ascii_case("release"));
+    let mut named = Vec::new();
+    for (index, line) in message.lines().enumerate() {
+        let words: Vec<&str> = line
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.'))
+            .map(|word| word.trim_end_matches('.'))
+            .filter(|word| !word.is_empty())
+            .collect();
+        for (at, word) in words.iter().enumerate() {
+            let tagged = word.strip_prefix('v');
+            let Some(version) = parse(tagged.unwrap_or(word)) else {
+                continue;
+            };
+            let beside = (at > 0 && release(words.get(at - 1))) || release(words.get(at + 1));
+            if index == 0 || tagged.is_some() || beside {
+                named.push(((*word).to_owned(), version));
+            }
+        }
+    }
+    named
 }
 
 /// Every file that names the version, and how many times.
@@ -425,6 +546,110 @@ mod tests {
                  {paragraph}"
             );
         }
+    }
+
+    /// The branch of pull request #5 once it became 0.4.0: a break, marked by
+    /// its release commit's footer.
+    fn the_branch() -> Vec<String> {
+        vec![
+            "release: 0.4.0\n\nBREAKING CHANGE: move notices to `notice`.".to_owned(),
+            "fix: keep every one-time code out of a task flow's drafts".to_owned(),
+            "feat: add TaskFlow".to_owned(),
+        ]
+    }
+
+    /// The title and body pull request #5 kept after its branch became 0.4.0:
+    /// no mark of the break, the version and tag it was first prepared as, and
+    /// the draft promise its commits took back.
+    #[test]
+    fn a_merge_message_that_leaves_the_branch_behind_is_refused() {
+        let stale = "feat: a flow of small tasks, an info line that announces only its notices, \
+                     and 0.3.2\n\n\
+                     - `dist/task-flow.js` says every change. A draft never holds a password or a \
+                     file, so a caller that keeps it across a reload keeps no secret.\n\n\
+                     - `release: 0.3.2` moves every manifest. The tag `v0.3.2` follows the \
+                     merge.\n- Their publish jobs will fail again, as they did for 0.3.1.\n";
+        let refused = refusals(
+            stale,
+            ("v0.3.1", (0, 3, 1)),
+            &the_branch(),
+            ("0.4.0", (0, 4, 0)),
+        );
+        assert!(
+            refused
+                .iter()
+                .any(|refusal| refusal.contains("breaking change")),
+            "{refused:#?}"
+        );
+        let named: Vec<_> = refused
+            .iter()
+            .filter(|refusal| refusal.contains("the message names"))
+            .collect();
+        assert_eq!(named.len(), 3, "{refused:#?}");
+        assert!(
+            refused
+                .iter()
+                .any(|refusal| refusal.contains("no word of which")),
+            "{refused:#?}"
+        );
+        assert_eq!(refused.len(), 5, "{refused:#?}");
+    }
+
+    #[test]
+    fn a_merge_message_that_carries_the_branch_passes() {
+        let carried = "feat!: a flow of small tasks, and 0.4.0\n\n\
+                       - A draft never holds a file, nor a password or a one-time code the flow \
+                       tells for a secret. A code in a control of the caller's own is text, and \
+                       reaches every draft.\n\n\
+                       - `release: 0.4.0` moves every manifest. The tag `v0.4.0` follows the \
+                       merge, as `v0.3.1` did.\n\n\
+                       BREAKING CHANGE: move notices to `notice`.\n";
+        let refused = refusals(
+            carried,
+            ("v0.3.1", (0, 3, 1)),
+            &the_branch(),
+            ("0.4.0", (0, 4, 0)),
+        );
+        assert!(refused.is_empty(), "{refused:#?}");
+
+        let footer = carried.replacen("feat!:", "feat:", 1);
+        let marked_below = refusals(
+            &footer,
+            ("v0.3.1", (0, 3, 1)),
+            &the_branch(),
+            ("0.4.0", (0, 4, 0)),
+        );
+        assert!(marked_below.is_empty(), "{marked_below:#?}");
+    }
+
+    /// A branch with no break and no release asks for no mark, and refuses a
+    /// version above the last tag, which it does not make.
+    #[test]
+    fn a_branch_with_no_release_names_none() {
+        let branch = ["fix: a word".to_owned()];
+        let quiet = "fix: a word\n\nIt was wrong since v0.3.1.";
+        let none: [String; 0] = [];
+        assert_eq!(
+            refusals(quiet, ("v0.3.1", (0, 3, 1)), &branch, ("0.3.1", (0, 3, 1))),
+            none
+        );
+        let ahead = "fix: a word, for 0.3.2";
+        assert_eq!(
+            refusals(ahead, ("v0.3.1", (0, 3, 1)), &branch, ("0.3.1", (0, 3, 1))).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_version_is_ours_in_the_title_as_a_tag_or_after_release() {
+        let named: Vec<String> = versions(
+            "feat: a flow, and 0.4.0\n\nNode 24.1.0 runs it. Release 0.4.1 later, tag v0.4.2.\n\
+             The 0.4.3 release commit, as they did for 0.3.1.\n",
+        )
+        .into_iter()
+        .map(|(word, _)| word)
+        .collect();
+        assert_eq!(named, ["0.4.0", "0.4.1", "v0.4.2", "0.4.3"]);
     }
 
     #[test]

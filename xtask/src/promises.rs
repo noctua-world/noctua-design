@@ -19,7 +19,9 @@
 //!   Every paragraph that speaks of a draft and a one-time code names "a
 //!   control of the caller's own", the one place a code is not told.
 //!
-//! The tests below hold the tree's texts to both.
+//! The tests below hold the tree's texts to both, and
+//! `cargo xtask check --merge-message` holds the message a squash merge
+//! writes on `main`, which is no file of the tree.
 
 /// Words that keep something out of a draft.
 const ABSENCE: [&str; 10] = [
