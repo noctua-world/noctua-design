@@ -42,7 +42,7 @@ impl FooterLineKind {
 ///
 /// # Accessibility
 ///
-/// The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the content is a `role="status"`, and the control stays outside it.
+/// The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the notice is a `role="status"`, and the content and the control stay outside it.
 #[component]
 pub fn FooterLine(
     /// Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own.
@@ -60,9 +60,11 @@ pub fn FooterLine(
     collapse_label: Option<String>,
     /// What a script finds the expanding control by. It becomes `data-nd-action` on that control.
     action: Option<String>,
-    /// Whether a change to the line's content is announced. On, the content is a `role="status"`. Turn it on for a line that shows notices, and leave it off for one that follows a pointer.
+    /// Whether the line's notices are announced. On, `notice` is in a polite `role="status"` that is on the page while it is empty. What the line holds is never announced.
     #[props(default = false)]
     live: bool,
+    /// A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice.
+    notice: Option<String>,
     /// Extra classes for the root element.
     #[props(default)]
     class: String,
@@ -77,13 +79,25 @@ pub fn FooterLine(
         expand_label
     }
     .unwrap_or_default();
+    // A notice that says nothing is no notice.
+    let notice = notice.filter(|said| !said.is_empty());
+    let noticed = notice.is_some();
 
     rsx! {
         div {
             class: "{root}",
             "data-nd-kind": kind.as_str(),
             "data-nd-expanded": expanded.then_some("true"),
-            div { class: "nd-footer-line-content", role: live.then_some("status"), {children} }
+            "data-nd-notice": noticed.then_some("true"),
+            if live || noticed {
+                div { class: "nd-footer-line-notice", role: live.then_some("status"),
+                    if let Some(said) = notice {
+                        Icon { icon: IconDrawing::INFO, size: IconSize::Small }
+                        span { class: "nd-footer-line-said", "{said}" }
+                    }
+                }
+            }
+            div { class: "nd-footer-line-content", {children} }
             if expandable {
                 button {
                     class: "nd-footer-line-toggle",

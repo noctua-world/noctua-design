@@ -174,6 +174,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!(concat!("../", "dist/", "key-capture.js")),
     ),
     ("log.js", include_str!(concat!("../", "dist/", "log.js"))),
+    (
+        "task-flow.js",
+        include_str!(concat!("../", "dist/", "task-flow.js")),
+    ),
     ("tabs.js", include_str!(concat!("../", "dist/", "tabs.js"))),
     (
         "date-input.js",

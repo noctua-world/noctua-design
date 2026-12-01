@@ -1614,6 +1614,27 @@ a {
   max-inline-size: 100%;
 }
 
+/* A flow of tasks the page keeps (`enhanceTaskFlowHosts` in `shell.js`). It
+   takes the stage's width, as the page it stands in would give it, so the
+   flow's own box is what its query measures. */
+.nd-example-tasks {
+  align-self: stretch;
+  min-inline-size: 0;
+}
+
+/* One task's controls, which the page shows while that task is current. A
+   `<fieldset>` so the page can take a task off the form with one attribute,
+   and drawn as nothing, because a flow draws no box around a task. */
+.nd-example-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* A footer the page turns the lines of (`enhanceLineExpanders` in `shell.js`).
    It takes the stage's width, as the footer it holds would standing there
    alone, so a line still has a width to be cut at. */

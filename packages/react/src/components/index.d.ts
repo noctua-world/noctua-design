@@ -99,6 +99,7 @@ export { TableSection, type TableSectionProps } from "./table_section.js";
 export { Tabs, type TabsProps } from "./tabs.js";
 export { Tag, type TagProps } from "./tag.js";
 export { TagPicker, type TagPickerProps } from "./tag_picker.js";
+export { TaskFlow, type TaskFlowProps } from "./task_flow.js";
 export { Text, type TextProps } from "./text.js";
 export { Textarea, type TextareaProps } from "./textarea.js";
 export { Time, type TimeProps } from "./time.js";

@@ -21,8 +21,10 @@ export interface FooterLineProps {
   collapseLabel?: string;
   /** What a script finds the expanding control by. It becomes `data-nd-action` on that control. */
   action?: string;
-  /** Whether a change to the line's content is announced. On, the content is a `role="status"`. Turn it on for a line that shows notices, and leave it off for one that follows a pointer. */
+  /** Whether the line's notices are announced. On, `notice` is in a polite `role="status"` that is on the page while it is empty. What the line holds is never announced. */
   live?: boolean;
+  /** A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice. */
+  notice?: string;
   className?: string;
   children?: ReactNode;
 }

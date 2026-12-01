@@ -13,6 +13,8 @@
 // A documentation page whose furniture is taller than its content is a defect
 // with a number, so it gets a test with a number.
 
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { PAGE, showParts, url, walker } from "./pages.js";
@@ -595,7 +597,26 @@ const SHELL = [
   ".nd-message-bar",
   ".nd-dialog",
   ".nd-prose-block[data-nd-flow='true']",
+  ".nd-task-flow",
 ].join(", ");
+
+/** The class a selector opens on, such as `.nd-toolbar` for a rail's. */
+const rootOf = (selector) => selector.match(/^\.[a-z0-9-]+/)?.[0] ?? selector;
+
+// TWO LISTS OF ONE INTERFACE. `touch.spec.js` names the components the desktop
+// interface is built from, to measure their targets, and a component added
+// there and not here was never asked about in the window it is promised to
+// work in. A part there, such as `.nd-dialog-actions`, is covered by its
+// component here.
+test("the smallest window is asked of every component the touch walk measures", () => {
+  const source = readFileSync(new URL("./touch.spec.js", import.meta.url), "utf8");
+  const listed = source.match(/^const SHELL = \[$([\s\S]*?)^\]\.join/m)?.[1];
+  expect(listed, "touch.spec.js declares no SHELL list").toBeTruthy();
+  const theirs = [...listed.matchAll(/"([^"]+)"/g)].map(([, selector]) => rootOf(selector));
+  const ours = SHELL.split(", ").map(rootOf);
+  const missing = theirs.filter((root) => !ours.some((one) => root === one || root.startsWith(`${one}-`)));
+  expect(missing, "a component of the interface is not in this file's SHELL").toEqual([]);
+});
 
 walk(
   "nothing the interface's components hold is cut off in its smallest window",

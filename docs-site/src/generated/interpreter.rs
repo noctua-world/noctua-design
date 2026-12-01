@@ -50,8 +50,8 @@ use noctua_design::components::{
     TableHeaderCellAlign, TableHeaderCellScope, TableHeaderCellSort, TableHeaderCellWrap,
     TableHeight, TableLayout, TableRow, TableRowEmphasis, TableRowSelect, TableRules, TableSection,
     TableSectionKind, TableWidth, Tabs, TabsActivation, TabsAppearance, TabsFill, TabsOrientation,
-    TabsSize, Tag, TagPicker, TagPickerSize, TagPressed, TagShape, TagSize, TagVariant, Text,
-    TextSize, TextTone, TextWeight, Textarea, TextareaResize, TextareaSize, Time, TimeInput,
+    TabsSize, Tag, TagPicker, TagPickerSize, TagPressed, TagShape, TagSize, TagVariant, TaskFlow,
+    Text, TextSize, TextTone, TextWeight, Textarea, TextareaResize, TextareaSize, Time, TimeInput,
     TimeInputClock, TimeInputSize, Toast, ToastLive, ToastPlacement, Toolbar, ToolbarDensity,
     ToolbarGroup, ToolbarGroupAlign, ToolbarOrientation, Tooltip, TooltipDelay, TooltipPlacement,
     Tree, TreeItem, TreeSelection, TreeSize, Truncate, TruncateLines, VisuallyHidden,
@@ -164,6 +164,7 @@ pub(crate) fn component(
         "Tabs" => tabs(props, children, scope),
         "Tag" => tag(props, children, scope),
         "TagPicker" => tag_picker(props, children, scope),
+        "TaskFlow" => task_flow(props, children, scope),
         "Text" => text(props, children, scope),
         "Textarea" => textarea(props, children, scope),
         "Time" => time(props, children, scope),
@@ -1755,6 +1756,7 @@ fn footer_line(
     let collapse_label_ = scope.find(props, "collapse_label");
     let action_ = scope.find(props, "action");
     let live_ = scope.flag(props, "live").unwrap_or(false);
+    let notice_ = scope.find(props, "notice");
     let class_ = scope.find(props, "class").unwrap_or_default();
 
     rsx! {
@@ -1766,6 +1768,7 @@ fn footer_line(
             collapse_label: collapse_label_,
             action: action_,
             live: live_,
+            notice: notice_,
             class: class_,
             {render(children, scope)}
         }
@@ -4542,6 +4545,56 @@ fn tag_picker(
             ai_mark: ai_mark_,
             ai_label: ai_label_,
             ai_note: ai_note_,
+            class: class_,
+            {render(children, scope)}
+        }
+    }
+}
+
+/// `TaskFlow`, from a tree.
+fn task_flow(
+    props: &'static [(&'static str, Value)],
+    children: &'static [Node],
+    scope: Scope,
+) -> Element {
+    let name_ = scope
+        .find(props, "name")
+        .expect("TaskFlow.name is required and this tree does not set it");
+    let tasks_ = scope
+        .find(props, "tasks")
+        .expect("TaskFlow.tasks is required and this tree does not set it");
+    let current_ = scope.find(props, "current");
+    let done_ = scope.find(props, "done");
+    let list_label_ = scope
+        .find(props, "list_label")
+        .expect("TaskFlow.list_label is required and this tree does not set it");
+    let progress_label_ = scope
+        .find(props, "progress_label")
+        .expect("TaskFlow.progress_label is required and this tree does not set it");
+    let done_label_ = scope
+        .find(props, "done_label")
+        .expect("TaskFlow.done_label is required and this tree does not set it");
+    let pending_label_ = scope.find(props, "pending_label");
+    let continue_label_ = scope
+        .find(props, "continue_label")
+        .expect("TaskFlow.continue_label is required and this tree does not set it");
+    let back_label_ = scope
+        .find(props, "back_label")
+        .expect("TaskFlow.back_label is required and this tree does not set it");
+    let class_ = scope.find(props, "class").unwrap_or_default();
+
+    rsx! {
+        TaskFlow {
+            name: name_,
+            tasks: tasks_,
+            current: current_,
+            done: done_,
+            list_label: list_label_,
+            progress_label: progress_label_,
+            done_label: done_label_,
+            pending_label: pending_label_,
+            continue_label: continue_label_,
+            back_label: back_label_,
             class: class_,
             {render(children, scope)}
         }

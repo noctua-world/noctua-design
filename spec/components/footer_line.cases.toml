@@ -34,15 +34,50 @@ steps = ["click:button"]
 expect = { absent = ["data-nd-expanded"], focus = "button", present = ["button[aria-expanded=false]"] }
 
 [[case]]
-name = "a live line is a status, and the control is outside it"
-note = "A notice has to be announced when it arrives, and a press on the control must not be read out as a change to the line."
-props = { kind = "info", live = true, expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
-children = "Saved."
-expect = { present = [".nd-footer-line-content[role=status]", ":scope > button.nd-footer-line-toggle"], hidden = ["[role=status] button"] }
+name = "a live line's notice is a status, and the content and the control are outside it"
+note = "A notice has to be announced when it arrives. What a pointer is on is not a notice, and a press on the control must not be read out as a change to the line."
+props = { kind = "info", live = true, notice = "Saved.", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Close the page"
+expect = { attrs = { "data-nd-notice" = "true" }, present = [":scope > .nd-footer-line-notice[role=status] + .nd-footer-line-content:not([role])", ":scope > button.nd-footer-line-toggle"], hidden = ["[role=status] button", "[role=status] .nd-footer-line-content", ".nd-footer-line-content [role]"] }
+
+[[case]]
+name = "a live line with no notice keeps its status on the page, empty"
+note = "A region added to the page with its first notice in it is announced by some screen readers and not by others. One that was there before the notice is announced by all."
+props = { kind = "info", live = true }
+children = "Close the page"
+expect = { absent = ["data-nd-notice"], present = [":scope > .nd-footer-line-notice[role=status]:empty"], visible = [".nd-footer-line-content:not([role])"] }
+
+[[case]]
+name = "a notice takes a line of one line, after the info glyph"
+note = "The notice wins the line (`NOCTUA.md §12.6`). The content goes with whatever glyph it opens on, so the notice brings its own."
+props = { kind = "info", live = true, notice = "Saved." }
+children = "Close the page"
+expect = { visible = [".nd-footer-line-notice > .nd-icon-glyph[data-nd-icon=info] + .nd-footer-line-said"], hidden = [".nd-footer-line-content"] }
+
+[[case]]
+name = "an expanded line shows the notice first and the content under it"
+note = "Expanded, the line shows all it holds, and the notice keeps the first line."
+props = { kind = "info", live = true, notice = "Saved.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Close the page"
+expect = { attrs = { "data-nd-notice" = "true", "data-nd-expanded" = "true" }, visible = [".nd-footer-line-notice", ".nd-footer-line-content"] }
+
+[[case]]
+name = "a notice on a line that is not live is drawn and not announced"
+note = "`live` says whether the line speaks. A caller may show a notice on a line a screen reader is told about some other way."
+props = { kind = "info", notice = "Saved." }
+children = "Close the page"
+expect = { attrs = { "data-nd-notice" = "true" }, visible = [".nd-footer-line-notice:not([role])"] }
+
+[[case]]
+name = "an empty notice is no notice"
+note = "A caller that clears its notice by writing nothing gets the content back, not an info glyph before nothing."
+props = { kind = "info", notice = "" }
+children = "Close the page"
+expect = { absent = ["data-nd-notice"], hidden = [".nd-footer-line-notice"], visible = [".nd-footer-line-content"] }
 
 [[case]]
 name = "a line that is not live is no status"
 note = "A line that follows a pointer changes on every movement, and a live region there would read every one."
 props = { kind = "info" }
 children = "Saved."
-expect = { hidden = [".nd-footer-line-content[role]"] }
+expect = { hidden = ["[role]"] }

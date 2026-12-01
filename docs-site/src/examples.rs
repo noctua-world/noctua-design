@@ -528,6 +528,16 @@ KeyCapture { name: "…", label: "…", value: "KeyH", … }"#,
         ),
     ),
     (
+        "task-flow",
+        example!(
+            r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…",
+    pending_label: "…", continue_label: "…", back_label: "…",
+    fieldset { Input { … } } …
+}"#,
+            Key::ExampleTaskFlowOverview
+        ),
+    ),
+    (
         "option-list",
         example!(
             r#"OptionList { name: "…", label: "…", empty_label: "…",
@@ -771,6 +781,7 @@ pub(crate) fn for_component(name: &str) -> &'static [Example] {
         "KeyCapture" => KEY_CAPTURE,
         "Log" => LOG,
         "LogLine" => LOG_LINE,
+        "TaskFlow" => TASK_FLOW,
         "FooterLine" => FOOTER_LINE,
         "FooterCorner" => FOOTER_CORNER,
         "ListItem" => LIST_ITEM,
@@ -2354,8 +2365,12 @@ const FOOTER_LINE: &[Example] = &[
         Key::ExampleFooterLineExpanded
     ),
     example!(
-        r"FooterLine { kind: FooterLineKind::Info, live: true }",
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…" }"#,
         Key::ExampleFooterLineLive
+    ),
+    example!(
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, … }"#,
+        Key::ExampleFooterLineNoticeExpanded
     ),
 ];
 
@@ -2585,6 +2600,27 @@ const LOG_LINE: &[Example] = &[
     example!(
         r#"LogLine { MatchText { text: "…", hits: "…" } }"#,
         Key::ExampleLogLineFiltered
+    ),
+];
+
+// --- TaskFlow -------------------------------------------------------------------
+
+const TASK_FLOW: &[Example] = &[
+    example!(
+        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…", continue_label: "…", back_label: "…", … }"#,
+        Key::ExampleTaskFlowBasic
+    ),
+    example!(
+        r#"TaskFlow { current: "2", done: "1", pending_label: "…", back_label: "…", … }"#,
+        Key::ExampleTaskFlowPartway
+    ),
+    example!(
+        r"TaskFlow { … } in a narrow box",
+        Key::ExampleTaskFlowNarrow
+    ),
+    example!(
+        r#"TaskFlow { current: "2", done: "1", Input { error: "…", … } }"#,
+        Key::ExampleTaskFlowRefused
     ),
 ];
 

@@ -270,6 +270,11 @@ export const PAGE = {
   // locale sweep and the 320px audit have every construct of it in one column:
   // a table that stacks, a block of code that scrolls and a list in a list.
   prose: "prose/",
+  // The flow of tasks. On this list because its two columns become one in a
+  // narrow box by a query on its own width, and its task names and progress
+  // sentence run longest in `qps`, so the width x locale sweep has a list here
+  // that must give way rather than stack beside the task.
+  taskFlow: "task-flow/",
 };
 
 /**

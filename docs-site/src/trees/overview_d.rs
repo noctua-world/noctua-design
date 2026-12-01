@@ -13,6 +13,7 @@ use crate::trees::lineage::DOE;
 use crate::trees::log::DAEMON;
 use crate::trees::select::{AMBER_DETAILED, CLAY_DETAILED, OCHRE_DETAILED, TEAL_DETAILED};
 use crate::trees::table::{AURORA, BRACKEN, CINTRA, INVOICE_ROW};
+use crate::trees::task_flow::{TASKS, stage, tasks};
 
 /// The invoice that closes the hero's table, in [`INVOICE_ROW`]'s columns.
 ///
@@ -1539,6 +1540,39 @@ KeyCapture { name: "…", label: "…", value: "KeyH", … }"#,
                     ("resume_label", Value::Message(Key::ExampleLogResume)),
                 ],
                 children: DAEMON,
+            }],
+        }],
+    ),
+    (
+        "task-flow",
+        r#"TaskFlow { name: "…", tasks: "…", list_label: "…", progress_label: "…", done_label: "…",
+    pending_label: "…", continue_label: "…", back_label: "…",
+    fieldset { Input { … } } …
+}"#,
+        // AN ACCOUNT SET UP IN THREE TASKS, which the page keeps as a caller
+        // would, so a reload brings the flow back where the reader left it.
+        &[Node::Element {
+            tag: "div",
+            attributes: stage!("nd-example-tasks"),
+            children: &[Node::Component {
+                name: "TaskFlow",
+                props: &[
+                    ("name", Value::Text("overview-task-flow")),
+                    ("tasks", TASKS),
+                    ("list_label", Value::Message(Key::ExampleTaskFlowList)),
+                    (
+                        "progress_label",
+                        Value::Message(Key::ExampleTaskFlowProgress),
+                    ),
+                    ("done_label", Value::Message(Key::ExampleTaskFlowDone)),
+                    ("pending_label", Value::Message(Key::ExampleTaskFlowPending)),
+                    (
+                        "continue_label",
+                        Value::Message(Key::ExampleTaskFlowContinue),
+                    ),
+                    ("back_label", Value::Message(Key::ExampleTaskFlowBack)),
+                ],
+                children: tasks!("overview-task-flow", 1),
             }],
         }],
     ),

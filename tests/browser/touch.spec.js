@@ -6,7 +6,8 @@
 // components the desktop interface is built from (`NOCTUA.md §12`) are the ones
 // a finger meets on a touch screen in a small window: the footer, the prompt,
 // the rails, the drawer, the split's line, the key capture, the log, the lists
-// a keyboard walks, the alert line and the confirmation. They each hold their
+// a keyboard walks, the alert line, the confirmation and the flow of tasks a
+// multi-field change is entered in (`NOCTUA.md §10.10`). They each hold their
 // own controls to the floor in their own spec. This asks it of all of them at
 // once, on every page they are shown on, so a control that one spec never
 // thought to name is measured too.
@@ -39,6 +40,7 @@ const SHELL = [
   ".nd-message-bar[data-nd-presentation='line']",
   ".nd-message-bar-action",
   ".nd-dialog-actions",
+  ".nd-task-flow",
 ].join(", ");
 
 /** Everything in them a pointer or a finger is asked to hit. */

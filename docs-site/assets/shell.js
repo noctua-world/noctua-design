@@ -160,6 +160,7 @@ import { enhanceDrawers, releaseDrawers } from "./drawer.js";
 import { enhanceSplits, releaseSplits } from "./split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "./key-capture.js";
 import { enhanceLogs, releaseLogs } from "./log.js";
+import { enhanceTaskFlows, isSecret, releaseTaskFlows } from "./task-flow.js";
 import { enhanceTabs, releaseTabs } from "./tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "./date-input.js";
 import { enhanceSearches, releaseSearches } from "./search.js";
@@ -1668,6 +1669,7 @@ export function enhanceAll(root = document) {
   enhanceSplits(root);
   enhanceKeyCaptures(root);
   enhanceLogs(root);
+  enhanceTaskFlows(root);
   collapseBlocks(root);
   enhanceDateInputs(root);
   enhanceDatePickers(root);
@@ -1688,6 +1690,7 @@ export function enhanceAll(root = document) {
   enhanceDialogShows(root);
   enhanceDrawerWindows(root);
   enhanceLineExpanders(root);
+  enhanceTaskFlowHosts(root);
   enhanceTabs(root);
   enhanceLineages(root);
   enhanceModels(root);
@@ -1975,6 +1978,192 @@ function releaseLineExpanders(root = document) {
   }
 }
 
+// --- A flow of tasks the page keeps --------------------------------------------
+//
+// THIS IS APPARATUS, AND IT SHIPS NOWHERE. A `TaskFlow` keeps nothing: which
+// task is current, which are done and what each task's controls held are its
+// caller's, and `dist/task-flow.js` only says what changed (`NOCTUA.md §10.10`).
+// On this site the caller is the example, so the page plays its part for an
+// example marked `nd-example-tasks`, as it does for a drawer and a footer line:
+//
+// 1. It KEEPS the state in the tab's session storage, under the flow's name,
+//    so a reload brings the flow back where the reader left it.
+// 2. It DRAWS the state as a caller rendering the flow again would: the
+//    attributes and the text the body writes for it, which are all a state
+//    changes (`TASK_FLOW_DIOXUS` in `crates/noctua-design-emit/src/controls.rs`
+//    says why), from the three sentences the example carries.
+// 3. It SHOWS the current task's controls, with the draft it kept, and takes
+//    the others out of the form.
+//
+// `data-nd-current` is written last, so the flow's own script, which watches
+// that one attribute, finds the new task drawn when it moves the focus.
+//
+// ONE FLOW, HOWEVER MANY COPIES DRAW IT. An example switched to React keeps its
+// Dioxus half in the document, hidden, with the same ids, so the React
+// heading's `aria-describedby` names the hidden half's progress sentence, the
+// first in the document with that id. Every copy of a flow is drawn from one
+// state whenever it moves, so whichever copy an id resolves to says the
+// current task.
+
+/** Every example whose flow the page keeps, so a subtree can be released. */
+const taskHosts = new WeakMap();
+
+/** Each kept flow's state and the copies that draw it, by where it is kept. */
+const taskFlowsKept = new Map();
+
+/** Where a flow's state is kept, before its name. */
+const TASK_STATE = "nd-example-task-flow:";
+
+function enhanceTaskFlowHosts(root = document) {
+  for (const stage of root.querySelectorAll(".nd-example-tasks")) {
+    if (taskHosts.has(stage)) continue;
+    const flow = stage.querySelector("[data-nd-task-flow]");
+    if (!flow) continue;
+    const binding = new AbortController();
+    const key = TASK_STATE + flow.getAttribute("data-nd-task-flow");
+    const total = flow.querySelectorAll(".nd-task-flow-item").length;
+
+    // A STORAGE THAT REFUSES IS A FLOW KEPT FOR THE VISIT. A private window or
+    // blocked site data throws, and the example still walks its tasks.
+    const keep = (state) => {
+      try {
+        sessionStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        // Kept in `state` alone, for as long as the page is open.
+      }
+    };
+    const stored = () => {
+      try {
+        const state = JSON.parse(sessionStorage.getItem(key) ?? "null");
+        return state && Number.isInteger(state.current) && Array.isArray(state.done) ? state : null;
+      } catch {
+        return null;
+      }
+    };
+    let kept = taskFlowsKept.get(key);
+    if (!kept) {
+      const state = stored() ?? {
+        current: Number(flow.getAttribute("data-nd-current")) || 1,
+        done: (flow.getAttribute("data-nd-done") || "").split(",").filter(Boolean).map(Number),
+        drafts: {},
+      };
+      state.drafts ??= {};
+      kept = { state, copies: new Set() };
+      taskFlowsKept.set(key, kept);
+    }
+    const { state, copies } = kept;
+    const draw = () => drawTaskFlow(stage, flow, state);
+    copies.add(draw);
+    taskHosts.set(stage, () => {
+      binding.abort();
+      copies.delete(draw);
+      if (copies.size === 0) taskFlowsKept.delete(key);
+    });
+    draw();
+    /** Draws every copy of the flow but `except`. */
+    const drawAll = (except = null) => {
+      for (const one of copies) if (one !== except) one();
+    };
+
+    const { signal } = binding;
+    flow.addEventListener("nd-task-flow-draft", (event) => {
+      state.drafts[event.detail.task] = event.detail.draft;
+      keep(state);
+      // The other copies take the draft too, so a half switched back to
+      // shows what was typed in this one.
+      drawAll(draw);
+    }, { signal });
+    flow.addEventListener("nd-task-flow-finish", (event) => {
+      const { task, draft } = event.detail;
+      state.drafts[task] = draft;
+      if (!state.done.includes(task)) state.done.push(task);
+      // The next task not done, after this one and then from the start. A
+      // flow with every task done goes on to the next task in order, because
+      // a narrow flow puts its list away and the back control reaches only
+      // the task before: staying put would leave a done task after this one
+      // out of reach, across a reload too.
+      const order = [...Array(total).keys()].map((index) => ((task + index) % total) + 1);
+      state.current = order.find((one) => !state.done.includes(one)) ?? order[0];
+      keep(state);
+      drawAll();
+    }, { signal });
+    flow.addEventListener("nd-task-flow-go", (event) => {
+      state.current = event.detail.task;
+      keep(state);
+      drawAll();
+    }, { signal });
+  }
+}
+
+/** Draws `state` on `flow` as its caller rendering it again would. */
+function drawTaskFlow(stage, flow, { current, done, drafts }) {
+  const items = [...flow.querySelectorAll(".nd-task-flow-item")];
+  const total = items.length;
+  const at = current >= 1 && current <= total ? current : 1;
+  const finished = [...new Set(done)].filter((one) => one >= 1 && one <= total).sort((a, b) => a - b);
+  const stateOf = (one) => (one === at ? "current" : finished.includes(one) ? "done" : "pending");
+  const said = {
+    done: stage.getAttribute("data-nd-done-label") ?? "",
+    pending: stage.getAttribute("data-nd-pending-label") ?? "",
+  };
+
+  items.forEach((item, index) => {
+    const one = index + 1;
+    const ticked = finished.includes(one);
+    item.setAttribute("data-nd-state", stateOf(one));
+    if (ticked) item.setAttribute("data-nd-done", "true");
+    else item.removeAttribute("data-nd-done");
+    const control = item.querySelector(".nd-task-flow-go");
+    if (!control) return;
+    control.disabled = stateOf(one) === "pending";
+    if (one === at) control.setAttribute("aria-current", "step");
+    else control.removeAttribute("aria-current");
+    const word = control.querySelector(".nd-visually-hidden");
+    if (word) word.textContent = ticked ? said.done : one === at ? "" : said.pending;
+  });
+  flow.querySelectorAll(".nd-task-flow-mark").forEach((mark, index) => {
+    mark.setAttribute("data-nd-state", stateOf(index + 1));
+  });
+
+  const heading = flow.querySelector(".nd-task-flow-heading");
+  if (heading) heading.textContent = items[at - 1]?.querySelector(".nd-task-flow-name")?.textContent ?? "";
+  const progress = flow.querySelector(".nd-task-flow-progress-text");
+  if (progress) {
+    progress.textContent = (stage.getAttribute("data-nd-progress-label") ?? "")
+      .replaceAll("{current}", String(at))
+      .replaceAll("{total}", String(total));
+  }
+  const back = flow.querySelector(".nd-task-flow-back");
+  if (back) back.hidden = at === 1;
+
+  // THE CURRENT TASK'S CONTROLS, AND NO OTHER'S. A hidden task's controls would
+  // still be posted with the form, so a task off the page is `disabled` too.
+  for (const task of stage.querySelectorAll("[data-nd-example-task]")) {
+    const mine = Number(task.getAttribute("data-nd-example-task")) === at;
+    task.hidden = !mine;
+    task.disabled = !mine;
+    if (!mine) continue;
+    const draft = drafts[at] ?? [];
+    for (const control of task.querySelectorAll("input[name], textarea[name], select[name]")) {
+      // A draft holds no secret the flow can tell, so a password box comes
+      // back empty, even one the reader revealed.
+      if (isSecret(control)) continue;
+      const entry = draft.find(([name]) => name === control.name);
+      if (entry) control.value = entry[1];
+    }
+  }
+
+  flow.setAttribute("data-nd-done", finished.join(","));
+  flow.setAttribute("data-nd-current", String(at));
+}
+
+function releaseTaskFlowHosts(root = document) {
+  for (const stage of root.querySelectorAll(".nd-example-tasks")) {
+    taskHosts.get(stage)?.();
+    taskHosts.delete(stage);
+  }
+}
+
 function releaseDrawerWindows(root = document) {
   for (const stage of root.querySelectorAll(".nd-example-window")) {
     if (stage.dataset.ndEnhanced !== "drawer-window") continue;
@@ -2008,6 +2197,7 @@ export function releaseAll(root = document) {
   releaseModels(root);
   releaseLineages(root);
   releaseTabs(root);
+  releaseTaskFlowHosts(root);
   releaseLineExpanders(root);
   releaseDrawerWindows(root);
   releaseDialogShows(root);
@@ -2031,6 +2221,7 @@ export function releaseAll(root = document) {
   // nothing: it reads the declared cap and writes one attribute on the block,
   // which goes when the block does. The gap is named here rather than filled
   // with an empty function, so the two lists still read against each other.
+  releaseTaskFlows(root);
   releaseLogs(root);
   releaseKeyCaptures(root);
   releaseSplits(root);

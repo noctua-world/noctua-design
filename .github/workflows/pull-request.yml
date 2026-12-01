@@ -1,0 +1,48 @@
+# The commit a squash merge writes on `main`, judged against the branch.
+#
+# Whoever merges a pull request by squash gives the commit its title and body
+# (`AGENTS.md`, Publishing), so they are all `main` keeps of the branch.
+# `cargo xtask check --merge-message` holds them to it: they mark every break
+# since the last tag, name no version above it but the one the branch makes,
+# and promise no more of a task flow's draft than the flow can tell.
+#
+# ITS OWN WORKFLOW, BECAUSE AN EDIT IS ONE OF ITS EVENTS. A title or a body
+# changed after the last push starts no run on GitHub's default types, and
+# widening `ci.yml`'s would run the gate on three systems and the browser suite
+# again for a word of prose.
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+# Read-only by default; the job asks for what it needs.
+permissions: {}
+
+jobs:
+  merge-message:
+    name: cargo xtask check --merge-message
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # Every commit and every tag, because the judge reads the branch from
+      # the last release tag.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install the pinned toolchain
+        run: rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Through the environment and never written into the script: a title is
+      # text whoever opens a pull request chooses, and an expression inside
+      # `run:` is pasted into the shell before it runs.
+      - name: Judge the title and body
+        run: printf '%s\n\n%s\n' "$TITLE" "$BODY" | cargo xtask check --merge-message -
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}

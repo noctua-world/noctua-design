@@ -13,9 +13,13 @@ import { createElement as h } from "react";
 
 import { Icon } from "./icon.js";
 import { chevronUp } from "@noctua-world/design-tokens/icons/chevron-up.js";
-export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLabel, action, live, className, children, ...rest }) {
+import { info } from "@noctua-world/design-tokens/icons/info.js";
+export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLabel, action, live, notice, className, children, ...rest }) {
   const kind_ = kind ?? "modeline";
   const root = ["nd-footer-line", className].filter(Boolean).join(" ");
+
+  // See the Dioxus half: a notice that says nothing is no notice.
+  const said = notice ? notice : null;
 
   return h(
     "div",
@@ -23,13 +27,18 @@ export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLa
       className: root,
       "data-nd-kind": kind_,
       "data-nd-expanded": expanded ? "true" : undefined,
+      "data-nd-notice": said != null ? "true" : undefined,
       ...rest,
     },
-    h(
-      "div",
-      { key: "c", className: "nd-footer-line-content", role: live ? "status" : undefined },
-      children,
-    ),
+    live || said != null
+      ? h(
+          "div",
+          { key: "n", className: "nd-footer-line-notice", role: live ? "status" : undefined },
+          said != null ? h(Icon, { key: "i", icon: info, size: "small" }) : null,
+          said != null ? h("span", { key: "s", className: "nd-footer-line-said" }, said) : null,
+        )
+      : null,
+    h("div", { key: "c", className: "nd-footer-line-content" }, children),
     expandable
       ? h(
           "button",

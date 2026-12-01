@@ -103,6 +103,7 @@ import { TableSection } from "@noctua-world/design-react/components/table_sectio
 import { Tabs } from "@noctua-world/design-react/components/tabs.js";
 import { Tag } from "@noctua-world/design-react/components/tag.js";
 import { TagPicker } from "@noctua-world/design-react/components/tag_picker.js";
+import { TaskFlow } from "@noctua-world/design-react/components/task_flow.js";
 import { Text } from "@noctua-world/design-react/components/text.js";
 import { Textarea } from "@noctua-world/design-react/components/textarea.js";
 import { Time } from "@noctua-world/design-react/components/time.js";
@@ -208,6 +209,7 @@ export const COMPONENTS = {
   Tabs,
   Tag,
   TagPicker,
+  TaskFlow,
   Text,
   Textarea,
   Time,

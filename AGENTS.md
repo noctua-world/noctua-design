@@ -193,6 +193,7 @@ drift check has nothing to say about a file nothing produces any more.
 cargo xtask build     # compile spec/ into tokens, icons, props types and dist/
 cargo xtask check     # THE gate: spec, source gates, drift, fmt, clippy, tests, independence,
                       #   references, payload. ui::heading in xtask/src/check.rs is the live list
+cargo xtask check --merge-message -   # …or judge only a pull request's title and body (Publishing)
 cargo xtask dev       # build, serve on :8080, rebuild on any change under spec/ or docs-site/
 cargo xtask docs      # pre-render the site into docs-site/dist/, one build per locale
 cargo xtask docs --verify   # …and run the browser suite against it
@@ -327,6 +328,7 @@ of these carries measured rules, not description:
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
+| a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
 | what both implementations must *do* | `spec/components/<name>.cases.toml`, and `crates/noctua-design-spec/src/conformance.rs` for the vocabulary a step may use |
 | `Lineage`, or anything in three dimensions | `crates/noctua-design-lineage/src/lib.rs` |
 | reader-facing prose, or the Portuguese | `crates/noctua-design-spec/src/prose.rs` |
@@ -963,6 +965,15 @@ bare `<button>` because it says `aria-expanded="false"`, which `Button` never wr
 only behind `@media (hover: hover)`, and a pointer on the line or the focus inside it shows it,
 so a touch screen and a keyboard both reach it.
 
+**A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
+every movement and is not a notice, so a line's content is never a live region. A notice is
+`notice`, a part of its own before the content, after the info glyph the line draws for it. With
+`live` that part is a polite `role="status"` on the page while it is empty, so a notice written into
+it later is announced. **A notice takes the line** (`NOCTUA.md §12.6`): on a line of one line the
+content is put away by `data-nd-notice` until the notice is gone, and an expanded line shows the
+notice first and the content under it, which then leaves out an info glyph of its own.
+`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree.
+
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
 while folded, and it takes its height from what is above it: a footer that opened over the page
@@ -1255,6 +1266,75 @@ window (320 by 240, `NOCTUA.md §12.19`), so the surface scrolls as one, which a
 radius may, and the answers stick to its foot. The platform scrolls a surface to the control it
 focuses, and with the answers at the end of what scrolls a confirmation opened on them with the
 question above its top edge. The gap above the surface is the smaller of sixteen steps and a share of the window.
+
+### The task flow
+
+**Several pieces of data that achieve one goal are entered as small tasks, and `TaskFlow` is the one
+component that does it** (`NOCTUA.md §10.10`): a flow that hand-rolls its own stepper is a defect
+there. The task on the left is a real `<form>`, its name an `<h2>`, then the caller's controls and a
+continue control that submits them, so the platform checks `required` and the rest and Enter in a
+control finishes the task. The numbered list on the right is an `<ol>` of buttons in a named
+`<nav>`: a done task goes back to it, the current one is `aria-current="step"` and takes the focus
+to its heading, and one still to come is `disabled`. Below the `sm` step of the flow's own box the
+list is put away and the progress sentence with one mark per task stands above the task, by a
+container query, so two columns are never stacked. The back control is then the only way to the
+task before, which is why `back_label` is required: every flow can be narrow, in a window of 320 by
+240 (`NOCTUA.md §12.19`) or a narrow column on a wide one. A done task after the current one is
+reached by the task the caller makes current when this one is finished, so a caller with every task
+done goes on to the next in order rather than staying put, as this site's does.
+
+**The state is the caller's, and the flow stores nothing.** `tasks` is the names, one per line,
+because the root draws them twice and a Dioxus component cannot look inside its children. `current`
+and `done` say where the reader is, and the children are the current task's controls, drawn with
+the values the caller kept. `dist/task-flow.js` says every change and makes none:
+`nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
+place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
+file, nor a password or a one-time code the flow tells for a secret, so what a caller keeps across
+a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
+component that draws it**: `Input`'s reveal control turns its box into `type="text"`, and an
+`OtpField` with `autocomplete` off draws boxes of `type="text"` with no token, so `isSecret` in
+`dist/task-flow.js` takes the box of an `Input` that draws a reveal control, every box of an
+`OtpField`, an `autocomplete` naming a password or a one-time code, and a control the flow once saw
+as `type="password"`, by its name. **A code in a control of the caller's own that is none of these
+is text**, and every draft carries it. A flow therefore asks for a one-time code with an
+`OtpField`, or with a control whose `autocomplete` names `one-time-code`, so that the flow tells it.
+Each way the flow tells a secret has a test of its own, since the examples' password box answers to
+three. **Every sentence that names a secret in a paragraph about a draft says it is one the flow
+tells**, by whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a
+promise of no secret at all is what a reader takes away, whatever exception a later sentence gives.
+A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
+flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
+into a control, box or field, one beside another name of a secret, one counted as a reader is given
+codes, "a code" or "no code", and any in a sentence that names an `OtpField`. A code review, a code
+point, an exit code and the code of a script are none, so a pull request opened as a draft may say
+them. Only the exception is spared, and by its shape: a sentence that names a control of the
+caller's own, says what is typed there is text, or that a draft carries it or it reaches one, holds
+the word code once and no other name the file lists, and holds none of the words that keep
+something out, "no", "not" or "n't", and "never" among them. That file holds this one, the contract
+whole, the comments of `task-flow.js` and of the site's caller to it, and a pull request's title
+and body with them (Publishing). On this site the page is the caller, in session storage
+(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
+the reader left it. Both halves of an example switched to React are
+drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
+is described by whichever progress sentence comes first in the document.
+
+**Every state is an attribute or a text on an element that stays.** A task is a button whatever its
+state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
+its name is on every task, and the back control's wrapper is `hidden` on the first task. A caller
+that patches the page rather than rendering it again, as the desktop does, changes attributes and
+text and inserts nothing, and no element the keyboard is on is replaced.
+
+**The step is said once, by the focus.** When `current` changes while the keyboard is in the flow,
+or was lost from it with the old task, the script moves the focus to the new heading, which the
+progress sentence describes. No live region says it again, and a change made while the reader is
+elsewhere moves nothing. **A press says where the reader is as well as the focus**: a press on a
+paragraph outside the flow sends the focus to `<body>` with no `relatedTarget`, which is also what a
+control taken off the page with its task leaves, so the script tells the two apart by the press. A
+press outside counts only once the focus has left, a mouse's as it goes down and a finger's at the
+tap's `click`, because a finger panning the page from a paragraph moves no focus and the keyboard is
+still in the flow. `tests/browser/task-flow.spec.js` holds the keyboard walk, the narrow box, the
+reload, the tree, a second seat, a pan and a tap, each way a secret is told and an example walked in
+React.
 
 ### The reading column
 
@@ -1708,6 +1788,31 @@ filename — so no token is stored anywhere. **Renaming either workflow file sil
 publishing**, and the error does not mention the filename. Both are idempotent: a run that dies
 halfway is repeated with `workflow_dispatch` for the existing tag, because "already published" is
 the one failure each tolerates. `cargo xtask release` prepares the version.
+
+**A breaking change takes the minor while the version is 0.x, and the major after.** Cargo and npm
+read a caret on `0.3.1` as every `0.3.x` from it up, so a change a caller must act on, released as
+a patch, reaches every consumer with no edit and no warning. Such a change is marked `!` after its
+type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
+pull request's title and body. **Whoever merges by squash gives the commit that title and body**,
+because this repository's own default writes the branch's commit messages as the body, and the
+subject of a branch of one commit as the title: the body is read with
+`gh pr view <number> --json body --jq .body` and piped into
+`gh pr merge <number> --squash --subject "<its title> (#<number>)" --body-file -`, or both are
+pasted into the merge dialog. A break seen only once its commit was pushed is marked by a later
+commit of the same pull request, the release commit at the latest, rather than by rewriting a
+pushed branch, since a squash commit made so keeps none of the branch's own messages; the pull
+request's title and body are changed to carry it at the next push, its version and tag with them.
+`cargo xtask release` reads every message since the last tag and refuses a version below the one a
+marked change asks for. **CI judges the title and body before a merge takes them**:
+`.github/workflows/pull-request.yml` runs `cargo xtask check --merge-message` at every push to a
+pull request and every edit of its title or body, and refuses a title and body that leave out a
+break a commit since the last tag marks, that name a version above that tag other than the one the
+branch makes (any in the title, a tag such as `v0.4.0`, or one beside the word `release`), or that
+name a secret in a paragraph about a task flow's draft without saying it is one the flow tells, a
+code counting as a secret only where it is a reader's, such as one typed into a control, and never
+as a code review or an exit code (The task flow). Whoever merges judges the text they pass the same
+way, with
+`gh pr view <number> --json title,body --jq '.title + "\n\n" + .body' | cargo xtask check --merge-message -`.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,
 `noctua-design-icons`, `noctua-design-grammars`, `noctua-design-theme` and `noctua-design-lineage`

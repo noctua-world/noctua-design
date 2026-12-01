@@ -646,6 +646,8 @@ pub enum Key {
     ComponentLogSummary,
     /// `component.log-line.summary`
     ComponentLogLineSummary,
+    /// `component.task-flow.summary`
+    ComponentTaskFlowSummary,
     /// `component.prompt.summary`
     ComponentPromptSummary,
     /// `component.option-group.summary`
@@ -1404,6 +1406,8 @@ pub enum Key {
     ExampleFooterLineExpanded,
     /// `example.footer-line.live`
     ExampleFooterLineLive,
+    /// `example.footer-line.notice-expanded`
+    ExampleFooterLineNoticeExpanded,
     /// `example.footer-corner.sides`
     ExampleFooterCornerSides,
     /// `example.footer-corner.control`
@@ -1532,6 +1536,42 @@ pub enum Key {
     ExampleKeyCaptureClear,
     /// `example.key-capture.refusal`
     ExampleKeyCaptureRefusal,
+    /// `example.task-flow.overview`
+    ExampleTaskFlowOverview,
+    /// `example.task-flow.basic`
+    ExampleTaskFlowBasic,
+    /// `example.task-flow.partway`
+    ExampleTaskFlowPartway,
+    /// `example.task-flow.narrow`
+    ExampleTaskFlowNarrow,
+    /// `example.task-flow.refused`
+    ExampleTaskFlowRefused,
+    /// `example.task-flow.name`
+    ExampleTaskFlowName,
+    /// `example.task-flow.email`
+    ExampleTaskFlowEmail,
+    /// `example.task-flow.password`
+    ExampleTaskFlowPassword,
+    /// `example.task-flow.list`
+    ExampleTaskFlowList,
+    /// `example.task-flow.progress`
+    ExampleTaskFlowProgress,
+    /// `example.task-flow.done`
+    ExampleTaskFlowDone,
+    /// `example.task-flow.pending`
+    ExampleTaskFlowPending,
+    /// `example.task-flow.continue`
+    ExampleTaskFlowContinue,
+    /// `example.task-flow.back`
+    ExampleTaskFlowBack,
+    /// `example.task-flow.display-name`
+    ExampleTaskFlowDisplayName,
+    /// `example.task-flow.address`
+    ExampleTaskFlowAddress,
+    /// `example.task-flow.new-password`
+    ExampleTaskFlowNewPassword,
+    /// `example.task-flow.refusal`
+    ExampleTaskFlowRefusal,
     /// `example.log.overview`
     ExampleLogOverview,
     /// `example.log.follows`
@@ -4664,8 +4704,12 @@ pub enum Key {
     ComponentFooterLinePropActionDoc,
     /// `component.footer-line.prop.live.doc`
     ComponentFooterLinePropLiveDoc,
+    /// `component.footer-line.prop.notice.doc`
+    ComponentFooterLinePropNoticeDoc,
     /// `component.footer-line.prop.children.doc`
     ComponentFooterLinePropChildrenDoc,
+    /// `component.footer-line.state.noticed.doc`
+    ComponentFooterLineStateNoticedDoc,
     /// `component.heading.a11y-notes`
     ComponentHeadingA11yNotes,
     /// `component.heading.prop.level.doc`
@@ -6564,6 +6608,44 @@ pub enum Key {
     ComponentTagPickerKeyTabName,
     /// `component.tag-picker.key.tab.action`
     ComponentTagPickerKeyTabAction,
+    /// `component.task-flow.guidance`
+    ComponentTaskFlowGuidance,
+    /// `component.task-flow.a11y-notes`
+    ComponentTaskFlowA11yNotes,
+    /// `component.task-flow.prop.name.doc`
+    ComponentTaskFlowPropNameDoc,
+    /// `component.task-flow.prop.tasks.doc`
+    ComponentTaskFlowPropTasksDoc,
+    /// `component.task-flow.prop.current.doc`
+    ComponentTaskFlowPropCurrentDoc,
+    /// `component.task-flow.prop.done.doc`
+    ComponentTaskFlowPropDoneDoc,
+    /// `component.task-flow.prop.list_label.doc`
+    ComponentTaskFlowPropListLabelDoc,
+    /// `component.task-flow.prop.progress_label.doc`
+    ComponentTaskFlowPropProgressLabelDoc,
+    /// `component.task-flow.prop.done_label.doc`
+    ComponentTaskFlowPropDoneLabelDoc,
+    /// `component.task-flow.prop.pending_label.doc`
+    ComponentTaskFlowPropPendingLabelDoc,
+    /// `component.task-flow.prop.continue_label.doc`
+    ComponentTaskFlowPropContinueLabelDoc,
+    /// `component.task-flow.prop.back_label.doc`
+    ComponentTaskFlowPropBackLabelDoc,
+    /// `component.task-flow.prop.children.doc`
+    ComponentTaskFlowPropChildrenDoc,
+    /// `component.task-flow.key.enter.name`
+    ComponentTaskFlowKeyEnterName,
+    /// `component.task-flow.key.enter.action`
+    ComponentTaskFlowKeyEnterAction,
+    /// `component.task-flow.key.space.name`
+    ComponentTaskFlowKeySpaceName,
+    /// `component.task-flow.key.space.action`
+    ComponentTaskFlowKeySpaceAction,
+    /// `component.task-flow.key.tab.name`
+    ComponentTaskFlowKeyTabName,
+    /// `component.task-flow.key.tab.action`
+    ComponentTaskFlowKeyTabAction,
     /// `component.text.prop.size.doc`
     ComponentTextPropSizeDoc,
     /// `component.text.prop.weight.doc`
@@ -6930,7 +7012,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3403] = [
+    pub const ALL: [Self; 3444] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7194,6 +7276,7 @@ impl Key {
         Self::ComponentKeyCaptureSummary,
         Self::ComponentLogSummary,
         Self::ComponentLogLineSummary,
+        Self::ComponentTaskFlowSummary,
         Self::ComponentPromptSummary,
         Self::ComponentOptionGroupSummary,
         Self::ComponentOptionItemSummary,
@@ -7573,6 +7656,7 @@ impl Key {
         Self::ExampleFooterLineCut,
         Self::ExampleFooterLineExpanded,
         Self::ExampleFooterLineLive,
+        Self::ExampleFooterLineNoticeExpanded,
         Self::ExampleFooterCornerSides,
         Self::ExampleFooterCornerControl,
         Self::ExampleFooterLabel,
@@ -7637,6 +7721,24 @@ impl Key {
         Self::ExampleKeyCaptureEmpty,
         Self::ExampleKeyCaptureClear,
         Self::ExampleKeyCaptureRefusal,
+        Self::ExampleTaskFlowOverview,
+        Self::ExampleTaskFlowBasic,
+        Self::ExampleTaskFlowPartway,
+        Self::ExampleTaskFlowNarrow,
+        Self::ExampleTaskFlowRefused,
+        Self::ExampleTaskFlowName,
+        Self::ExampleTaskFlowEmail,
+        Self::ExampleTaskFlowPassword,
+        Self::ExampleTaskFlowList,
+        Self::ExampleTaskFlowProgress,
+        Self::ExampleTaskFlowDone,
+        Self::ExampleTaskFlowPending,
+        Self::ExampleTaskFlowContinue,
+        Self::ExampleTaskFlowBack,
+        Self::ExampleTaskFlowDisplayName,
+        Self::ExampleTaskFlowAddress,
+        Self::ExampleTaskFlowNewPassword,
+        Self::ExampleTaskFlowRefusal,
         Self::ExampleLogOverview,
         Self::ExampleLogFollows,
         Self::ExampleLogStill,
@@ -9203,7 +9305,9 @@ impl Key {
         Self::ComponentFooterLinePropCollapseLabelDoc,
         Self::ComponentFooterLinePropActionDoc,
         Self::ComponentFooterLinePropLiveDoc,
+        Self::ComponentFooterLinePropNoticeDoc,
         Self::ComponentFooterLinePropChildrenDoc,
+        Self::ComponentFooterLineStateNoticedDoc,
         Self::ComponentHeadingA11yNotes,
         Self::ComponentHeadingPropLevelDoc,
         Self::ComponentHeadingPropSizeDoc,
@@ -10153,6 +10257,25 @@ impl Key {
         Self::ComponentTagPickerKeyEscapeAction,
         Self::ComponentTagPickerKeyTabName,
         Self::ComponentTagPickerKeyTabAction,
+        Self::ComponentTaskFlowGuidance,
+        Self::ComponentTaskFlowA11yNotes,
+        Self::ComponentTaskFlowPropNameDoc,
+        Self::ComponentTaskFlowPropTasksDoc,
+        Self::ComponentTaskFlowPropCurrentDoc,
+        Self::ComponentTaskFlowPropDoneDoc,
+        Self::ComponentTaskFlowPropListLabelDoc,
+        Self::ComponentTaskFlowPropProgressLabelDoc,
+        Self::ComponentTaskFlowPropDoneLabelDoc,
+        Self::ComponentTaskFlowPropPendingLabelDoc,
+        Self::ComponentTaskFlowPropContinueLabelDoc,
+        Self::ComponentTaskFlowPropBackLabelDoc,
+        Self::ComponentTaskFlowPropChildrenDoc,
+        Self::ComponentTaskFlowKeyEnterName,
+        Self::ComponentTaskFlowKeyEnterAction,
+        Self::ComponentTaskFlowKeySpaceName,
+        Self::ComponentTaskFlowKeySpaceAction,
+        Self::ComponentTaskFlowKeyTabName,
+        Self::ComponentTaskFlowKeyTabAction,
         Self::ComponentTextPropSizeDoc,
         Self::ComponentTextPropWeightDoc,
         Self::ComponentTextPropToneDoc,
@@ -10603,6 +10726,7 @@ impl Key {
             Self::ComponentKeyCaptureSummary => "component.key-capture.summary",
             Self::ComponentLogSummary => "component.log.summary",
             Self::ComponentLogLineSummary => "component.log-line.summary",
+            Self::ComponentTaskFlowSummary => "component.task-flow.summary",
             Self::ComponentPromptSummary => "component.prompt.summary",
             Self::ComponentOptionGroupSummary => "component.option-group.summary",
             Self::ComponentOptionItemSummary => "component.option-item.summary",
@@ -10982,6 +11106,7 @@ impl Key {
             Self::ExampleFooterLineCut => "example.footer-line.cut",
             Self::ExampleFooterLineExpanded => "example.footer-line.expanded",
             Self::ExampleFooterLineLive => "example.footer-line.live",
+            Self::ExampleFooterLineNoticeExpanded => "example.footer-line.notice-expanded",
             Self::ExampleFooterCornerSides => "example.footer-corner.sides",
             Self::ExampleFooterCornerControl => "example.footer-corner.control",
             Self::ExampleFooterLabel => "example.footer.label",
@@ -11046,6 +11171,24 @@ impl Key {
             Self::ExampleKeyCaptureEmpty => "example.key-capture.empty",
             Self::ExampleKeyCaptureClear => "example.key-capture.clear",
             Self::ExampleKeyCaptureRefusal => "example.key-capture.refusal",
+            Self::ExampleTaskFlowOverview => "example.task-flow.overview",
+            Self::ExampleTaskFlowBasic => "example.task-flow.basic",
+            Self::ExampleTaskFlowPartway => "example.task-flow.partway",
+            Self::ExampleTaskFlowNarrow => "example.task-flow.narrow",
+            Self::ExampleTaskFlowRefused => "example.task-flow.refused",
+            Self::ExampleTaskFlowName => "example.task-flow.name",
+            Self::ExampleTaskFlowEmail => "example.task-flow.email",
+            Self::ExampleTaskFlowPassword => "example.task-flow.password",
+            Self::ExampleTaskFlowList => "example.task-flow.list",
+            Self::ExampleTaskFlowProgress => "example.task-flow.progress",
+            Self::ExampleTaskFlowDone => "example.task-flow.done",
+            Self::ExampleTaskFlowPending => "example.task-flow.pending",
+            Self::ExampleTaskFlowContinue => "example.task-flow.continue",
+            Self::ExampleTaskFlowBack => "example.task-flow.back",
+            Self::ExampleTaskFlowDisplayName => "example.task-flow.display-name",
+            Self::ExampleTaskFlowAddress => "example.task-flow.address",
+            Self::ExampleTaskFlowNewPassword => "example.task-flow.new-password",
+            Self::ExampleTaskFlowRefusal => "example.task-flow.refusal",
             Self::ExampleLogOverview => "example.log.overview",
             Self::ExampleLogFollows => "example.log.follows",
             Self::ExampleLogStill => "example.log.still",
@@ -12900,7 +13043,9 @@ impl Key {
             }
             Self::ComponentFooterLinePropActionDoc => "component.footer-line.prop.action.doc",
             Self::ComponentFooterLinePropLiveDoc => "component.footer-line.prop.live.doc",
+            Self::ComponentFooterLinePropNoticeDoc => "component.footer-line.prop.notice.doc",
             Self::ComponentFooterLinePropChildrenDoc => "component.footer-line.prop.children.doc",
+            Self::ComponentFooterLineStateNoticedDoc => "component.footer-line.state.noticed.doc",
             Self::ComponentHeadingA11yNotes => "component.heading.a11y-notes",
             Self::ComponentHeadingPropLevelDoc => "component.heading.prop.level.doc",
             Self::ComponentHeadingPropSizeDoc => "component.heading.prop.size.doc",
@@ -14132,6 +14277,31 @@ impl Key {
             Self::ComponentTagPickerKeyEscapeAction => "component.tag-picker.key.escape.action",
             Self::ComponentTagPickerKeyTabName => "component.tag-picker.key.tab.name",
             Self::ComponentTagPickerKeyTabAction => "component.tag-picker.key.tab.action",
+            Self::ComponentTaskFlowGuidance => "component.task-flow.guidance",
+            Self::ComponentTaskFlowA11yNotes => "component.task-flow.a11y-notes",
+            Self::ComponentTaskFlowPropNameDoc => "component.task-flow.prop.name.doc",
+            Self::ComponentTaskFlowPropTasksDoc => "component.task-flow.prop.tasks.doc",
+            Self::ComponentTaskFlowPropCurrentDoc => "component.task-flow.prop.current.doc",
+            Self::ComponentTaskFlowPropDoneDoc => "component.task-flow.prop.done.doc",
+            Self::ComponentTaskFlowPropListLabelDoc => "component.task-flow.prop.list_label.doc",
+            Self::ComponentTaskFlowPropProgressLabelDoc => {
+                "component.task-flow.prop.progress_label.doc"
+            }
+            Self::ComponentTaskFlowPropDoneLabelDoc => "component.task-flow.prop.done_label.doc",
+            Self::ComponentTaskFlowPropPendingLabelDoc => {
+                "component.task-flow.prop.pending_label.doc"
+            }
+            Self::ComponentTaskFlowPropContinueLabelDoc => {
+                "component.task-flow.prop.continue_label.doc"
+            }
+            Self::ComponentTaskFlowPropBackLabelDoc => "component.task-flow.prop.back_label.doc",
+            Self::ComponentTaskFlowPropChildrenDoc => "component.task-flow.prop.children.doc",
+            Self::ComponentTaskFlowKeyEnterName => "component.task-flow.key.enter.name",
+            Self::ComponentTaskFlowKeyEnterAction => "component.task-flow.key.enter.action",
+            Self::ComponentTaskFlowKeySpaceName => "component.task-flow.key.space.name",
+            Self::ComponentTaskFlowKeySpaceAction => "component.task-flow.key.space.action",
+            Self::ComponentTaskFlowKeyTabName => "component.task-flow.key.tab.name",
+            Self::ComponentTaskFlowKeyTabAction => "component.task-flow.key.tab.action",
             Self::ComponentTextPropSizeDoc => "component.text.prop.size.doc",
             Self::ComponentTextPropWeightDoc => "component.text.prop.weight.doc",
             Self::ComponentTextPropToneDoc => "component.text.prop.tone.doc",
@@ -14856,6 +15026,9 @@ impl Locale {
                 Key::ComponentLogLineSummary => {
                     "Show one line of a log: its time, its level, its source and its message."
                 }
+                Key::ComponentTaskFlowSummary => {
+                    "Let users enter several pieces of data as small tasks, one at a time, beside a numbered list."
+                }
                 Key::ComponentPromptSummary => {
                     "Let users type on a line with a block cursor, and send what they typed."
                 }
@@ -15561,7 +15734,10 @@ impl Locale {
                     "Expanded, the line wraps and grows, and the control stays showing."
                 }
                 Key::ExampleFooterLineLive => {
-                    "`live` makes the content a `role=\"status\"`, so a notice is announced when it arrives."
+                    "`notice` takes the line after an info glyph. With `live` it is a polite `role=\"status\"`, and what the line holds is never announced."
+                }
+                Key::ExampleFooterLineNoticeExpanded => {
+                    "Expanded, the notice keeps the first line and what the line holds stands under it, without an info glyph of its own."
                 }
                 Key::ExampleFooterCornerSides => {
                     "A corner is as wide as a rail and as tall as the footer."
@@ -15705,6 +15881,34 @@ impl Locale {
                 Key::ExampleKeyCaptureRefusal => {
                     "The production channel already uses this shortcut."
                 }
+                Key::ExampleTaskFlowOverview => {
+                    "An account set up in three tasks. Finish one and the next takes its place. Reload the page and the flow comes back where it was."
+                }
+                Key::ExampleTaskFlowBasic => {
+                    "The required props alone. The flow opens on its first task, and the tasks after it cannot be pressed yet."
+                }
+                Key::ExampleTaskFlowPartway => {
+                    "`current` and `done` say where the reader is. A done task is ticked, and pressing it goes back to it."
+                }
+                Key::ExampleTaskFlowNarrow => {
+                    "In a narrow box the list gives way to the progress sentence and one mark per task."
+                }
+                Key::ExampleTaskFlowRefused => {
+                    "The caller refused the answer, so the flow stays on its task. The field says why, as `Field` says it everywhere."
+                }
+                Key::ExampleTaskFlowName => "Name",
+                Key::ExampleTaskFlowEmail => "Email",
+                Key::ExampleTaskFlowPassword => "Password",
+                Key::ExampleTaskFlowList => "Tasks",
+                Key::ExampleTaskFlowProgress => "Task {current} of {total}",
+                Key::ExampleTaskFlowDone => "done",
+                Key::ExampleTaskFlowPending => "not started",
+                Key::ExampleTaskFlowContinue => "Continue",
+                Key::ExampleTaskFlowBack => "Back",
+                Key::ExampleTaskFlowDisplayName => "Display name",
+                Key::ExampleTaskFlowAddress => "Email address",
+                Key::ExampleTaskFlowNewPassword => "New password",
+                Key::ExampleTaskFlowRefusal => "Enter an email address with an @ in it.",
                 Key::ExampleLogOverview => {
                     "A daemon's log as it runs. Scroll up and it stops following, and the control at its end takes you back to the newest line."
                 }
@@ -18996,7 +19200,7 @@ impl Locale {
                     "Use a footer line for one line of a `Footer`. `kind` says which of the three it is, and the kind decides its shade and whether it stays one line tall."
                 }
                 Key::ComponentFooterLineA11yNotes => {
-                    "The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the content is a `role=\"status\"`, and the control stays outside it."
+                    "The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the notice is a `role=\"status\"`, and the content and the control stay outside it."
                 }
                 Key::ComponentFooterLinePropKindDoc => {
                     "Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own."
@@ -19017,10 +19221,16 @@ impl Locale {
                     "What a script finds the expanding control by. It becomes `data-nd-action` on that control."
                 }
                 Key::ComponentFooterLinePropLiveDoc => {
-                    "Whether a change to the line's content is announced. On, the content is a `role=\"status\"`. Turn it on for a line that shows notices, and leave it off for one that follows a pointer."
+                    "Whether the line's notices are announced. On, `notice` is in a polite `role=\"status\"` that is on the page while it is empty. What the line holds is never announced."
+                }
+                Key::ComponentFooterLinePropNoticeDoc => {
+                    "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "What the line holds. Every drawing in it is an `Icon`."
+                }
+                Key::ComponentFooterLineStateNoticedDoc => {
+                    "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "The level must not skip. An `<h2>` followed by an `<h4>` leaves a gap in the outline a screen reader navigates by. Choose the level from the document and the size from the design."
@@ -21601,6 +21811,57 @@ impl Locale {
                 Key::ComponentTagPickerKeyTabAction => {
                     "Leaves the field. Tags are **not** tab stops, and are reached with the arrow keys from an empty composer."
                 }
+                Key::ComponentTaskFlowGuidance => {
+                    "Use a task flow whenever several pieces of data achieve one goal, such as activating an account. Each task asks for a few of them, and the reader finishes one before the next. For one setting on a page of its own, use a `Field` alone."
+                }
+                Key::ComponentTaskFlowA11yNotes => {
+                    "The task is a `<form>` that opens on its name, an `<h2>` the focus moves to when the task changes. The list is an `<ol>` in a named `<nav>`, and the current task's button is `aria-current=\"step\"`."
+                }
+                Key::ComponentTaskFlowPropNameDoc => {
+                    "What this flow is, as a script finds it. Every event the flow says carries it, and every id inside starts with `nd-task-flow-` and this name. **Required**."
+                }
+                Key::ComponentTaskFlowPropTasksDoc => {
+                    "The name of every task, one per line and in order, such as *Introduction* then *Language*. Blank lines are skipped, so a task's number is its place among the lines that are not blank. Required."
+                }
+                Key::ComponentTaskFlowPropCurrentDoc => {
+                    "The number of the task on the left, counted from 1. Absent, or a number outside the list, is the first task."
+                }
+                Key::ComponentTaskFlowPropDoneDoc => {
+                    "The numbers of the tasks that are done, separated by commas, such as `1,2`. A done task is ticked in the list and can be gone back to. Anything else in the list is skipped."
+                }
+                Key::ComponentTaskFlowPropListLabelDoc => {
+                    "The name of the list of tasks, such as *Tasks*. It names the `<nav>` the list is in. Required."
+                }
+                Key::ComponentTaskFlowPropProgressLabelDoc => {
+                    "The sentence shown in place of the list in a narrow box, with `{current}` and `{total}` for the numbers, such as *Task {current} of {total}*. It also describes the task's heading. Required."
+                }
+                Key::ComponentTaskFlowPropDoneLabelDoc => {
+                    "The word a screen reader hears after the name of a done task, such as *done*. A tick draws the same state. Required."
+                }
+                Key::ComponentTaskFlowPropPendingLabelDoc => {
+                    "The word a screen reader hears after the name of a task still to come, such as *not started*. Without it such a task is said by its name and its unavailable button alone."
+                }
+                Key::ComponentTaskFlowPropContinueLabelDoc => {
+                    "The name of the control that finishes the task on the left, such as *Continue*. It submits the task's controls. Required."
+                }
+                Key::ComponentTaskFlowPropBackLabelDoc => {
+                    "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Required, because a narrow box puts the list away, and then this control is the only way back."
+                }
+                Key::ComponentTaskFlowPropChildrenDoc => {
+                    "The controls of the task on the left, such as `Field`s, drawn with the values the caller kept. They are submitted together when the task is finished."
+                }
+                Key::ComponentTaskFlowKeyEnterName => "Enter",
+                Key::ComponentTaskFlowKeyEnterAction => {
+                    "In a control of the task, finishes it as the continue control does. On a task in the list, presses it."
+                }
+                Key::ComponentTaskFlowKeySpaceName => "Space",
+                Key::ComponentTaskFlowKeySpaceAction => {
+                    "On a task in the list, or on the continue or back control, presses it."
+                }
+                Key::ComponentTaskFlowKeyTabName => "Tab",
+                Key::ComponentTaskFlowKeyTabAction => {
+                    "Walks the controls of the task, then the continue and back controls, then the done and current tasks in the list."
+                }
                 Key::ComponentTextPropSizeDoc => {
                     "The size, from the type scale: `caption`, `small`, `body` or `lead`. Defaults to `body`."
                 }
@@ -22565,6 +22826,9 @@ impl Locale {
                 Key::ComponentLogLineSummary => {
                     "Mostre uma linha de um registro: a hora, o nível, a origem e a mensagem."
                 }
+                Key::ComponentTaskFlowSummary => {
+                    "Deixe a pessoa informar vários dados em pequenas tarefas, uma por vez, junto a uma lista numerada."
+                }
                 Key::ComponentPromptSummary => {
                     "Deixe a pessoa digitar numa linha com cursor em bloco e enviar o que digitou."
                 }
@@ -23280,7 +23544,10 @@ impl Locale {
                     "Expandida, a linha quebra e cresce, e o controle continua à mostra."
                 }
                 Key::ExampleFooterLineLive => {
-                    "`live` faz do conteúdo um `role=\"status\"`, então um aviso é anunciado quando chega."
+                    "`notice` toma a linha depois de um glifo de informação. Com `live` é um `role=\"status\"` educado, e o conteúdo nunca é anunciado."
+                }
+                Key::ExampleFooterLineNoticeExpanded => {
+                    "Expandida, o aviso fica na primeira linha e o que a linha contém fica embaixo dele, sem um glifo de informação próprio."
                 }
                 Key::ExampleFooterCornerSides => {
                     "Um canto tem a largura de um trilho e a altura do rodapé."
@@ -23424,6 +23691,34 @@ impl Locale {
                 Key::ExampleKeyCaptureEmpty => "Nenhum",
                 Key::ExampleKeyCaptureClear => "Remover o atalho",
                 Key::ExampleKeyCaptureRefusal => "O canal de produção já usa este atalho.",
+                Key::ExampleTaskFlowOverview => {
+                    "Uma conta configurada em três tarefas. Termine uma e a próxima toma o lugar dela. Recarregue a página e o fluxo volta onde estava."
+                }
+                Key::ExampleTaskFlowBasic => {
+                    "Só as props obrigatórias. O fluxo abre na primeira tarefa, e as tarefas depois dela ainda não podem ser pressionadas."
+                }
+                Key::ExampleTaskFlowPartway => {
+                    "`current` e `done` dizem onde a pessoa está. Uma tarefa concluída leva um tique, e pressioná-la volta a ela."
+                }
+                Key::ExampleTaskFlowNarrow => {
+                    "Numa caixa estreita a lista dá lugar à frase de progresso e a uma marca por tarefa."
+                }
+                Key::ExampleTaskFlowRefused => {
+                    "Quem chama recusou a resposta, então o fluxo fica na tarefa. O campo diz por quê, como `Field` diz em todo lugar."
+                }
+                Key::ExampleTaskFlowName => "Nome",
+                Key::ExampleTaskFlowEmail => "E-mail",
+                Key::ExampleTaskFlowPassword => "Senha",
+                Key::ExampleTaskFlowList => "Tarefas",
+                Key::ExampleTaskFlowProgress => "Tarefa {current} de {total}",
+                Key::ExampleTaskFlowDone => "concluída",
+                Key::ExampleTaskFlowPending => "não iniciada",
+                Key::ExampleTaskFlowContinue => "Continuar",
+                Key::ExampleTaskFlowBack => "Voltar",
+                Key::ExampleTaskFlowDisplayName => "Nome de exibição",
+                Key::ExampleTaskFlowAddress => "Endereço de e-mail",
+                Key::ExampleTaskFlowNewPassword => "Nova senha",
+                Key::ExampleTaskFlowRefusal => "Digite um endereço de e-mail com um @.",
                 Key::ExampleLogOverview => {
                     "O registro de um daemon enquanto roda. Role para cima e ele para de acompanhar, e o controle no fim leva de volta à linha mais nova."
                 }
@@ -26743,7 +27038,7 @@ impl Locale {
                     "Use uma linha de rodapé para uma linha de um `Footer`. `kind` diz qual das três ela é, e o tipo decide o tom dela e se ela fica com uma linha de altura."
                 }
                 Key::ComponentFooterLineA11yNotes => {
-                    "O controle que expande é um `<button>` de verdade com `aria-expanded`, escrito como `true` ou `false`. Ele tem pelo menos 24 pixels de lado, como pede a WCAG 2.5.8. Com `live`, o conteúdo é um `role=\"status\"`, e o controle fica fora dele."
+                    "O controle que expande é um `<button>` de verdade com `aria-expanded`, escrito como `true` ou `false`. Ele tem pelo menos 24 pixels de lado, como pede a WCAG 2.5.8. Com `live`, o aviso é um `role=\"status\"`, e o conteúdo e o controle ficam fora dele."
                 }
                 Key::ComponentFooterLinePropKindDoc => {
                     "Qual linha é esta: `modeline`, para controles, `info`, para estado, ou `prompt`, para a linha de digitar. Cada uma tem o próprio tom, e `prompt` tem o da página."
@@ -26764,10 +27059,16 @@ impl Locale {
                     "Como um script encontra o controle que expande. Vira `data-nd-action` nesse controle."
                 }
                 Key::ComponentFooterLinePropLiveDoc => {
-                    "Se uma mudança no conteúdo da linha é anunciada. Ligado, o conteúdo é um `role=\"status\"`. Ligue numa linha que mostra avisos, e deixe desligado numa que segue um ponteiro."
+                    "Se os avisos da linha são anunciados. Ligado, `notice` fica num `role=\"status\"` educado que está na página mesmo vazio. O que a linha contém nunca é anunciado."
+                }
+                Key::ComponentFooterLinePropNoticeDoc => {
+                    "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação, e vem primeiro numa linha expandida. Vazio não é aviso."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "O que a linha contém. Todo desenho nela é um `Icon`."
+                }
+                Key::ComponentFooterLineStateNoticedDoc => {
+                    "Escrito enquanto `notice` tem um aviso. Numa linha de uma linha o conteúdo é guardado até o aviso sair."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "O nível não pode pular. Um `<h2>` seguido de um `<h4>` deixa um buraco no sumário pelo qual um leitor de tela navega. Escolha o nível pelo documento e o tamanho pelo desenho."
@@ -29354,6 +29655,57 @@ impl Locale {
                 Key::ComponentTagPickerKeyTabAction => {
                     "Sai do campo. As tags **não** são paradas de tabulação, e são alcançadas com as setas a partir da caixa de texto vazia."
                 }
+                Key::ComponentTaskFlowGuidance => {
+                    "Use um fluxo de tarefas sempre que vários dados servem a um objetivo, como ativar uma conta. Cada tarefa pede alguns deles, e a pessoa termina uma antes da próxima. Para uma configuração numa página só dela, use só um `Field`."
+                }
+                Key::ComponentTaskFlowA11yNotes => {
+                    "A tarefa é um `<form>` que abre com o nome dela, um `<h2>` para onde o foco vai quando a tarefa muda. A lista é um `<ol>` num `<nav>` nomeado, e o botão da tarefa atual tem `aria-current=\"step\"`."
+                }
+                Key::ComponentTaskFlowPropNameDoc => {
+                    "O que é este fluxo, como um script o encontra. Todo evento que o fluxo diz o leva, e todo id dentro dele começa com `nd-task-flow-` e este nome. **Obrigatório**."
+                }
+                Key::ComponentTaskFlowPropTasksDoc => {
+                    "O nome de cada tarefa, um por linha e em ordem, como *Introdução* e depois *Idioma*. Linhas em branco são puladas, então o número de uma tarefa é o lugar dela entre as linhas que não estão em branco. Obrigatório."
+                }
+                Key::ComponentTaskFlowPropCurrentDoc => {
+                    "O número da tarefa à esquerda, contado a partir de 1. Ausente, ou um número fora da lista, é a primeira tarefa."
+                }
+                Key::ComponentTaskFlowPropDoneDoc => {
+                    "Os números das tarefas concluídas, separados por vírgulas, como `1,2`. Uma tarefa concluída leva um tique na lista e dá para voltar a ela. O resto da lista é pulado."
+                }
+                Key::ComponentTaskFlowPropListLabelDoc => {
+                    "O nome da lista de tarefas, como *Tarefas*. Ele nomeia o `<nav>` em que a lista está. Obrigatório."
+                }
+                Key::ComponentTaskFlowPropProgressLabelDoc => {
+                    "A frase mostrada no lugar da lista numa caixa estreita, com `{current}` e `{total}` para os números, como *Tarefa {current} de {total}*. Ela também descreve o título da tarefa. Obrigatório."
+                }
+                Key::ComponentTaskFlowPropDoneLabelDoc => {
+                    "A palavra que um leitor de tela ouve depois do nome de uma tarefa concluída, como *concluída*. Um tique desenha o mesmo estado. Obrigatório."
+                }
+                Key::ComponentTaskFlowPropPendingLabelDoc => {
+                    "A palavra que um leitor de tela ouve depois do nome de uma tarefa que ainda vem, como *não iniciada*. Sem ela essa tarefa é dita só pelo nome e pelo botão indisponível."
+                }
+                Key::ComponentTaskFlowPropContinueLabelDoc => {
+                    "O nome do controle que termina a tarefa à esquerda, como *Continuar*. Ele envia os controles da tarefa. Obrigatório."
+                }
+                Key::ComponentTaskFlowPropBackLabelDoc => {
+                    "O nome do controle que volta uma tarefa, como *Voltar*. Ele não é desenhado na primeira tarefa. Obrigatório, porque uma caixa estreita guarda a lista, e então este controle é o único caminho de volta."
+                }
+                Key::ComponentTaskFlowPropChildrenDoc => {
+                    "Os controles da tarefa à esquerda, como `Field`s, desenhados com os valores que quem chama guardou. Eles são enviados juntos quando a tarefa termina."
+                }
+                Key::ComponentTaskFlowKeyEnterName => "Enter",
+                Key::ComponentTaskFlowKeyEnterAction => {
+                    "Num controle da tarefa, termina-a como o controle de continuar faz. Numa tarefa da lista, pressiona-a."
+                }
+                Key::ComponentTaskFlowKeySpaceName => "Espaço",
+                Key::ComponentTaskFlowKeySpaceAction => {
+                    "Numa tarefa da lista, ou no controle de continuar ou de voltar, pressiona-o."
+                }
+                Key::ComponentTaskFlowKeyTabName => "Tab",
+                Key::ComponentTaskFlowKeyTabAction => {
+                    "Percorre os controles da tarefa, os de continuar e voltar, e então as tarefas concluídas e a atual na lista."
+                }
                 Key::ComponentTextPropSizeDoc => {
                     "O tamanho, pela escala tipográfica: `caption`, `small`, `body` ou `lead`. Padrão `body`."
                 }
@@ -30344,6 +30696,9 @@ impl Locale {
                 Key::ComponentLogLineSummary => {
                     "⟦Shoow oonee liinee oof aa loog: iits tiimee, iits leeveel, iits soouurcee aand iits meessaagee.⟧"
                 }
+                Key::ComponentTaskFlowSummary => {
+                    "⟦Leet uuseers eenteer seeveeraal piieecees oof daataa aas smaall taasks, oonee aat aa tiimee, beesiidee aa nuumbeereed liist.⟧"
+                }
                 Key::ComponentPromptSummary => {
                     "⟦Leet uuseers typee oon aa liinee wiith aa bloock cuursoor, aand seend whaat theey typeed.⟧"
                 }
@@ -31073,7 +31428,10 @@ impl Locale {
                     "⟦EExpaandeed, thee liinee wraaps aand groows, aand thee coontrool staays shoowiing.⟧"
                 }
                 Key::ExampleFooterLineLive => {
-                    "⟦`liivee` maakees thee coonteent aa `roolee=\"staatuus\"`, soo aa nootiicee iis aannoouunceed wheen iit aarriivees.⟧"
+                    "⟦`nootiicee` taakees thee liinee aafteer aan iinfoo glyph. Wiith `liivee` iit iis aa pooliitee `roolee=\"staatuus\"`, aand whaat thee liinee hoolds iis neeveer aannoouunceed.⟧"
+                }
+                Key::ExampleFooterLineNoticeExpanded => {
+                    "⟦EExpaandeed, thee nootiicee keeeeps thee fiirst liinee aand whaat thee liinee hoolds staands uundeer iit, wiithoouut aan iinfoo glyph oof iits oown.⟧"
                 }
                 Key::ExampleFooterCornerSides => {
                     "⟦AA coorneer iis aas wiidee aas aa raaiil aand aas taall aas thee fooooteer.⟧"
@@ -31222,6 +31580,36 @@ impl Locale {
                 Key::ExampleKeyCaptureClear => "⟦Reemoovee thee shoortcuut⟧",
                 Key::ExampleKeyCaptureRefusal => {
                     "⟦Thee prooduuctiioon chaanneel aalreeaady uusees thiis shoortcuut.⟧"
+                }
+                Key::ExampleTaskFlowOverview => {
+                    "⟦AAn aaccoouunt seet uup iin threeee taasks. Fiiniish oonee aand thee neext taakees iits plaacee. Reelooaad thee paagee aand thee floow coomees baack wheeree iit waas.⟧"
+                }
+                Key::ExampleTaskFlowBasic => {
+                    "⟦Thee reequuiireed proops aaloonee. Thee floow oopeens oon iits fiirst taask, aand thee taasks aafteer iit caannoot bee preesseed yeet.⟧"
+                }
+                Key::ExampleTaskFlowPartway => {
+                    "⟦`cuurreent` aand `doonee` saay wheeree thee reeaadeer iis. AA doonee taask iis tiickeed, aand preessiing iit gooees baack too iit.⟧"
+                }
+                Key::ExampleTaskFlowNarrow => {
+                    "⟦IIn aa naarroow boox thee liist giivees waay too thee proogreess seenteencee aand oonee maark peer taask.⟧"
+                }
+                Key::ExampleTaskFlowRefused => {
+                    "⟦Thee caalleer reefuuseed thee aansweer, soo thee floow staays oon iits taask. Thee fiieeld saays why, aas `Fiieeld` saays iit eeveerywheeree.⟧"
+                }
+                Key::ExampleTaskFlowName => "⟦Naamee⟧",
+                Key::ExampleTaskFlowEmail => "⟦EEmaaiil⟧",
+                Key::ExampleTaskFlowPassword => "⟦Paasswoord⟧",
+                Key::ExampleTaskFlowList => "⟦Taasks⟧",
+                Key::ExampleTaskFlowProgress => "⟦Taask {current} oof {total}⟧",
+                Key::ExampleTaskFlowDone => "⟦doonee⟧",
+                Key::ExampleTaskFlowPending => "⟦noot staarteed⟧",
+                Key::ExampleTaskFlowContinue => "⟦Coontiinuuee⟧",
+                Key::ExampleTaskFlowBack => "⟦Baack⟧",
+                Key::ExampleTaskFlowDisplayName => "⟦Diisplaay naamee⟧",
+                Key::ExampleTaskFlowAddress => "⟦EEmaaiil aaddreess⟧",
+                Key::ExampleTaskFlowNewPassword => "⟦Neew paasswoord⟧",
+                Key::ExampleTaskFlowRefusal => {
+                    "⟦EEnteer aan eemaaiil aaddreess wiith aan @ iin iit.⟧"
                 }
                 Key::ExampleLogOverview => {
                     "⟦AA daaeemoon's loog aas iit ruuns. Scrooll uup aand iit stoops foolloowiing, aand thee coontrool aat iits eend taakees yoouu baack too thee neeweest liinee.⟧"
@@ -34638,7 +35026,7 @@ impl Locale {
                     "⟦UUsee aa fooooteer liinee foor oonee liinee oof aa `Fooooteer`. `kiind` saays whiich oof thee threeee iit iis, aand thee kiind deeciidees iits shaadee aand wheetheer iit staays oonee liinee taall.⟧"
                 }
                 Key::ComponentFooterLineA11yNotes => {
-                    "⟦Thee eexpaandiing coontrool iis aa reeaal `<buuttoon>` wiith `aariiaa-eexpaandeed`, wriitteen aas `truuee` oor `faalsee`. IIt iis aat leeaast 24 piixeels squuaaree, aas WCAAG 2.5.8 aasks. Wiith `liivee`, thee coonteent iis aa `roolee=\"staatuus\"`, aand thee coontrool staays oouutsiidee iit.⟧"
+                    "⟦Thee eexpaandiing coontrool iis aa reeaal `<buuttoon>` wiith `aariiaa-eexpaandeed`, wriitteen aas `truuee` oor `faalsee`. IIt iis aat leeaast 24 piixeels squuaaree, aas WCAAG 2.5.8 aasks. Wiith `liivee`, thee nootiicee iis aa `roolee=\"staatuus\"`, aand thee coonteent aand thee coontrool staay oouutsiidee iit.⟧"
                 }
                 Key::ComponentFooterLinePropKindDoc => {
                     "⟦Whiich liinee thiis iis: `moodeeliinee`, foor coontrools, `iinfoo`, foor staatuus, oor `proompt`, foor thee liinee too typee iin. EEaach haas iits oown shaadee, aand `proompt` haas thee paagee's oown.⟧"
@@ -34659,10 +35047,16 @@ impl Locale {
                     "⟦Whaat aa scriipt fiinds thee eexpaandiing coontrool by. IIt beecoomees `daataa-nd-aactiioon` oon thaat coontrool.⟧"
                 }
                 Key::ComponentFooterLinePropLiveDoc => {
-                    "⟦Wheetheer aa chaangee too thee liinee's coonteent iis aannoouunceed. OOn, thee coonteent iis aa `roolee=\"staatuus\"`. Tuurn iit oon foor aa liinee thaat shoows nootiicees, aand leeaavee iit ooff foor oonee thaat foolloows aa pooiinteer.⟧"
+                    "⟦Wheetheer thee liinee's nootiicees aaree aannoouunceed. OOn, `nootiicee` iis iin aa pooliitee `roolee=\"staatuus\"` thaat iis oon thee paagee whiilee iit iis eempty. Whaat thee liinee hoolds iis neeveer aannoouunceed.⟧"
+                }
+                Key::ComponentFooterLinePropNoticeDoc => {
+                    "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph, aand coomees fiirst iin aan eexpaandeed liinee. EEmpty iis noo nootiicee.⟧"
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`.⟧"
+                }
+                Key::ComponentFooterLineStateNoticedDoc => {
+                    "⟦Seet whiilee `nootiicee` hoolds oonee. OOn aa liinee oof oonee liinee thee coonteent iis puut aawaay uuntiil thee nootiicee iis goonee.⟧"
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "⟦Thee leeveel muust noot skiip. AAn `<h2>` foollooweed by aan `<h4>` leeaavees aa gaap iin thee oouutliinee aa screeeen reeaadeer naaviigaatees by. Choooosee thee leeveel froom thee doocuumeent aand thee siizee froom thee deesiign.⟧"
@@ -37278,6 +37672,57 @@ impl Locale {
                 Key::ComponentTagPickerKeyTabName => "⟦Taab⟧",
                 Key::ComponentTagPickerKeyTabAction => {
                     "⟦Leeaavees thee fiieeld. Taags aaree **noot** taab stoops, aand aaree reeaacheed wiith thee aarroow keeys froom aan eempty coompooseer.⟧"
+                }
+                Key::ComponentTaskFlowGuidance => {
+                    "⟦UUsee aa taask floow wheeneeveer seeveeraal piieecees oof daataa aachiieevee oonee gooaal, suuch aas aactiivaatiing aan aaccoouunt. EEaach taask aasks foor aa feew oof theem, aand thee reeaadeer fiiniishees oonee beefooree thee neext. Foor oonee seettiing oon aa paagee oof iits oown, uusee aa `Fiieeld` aaloonee.⟧"
+                }
+                Key::ComponentTaskFlowA11yNotes => {
+                    "⟦Thee taask iis aa `<foorm>` thaat oopeens oon iits naamee, aan `<h2>` thee foocuus moovees too wheen thee taask chaangees. Thee liist iis aan `<ool>` iin aa naameed `<naav>`, aand thee cuurreent taask's buuttoon iis `aariiaa-cuurreent=\"steep\"`.⟧"
+                }
+                Key::ComponentTaskFlowPropNameDoc => {
+                    "⟦Whaat thiis floow iis, aas aa scriipt fiinds iit. EEveery eeveent thee floow saays caarriiees iit, aand eeveery iid iinsiidee staarts wiith `nd-taask-floow-` aand thiis naamee. **Reequuiireed**.⟧"
+                }
+                Key::ComponentTaskFlowPropTasksDoc => {
+                    "⟦Thee naamee oof eeveery taask, oonee peer liinee aand iin oordeer, suuch aas *IIntrooduuctiioon* theen *Laanguuaagee*. Blaank liinees aaree skiippeed, soo aa taask's nuumbeer iis iits plaacee aamoong thee liinees thaat aaree noot blaank. Reequuiireed.⟧"
+                }
+                Key::ComponentTaskFlowPropCurrentDoc => {
+                    "⟦Thee nuumbeer oof thee taask oon thee leeft, coouunteed froom 1. AAbseent, oor aa nuumbeer oouutsiidee thee liist, iis thee fiirst taask.⟧"
+                }
+                Key::ComponentTaskFlowPropDoneDoc => {
+                    "⟦Thee nuumbeers oof thee taasks thaat aaree doonee, seepaaraateed by coommaas, suuch aas `1,2`. AA doonee taask iis tiickeed iin thee liist aand caan bee goonee baack too. AAnythiing eelsee iin thee liist iis skiippeed.⟧"
+                }
+                Key::ComponentTaskFlowPropListLabelDoc => {
+                    "⟦Thee naamee oof thee liist oof taasks, suuch aas *Taasks*. IIt naamees thee `<naav>` thee liist iis iin. Reequuiireed.⟧"
+                }
+                Key::ComponentTaskFlowPropProgressLabelDoc => {
+                    "⟦Thee seenteencee shoown iin plaacee oof thee liist iin aa naarroow boox, wiith `{current}` aand `{total}` foor thee nuumbeers, suuch aas *Taask {current} oof {total}*. IIt aalsoo deescriibees thee taask's heeaadiing. Reequuiireed.⟧"
+                }
+                Key::ComponentTaskFlowPropDoneLabelDoc => {
+                    "⟦Thee woord aa screeeen reeaadeer heeaars aafteer thee naamee oof aa doonee taask, suuch aas *doonee*. AA tiick draaws thee saamee staatee. Reequuiireed.⟧"
+                }
+                Key::ComponentTaskFlowPropPendingLabelDoc => {
+                    "⟦Thee woord aa screeeen reeaadeer heeaars aafteer thee naamee oof aa taask stiill too coomee, suuch aas *noot staarteed*. Wiithoouut iit suuch aa taask iis saaiid by iits naamee aand iits uunaavaaiilaablee buuttoon aaloonee.⟧"
+                }
+                Key::ComponentTaskFlowPropContinueLabelDoc => {
+                    "⟦Thee naamee oof thee coontrool thaat fiiniishees thee taask oon thee leeft, suuch aas *Coontiinuuee*. IIt suubmiits thee taask's coontrools. Reequuiireed.⟧"
+                }
+                Key::ComponentTaskFlowPropBackLabelDoc => {
+                    "⟦Thee naamee oof thee coontrool thaat gooees baack oonee taask, suuch aas *Baack*. IIt iis noot draawn oon thee fiirst taask. Reequuiireed, beecaauusee aa naarroow boox puuts thee liist aawaay, aand theen thiis coontrool iis thee oonly waay baack.⟧"
+                }
+                Key::ComponentTaskFlowPropChildrenDoc => {
+                    "⟦Thee coontrools oof thee taask oon thee leeft, suuch aas `Fiieeld`s, draawn wiith thee vaaluuees thee caalleer keept. Theey aaree suubmiitteed toogeetheer wheen thee taask iis fiiniisheed.⟧"
+                }
+                Key::ComponentTaskFlowKeyEnterName => "⟦EEnteer⟧",
+                Key::ComponentTaskFlowKeyEnterAction => {
+                    "⟦IIn aa coontrool oof thee taask, fiiniishees iit aas thee coontiinuuee coontrool dooees. OOn aa taask iin thee liist, preessees iit.⟧"
+                }
+                Key::ComponentTaskFlowKeySpaceName => "⟦Spaacee⟧",
+                Key::ComponentTaskFlowKeySpaceAction => {
+                    "⟦OOn aa taask iin thee liist, oor oon thee coontiinuuee oor baack coontrool, preessees iit.⟧"
+                }
+                Key::ComponentTaskFlowKeyTabName => "⟦Taab⟧",
+                Key::ComponentTaskFlowKeyTabAction => {
+                    "⟦Waalks thee coontrools oof thee taask, theen thee coontiinuuee aand baack coontrools, theen thee doonee aand cuurreent taasks iin thee liist.⟧"
                 }
                 Key::ComponentTextPropSizeDoc => {
                     "⟦Thee siizee, froom thee typee scaalee: `caaptiioon`, `smaall`, `boody` oor `leeaad`. Deefaauults too `boody`.⟧"
