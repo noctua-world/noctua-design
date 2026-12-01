@@ -49,17 +49,18 @@
 // caller's, and a caller that keeps what this says brings a half-finished
 // flow back after a reload (`NOCTUA.md §10.10`).
 //
-// A DRAFT HOLDS NO SECRET. A password, a one-time code and a file are left out
-// of it, so what a caller keeps across a reload is never one. A secret is told
-// by what a reveal does not change, because `Input`'s reveal control turns its
-// box into `type="text"` while the reader reads it, and by the component that
-// draws it, because an `OtpField` with `autocomplete` off draws plain text
-// boxes: the box of an `Input` that draws a reveal control, every box of an
-// `OtpField`, an `autocomplete` naming a password or a one-time code, and any
-// control seen as `type="password"` in this flow, remembered by its name. A
-// code typed into a control of the caller's own with none of these is not told
-// from any other text. `data` on a finish is the whole form, because the
-// caller has to act on all of it once.
+// A DRAFT HOLDS NO SECRET THE FLOW CAN TELL. A file is left out of it, and so
+// is a password or a one-time code the flow tells for a secret, so what a
+// caller keeps across a reload holds none of them. A secret is told by what a
+// reveal does not change, because `Input`'s reveal control turns its box into
+// `type="text"` while the reader reads it, and by the component that draws it,
+// because an `OtpField` with `autocomplete` off draws plain text boxes: the box
+// of an `Input` that draws a reveal control, every box of an `OtpField`, an
+// `autocomplete` naming a password or a one-time code, and any control seen as
+// `type="password"` in this flow, remembered by its name. A code typed into a
+// control of the caller's own with none of these is not told from any other
+// text, and reaches every draft. `data` on a finish is the whole form, because
+// the caller has to act on all of it once.
 
 /** The attribute `current` becomes, which is all the observer reads. */
 const CURRENT = "data-nd-current";

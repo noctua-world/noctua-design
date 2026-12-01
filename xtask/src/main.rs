@@ -14,6 +14,8 @@ mod build;
 mod check;
 mod faces;
 mod gates;
+#[cfg(test)]
+mod promises;
 mod references;
 mod release;
 mod ui;

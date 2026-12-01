@@ -1297,7 +1297,10 @@ takes the box of an `Input` that draws a reveal control, every box of an `OtpFie
 `type="password"`, by its name. **A code in a control of the caller's own that is none of these is
 text**, and every draft carries it, so a flow that asks for a one-time code asks for it with an
 `OtpField`, or with a control whose `autocomplete` names `one-time-code`. A test holds each of the
-four alone, since the examples' password box answers to three. On this site the page is the
+four alone, since the examples' password box answers to three. **Every sentence that keeps a secret
+out of a draft says it is one the flow tells**, because a promise of no secret at all is what a
+reader takes away, whatever exception a later sentence gives: `xtask/src/promises.rs` holds this
+file, the contract, `task-flow.js` and the site's caller to it. On this site the page is the
 caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload
 brings an example back where the reader left it. Both halves of an example switched to React are
 drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
