@@ -13,33 +13,91 @@
 //!   password, a one-time code and a file are never in it", or "a draft does
 //!   not hold a password, so it is safe to keep". A promise is worded in more
 //!   ways than any list of words that keep something out can hold, so every
-//!   sentence that names a secret in a paragraph that speaks of a draft is
-//!   read as one, whatever its words, and says the flow tells the secret, with
-//!   "the flow can tell" or "the flow tells". The one sentence spared is the
-//!   exception, and nothing beside it: a sentence that names "a control of the
-//!   caller's own", says the code there is text, or that a draft carries it or
-//!   it reaches one, and holds none of the words that keep something out
-//!   ([`KEEPS_OUT`]). The exception written in a later sentence does not save
-//!   a promise, since the claim a reader takes away is the one the paragraph
-//!   opens with.
+//!   sentence that names a secret ([`secrets`]) in a paragraph that speaks of
+//!   a draft is read as one, whatever its words, and says the flow tells the
+//!   secret, with "the flow can tell" or "the flow tells". The one sentence
+//!   spared is the exception, told by its shape and not by its words: it names
+//!   "a control of the caller's own", says the code there is text, or that a
+//!   draft carries it or it reaches one, and of the names of a secret and the
+//!   word `code`, in any sense, it holds one, a single `code`, so no other
+//!   secret is there to be kept out beside it. It holds no word that keeps
+//!   something out either ([`KEEPS_OUT`], with `n't` read as `not`). The
+//!   exception written in a later sentence does not save a promise, since the
+//!   claim a reader takes away is the one the paragraph opens with.
 //! - **A paragraph of one-time codes that leaves out the caller's own box.**
 //!   Every paragraph that speaks of a draft and a one-time code names "a
 //!   control of the caller's own", the one place a code is not told.
 //!
-//! The tests below hold the tree's texts to both, a file of code by its
-//! comments, and `cargo xtask check --merge-message` holds the message a
-//! squash merge writes on `main`, which is no file of the tree.
+//! A code is read as a secret where it is a reader's ([`a_readers_code`]),
+//! whether or not the flow tells it: of a kind a flow asks for, given, in a
+//! control, beside another name of a secret, counted as a reader is given
+//! codes ("a code", "no code"), or in a sentence that names an `OtpField`. The
+//! word names a program's text and a number as often, and a code review, an
+//! exit code and the code in `task-flow.js` are no secret, so a paragraph that
+//! says them beside a draft, a pull request's or a flow's, promises nothing.
+//!
+//! The tests below hold the tree's texts to both, a script by its comments,
+//! and `cargo xtask check --merge-message` holds the message a squash merge
+//! writes on `main`, which is no file of the tree.
 
 /// The words that name a secret, each read as a whole word, alone or with an
-/// `s`: what a promise keeps out, by every name a writer gives it.
-const SECRETS: [&str; 7] = [
+/// `s` or `es`: what a promise keeps out, by every name a writer gives it. A
+/// code is one only where it is a reader's ([`a_readers_code`]).
+const SECRETS: [&str; 6] = [
     "secret",
     "password",
     "passphrase",
     "passcode",
     "credential",
     "otp",
-    "code",
+];
+
+/// The word that names a reader's code, a program's text and a number alike.
+const CODE: &str = "code";
+
+/// The kinds of code a flow asks a reader for, read as the word just before
+/// [`CODE`]. A one-time code, a sign-in code and a log-in code are read by
+/// the two words before it ([`KINDS_OF_TWO`]).
+const KINDS: [&str; 14] = [
+    "otp",
+    "totp",
+    "sms",
+    "mfa",
+    "2fa",
+    "verification",
+    "security",
+    "authentication",
+    "authenticator",
+    "login",
+    "recovery",
+    "backup",
+    "access",
+    "confirmation",
+];
+
+/// The kinds of code of two words, as [`words`] splits them.
+const KINDS_OF_TWO: [(&str, &str); 3] = [("one", "time"), ("sign", "in"), ("log", "in")];
+
+/// Words after a code, up to four words on, that say a reader gave it.
+const GIVEN: [&str; 10] = [
+    "typed", "types", "type", "typing", "entered", "enters", "enter", "pasted", "pastes", "sent",
+];
+
+/// What holds a code a reader gave, up to three words after `in`, `into` or
+/// `from` follows the code.
+const CONTROLS: [&str; 5] = ["control", "box", "field", "input", "otpfield"];
+
+/// The words that count a code, just before it: "a draft never holds a code"
+/// and "no code reaches it" count codes, as a reader is given them, where a
+/// program's text is counted by none, "the code in `task-flow.js`" or "its
+/// code".
+const COUNTED: [&str; 7] = ["a", "every", "each", "any", "no", "another", "one"];
+
+/// The words after a counted code that make it part of another name, a code
+/// point, a code review or a code block, none of them a reader's.
+const COMPOUNDS: [&str; 16] = [
+    "point", "unit", "review", "span", "block", "panel", "path", "base", "fence", "line",
+    "comment", "change", "style", "owner", "sample", "snippet",
 ];
 
 /// Words that say the flow tells the secret a sentence names.
@@ -50,8 +108,10 @@ const THROUGH: [&str; 3] = ["is text", "carries", "reaches"];
 
 /// Words that keep something out, each read as a whole word, which the
 /// exception never holds: with one, the sentence that lets a code in [`OWN`]
-/// through keeps another secret out beside it.
-const KEEPS_OUT: [&str; 6] = ["no", "not", "never", "nor", "nothing", "without"];
+/// through says something else stays out beside it.
+const KEEPS_OUT: [&str; 8] = [
+    "no", "not", "never", "nor", "nothing", "without", "cannot", "only",
+];
 
 /// The box whose code the flow cannot tell.
 const OWN: &str = "a control of the caller's own";
@@ -84,29 +144,85 @@ fn paragraphs(text: &str) -> Vec<String> {
 }
 
 /// The words of `sentence`, lowercased: its runs of letters, digits and
-/// apostrophes.
-fn words(sentence: &str) -> impl Iterator<Item = String> + '_ {
-    sentence
-        .split(|c: char| !(c.is_alphanumeric() || c == '\''))
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
+/// apostrophes, each with the apostrophes that close a quote taken off, a
+/// `n't` read as a word of its own, `not`, and a closing `'s` dropped, so
+/// "doesn't" says `not` and "password's" names a password.
+fn words(sentence: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    for run in sentence.split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '\u{2019}')) {
+        let run = run.replace('\u{2019}', "'").to_lowercase();
+        let run = run.trim_matches('\'');
+        if let Some(stem) = run.strip_suffix("n't") {
+            words.push(stem.to_owned());
+            words.push("not".to_owned());
+        } else {
+            words.push(run.strip_suffix("'s").unwrap_or(run).to_owned());
+        }
+    }
+    words.retain(|word| !word.is_empty());
+    words
 }
 
-/// Whether `sentence` names a secret, by one of [`SECRETS`] or its plural.
-fn names_a_secret(sentence: &str) -> bool {
-    words(sentence).any(|word| {
-        let one = word.strip_suffix('s').unwrap_or(&word);
-        SECRETS.contains(&word.as_str()) || SECRETS.contains(&one)
-    })
+/// Whether `word` is one of `names`, alone or with an `s` or `es`.
+fn is(word: &str, names: &[&str]) -> bool {
+    [Some(word), word.strip_suffix('s'), word.strip_suffix("es")]
+        .into_iter()
+        .flatten()
+        .any(|one| names.contains(&one))
 }
 
-/// Whether `sentence` is the exception and nothing beside it: it lets a code
-/// in [`OWN`] through to a draft, and keeps nothing out.
+/// Whether the code at `at` in `words` is a reader's: of a kind a flow asks
+/// for ([`KINDS`]), given ([`GIVEN`]), in, into or from a control
+/// ([`CONTROLS`]), within three words of another secret's name, or counted
+/// ([`COUNTED`]) and no part of another name ([`COMPOUNDS`]). A code review,
+/// an exit code and the code in a script are none of these.
+fn a_readers_code(words: &[String], at: usize) -> bool {
+    let word = |offset: isize| -> &str {
+        at.checked_add_signed(offset)
+            .and_then(|place| words.get(place))
+            .map_or("", String::as_str)
+    };
+    let kind = KINDS.contains(&word(-1)) || KINDS_OF_TWO.contains(&(word(-2), word(-1)));
+    let given = (1..=4).any(|offset| GIVEN.contains(&word(offset)));
+    let held = matches!(word(1), "in" | "into" | "from")
+        && (2..=4).any(|offset| is(word(offset), &CONTROLS));
+    let beside = (-3..=3).any(|offset| offset != 0 && is(word(offset), &SECRETS));
+    let counted = COUNTED.contains(&word(-1)) && !is(word(1), &COMPOUNDS);
+    kind || given || held || beside || counted
+}
+
+/// The names of a secret `sentence` holds, as it words them: each of
+/// [`SECRETS`], and each [`CODE`] that is a reader's, which is every code of a
+/// sentence that names an `OtpField`.
+fn secrets(sentence: &str) -> Vec<String> {
+    let words = words(sentence);
+    let otp_field = words.iter().any(|word| word == "otpfield");
+    words
+        .iter()
+        .enumerate()
+        .filter(|&(at, word)| {
+            is(word, &SECRETS) || (is(word, &[CODE]) && (otp_field || a_readers_code(&words, at)))
+        })
+        .map(|(_, word)| word.clone())
+        .collect()
+}
+
+/// Whether `sentence` is the exception and nothing beside it, by its shape: it
+/// lets a code in [`OWN`] through to a draft, and of every name of a secret and
+/// every [`CODE`], in whatever sense, it holds one, a single `code`, and no
+/// word that keeps something out.
 fn lets_through(sentence: &str) -> bool {
-    let lower = sentence.to_lowercase();
+    let lower = sentence.to_lowercase().replace('\u{2019}', "'");
+    let words = words(sentence);
+    let named: Vec<&str> = words
+        .iter()
+        .map(String::as_str)
+        .filter(|word| is(word, &SECRETS) || is(word, &[CODE]))
+        .collect();
     lower.contains(OWN)
         && THROUGH.iter().any(|word| lower.contains(word))
-        && !words(sentence).any(|word| KEEPS_OUT.contains(&word.as_str()))
+        && named == [CODE]
+        && !words.iter().any(|word| KEEPS_OUT.contains(&word.as_str()))
 }
 
 /// Every sentence of `text` that may promise what a draft keeps out: each one
@@ -119,7 +235,7 @@ fn promises(text: &str) -> Vec<String> {
         .flat_map(|paragraph| {
             paragraph
                 .split(". ")
-                .filter(|sentence| names_a_secret(sentence) && !lets_through(sentence))
+                .filter(|sentence| !secrets(sentence).is_empty() && !lets_through(sentence))
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
         })
@@ -136,11 +252,20 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
             !TOLD.iter().any(|word| sentence.contains(word))
         })
         .map(|sentence| {
+            let named = secrets(&sentence)
+                .iter()
+                .map(|word| format!("\"{word}\""))
+                .collect::<Vec<_>>()
+                .join(", ");
             format!(
-                "a sentence of a paragraph about a draft names a secret with no word of which, \
-                 and a code in {OWN} is in every draft. Say the secret is one the flow can tell, \
-                 or tells, or say of a code in {OWN} only that it is text and reaches the \
-                 draft:\n    {sentence}"
+                "a sentence of a paragraph about a draft names a secret ({named}) with no word of \
+                 which, and a code in {OWN} is in every draft. Say the secret is one the flow can \
+                 tell, or tells, or say of a code in {OWN} only that it is text and reaches the \
+                 draft, with no other secret beside it. A code is read as a secret where it is \
+                 a reader's: of a kind a flow asks for, typed, entered, pasted or sent, in a \
+                 control, box or field, beside another name of a secret, counted, as in \"a \
+                 code\" or \"no code\" but not \"a code point\", or in a sentence that names an \
+                 `OtpField`:\n    {sentence}"
             )
         })
         .collect();
@@ -174,19 +299,21 @@ mod tests {
         "docs-site/assets/shell.js",
     ];
 
-    /// What a reader of `path` takes as prose: all of a Markdown file, and
-    /// the comments of a file of code, whose code names its secrets as
-    /// identifiers and promises nothing. A line of code ends a paragraph.
+    /// What a reader of `path` takes as prose: all of a Markdown file, all of
+    /// a contract, whose comments, `guidance`, `summary` and every prop's
+    /// `doc` reach a reader as written, and the comments of a script, whose
+    /// code names its secrets as identifiers and promises nothing. A line of
+    /// a script's code ends a paragraph.
     fn prose(path: &str, text: &str) -> String {
-        let opens: &[&str] = match path.rsplit('.').next() {
-            Some("md") => return text.to_owned(),
-            Some("toml") => &["#"],
-            _ => &["//", "/*", "*"],
-        };
+        if matches!(path.rsplit('.').next(), Some("md" | "toml")) {
+            return text.to_owned();
+        }
         text.lines()
             .map(|line| {
-                let line_opens = opens.iter().any(|open| line.trim_start().starts_with(open));
-                if line_opens { line } else { "" }
+                let comment = ["//", "/*", "*"]
+                    .iter()
+                    .any(|open| line.trim_start().starts_with(open));
+                if comment { line } else { "" }
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -220,8 +347,10 @@ mod tests {
     /// The promises this repository wrote and took back, and the ones a list
     /// of words that keep something out let through: "does not hold" with
     /// "safe", "excluded", "drops", a secret named by another word, and a
-    /// promise in the exception's own sentence. Each is refused alone, as a
-    /// secret named with no word of which, whatever else is refused with it.
+    /// promise in the exception's own sentence, worded with a word of absence
+    /// or with none, or with a secret's name an apostrophe hid. Each is
+    /// refused alone, as a secret named with no word of which, whatever else
+    /// is refused with it.
     #[test]
     fn a_promise_with_no_word_of_which_secret_is_refused() {
         for text in [
@@ -237,8 +366,28 @@ mod tests {
             "Passwords are excluded from every draft, and so is a file.",
             "What a caller keeps across a reload is safe, since a draft drops every passcode.",
             "A draft never holds a code typed into an `OtpField`.",
+            "A draft never holds the code an `OtpField` draws.",
             "A code in a control of the caller's own is text and reaches every draft, but a \
              password never does.",
+            "A code in a control of the caller's own is text and reaches every draft, but a \
+             draft holds none of the passwords.",
+            "A code in a control of the caller's own is text and reaches every draft, while the \
+             flow strips every password.",
+            "A code in a control of the caller's own is text and reaches every draft; passwords \
+             are excluded.",
+            "A code in a control of the caller's own is text, and every draft carries it, though \
+             passwords stay out.",
+            "A code in a control of the caller's own is text and reaches every draft, but a \
+             password doesn't.",
+            "A code in a control of the caller\u{2019}s own is text and reaches every draft, but \
+             a password isn\u{2019}t kept.",
+            "A code in a control of the caller's own is text, and reaches every draft, while a \
+             passcode or a credential the reader types elsewhere doesn't.",
+            "A code in a control of the caller's own is text and reaches every draft, unlike \
+             every other code.",
+            "A code in a control of the caller's own is text and reaches every draft, and it \
+             only can.",
+            "A password's value is never in a draft.",
         ] {
             let found = overpromises(text);
             assert!(
@@ -281,12 +430,58 @@ mod tests {
                          that is none of these is text, and every draft carries it.";
         assert_eq!(overpromises(exception), NONE);
         assert_eq!(promises(exception), NONE);
+        let typed = "A code typed into a control of the caller\u{2019}s own with none of these \
+                     is text like any other, and reaches every draft.";
+        assert_eq!(promises(typed), NONE);
     }
 
-    /// The code of a script names its secrets as identifiers, so the tree's
-    /// texts are read for their comments, and a line of code ends a paragraph.
+    /// A code is a program's text and a number as often as a reader's, and a
+    /// draft is a pull request's as often as a task flow's: a paragraph that
+    /// says both names no secret, and promises nothing. A reader's code, in
+    /// each form a promise gives it, is a secret still.
     #[test]
-    fn a_file_of_code_is_read_for_its_comments() {
+    fn a_code_that_is_no_readers_names_no_secret() {
+        for text in [
+            "Opened as a draft pull request; the code review found two defects.",
+            "The draft event is sent by the code in task-flow.js.",
+            "A draft is the form's entries as pairs. Its exit code is 0.",
+            "A draft names its fields by a code point, and the code of a script is read for \
+             its comments.",
+            "A code review of the draft found nothing, and no code block was changed.",
+        ] {
+            assert_eq!(overpromises(text), NONE, "{text}");
+            assert_eq!(promises(text), NONE, "{text}");
+        }
+        for (text, named) in [
+            ("A draft keeps a one-time code.", "code"),
+            ("A draft keeps the codes a reader typed.", "codes"),
+            ("A draft keeps the code in its box.", "code"),
+            ("A draft keeps a sign-in code.", "code"),
+            ("A draft keeps an OTP.", "otp"),
+            ("A draft never holds a code.", "code"),
+            ("No code reaches a draft.", "code"),
+        ] {
+            assert_eq!(secrets(text), [named], "{text}");
+            let found = overpromises(text);
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.contains("no word of which")),
+                "{text}\n{found:#?}"
+            );
+        }
+        assert_eq!(
+            secrets("A draft holds the password and the code."),
+            ["password", "code"]
+        );
+    }
+
+    /// The code of a script names its secrets as identifiers, so a script is
+    /// read for its comments, and a line of its code ends a paragraph. A
+    /// contract is read whole: its `guidance` and every `doc` reach a reader
+    /// as written, as the i18n message, the rustdoc and the `.d.ts` that ship.
+    #[test]
+    fn a_script_is_read_for_its_comments_and_a_contract_whole() {
         let script = "// A draft holds no secret the flow can tell.\n\
                       const draft = draftOf(form, secret);\n\
                       # A password box comes back empty.";
@@ -294,10 +489,18 @@ mod tests {
             paragraphs(&prose("a.js", script)),
             ["A draft holds no secret the flow can tell."]
         );
-        assert_eq!(
-            paragraphs(&prose("a.toml", script)),
-            ["A password box comes back empty."]
-        );
         assert_eq!(paragraphs(&prose("a.md", script)).len(), 1);
+        let contract = "guidance = \"\"\"\nA draft never holds a password.\n\"\"\"\n\n\
+                        # A code in a control of the caller's own is text, and reaches every \
+                        draft.";
+        let read = paragraphs(&prose("a.toml", contract));
+        assert_eq!(
+            read,
+            [
+                "guidance = \"\"\" A draft never holds a password. \"\"\"",
+                "A code in a control of the caller's own is text, and reaches every draft."
+            ]
+        );
+        assert_eq!(overpromises(&prose("a.toml", contract)).len(), 1);
     }
 }

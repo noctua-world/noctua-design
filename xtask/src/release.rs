@@ -630,26 +630,51 @@ mod tests {
             ("0.4.0", (0, 4, 0)),
         );
         assert!(marked_below.is_empty(), "{marked_below:#?}");
-    }
 
-    /// The title and body that carry the branch, with the draft's sentence
-    /// worded in none of the words a list of absences once held, refused as
-    /// the contract would be: the promise is the same, whatever its words.
-    #[test]
-    fn a_merge_message_that_promises_a_draft_in_other_words_is_refused() {
-        let reworded = carried().replace(
-            DRAFT,
-            "A draft does not hold a password or a file, so it is safe to keep across a reload.",
+        let reviewed = carried.replacen(
+            "\n\n",
+            "\n\nOpened as a draft pull request; the code review found two defects.\n\n",
+            1,
         );
-        assert_ne!(reworded, carried(), "the draft's sentence was not replaced");
-        let refused = refusals(
-            &reworded,
+        assert_ne!(&reviewed, carried, "the review's paragraph was not added");
+        let honest = refusals(
+            &reviewed,
             ("v0.3.1", (0, 3, 1)),
             &the_branch(),
             ("0.4.0", (0, 4, 0)),
         );
-        assert_eq!(refused.len(), 1, "{refused:#?}");
-        assert!(refused[0].contains("no word of which"), "{refused:#?}");
+        assert!(honest.is_empty(), "{honest:#?}");
+    }
+
+    /// The title and body that carry the branch, with the draft's sentence
+    /// worded in none of the words a list of absences once held, or with a
+    /// promise in the exception's own sentence, refused as the contract would
+    /// be: the promise is the same, whatever its words.
+    #[test]
+    fn a_merge_message_that_promises_a_draft_in_other_words_is_refused() {
+        for (from, to) in [
+            (
+                DRAFT,
+                "A draft does not hold a password or a file, so it is safe to keep across a \
+                 reload.",
+            ),
+            (
+                "A code in a control of the caller's own is text, and reaches every draft.",
+                "A code in a control of the caller's own is text and reaches every draft, but a \
+                 password or a passcode doesn't, so a draft is safe to keep across a reload.",
+            ),
+        ] {
+            let reworded = carried().replace(from, to);
+            assert_ne!(reworded, carried(), "the draft's sentence was not replaced");
+            let refused = refusals(
+                &reworded,
+                ("v0.3.1", (0, 3, 1)),
+                &the_branch(),
+                ("0.4.0", (0, 4, 0)),
+            );
+            assert_eq!(refused.len(), 1, "{refused:#?}");
+            assert!(refused[0].contains("no word of which"), "{refused:#?}");
+        }
     }
 
     /// A branch with no break and no release asks for no mark, and refuses a
