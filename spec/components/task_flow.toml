@@ -33,11 +33,12 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 #   the current task changes. `draft` is the form's entries as `[name, value]`
 #   pairs. A file is never in it, nor a password or a one-time code the flow
 #   tells for a secret, a password the reader revealed included, so what a
-#   caller keeps across a reload holds none of them. A secret is the box of an
-#   `Input` that draws a reveal control, every box of an `OtpField`, a control
-#   whose `autocomplete` names a password or a one-time code, or any control
-#   seen as `type="password"` in the flow. A code in a control of the caller's
-#   own that is none of these is text, and reaches every draft.
+#   caller keeps across a reload holds none of them. A secret the flow tells is
+#   the box of an `Input` that draws a reveal control, every box of an
+#   `OtpField`, a control whose `autocomplete` names a password or a one-time
+#   code, or any control seen as `type="password"` in the flow. A code in a
+#   control of the caller's own that is none of these is text, and reaches
+#   every draft.
 # - `nd-task-flow-finish`, with `name`, `task`, `draft` and `data`, the form's
 #   whole `FormData`, when the task is submitted. The platform's own checks of
 #   `required` and the rest run first.
