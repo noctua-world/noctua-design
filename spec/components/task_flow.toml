@@ -1,0 +1,119 @@
+guidance = """
+Use a task flow whenever several pieces of data achieve one goal, such as
+activating an account. Each task asks for a few of them, and the reader
+finishes one before the next. For one setting on a page of its own, use a
+`Field` alone.
+"""
+
+[meta]
+name = "TaskFlow"
+element = "div"
+class = "nd-task-flow"
+summary = "Let users enter several pieces of data as small tasks, one at a time, beside a numbered list."
+
+# THE TASK-SPLITTING PATTERN OF `NOCTUA.md §10.10`, AND THE ONLY ONE. A flow
+# that hand-rolls its own stepper is a defect there, so every multi-field flow
+# in the platform is this component.
+#
+# TWO COLUMNS, AND ONE WHEN THE BOX IS NARROW. The task on the left is a
+# `<form>`: its name as a heading, the caller's controls, and the control that
+# finishes it. The numbered list on the right says which tasks are done, which
+# is current and which are still to come. Below the `sm` step of the flow's own
+# box the list is put away and a progress sentence with one mark per task
+# stands above the task, so two columns are never stacked. It is a container
+# query, so a flow in a narrow column collapses on a wide screen.
+#
+# THE STATE IS THE CALLER'S, AND THE FLOW STORES NOTHING. `current` and `done`
+# say where the reader is. The controls of the current task are the caller's
+# children, drawn with the values the caller kept. `dist/task-flow.js` says
+# every change and never makes one, so a caller that keeps what it hears brings
+# a half-finished flow back after a reload:
+#
+# - `nd-task-flow-draft`, with `name`, `task` and `draft`, whenever a control of
+#   the current task changes. `draft` is the form's entries as `[name, value]`
+#   pairs. A password and a file are never in it, so what a caller keeps
+#   across a reload holds no secret.
+# - `nd-task-flow-finish`, with `name`, `task`, `draft` and `data`, the form's
+#   whole `FormData`, when the task is submitted. The platform's own checks of
+#   `required` and the rest run first.
+# - `nd-task-flow-go`, with `name` and `task`, when a done task in the list or
+#   the back control is pressed.
+#
+# Whether a task is done, which comes next and what a refused answer says are
+# the caller's to render, as `done`, `current` and a `Field`'s `error`.
+#
+# THE STEP IS SAID ONCE, BY THE FOCUS. When `current` changes while the focus is
+# in the flow, or was lost from it when the old task went, the script moves the
+# focus to the new task's heading. A screen reader reads its name there, and
+# the progress sentence describes it. A change made while the reader is
+# elsewhere moves nothing and says nothing.
+#
+# A TASK IN THE LIST IS A BUTTON. A done task goes back to it and the current
+# one takes the focus to its heading. A task still to come is `disabled`, since
+# nothing can be done there yet, so it is no tab stop.
+#
+# WITH THE SCRIPT BLOCKED the form posts its controls to the page's own
+# address, and the list's buttons do nothing.
+
+[prop.name]
+type = "text"
+required = true
+attribute = "data-nd-task-flow"
+doc = "What this flow is, as a script finds it. Every event the flow says carries it, and every id inside starts with `nd-task-flow-` and this name. **Required**."
+
+[prop.tasks]
+type = "text"
+required = true
+doc = "The name of every task, one per line and in order, such as *Introduction* then *Language*. A task's number is its line. Blank lines are skipped. Required."
+
+[prop.current]
+type = "text"
+attribute = "data-nd-current"
+doc = "The number of the task on the left, counted from 1. Absent, or a number outside the list, is the first task."
+
+[prop.done]
+type = "text"
+attribute = "data-nd-done"
+doc = "The numbers of the tasks that are done, separated by commas, such as `1,2`. A done task is ticked in the list and can be gone back to. Anything else in the list is skipped."
+
+[prop.list_label]
+type = "text"
+required = true
+doc = "The name of the list of tasks, such as *Tasks*. It names the `<nav>` the list is in. Required."
+
+[prop.progress_label]
+type = "text"
+required = true
+doc = "The sentence shown in place of the list in a narrow box, with `{current}` and `{total}` for the numbers, such as *Task {current} of {total}*. It also describes the task's heading. Required."
+
+[prop.done_label]
+type = "text"
+required = true
+doc = "The word a screen reader hears after the name of a done task, such as *done*. A tick draws the same state. Required."
+
+[prop.pending_label]
+type = "text"
+doc = "The word a screen reader hears after the name of a task still to come, such as *not started*. Without it such a task is said by its name and its unavailable button alone."
+
+[prop.continue_label]
+type = "text"
+required = true
+doc = "The name of the control that finishes the task on the left, such as *Continue*. It submits the task's controls. Required."
+
+[prop.back_label]
+type = "text"
+doc = "The name of the control that goes back one task, such as *Back*. It is not drawn on the first task. Without it the list is the only way back."
+
+[prop.children]
+type = "children"
+doc = "The controls of the task on the left, such as `Field`s, drawn with the values the caller kept. They are submitted together when the task is finished."
+
+[a11y]
+notes = """
+The task is a `<form>` that opens on its name, an `<h2>` the focus moves to when the task changes. The list is an `<ol>` in a named `<nav>`, and the current task's button is `aria-current="step"`.
+"""
+
+[keyboard]
+Enter = "In a control of the task, finishes it as the continue control does. On a task in the list, presses it."
+Space = "On a task in the list, or on the continue or back control, presses it."
+Tab = "Walks the controls of the task, then the continue and back controls, then the done and current tasks in the list."

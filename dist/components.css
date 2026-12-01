@@ -12501,6 +12501,74 @@ because a specimen of a `needs_name` component must not render a
   flex: none;
 }
 
+/* THE NOTICE IS A PART OF ITS OWN, BEFORE THE CONTENT, and the only part a
+ * screen reader is told about (`NOCTUA.md §12.6`). With `live` it is on the
+ * page while it is empty, so a notice written into it later is announced, and
+ * empty it takes no room: no width and no padding.
+ *
+ * A NOTICE TAKES THE LINE. On a line of one line it is all the line shows,
+ * cut at the line's end like the content, which is put away until the notice
+ * is gone. */
+.nd-footer-line-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  overflow: clip;
+  white-space: nowrap;
+}
+
+.nd-footer-line-notice > .nd-icon-glyph {
+  flex: none;
+}
+
+/* The words give way before the glyph does, and on an expanded line they wrap
+   beside it rather than under it. */
+.nd-footer-line-said {
+  min-inline-size: 0;
+}
+
+.nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
+  flex: 1 1 auto;
+  block-size: var(--noctua-shell-line);
+  padding-inline: var(--noctua-space-2);
+}
+
+.nd-footer-line[data-nd-notice="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-content {
+  display: none;
+}
+
+/* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
+   two columns, so the control that expands the line keeps the first line's
+   end, as it does on a line with no notice. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
+  grid-row: 1;
+  grid-column: 1;
+  block-size: auto;
+  min-block-size: var(--noctua-shell-line);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-toggle {
+  grid-row: 1;
+  grid-column: 2;
+}
+
 /* THE CONTROL THAT EXPANDS A LINE. A square one line tall, which clears the
    smallest target, and it stays on the first line when the line grows. */
 .nd-footer-line-toggle {
@@ -13602,4 +13670,262 @@ because a specimen of a `needs_name` component must not render a
 .nd-log-resume:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+}
+
+/* --- crates/noctua-design-styles/src/task-flow.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+/* --- TaskFlow -----------------------------------------------------------------
+ *
+ * Several pieces of data entered as small tasks, one at a time
+ * (`NOCTUA.md §10.10`): the task on the left, and the numbered list of every
+ * task on the right.
+ *
+ * WHAT A NARROW BOX DOES IS ASKED OF THE FLOW, NOT OF THE WINDOW. The root is a
+ * query container and `.nd-task-flow-body` inside it is what the query lays
+ * out, because an element that establishes a container is not its own. The
+ * narrow layout is written first: the list is put away and the progress
+ * sentence with one mark per task stands above the task, so two columns are
+ * never stacked. From the `sm` step of the flow's own box the list stands
+ * beside the task and the progress goes.
+ *
+ * NO CARD, NO BORDER AROUND EITHER COLUMN. The two sit on the page's own
+ * surface and are told apart by where they stand (`NOCTUA.md §9.7`).
+ *
+ * NO STATE IS TOLD BY COLOUR ALONE. In the list a done task carries a tick, the
+ * current one a rule down its leading edge and a heavier weight, and one still
+ * to come is a disabled control in the muted ink. Among the marks, a task still
+ * to come is a hairline, a done one a bar, and the current one a taller bar. */
+.nd-task-flow {
+  container: nd-task-flow / inline-size;
+  box-sizing: border-box;
+  /* A query container has no width of its own content's, so it is given the
+     box it is in. */
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.nd-task-flow-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-6);
+  min-inline-size: 0;
+}
+
+/* --- The progress a narrow box shows ---------------------------------------- */
+
+.nd-task-flow-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-2);
+  min-inline-size: 0;
+}
+
+.nd-task-flow-progress-text {
+  margin: 0;
+  font-size: var(--noctua-size-small);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* One mark per task, sharing the row, each standing on the row's foot so the
+   three heights are read against one line. */
+.nd-task-flow-marks {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--noctua-space-1);
+  block-size: var(--noctua-space-2);
+}
+
+.nd-task-flow-mark {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: var(--noctua-border-hairline);
+  background: var(--nc-color-border-strong);
+}
+
+.nd-task-flow-mark[data-nd-state="done"] {
+  block-size: var(--noctua-space-1);
+  background: var(--nc-color-accent);
+}
+
+.nd-task-flow-mark[data-nd-state="current"] {
+  block-size: var(--noctua-space-2);
+  background: var(--nc-color-fg);
+}
+
+/* --- The task ----------------------------------------------------------------- */
+
+/* A form of fields reads at the measure, however wide the column. */
+.nd-task-flow-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-6);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: var(--noctua-measure);
+  margin: 0;
+}
+
+/* The task's name. The focus is sent here when the task changes, and the ring
+   every focusable element gets in `base.css` is what shows it. */
+.nd-task-flow-heading {
+  margin: 0;
+  font-size: var(--noctua-size-h3);
+  font-weight: var(--noctua-weight-semibold);
+  line-height: var(--noctua-leading-heading);
+  color: var(--nc-color-fg);
+  overflow-wrap: anywhere;
+}
+
+.nd-task-flow-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-4);
+  min-inline-size: 0;
+}
+
+/* The continue control and the back control, one height and one row, which
+   wraps before either is squeezed. */
+.nd-task-flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--noctua-space-3);
+}
+
+/* The back control's wrapper is there only to be hidden on the first task. The
+   control inside is the row's own item. */
+.nd-task-flow-back {
+  display: contents;
+}
+
+/* --- The list ------------------------------------------------------------------ */
+
+.nd-task-flow-list {
+  display: none;
+  min-inline-size: 0;
+}
+
+.nd-task-flow-list > ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nd-task-flow-item {
+  display: flex;
+  min-inline-size: 0;
+}
+
+/* A TASK IS A BUTTON DRAWN AS TEXT. No fill and no box: its number, its name and
+   its tick, at least the smallest target tall. The room for the current task's
+   rule is padding on every other task, so nothing moves when the rule arrives. */
+.nd-task-flow-go {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--noctua-target-min);
+  margin: 0;
+  padding-block: var(--noctua-space-1);
+  padding-inline: calc(var(--noctua-space-3) + var(--noctua-border-rule)) var(--noctua-space-1);
+  border: 0;
+  background: none;
+  color: var(--nc-color-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nd-task-flow-go[aria-current="step"] {
+  padding-inline-start: var(--noctua-space-3);
+  border-inline-start: var(--noctua-border-rule) solid var(--nc-color-accent);
+  font-weight: var(--noctua-weight-semibold);
+}
+
+/* Still to come: nothing can be done there yet. */
+.nd-task-flow-go[disabled] {
+  color: var(--nc-color-fg-muted);
+  cursor: default;
+}
+
+.nd-task-flow-number {
+  flex: none;
+  min-inline-size: var(--noctua-space-4);
+  font-variant-numeric: tabular-nums;
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-task-flow-go[aria-current="step"] > .nd-task-flow-number {
+  color: var(--nc-color-fg);
+}
+
+/* A name grows from its own width and breaks inside itself before it pushes
+   the tick past the row's end. */
+.nd-task-flow-name {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* THE TICK IS ON EVERY TASK AND SHOWN ON A DONE ONE, so a task done or undone
+   changes an attribute and not the markup. */
+.nd-task-flow-go > .nd-icon-glyph {
+  flex: none;
+  color: var(--nc-color-success);
+}
+
+.nd-task-flow-item:not([data-nd-done="true"]) > .nd-task-flow-go > .nd-icon-glyph {
+  display: none;
+}
+
+/* The hover is on the name alone, as a link's is (`NOCTUA.md §10.10`). */
+.nd-task-flow-go:not([disabled]):is(:hover, [data-nd-seat-hover]) > .nd-task-flow-name {
+  text-decoration: underline;
+  text-underline-offset: var(--noctua-space-1);
+}
+
+@container nd-task-flow (min-width: 30rem) {
+  .nd-task-flow-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--noctua-space-48));
+    column-gap: var(--noctua-space-8);
+    align-items: start;
+  }
+
+  .nd-task-flow-progress {
+    display: none;
+  }
+
+  .nd-task-flow-task {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .nd-task-flow-list {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* UNDER FORCED COLOURS THE MARKS ARE DRAWN AGAIN. The system paints every fill
+   as the window, so a mark drawn as one is gone. Each keeps its height, which
+   is what tells the three apart, in the text colour, and the current one in
+   the highlight. */
+@media (forced-colors: active) {
+  .nd-task-flow-mark {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .nd-task-flow-mark[data-nd-state="current"] {
+    background: Highlight;
+  }
 }

@@ -26,7 +26,49 @@ pub(super) const EXPAND: &[(&str, Value)] = &[
     ),
 ];
 
-/// Every `FooterLine` example. 4 of them.
+/// What a pointer is on, as an info line shows it: its glyph and what it says.
+const HOVER: Node = Node::Element {
+    tag: "span",
+    attributes: &[("class", Value::Text("nd-example-run"))],
+    children: &[
+        Node::Component {
+            name: "Icon",
+            props: &[
+                ("icon", Value::Text("mouse-pointer")),
+                ("size", Value::Text("small")),
+            ],
+            children: &[],
+        },
+        Node::Element {
+            tag: "span",
+            attributes: &[],
+            children: &[Node::Text(Value::Message(Key::ExampleFooterHover))],
+        },
+    ],
+};
+
+/// What the keyboard is on, as an info line shows it.
+const SELECTION: Node = Node::Element {
+    tag: "span",
+    attributes: &[("class", Value::Text("nd-example-run"))],
+    children: &[
+        Node::Component {
+            name: "Icon",
+            props: &[
+                ("icon", Value::Text("keyboard")),
+                ("size", Value::Text("small")),
+            ],
+            children: &[],
+        },
+        Node::Element {
+            tag: "span",
+            attributes: &[],
+            children: &[Node::Text(Value::Message(Key::ExampleFooterSelection))],
+        },
+    ],
+};
+
+/// Every `FooterLine` example. 5 of them.
 pub(crate) const EXAMPLES: &[Tree] = &[
     (
         r"FooterLine { kind: FooterLineKind::Modeline } / FooterLine { kind: FooterLineKind::Info } / FooterLine { kind: FooterLineKind::Prompt }",
@@ -212,13 +254,19 @@ pub(crate) const EXAMPLES: &[Tree] = &[
         }],
     ),
     (
-        r"FooterLine { kind: FooterLineKind::Info, live: true }",
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…" }"#,
+        // THE NOTICE TAKES THE LINE. What the pointer is on is still in the
+        // line, put away until the notice is gone, and never announced.
         &[Node::Component {
             name: "Footer",
             props: &[("label", Value::Message(Key::ExampleFooterLabel))],
             children: &[Node::Component {
                 name: "FooterLine",
-                props: &[("kind", Value::Text("info")), ("live", Value::Bool(true))],
+                props: &[
+                    ("kind", Value::Text("info")),
+                    ("live", Value::Bool(true)),
+                    ("notice", Value::Message(Key::ExampleFooterNotice)),
+                ],
                 children: &[
                     Node::Component {
                         name: "Icon",
@@ -228,12 +276,36 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                         ],
                         children: &[],
                     },
-                    Node::Element {
-                        tag: "span",
-                        attributes: &[],
-                        children: &[Node::Text(Value::Message(Key::ExampleFooterNotice))],
-                    },
+                    HOVER,
                 ],
+            }],
+        }],
+    ),
+    (
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, … }"#,
+        // EXPANDED, THE NOTICE KEEPS THE FIRST LINE and the content stands
+        // under it. The notice brings the info glyph, so the content leaves
+        // its own out.
+        &[Node::Element {
+            tag: "div",
+            attributes: EXPAND,
+            children: &[Node::Component {
+                name: "Footer",
+                props: &[("label", Value::Message(Key::ExampleFooterLabel))],
+                children: &[Node::Component {
+                    name: "FooterLine",
+                    props: &[
+                        ("kind", Value::Text("info")),
+                        ("live", Value::Bool(true)),
+                        ("notice", Value::Message(Key::ExampleFooterNotice)),
+                        ("expandable", Value::Bool(true)),
+                        ("expand_label", Value::Message(Key::ExampleFooterExpand)),
+                        ("collapse_label", Value::Message(Key::ExampleFooterCollapse)),
+                        ("expanded", Value::Bool(true)),
+                        ("action", Value::Text("example-footer-notice")),
+                    ],
+                    children: &[HOVER, SELECTION],
+                }],
             }],
         }],
     ),

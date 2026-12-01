@@ -22,6 +22,17 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 #
 # THE CALLER TURNS IT. The line ships no script: `expanded` is a prop, and the
 # press reaches the caller through `action`.
+#
+# TWO PARTS, AND ONLY THE NOTICE IS ANNOUNCED. What a pointer or a keyboard is
+# on changes with every movement and is not a notice, so the line's content is
+# never a live region. A notice is `notice`, drawn in a part of its own before
+# the content. With `live` that part is a polite `role="status"`, on the page
+# while it is empty, so a notice the caller writes later is announced.
+#
+# THE NOTICE TAKES THE LINE (`NOCTUA.md §12.6`). On a line of one line it is
+# all the line shows, after the info glyph the line draws for it. On an
+# expanded line it comes first and the content stands under it, so content
+# that opens on an info glyph of its own leaves it out while a notice is shown.
 
 [prop.kind]
 type = "enum"
@@ -56,13 +67,21 @@ doc = "What a script finds the expanding control by. It becomes `data-nd-action`
 [prop.live]
 type = "bool"
 default = "false"
-doc = "Whether a change to the line's content is announced. On, the content is a `role=\"status\"`. Turn it on for a line that shows notices, and leave it off for one that follows a pointer."
+doc = "Whether the line's notices are announced. On, `notice` is in a polite `role=\"status\"` that is on the page while it is empty. What the line holds is never announced."
+
+[prop.notice]
+type = "text"
+doc = "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
 
 [prop.children]
 type = "children"
 doc = "What the line holds. Every drawing in it is an `Icon`."
 
+[state.noticed]
+attribute = "data-nd-notice"
+doc = "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
+
 [a11y]
 notes = """
-The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the content is a `role="status"`, and the control stays outside it.
+The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the notice is a `role="status"`, and the content and the control stay outside it.
 """

@@ -5,7 +5,9 @@
 // the attributes. Everything `NOCTUA.md §12.3` says about a footer is geometry
 // and paint, and that is asked here: how tall a line is, how wide a corner, that
 // nothing draws a border, that four shades are four, what a folded footer is
-// and what opens it, and when the control that expands a line shows.
+// and what opens it, and when the control that expands a line shows. And what
+// a screen reader is told, read from the engine's own accessibility tree: a
+// notice, and never what a pointer or a keyboard is on (`NOCTUA.md §12.6`).
 
 import { expect, test } from "@playwright/test";
 
@@ -191,7 +193,7 @@ test("a line cuts what does not fit, and an expanded one wraps and grows", async
     expect(facts.past, `${locale}: nothing is cut at 320, so the example shows nothing`).toBeGreaterThan(0);
     expect(facts.sameRow, `${locale}: the content wrapped under itself`).toBe(true);
 
-    const grown = page.locator('.nd-footer-line[data-nd-expanded="true"]');
+    const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-collapse"])');
     const wrapped = await grown.evaluate((one) => {
       const content = one.querySelector(".nd-footer-line-content");
       const edge = content.getBoundingClientRect();
@@ -239,7 +241,7 @@ test("the expanding control shows under a pointer and under the focus, and is a 
   await control.blur();
 
   // AND AN EXPANDED LINE KEEPS IT, with no pointer and no focus anywhere near.
-  const kept = page.locator('.nd-footer-line[data-nd-expanded="true"] .nd-footer-line-toggle');
+  const kept = page.locator('[data-nd-action="example-footer-collapse"]');
   await kept.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   expect(await drawn(page, kept), "an expanded line hides the way back").toBe(true);
@@ -405,3 +407,146 @@ test("in the smallest window a prompt that grows leaves the work its room", asyn
   expect(facts.hidden, "the prompt stopped growing and does not scroll").toBeGreaterThan(0);
   expect(facts.footer, "the footer is as tall as the window").toBeLessThan(240 - share);
 });
+
+/**
+ * How a screen reader is told of what `selector` holds: the politeness of the
+ * nearest live region around it in Chrome's own accessibility tree, or `none`.
+ *
+ * READ FROM THE TREE, NOT FROM THE ATTRIBUTES. A role that implies a region,
+ * an `aria-live` that undoes it and a region that is hidden all reach this as
+ * the engine resolved them. A text node carries no property of its own, so
+ * the walk goes up to the first node that does.
+ */
+async function politeness(page, selector) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Accessibility.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  expect(nodeId, `nothing on the page is ${selector}`).toBeGreaterThan(0);
+  const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: true });
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  // The node asked about is the one whose DOM node is the element, and its
+  // ancestors are the chain of `parentId`s among what came back.
+  const { node: described } = await cdp.send("DOM.describeNode", { nodeId });
+  let at = nodes.find((node) => node.backendDOMNodeId === described.backendNodeId);
+  while (at) {
+    const live = at.properties?.find((property) => property.name === "live")?.value?.value;
+    if (live && live !== "off") {
+      await cdp.detach();
+      return live;
+    }
+    at = byId.get(at.parentId);
+  }
+  await cdp.detach();
+  return "none";
+}
+
+test("a hover on the info line is never announced, and a notice is", async ({ page }) => {
+  // A HOVER IS NOT A NOTICE (`NOCTUA.md §12.6`). What a pointer or a keyboard
+  // is on changes with every movement, and a live region around it would read
+  // each one out. The line keeps notices in a part of their own, and that part
+  // alone is a polite region.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const line = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+  await line.scrollIntoViewIfNeeded();
+  await expect(line, "the expanded line shows its notice and what the pointer is on").toHaveAttribute(
+    "data-nd-expanded",
+    "true",
+  );
+  await line.evaluate((one) => {
+    one.querySelector(".nd-footer-line-said").setAttribute("data-probe", "notice");
+    one.querySelector(".nd-footer-line-content .nd-example-run").setAttribute("data-probe", "hover");
+  });
+  expect(await politeness(page, '[data-probe="notice"]'), "the notice is not announced").toBe("polite");
+  expect(await politeness(page, '[data-probe="hover"]'), "what the pointer is on is announced").toBe("none");
+
+  // EVERY LINE ON THE PAGE: whatever a line holds is in no region.
+  const holds = await page.locator(".nd-footer-line-content").count();
+  expect(holds).toBeGreaterThan(5);
+  const loud = await page.evaluate(() =>
+    [...document.querySelectorAll(".nd-footer-line-content")].filter(
+      (one) =>
+        one.closest('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"]') ||
+        one.querySelector('[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"]'),
+    ).length,
+  );
+  expect(loud, "a line's content is in a live region").toBe(0);
+});
+
+test("a notice the caller writes later is said by the region already on the page", async ({ page }) => {
+  // A REGION ADDED WITH ITS FIRST NOTICE IN IT IS SAID BY SOME SCREEN READERS
+  // AND NOT BY OTHERS. So a live line keeps its region while it has nothing to
+  // say, and a notice is written into it. The caller is played here as one that
+  // patches the page: the notice goes, what the pointer is on changes, and a
+  // new notice arrives, in the element that was there from the start.
+  await open(page);
+  await page
+    .locator('.nd-footer-line[data-nd-notice="true"]:not(:has(.nd-footer-line-toggle))')
+    .first()
+    .evaluate((one) => one.setAttribute("data-probe", "line"));
+  const line = page.locator('[data-probe="line"]');
+  await line.scrollIntoViewIfNeeded();
+  await line.evaluate((one) => {
+    const region = one.querySelector(".nd-footer-line-notice");
+    region.setAttribute("data-probe", "region");
+    // No notice: the attribute goes and the region empties, and stays.
+    one.removeAttribute("data-nd-notice");
+    region.replaceChildren();
+  });
+  await expect(line.locator(".nd-footer-line-content"), "with no notice the line shows what it holds").toBeVisible();
+  expect(await politeness(page, '[data-probe="region"]'), "the empty region left the tree").toBe("polite");
+  await line.evaluate((one) => {
+    const run = one.querySelector(".nd-footer-line-content .nd-example-run span");
+    run.textContent = "Opens the help for the focused page.";
+    run.setAttribute("data-probe", "moved");
+  });
+  expect(await politeness(page, '[data-probe="moved"]'), "a pointer that moved is announced").toBe("none");
+
+  await line.evaluate((one) => {
+    const region = one.querySelector('[data-probe="region"]');
+    const said = document.createElement("span");
+    said.className = "nd-footer-line-said";
+    said.textContent = "The page was closed.";
+    said.setAttribute("data-probe", "said");
+    region.append(said);
+    one.setAttribute("data-nd-notice", "true");
+  });
+  expect(await politeness(page, '[data-probe="said"]'), "the new notice is not announced").toBe("polite");
+  await expect(line.locator(".nd-footer-line-content"), "the notice did not take the line").toBeHidden();
+});
+
+for (const width of [320, 1280]) {
+  test(`a notice keeps the line it wins, and wraps beside its glyph, at ${width}`, async ({ page }) => {
+    // ONE LINE, THE NOTICE ALONE. On a line of one line the notice is all the
+    // line shows, as tall as a line, and what the pointer is on is put away.
+    // Expanded, the notice comes first, its words beside the glyph however
+    // many lines they take, and the content under it.
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      const line = await token(page, "--noctua-shell-line");
+      const one = page.locator('.nd-footer-line[data-nd-notice="true"]:not([data-nd-expanded])').first();
+      await one.scrollIntoViewIfNeeded();
+      expect((await box(one)).height, `${locale}: a line with a notice is not one line`).toBeCloseTo(line, 1);
+      await expect(one.locator(".nd-footer-line-content")).toBeHidden();
+
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      const parts = await grown.evaluate((root) => {
+        const at = (el) => el.getBoundingClientRect();
+        const glyph = at(root.querySelector(".nd-footer-line-notice > .nd-icon-glyph"));
+        const said = at(root.querySelector(".nd-footer-line-said"));
+        const notice = at(root.querySelector(".nd-footer-line-notice"));
+        const content = at(root.querySelector(".nd-footer-line-content"));
+        return { glyph, said, notice, content, over: root.scrollWidth - root.clientWidth };
+      });
+      const where = `${locale} at ${width}px`;
+      expect(parts.said.left, `${where}: the words went under the glyph`).toBeGreaterThanOrEqual(parts.glyph.right);
+      expect(parts.glyph.top, `${where}: the glyph is not beside the words`).toBeLessThan(parts.said.bottom);
+      expect(parts.content.top, `${where}: the content is not under the notice`).toBeGreaterThanOrEqual(
+        parts.notice.bottom - 0.5,
+      );
+      expect(parts.over, `${where}: the expanded line runs sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+}

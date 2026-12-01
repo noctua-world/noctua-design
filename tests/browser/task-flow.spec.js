@@ -1,0 +1,352 @@
+// Several pieces of data as small tasks, one at a time (`NOCTUA.md §10.10`).
+//
+// WHAT THE CASES CANNOT SAY. `spec/components/task_flow.cases.toml` holds the
+// markup for each state, and that a press turns nothing by itself. Asked here,
+// with the page playing the caller as `enhanceTaskFlowHosts` in
+// `docs-site/assets/shell.js` does: what the events carry, that the keyboard
+// alone walks a flow and the focus lands on each new task's heading once, that
+// a narrow box puts the list away for a progress sentence by a query on the
+// flow's own width, that a flow kept by its caller comes back after a reload
+// with its drafts and without a password, the accessibility tree, a second
+// seat's hover and focus drawn as the first's, and the page with the script
+// blocked.
+
+import { expect, test } from "@playwright/test";
+
+import { LOCALES, PAGE, showParts, url } from "./pages.js";
+import { differing } from "./pixels.js";
+
+async function open(page, locale = "en") {
+  await page.goto(url(PAGE.taskFlow, locale));
+  await showParts(page);
+}
+
+const flow = (page, name) => page.locator(`[data-nd-task-flow="${name}"]`).first();
+const heading = (page, name) => flow(page, name).locator(".nd-task-flow-heading");
+const task = (page, name, number) => flow(page, name).locator(`.nd-task-flow-go[data-nd-task="${number}"]`);
+const field = (page, name, suffix) => page.locator(`#nd-input-${name}-${suffix}`);
+const go = (page, name) => flow(page, name).locator(".nd-task-flow-actions > .nd-button[type=submit]");
+
+/** The overview's flow: three tasks, kept by the page. */
+const HERO = "overview-task-flow";
+
+/** Every event a flow says from now on, in order. */
+async function listen(page) {
+  await page.evaluate(() => {
+    window.heard = [];
+    for (const type of ["nd-task-flow-draft", "nd-task-flow-finish", "nd-task-flow-go"]) {
+      document.addEventListener(type, (event) => {
+        const { data, ...rest } = event.detail;
+        window.heard.push({ type, ...rest, data: data ? [...data] : undefined });
+      });
+    }
+  });
+  return () => page.evaluate(() => window.heard);
+}
+
+/** Where the keyboard is: a short description of the focused element. */
+const focused = (page) =>
+  page.evaluate(() => {
+    const one = document.activeElement;
+    if (!one || one === document.body) return "body";
+    if (one.matches(".nd-task-flow-heading")) return `heading:${one.textContent}`;
+    if (one.matches(".nd-task-flow-go")) return `task:${one.getAttribute("data-nd-task")}`;
+    if (one.matches("input")) return `input:${one.name}`;
+    if (one.closest(".nd-task-flow-back")) return "back";
+    if (one.matches(".nd-button[type=submit]")) return "continue";
+    return one.tagName.toLowerCase();
+  });
+
+test("the keyboard alone walks the flow, and each new task's heading takes the focus", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  const name = field(page, HERO, "name");
+  await name.focus();
+  await page.keyboard.type("Ada");
+  await page.keyboard.press("Enter");
+
+  // ENTER FINISHED THE TASK, THE CALLER MOVED ON, AND THE FOCUS FOLLOWED.
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "2");
+  await expect.poll(() => focused(page)).toBe("heading:Email");
+  const finished = (await heard()).filter((one) => one.type === "nd-task-flow-finish");
+  expect(finished).toHaveLength(1);
+  expect(finished[0].name).toBe(HERO);
+  expect(finished[0].task).toBe(1);
+  expect(finished[0].draft).toEqual([[`${HERO}-name`, "Ada"]]);
+  expect(finished[0].data).toEqual([[`${HERO}-name`, "Ada"]]);
+  const drafts = (await heard()).filter((one) => one.type === "nd-task-flow-draft");
+  expect(drafts.at(-1).draft, "each key said the draft").toEqual([[`${HERO}-name`, "Ada"]]);
+
+  // TAB WALKS THE TASK, ITS TWO CONTROLS, THEN THE DONE AND CURRENT TASKS. The
+  // third is still to come, so it is no stop and the next Tab leaves the flow.
+  const walk = [];
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press("Tab");
+    walk.push(await focused(page));
+  }
+  expect(walk.slice(0, 5)).toEqual([`input:${HERO}-email`, "continue", "back", "task:1", "task:2"]);
+  expect(await flow(page, HERO).evaluate((one) => one.contains(document.activeElement))).toBe(false);
+
+  // ENTER ON A DONE TASK GOES BACK TO IT, with the draft the caller kept.
+  await task(page, HERO, 1).focus();
+  await page.keyboard.press("Enter");
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "1");
+  await expect.poll(() => focused(page)).toBe("heading:Name");
+  await expect(name).toHaveValue("Ada");
+  const went = (await heard()).filter((one) => one.type === "nd-task-flow-go");
+  expect(went.at(-1)).toMatchObject({ name: HERO, task: 1 });
+
+  // SPACE ON THE CURRENT TASK TAKES THE FOCUS TO ITS HEADING, and says nothing.
+  const before = (await heard()).length;
+  await task(page, HERO, 1).focus();
+  await page.keyboard.press("Space");
+  await expect.poll(() => focused(page)).toBe("heading:Name");
+  expect((await heard()).length, "a press on the current task said something").toBe(before);
+});
+
+test("the back control goes back one task, and is not on the first", async ({ page }) => {
+  await open(page);
+  const back = flow(page, HERO).locator(".nd-task-flow-back");
+  await expect(back).toBeHidden();
+  await field(page, HERO, "name").fill("Ada");
+  await go(page, HERO).click();
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "2");
+  await expect(back).toBeVisible();
+  await back.locator("button").click();
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "1");
+  await expect.poll(() => focused(page)).toBe("heading:Name");
+});
+
+test("the step is said once, by the focus, and no region repeats it", async ({ page }) => {
+  await open(page);
+  await page.evaluate((name) => {
+    window.landed = 0;
+    document
+      .querySelector(`[data-nd-task-flow="${name}"] .nd-task-flow-heading`)
+      .addEventListener("focus", () => {
+        window.landed += 1;
+      });
+  }, HERO);
+  await field(page, HERO, "name").fill("Ada");
+  await go(page, HERO).click();
+  await expect.poll(() => focused(page)).toBe("heading:Email");
+  expect(await page.evaluate(() => window.landed), "the heading took the focus more than once").toBe(1);
+  // A live region would say the step a second time, beside the focus.
+  expect(
+    await flow(page, HERO).locator('[aria-live], [role="status"], [role="alert"], [role="log"]').count(),
+  ).toBe(0);
+
+  // A CHANGE THE READER DID NOT MAKE IN THE FLOW MOVES NOTHING. The keyboard is
+  // elsewhere on the page, and the caller moves the flow on.
+  await page.locator("main h1").first().evaluate((one) => {
+    one.tabIndex = -1;
+    one.focus();
+  });
+  await flow(page, HERO).evaluate((one) => one.setAttribute("data-nd-current", "3"));
+  await page.waitForTimeout(50);
+  expect(await focused(page), "a change made elsewhere took the keyboard").toBe("h1");
+});
+
+test("a draft holds no password, and a finish carries the whole form", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  await field(page, HERO, "name").fill("Ada");
+  await go(page, HERO).click();
+  await field(page, HERO, "email").fill("ada@example.com");
+  await go(page, HERO).click();
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "3");
+  await field(page, HERO, "password").fill("correct horse battery staple");
+  await go(page, HERO).click();
+
+  const all = await heard();
+  const last = all.filter((one) => one.type === "nd-task-flow-finish").at(-1);
+  expect(last.task).toBe(3);
+  expect(last.draft, "a password reached a draft").toEqual([]);
+  expect(last.data).toEqual([[`${HERO}-password`, "correct horse battery staple"]]);
+  for (const one of all.filter((said) => said.type === "nd-task-flow-draft")) {
+    expect(JSON.stringify(one.draft)).not.toContain("correct horse");
+  }
+  // And so the caller kept none: the page's storage holds no password.
+  const kept = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  expect(kept).not.toContain("correct horse");
+});
+
+test("a flow its caller kept comes back after a reload, where the reader left it", async ({ page }) => {
+  await open(page);
+  await field(page, HERO, "name").fill("Ada");
+  await go(page, HERO).click();
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "2");
+  await field(page, HERO, "email").fill("ada@example.com");
+
+  await page.reload();
+  await showParts(page);
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-current", "2");
+  await expect(flow(page, HERO)).toHaveAttribute("data-nd-done", "1");
+  await expect(heading(page, HERO)).toHaveText("Email");
+  await expect(field(page, HERO, "email")).toHaveValue("ada@example.com");
+  await expect(task(page, HERO, 1)).toBeEnabled();
+  await expect(task(page, HERO, 1).locator(".nd-icon-glyph")).toBeVisible();
+  await expect(task(page, HERO, 2)).toHaveAttribute("aria-current", "step");
+  await expect(task(page, HERO, 3)).toBeDisabled();
+  // A page that opens takes no keyboard: the flow came back, the reader did not
+  // act in it.
+  expect(await focused(page)).toBe("body");
+
+  // And the task before it kept its draft too.
+  await task(page, HERO, 1).click();
+  await expect(field(page, HERO, "name")).toHaveValue("Ada");
+});
+
+for (const width of [320, 1280]) {
+  test(`a narrow box puts the list away for the progress, never stacking two columns, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      for (const name of [HERO, "example-task-flow-narrow"]) {
+        const one = flow(page, name);
+        await one.scrollIntoViewIfNeeded();
+        const parts = await one.evaluate((root) => {
+          const at = (selector) => {
+            const el = root.querySelector(selector);
+            const box = el.getBoundingClientRect();
+            return { shown: el.checkVisibility(), left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+          };
+          return {
+            width: root.getBoundingClientRect().width,
+            over: root.scrollWidth - root.clientWidth,
+            list: at(".nd-task-flow-list"),
+            task: at(".nd-task-flow-task"),
+            progress: at(".nd-task-flow-progress"),
+            marks: root.querySelectorAll(".nd-task-flow-mark").length,
+            said: root.querySelector(".nd-task-flow-progress-text").textContent,
+          };
+        });
+        const where = `${name}, ${locale}, ${width}px`;
+        expect(parts.over, `${where}: the flow scrolls sideways`).toBeLessThanOrEqual(0);
+        // THE BREAKPOINT IS THE FLOW'S OWN BOX: `sm`, 30rem of it.
+        const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+        if (parts.width >= 30 * rem) {
+          expect(parts.list.shown, `${where}: a wide flow put its list away`).toBe(true);
+          expect(parts.progress.shown, `${where}: a wide flow shows the progress`).toBe(false);
+          expect(parts.list.left, `${where}: the list is not beside the task`).toBeGreaterThanOrEqual(parts.task.right);
+          expect(parts.list.top).toBeCloseTo(parts.task.top, 0);
+        } else {
+          expect(parts.list.shown, `${where}: a narrow flow kept its list`).toBe(false);
+          expect(parts.progress.shown, `${where}: a narrow flow shows no progress`).toBe(true);
+          expect(parts.progress.bottom, `${where}: the progress is not above the task`).toBeLessThanOrEqual(
+            parts.task.top + 0.5,
+          );
+          expect(parts.marks).toBe(3);
+          expect(parts.said, `${where}: the progress says no numbers`).toMatch(/1.*3|2.*3/);
+        }
+      }
+      // AND THE QUERY IS THE FLOW'S, NOT THE WINDOW'S: the narrow example
+      // collapses on a wide window too.
+      if (width === 1280) {
+        await expect(flow(page, "example-task-flow-narrow").locator(".nd-task-flow-list")).toBeHidden();
+        await expect(flow(page, HERO).locator(".nd-task-flow-list")).toBeVisible();
+      }
+    }
+  });
+}
+
+test("the accessibility tree names the list, the step and the heading", async ({ page }) => {
+  await open(page);
+  const name = "example-task-flow-partway";
+  const nav = flow(page, name).locator("nav");
+  await expect(nav).toHaveAccessibleName("Tasks");
+  expect((await nav.ariaSnapshot()).trim()).toBe(
+    [
+      '- navigation "Tasks":',
+      "  - list:",
+      "    - listitem:",
+      '      - button "1 Name done"',
+      "    - listitem:",
+      '      - button "2 Email"',
+      "    - listitem:",
+      '      - button "3 Password not started" [disabled]',
+    ].join("\n"),
+  );
+  await expect(task(page, name, 2)).toHaveAttribute("aria-current", "step");
+  const title = heading(page, name);
+  await expect(title).toHaveRole("heading");
+  await expect(title).toHaveAccessibleName("Email");
+  await expect(title).toHaveAccessibleDescription("Task 2 of 3");
+  // The marks are a drawing of what the sentence says, and are not read.
+  expect(
+    await flow(page, name).locator(".nd-task-flow-marks").evaluate((one) => one.getAttribute("aria-hidden")),
+  ).toBe("true");
+});
+
+test("a second seat's hover and focus on a task are drawn as the first's", async ({ page }) => {
+  await open(page);
+  await page.mouse.move(0, 0);
+  const name = "example-task-flow-partway";
+  const done = task(page, name, 1);
+  const list = flow(page, name).locator("nav");
+  await list.scrollIntoViewIfNeeded();
+  const seat = (state, on) =>
+    done.evaluate(
+      async (element, [which, placed]) => {
+        const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+        const seats = await import(new URL("seats.js", tag.src).href);
+        seats[which]("2", placed ? element : null);
+      },
+      [state, on],
+    );
+
+  const rest = await list.screenshot();
+  await done.hover();
+  const hovered = await list.screenshot();
+  await page.mouse.move(0, 0);
+  await seat("seatHover", true);
+  await expect(done).toHaveAttribute("data-nd-seat-hover", "2");
+  const seated = await list.screenshot();
+  await seat("seatHover", false);
+  expect(await differing(page, hovered, rest), "a hover on a done task draws nothing").toBeGreaterThan(0);
+  expect(await differing(page, hovered, seated), "a second seat's hover is not drawn as the pointer's").toBe(0);
+
+  await done.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const ringed = await list.screenshot();
+  await page.evaluate(() => document.activeElement?.blur());
+  await seat("seatFocus", true);
+  await expect(done).toHaveAttribute("data-nd-seat-focus", "2");
+  const seatRinged = await list.screenshot();
+  await seat("seatFocus", false);
+  expect(await differing(page, ringed, rest), "the keyboard on a done task draws nothing").toBeGreaterThan(0);
+  expect(await differing(page, ringed, seatRinged), "a second seat's focus is not drawn as the keyboard's").toBe(0);
+});
+
+test("with the script blocked the task is a form that posts, and the list is drawn", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(url(PAGE.taskFlow));
+  const one = flow(page, "example-task-flow-partway");
+  await expect(one.locator("form.nd-task-flow-task")).toHaveAttribute("method", "post");
+  await expect(one.locator(".nd-task-flow-heading")).toHaveText("Email");
+  await expect(task(page, "example-task-flow-partway", 2)).toHaveAttribute("aria-current", "step");
+  await expect(task(page, "example-task-flow-partway", 1).locator(".nd-icon-glyph")).toBeVisible();
+  await expect(task(page, "example-task-flow-partway", 2).locator(".nd-icon-glyph")).toBeHidden();
+  await context.close();
+});
+
+test("a released flow says nothing and moves no focus", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const module = await import(new URL("task-flow.js", tag.src).href);
+    module.releaseTaskFlows(document);
+  });
+  const name = "example-task-flow-partway";
+  await task(page, name, 1).click();
+  await field(page, name, "email").focus();
+  await flow(page, name).evaluate((one) => one.setAttribute("data-nd-current", "3"));
+  await page.waitForTimeout(50);
+  expect(await heard()).toEqual([]);
+  expect(await focused(page)).toBe(`input:${name}-email`);
+});

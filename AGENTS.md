@@ -327,6 +327,7 @@ of these carries measured rules, not description:
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
+| a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
 | what both implementations must *do* | `spec/components/<name>.cases.toml`, and `crates/noctua-design-spec/src/conformance.rs` for the vocabulary a step may use |
 | `Lineage`, or anything in three dimensions | `crates/noctua-design-lineage/src/lib.rs` |
 | reader-facing prose, or the Portuguese | `crates/noctua-design-spec/src/prose.rs` |
@@ -963,6 +964,15 @@ bare `<button>` because it says `aria-expanded="false"`, which `Button` never wr
 only behind `@media (hover: hover)`, and a pointer on the line or the focus inside it shows it,
 so a touch screen and a keyboard both reach it.
 
+**A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
+every movement and is not a notice, so a line's content is never a live region. A notice is
+`notice`, a part of its own before the content, after the info glyph the line draws for it. With
+`live` that part is a polite `role="status"` on the page while it is empty, so a notice written into
+it later is announced. **A notice takes the line** (`NOCTUA.md §12.6`): on a line of one line the
+content is put away by `data-nd-notice` until the notice is gone, and an expanded line shows the
+notice first and the content under it, which then leaves out an info glyph of its own.
+`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree.
+
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
 while folded, and it takes its height from what is above it: a footer that opened over the page
@@ -1255,6 +1265,40 @@ window (320 by 240, `NOCTUA.md §12.19`), so the surface scrolls as one, which a
 radius may, and the answers stick to its foot. The platform scrolls a surface to the control it
 focuses, and with the answers at the end of what scrolls a confirmation opened on them with the
 question above its top edge. The gap above the surface is the smaller of sixteen steps and a share of the window.
+
+### The task flow
+
+**Several pieces of data that achieve one goal are entered as small tasks, and `TaskFlow` is the one
+component that does it** (`NOCTUA.md §10.10`): a flow that hand-rolls its own stepper is a defect
+there. The task on the left is a real `<form>`, its name an `<h2>`, then the caller's controls and a
+continue control that submits them, so the platform checks `required` and the rest and Enter in a
+control finishes the task. The numbered list on the right is an `<ol>` of buttons in a named
+`<nav>`: a done task goes back to it, the current one is `aria-current="step"` and takes the focus
+to its heading, and one still to come is `disabled`. Below the `sm` step of the flow's own box the
+list is put away and the progress sentence with one mark per task stands above the task, by a
+container query, so two columns are never stacked.
+
+**The state is the caller's, and the flow stores nothing.** `tasks` is the names, one per line,
+because the root draws them twice and a Dioxus component cannot look inside its children. `current`
+and `done` say where the reader is, and the children are the current task's controls, drawn with
+the values the caller kept. `dist/task-flow.js` says every change and makes none:
+`nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
+place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
+password or a file, so what a caller keeps across a reload holds no secret. On this site the page is
+the caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload
+brings an example back where the reader left it.
+
+**Every state is an attribute or a text on an element that stays.** A task is a button whatever its
+state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
+its name is on every task, and the back control's wrapper is `hidden` on the first task. A caller
+that patches the page rather than rendering it again, as the desktop does, changes attributes and
+text and inserts nothing, and no element the keyboard is on is replaced.
+
+**The step is said once, by the focus.** When `current` changes while the keyboard is in the flow,
+or was lost from it with the old task, the script moves the focus to the new heading, which the
+progress sentence describes. No live region says it again, and a change made while the reader is
+elsewhere moves nothing. `tests/browser/task-flow.spec.js` holds the keyboard walk, the narrow box,
+the reload, the tree and a second seat.
 
 ### The reading column
 

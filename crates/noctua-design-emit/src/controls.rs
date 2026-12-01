@@ -328,6 +328,7 @@ pub fn is_custom(component: &Component) -> bool {
             | "SplitPane"
             | "SplitHandle"
             | "KeyCapture"
+            | "TaskFlow"
             | "Log"
             | "LogLine"
     )
@@ -384,6 +385,7 @@ pub fn dioxus_body(sink: &mut String, component: &Component) {
         "SplitPane" => out.push_str(SPLIT_PANE_DIOXUS),
         "SplitHandle" => out.push_str(SPLIT_HANDLE_DIOXUS),
         "KeyCapture" => out.push_str(KEY_CAPTURE_DIOXUS),
+        "TaskFlow" => out.push_str(TASK_FLOW_DIOXUS),
         "Log" => out.push_str(LOG_DIOXUS),
         "LogLine" => out.push_str(LOG_LINE_DIOXUS),
         "Prompt" => out.push_str(PROMPT_DIOXUS),
@@ -483,6 +485,7 @@ pub fn react_body(sink: &mut String, component: &Component) {
         "SplitPane" => out.push_str(SPLIT_PANE_REACT),
         "SplitHandle" => out.push_str(SPLIT_HANDLE_REACT),
         "KeyCapture" => out.push_str(KEY_CAPTURE_REACT),
+        "TaskFlow" => out.push_str(TASK_FLOW_REACT),
         "Log" => out.push_str(LOG_REACT),
         "LogLine" => out.push_str(LOG_LINE_REACT),
         "Prompt" => out.push_str(PROMPT_REACT),
@@ -4011,12 +4014,22 @@ const OPTION_ITEM_REACT: &str = r#"  const root = ["nd-option-item", className].
 /// written, because its expanding control is a second element with a state of
 /// its own.
 ///
-/// # The content has a box of its own
+/// # The content has a box of its own, and so has the notice
 ///
-/// The line is a row of two things: what the caller put in it, and the control
-/// that expands it. The content's box is what is cut at one line, and with
-/// `live` it is the `status`, so a press on the control is never read out as a
-/// change to the line.
+/// The line is a row of three things: the notice, what the caller put in it,
+/// and the control that expands it. The content's box is what is cut at one
+/// line, and it is never a live region: what a pointer or a keyboard is on
+/// changes with every movement, and a hover is not a notice. The notice's box
+/// is the `status` with `live`, and it is on the page while it is empty, so a
+/// notice written into it later is announced. A press on the control is read
+/// out as neither.
+///
+/// # The notice brings its own glyph
+///
+/// A notice takes a line of one line (`NOCTUA.md §12.6`), and the content goes
+/// with whatever glyph it opens on, so the notice is drawn after the info glyph
+/// the line always starts with. `data-nd-notice` on the line is what the
+/// stylesheet puts the content away by.
 ///
 /// # A bare `<button>`, for one attribute
 ///
@@ -4041,13 +4054,25 @@ const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {clas
         expand_label
     }
     .unwrap_or_default();
+    // A notice that says nothing is no notice.
+    let notice = notice.filter(|said| !said.is_empty());
+    let noticed = notice.is_some();
 
     rsx! {
         div {
             class: "{root}",
             "data-nd-kind": kind.as_str(),
             "data-nd-expanded": expanded.then_some("true"),
-            div { class: "nd-footer-line-content", role: live.then_some("status"), {children} }
+            "data-nd-notice": noticed.then_some("true"),
+            if live || noticed {
+                div { class: "nd-footer-line-notice", role: live.then_some("status"),
+                    if let Some(said) = notice {
+                        Icon { icon: IconDrawing::INFO, size: IconSize::Small }
+                        span { class: "nd-footer-line-said", "{said}" }
+                    }
+                }
+            }
+            div { class: "nd-footer-line-content", {children} }
             if expandable {
                 button {
                     class: "nd-footer-line-toggle",
@@ -4067,19 +4092,27 @@ const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {clas
 const FOOTER_LINE_REACT: &str = r#"  const kind_ = kind ?? "modeline";
   const root = ["nd-footer-line", className].filter(Boolean).join(" ");
 
+  // See the Dioxus half: a notice that says nothing is no notice.
+  const said = notice ? notice : null;
+
   return h(
     "div",
     {
       className: root,
       "data-nd-kind": kind_,
       "data-nd-expanded": expanded ? "true" : undefined,
+      "data-nd-notice": said != null ? "true" : undefined,
       ...rest,
     },
-    h(
-      "div",
-      { key: "c", className: "nd-footer-line-content", role: live ? "status" : undefined },
-      children,
-    ),
+    live || said != null
+      ? h(
+          "div",
+          { key: "n", className: "nd-footer-line-notice", role: live ? "status" : undefined },
+          said != null ? h(Icon, { key: "i", icon: info, size: "small" }) : null,
+          said != null ? h("span", { key: "s", className: "nd-footer-line-said" }, said) : null,
+        )
+      : null,
+    h("div", { key: "c", className: "nd-footer-line-content" }, children),
     expandable
       ? h(
           "button",
@@ -4681,6 +4714,301 @@ const KEY_CAPTURE_REACT: &str = r#"  const keyboard_ = keyboard ?? "linux";
       : null,
     h("p", { key: "r", className: "nd-key-capture-refusal", id: `${id}-refusal`, role: "status" }, refusal),
     h("span", { key: "s", className: "nd-key-capture-said nd-visually-hidden", role: "status" }),
+  );
+"#;
+
+// --- TaskFlow -----------------------------------------------------------------
+
+/// Several pieces of data entered as small tasks, one at a time
+/// (`NOCTUA.md §10.10`).
+///
+/// # The list is a text prop, because the root draws it twice
+///
+/// The numbered list on the right and the marks of the progress a narrow box
+/// shows are both drawn from every task's name and state, and the heading on
+/// the left is the current task's name. A Dioxus component cannot look inside
+/// its children, so the names arrive as `tasks`, one per line, and the state
+/// as `current` and `done`. The children are the current task's controls and
+/// nothing else.
+///
+/// # One reading of the three, in both halves
+///
+/// A number is ASCII digits and nothing else, so `+2` and `٢` are skipped in
+/// both languages alike. `current` outside the list is the first task. `done`
+/// is written back sorted, each number once, and only numbers in the list.
+/// `spec/components/task_flow.cases.toml` holds the two halves to that.
+///
+/// # Every state is an attribute on an element that stays
+///
+/// A task in the list is a `<button>` whatever its state: `disabled` while it is
+/// still to come, `aria-current="step"` while it is the current one. Its tick
+/// is drawn on every task and shown by the stylesheet on a done one, and the
+/// word a screen reader hears after its name is on every task, empty on the
+/// current one. The back control's wrapper is on the page whenever
+/// `back_label` is, and `hidden` on the first task. So moving from one task to
+/// the next changes attributes and text, and no element a reader's keyboard is
+/// on is replaced, which a caller that patches the page needs.
+///
+/// # A space between the parts of a task's name
+///
+/// The number, the name and the word a screen reader hears are three runs, and
+/// an engine computing a button's name joins inline runs with nothing between
+/// them. A space between each is in both bodies.
+const TASK_FLOW_DIOXUS: &str = r#"    // A number in `current` or `done`: ASCII digits, and nothing else.
+    fn number(text: &str) -> Option<usize> {
+        let text = text.trim();
+        if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        text.parse().ok()
+    }
+
+    let root = format!("nd-task-flow {class}");
+    let root = root.trim().to_owned();
+    let id = format!("nd-task-flow-{name}");
+    let names: Vec<String> = tasks
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let total = names.len();
+    let at = current
+        .as_deref()
+        .and_then(number)
+        .filter(|asked| (1..=total).contains(asked))
+        .unwrap_or(1);
+    let mut finished: Vec<usize> = done
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(number)
+        .filter(|one| (1..=total).contains(one))
+        .collect();
+    finished.sort_unstable();
+    finished.dedup();
+    let listed = finished
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let heading = names.get(at - 1).cloned().unwrap_or_default();
+    let progress = progress_label
+        .replace("{current}", &at.to_string())
+        .replace("{total}", &total.to_string());
+    // Each task: its number, its name, its state, whether it is done, and
+    // the word a screen reader hears after its name, empty for the current
+    // one.
+    let rows: Vec<(usize, String, &'static str, bool, String)> = names
+        .into_iter()
+        .enumerate()
+        .map(|(index, task)| {
+            let number = index + 1;
+            let ticked = finished.contains(&number);
+            let state = if number == at {
+                "current"
+            } else if ticked {
+                "done"
+            } else {
+                "pending"
+            };
+            let word = if ticked {
+                done_label.clone()
+            } else if number == at {
+                String::new()
+            } else {
+                pending_label.clone().unwrap_or_default()
+            };
+            (number, task, state, ticked, word)
+        })
+        .collect();
+    let marks: Vec<&'static str> = rows.iter().map(|row| row.2).collect();
+
+    rsx! {
+        div {
+            class: "{root}",
+            "data-nd-task-flow": "{name}",
+            "data-nd-current": "{at}",
+            "data-nd-done": "{listed}",
+            div { class: "nd-task-flow-body",
+                div { class: "nd-task-flow-progress",
+                    p { class: "nd-task-flow-progress-text", id: "{id}-progress", "{progress}" }
+                    span { class: "nd-task-flow-marks", "aria-hidden": "true",
+                        for state in marks {
+                            span { class: "nd-task-flow-mark", "data-nd-state": state }
+                        }
+                    }
+                }
+                form { class: "nd-task-flow-task", method: "post",
+                    h2 {
+                        class: "nd-task-flow-heading",
+                        id: "{id}-heading",
+                        tabindex: "-1",
+                        "aria-describedby": "{id}-progress",
+                        "{heading}"
+                    }
+                    div { class: "nd-task-flow-fields", {children} }
+                    div { class: "nd-task-flow-actions",
+                        Button { label: continue_label, submit: ButtonSubmit::Submit }
+                        if let Some(back) = back_label {
+                            span { class: "nd-task-flow-back", hidden: at == 1,
+                                Button { label: back, variant: ButtonVariant::Transparent }
+                            }
+                        }
+                    }
+                }
+                nav { class: "nd-task-flow-list", "aria-label": "{list_label}",
+                    ol {
+                        for (number , task , state , ticked , word) in rows {
+                            li {
+                                class: "nd-task-flow-item",
+                                "data-nd-state": state,
+                                "data-nd-done": ticked.then_some("true"),
+                                button {
+                                    class: "nd-task-flow-go",
+                                    r#type: "button",
+                                    "data-nd-task": "{number}",
+                                    "aria-current": (number == at).then_some("step"),
+                                    disabled: state == "pending",
+                                    span { class: "nd-task-flow-number", "{number}" }
+                                    " "
+                                    span { class: "nd-task-flow-name", "{task}" }
+                                    // Drawn on every task and shown on a done one.
+                                    Icon { icon: IconDrawing::CHECK, size: IconSize::Small }
+                                    " "
+                                    span { class: "nd-visually-hidden", "{word}" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+"#;
+
+/// The same flow, in React. Read it beside `TASK_FLOW_DIOXUS`.
+const TASK_FLOW_REACT: &str = r#"  // A number in `current` or `done`. See the Dioxus half: ASCII digits only.
+  const number = (text) => {
+    const trimmed = String(text).trim();
+    return /^[0-9]+$/.test(trimmed) ? Number(trimmed) : NaN;
+  };
+  const root = ["nd-task-flow", className].filter(Boolean).join(" ");
+  const id = `nd-task-flow-${name}`;
+  const names = String(tasks ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  const total = names.length;
+  const asked = current == null ? NaN : number(current);
+  const at = asked >= 1 && asked <= total ? asked : 1;
+  const finished = [
+    ...new Set(
+      String(done ?? "")
+        .split(",")
+        .map(number)
+        .filter((one) => one >= 1 && one <= total),
+    ),
+  ].sort((a, b) => a - b);
+  const heading = names[at - 1] ?? "";
+  const progress = String(progressLabel ?? "")
+    .replaceAll("{current}", String(at))
+    .replaceAll("{total}", String(total));
+  const stateOf = (one) => (one === at ? "current" : finished.includes(one) ? "done" : "pending");
+
+  return h(
+    "div",
+    {
+      className: root,
+      "data-nd-task-flow": name,
+      "data-nd-current": String(at),
+      "data-nd-done": finished.join(","),
+      ...rest,
+    },
+    h(
+      "div",
+      { className: "nd-task-flow-body" },
+      h(
+        "div",
+        { key: "p", className: "nd-task-flow-progress" },
+        h("p", { key: "t", className: "nd-task-flow-progress-text", id: `${id}-progress` }, progress),
+        h(
+          "span",
+          { key: "m", className: "nd-task-flow-marks", "aria-hidden": "true" },
+          names.map((_, index) =>
+            h("span", { key: index, className: "nd-task-flow-mark", "data-nd-state": stateOf(index + 1) }),
+          ),
+        ),
+      ),
+      h(
+        "form",
+        { key: "f", className: "nd-task-flow-task", method: "post" },
+        h(
+          "h2",
+          {
+            key: "h",
+            className: "nd-task-flow-heading",
+            id: `${id}-heading`,
+            tabIndex: -1,
+            "aria-describedby": `${id}-progress`,
+          },
+          heading,
+        ),
+        h("div", { key: "c", className: "nd-task-flow-fields" }, children),
+        h(
+          "div",
+          { key: "a", className: "nd-task-flow-actions" },
+          h(Button, { key: "n", label: continueLabel, submit: "submit" }),
+          backLabel != null
+            ? h(
+                "span",
+                { key: "b", className: "nd-task-flow-back", hidden: at === 1 },
+                h(Button, { label: backLabel, variant: "transparent" }),
+              )
+            : null,
+        ),
+      ),
+      h(
+        "nav",
+        { key: "l", className: "nd-task-flow-list", "aria-label": listLabel },
+        h(
+          "ol",
+          null,
+          names.map((task, index) => {
+            const one = index + 1;
+            const state = stateOf(one);
+            const ticked = finished.includes(one);
+            const word = ticked ? doneLabel : one === at ? "" : (pendingLabel ?? "");
+            return h(
+              "li",
+              {
+                key: one,
+                className: "nd-task-flow-item",
+                "data-nd-state": state,
+                "data-nd-done": ticked ? "true" : undefined,
+              },
+              h(
+                "button",
+                {
+                  className: "nd-task-flow-go",
+                  type: "button",
+                  "data-nd-task": String(one),
+                  "aria-current": one === at ? "step" : undefined,
+                  disabled: state === "pending",
+                },
+                h("span", { key: "n", className: "nd-task-flow-number" }, String(one)),
+                " ",
+                h("span", { key: "t", className: "nd-task-flow-name" }, task),
+                // See the Dioxus half: drawn on every task, shown on a done one.
+                h(Icon, { key: "i", icon: check, size: "small" }),
+                " ",
+                h("span", { key: "w", className: "nd-visually-hidden" }, word),
+              ),
+            );
+          }),
+        ),
+      ),
+    ),
   );
 "#;
 
@@ -5776,6 +6104,9 @@ pub fn dioxus_imports(component: &Component) -> String {
         "Prompt" => beside_icon("Button, ButtonSize, ButtonTone, ButtonVariant, Icon, IconSize"),
         // THE ONE LABEL IN THE SYSTEM, and the glyph the remove control draws.
         "KeyCapture" => beside_icon("Icon, IconSize, Label"),
+        // THE CONTINUE AND BACK CONTROLS ARE `Button`s, and a done task's tick
+        // is a drawing: a flow is not the place to grow a second button.
+        "TaskFlow" => beside_icon("Button, ButtonSubmit, ButtonVariant, Icon, IconSize"),
         // `SelectOption` needs both for a reason worth writing down: the name
         // becomes `data-nd-icon` on the option, and the drawing goes in a
         // `<template>` beside it for the enhanced list to clone.
@@ -5958,8 +6289,9 @@ pub fn react_imports(component: &Component) -> String {
         // The same menu in the other language — see the Dioxus half.
         "Pagination" => REACT_MENU.to_owned(),
         // A `Button` and a drawing: a table's own controls, the control a
-        // prompt is sent by, and a dialog's answers.
-        "Table" | "Prompt" | "Dialog" => concat!(
+        // prompt is sent by, a dialog's answers, and a flow's continue and
+        // back controls beside a done task's tick.
+        "Table" | "Prompt" | "Dialog" | "TaskFlow" => concat!(
             "import { Button } from \"./button.js\";\n",
             "\n",
             "import { Icon } from \"./icon.js\";\n"

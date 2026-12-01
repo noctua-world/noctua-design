@@ -122,6 +122,7 @@ mod table_section;
 mod tabs;
 mod tag;
 mod tag_picker;
+mod task_flow;
 mod text;
 mod textarea;
 mod time;
@@ -251,6 +252,7 @@ pub(crate) fn for_component(name: &str) -> &'static [Tree] {
         "Tabs" => tabs::EXAMPLES,
         "Tag" => tag::EXAMPLES,
         "TagPicker" => tag_picker::EXAMPLES,
+        "TaskFlow" => task_flow::EXAMPLES,
         "Text" => text::EXAMPLES,
         "Textarea" => textarea::EXAMPLES,
         "Time" => time::EXAMPLES,

@@ -147,6 +147,74 @@
   flex: none;
 }
 
+/* THE NOTICE IS A PART OF ITS OWN, BEFORE THE CONTENT, and the only part a
+ * screen reader is told about (`NOCTUA.md §12.6`). With `live` it is on the
+ * page while it is empty, so a notice written into it later is announced, and
+ * empty it takes no room: no width and no padding.
+ *
+ * A NOTICE TAKES THE LINE. On a line of one line it is all the line shows,
+ * cut at the line's end like the content, which is put away until the notice
+ * is gone. */
+.nd-footer-line-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  overflow: clip;
+  white-space: nowrap;
+}
+
+.nd-footer-line-notice > .nd-icon-glyph {
+  flex: none;
+}
+
+/* The words give way before the glyph does, and on an expanded line they wrap
+   beside it rather than under it. */
+.nd-footer-line-said {
+  min-inline-size: 0;
+}
+
+.nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
+  flex: 1 1 auto;
+  block-size: var(--noctua-shell-line);
+  padding-inline: var(--noctua-space-2);
+}
+
+.nd-footer-line[data-nd-notice="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-content {
+  display: none;
+}
+
+/* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
+   two columns, so the control that expands the line keeps the first line's
+   end, as it does on a line with no notice. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
+  grid-row: 1;
+  grid-column: 1;
+  block-size: auto;
+  min-block-size: var(--noctua-shell-line);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-toggle {
+  grid-row: 1;
+  grid-column: 2;
+}
+
 /* THE CONTROL THAT EXPANDS A LINE. A square one line tall, which clears the
    smallest target, and it stays on the first line when the line grows. */
 .nd-footer-line-toggle {
