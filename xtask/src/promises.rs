@@ -36,6 +36,15 @@
 //! exit code and the code in `task-flow.js` are no secret, so a paragraph that
 //! says them beside a draft, a pull request's or a flow's, promises nothing.
 //!
+//! A paragraph speaks of a draft where it names a task flow's
+//! ([`about_a_draft`]): by the word "draft" or "drafts", not by a longer word
+//! such as "drafted", and not as another thing's draft, a draft pull request,
+//! a draft PR, a draft release or the colour picker's draft. A paragraph that
+//! names one of those beside a task flow's draft speaks of the flow's still,
+//! so "opened as a draft pull request" spares no promise beside it, and a
+//! secret said of another thing's draft alone, the repository's secret that
+//! publishes a draft release, promises nothing of a task flow.
+//!
 //! The tests below hold the tree's texts to both, a script by its comments,
 //! and `cargo xtask check --merge-message` holds the message a squash merge
 //! writes on `main`, which is no file of the tree.
@@ -115,6 +124,17 @@ const KEEPS_OUT: [&str; 8] = [
 
 /// The box whose code the flow cannot tell.
 const OWN: &str = "a control of the caller's own";
+
+/// The word that names a task flow's draft, alone or as `drafts`.
+const DRAFT: &str = "draft";
+
+/// Words just after [`DRAFT`] that make it another thing's draft: a draft pull
+/// request, a draft PR and a draft release.
+const DRAFT_OF: [&str; 3] = ["pull", "pr", "release"];
+
+/// Words just before [`DRAFT`] that make it another thing's draft: the colour
+/// picker's, as `ColorPicker` or as a picker.
+const WHOSE_DRAFT: [&str; 2] = ["picker", "colorpicker"];
 
 /// The paragraphs of `text`, each on one line, with the comment marks that
 /// open a line of TOML, of JavaScript or of a doc block taken off, and the
@@ -225,13 +245,28 @@ fn lets_through(sentence: &str) -> bool {
         && !words.iter().any(|word| KEEPS_OUT.contains(&word.as_str()))
 }
 
+/// Whether `paragraph` speaks of a task flow's draft: it names a draft by the
+/// word itself ([`DRAFT`]), not by a longer word such as "drafted", and one at
+/// least of the drafts it names is no other thing's, a draft pull request's,
+/// a draft release's or the colour picker's ([`DRAFT_OF`], [`WHOSE_DRAFT`]).
+fn about_a_draft(paragraph: &str) -> bool {
+    let words = words(paragraph);
+    let word = |at: Option<usize>| at.and_then(|at| words.get(at)).map_or("", String::as_str);
+    (0..words.len()).any(|at| {
+        is(&words[at], &[DRAFT])
+            && !is(word(at.checked_add(1)), &DRAFT_OF)
+            && !is(word(at.checked_sub(1)), &WHOSE_DRAFT)
+    })
+}
+
 /// Every sentence of `text` that may promise what a draft keeps out: each one
-/// that names a secret in a paragraph that speaks of a draft, whatever words
-/// it keeps the secret out with, save the exception ([`lets_through`]).
+/// that names a secret in a paragraph that speaks of a task flow's draft
+/// ([`about_a_draft`]), whatever words it keeps the secret out with, save the
+/// exception ([`lets_through`]).
 fn promises(text: &str) -> Vec<String> {
     paragraphs(text)
         .into_iter()
-        .filter(|paragraph| paragraph.to_lowercase().contains("draft"))
+        .filter(|paragraph| about_a_draft(paragraph))
         .flat_map(|paragraph| {
             paragraph
                 .split(". ")
@@ -258,23 +293,24 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
                 .collect::<Vec<_>>()
                 .join(", ");
             format!(
-                "a sentence of a paragraph about a draft names a secret ({named}) with no word of \
-                 which, and a code in {OWN} is in every draft. Say the secret is one the flow can \
-                 tell, or tells, or say of a code in {OWN} only that it is text and reaches the \
-                 draft, with no other secret beside it. A code is read as a secret where it is \
-                 a reader's: of a kind a flow asks for, typed, entered, pasted or sent, in a \
-                 control, box or field, beside another name of a secret, counted, as in \"a \
-                 code\" or \"no code\" but not \"a code point\", or in a sentence that names an \
-                 `OtpField`:\n    {sentence}"
+                "a sentence of a paragraph about a task flow's draft, one that says draft or \
+                 drafts other than of a pull request, a release or the colour picker, names a \
+                 secret ({named}) with no word of which, and a code in {OWN} is in every draft. \
+                 Say the secret is one the flow can tell, or tells, or say of a code in {OWN} \
+                 only that it is text and reaches the draft, with no other secret beside it. A \
+                 code is read as a secret where it is a reader's: of a kind a flow asks for, \
+                 typed, entered, pasted or sent, in a control, box or field, beside another name \
+                 of a secret, counted, as in \"a code\" or \"no code\" but not \"a code point\", \
+                 or in a sentence that names an `OtpField`:\n    {sentence}"
             )
         })
         .collect();
     for paragraph in paragraphs(text) {
         let lower = paragraph.to_lowercase();
-        if lower.contains("draft") && lower.contains("one-time code") && !lower.contains(OWN) {
+        if about_a_draft(&paragraph) && lower.contains("one-time code") && !lower.contains(OWN) {
             found.push(format!(
-                "a paragraph speaks of a draft and a one-time code and never says that a code in \
-                 {OWN} that the flow cannot tell is text, which every draft carries:\n    \
+                "a paragraph speaks of a task flow's draft and a one-time code and never says that \
+                 a code in {OWN} that the flow cannot tell is text, which every draft carries:\n    \
                  {paragraph}"
             ));
         }
@@ -473,6 +509,53 @@ mod tests {
         assert_eq!(
             secrets("A draft holds the password and the code."),
             ["password", "code"]
+        );
+    }
+
+    /// A draft pull request, a draft release and the colour picker's draft
+    /// are no task flow's, and neither is a text a writer drafted: a paragraph
+    /// that names one of them beside a secret promises nothing of a flow. A
+    /// task flow's draft named beside one of them is the flow's still, and so
+    /// is one named only as `drafts`.
+    #[test]
+    fn a_draft_that_is_another_things_is_no_task_flows() {
+        for text in [
+            "Opened as a draft pull request; the CI secret was rotated.",
+            "Opened as a draft PR until the publish token, a secret of the repository, was \
+             renewed.",
+            "The release notes were drafted while the npm token, a secret of the repository, \
+             was renewed.",
+            "A draft release holds the archives, and publishing it reads a secret of the \
+             repository.",
+            "The colour picker's draft is a colour; a password box is not changed.",
+            "Opened as a draft pull request; one-time code support lands later.",
+        ] {
+            assert!(!about_a_draft(text), "{text}");
+            assert_eq!(overpromises(text), NONE, "{text}");
+            assert_eq!(promises(text), NONE, "{text}");
+        }
+        for text in [
+            "Opened as a draft pull request. A draft never holds a password.",
+            "The picker's draft is a colour, and a task's draft never holds a password.",
+            "Drafts never hold a password.",
+            "`nd-task-flow-draft` never carries a password.",
+        ] {
+            assert!(about_a_draft(text), "{text}");
+            let found = overpromises(text);
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.contains("no word of which")),
+                "passed:\n{text}\n{found:#?}"
+            );
+        }
+        let one_time = "Opened as a draft pull request. Drafts keep a one-time code the flow \
+                        tells for a secret out.";
+        assert!(
+            overpromises(one_time)
+                .iter()
+                .any(|finding| finding.contains("one-time code")),
+            "{one_time}"
         );
     }
 

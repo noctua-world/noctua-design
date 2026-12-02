@@ -1302,21 +1302,23 @@ Each way the flow tells a secret has a test of its own, since the examples' pass
 three. **Every sentence that names a secret in a paragraph about a draft says it is one the flow
 tells**, by whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a
 promise of no secret at all is what a reader takes away, whatever exception a later sentence gives.
-A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
-flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
-into a control, box or field, one beside another name of a secret, one counted as a reader is given
-codes, "a code" or "no code", and any in a sentence that names an `OtpField`. A code review, a code
-point, an exit code and the code of a script are none, so a pull request opened as a draft may say
-them. Only the exception is spared, and by its shape: a sentence that names a control of the
-caller's own, says what is typed there is text, or that a draft carries it or it reaches one, holds
-the word code once and no other name the file lists, and holds none of the words that keep
-something out, "no", "not" or "n't", and "never" among them. That file holds this one, the contract
-whole, the comments of `task-flow.js` and of the site's caller to it, and a pull request's title
-and body with them (Publishing). On this site the page is the caller, in session storage
-(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
-the reader left it. Both halves of an example switched to React are
-drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
-is described by whichever progress sentence comes first in the document.
+A paragraph is about a draft where it says "draft" or "drafts" of a task flow's: a drafted text, a
+draft pull request, a draft release and the colour picker's draft are none, though a paragraph that
+names one of them beside a flow's draft is about the flow's still. A code is read as a secret where
+it is a reader's, whether or not the flow tells it: one of a kind a flow asks for, such as one-time,
+OTP or verification, one typed, entered, pasted or sent, one in or into a control, box or field, one
+beside another name of a secret, one counted as a reader is given codes, "a code" or "no code", and
+any in a sentence that names an `OtpField`. A code review, a code point, an exit code and the code
+of a script are none, so a pull request opened as a draft may say them. Only the exception is
+spared, and by its shape: a sentence that names a control of the caller's own, says what is typed
+there is text, or that a draft carries it or it reaches one, holds the word code once and no other
+name the file lists, and holds none of the words that keep something out, "no", "not" or "n't", and
+"never" among them. That file holds this one, the contract whole, the comments of `task-flow.js` and
+of the site's caller to it, and a pull request's title and body with them (Publishing). On this site
+the page is the caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`),
+so a reload brings an example back where the reader left it. Both halves of an example switched to
+React are drawn from that one state, because the hidden Dioxus half keeps the same ids, and the
+React heading is described by whichever progress sentence comes first in the document.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
@@ -1810,8 +1812,8 @@ break a commit since the last tag marks, that name a version above that tag othe
 branch makes (any in the title, a tag such as `v0.4.0`, or one beside the word `release`), or that
 name a secret in a paragraph about a task flow's draft without saying it is one the flow tells, a
 code counting as a secret only where it is a reader's, such as one typed into a control, and never
-as a code review or an exit code (The task flow). Whoever merges judges the text they pass the same
-way, with
+as a code review or an exit code, and a draft pull request or release being no flow's draft (The
+task flow). Whoever merges judges the text they pass the same way, with
 `gh pr view <number> --json title,body --jq '.title + "\n\n" + .body' | cargo xtask check --merge-message -`.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,

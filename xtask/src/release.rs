@@ -631,19 +631,21 @@ mod tests {
         );
         assert!(marked_below.is_empty(), "{marked_below:#?}");
 
-        let reviewed = carried.replacen(
-            "\n\n",
-            "\n\nOpened as a draft pull request; the code review found two defects.\n\n",
-            1,
-        );
-        assert_ne!(&reviewed, carried, "the review's paragraph was not added");
-        let honest = refusals(
-            &reviewed,
-            ("v0.3.1", (0, 3, 1)),
-            &the_branch(),
-            ("0.4.0", (0, 4, 0)),
-        );
-        assert!(honest.is_empty(), "{honest:#?}");
+        for paragraph in [
+            "Opened as a draft pull request; the code review found two defects.",
+            "Opened as a draft pull request until the publish token, a secret of the \
+             repository, was renewed.",
+        ] {
+            let reviewed = carried.replacen("\n\n", &format!("\n\n{paragraph}\n\n"), 1);
+            assert_ne!(&reviewed, carried, "the review's paragraph was not added");
+            let honest = refusals(
+                &reviewed,
+                ("v0.3.1", (0, 3, 1)),
+                &the_branch(),
+                ("0.4.0", (0, 4, 0)),
+            );
+            assert!(honest.is_empty(), "{paragraph}\n{honest:#?}");
+        }
     }
 
     /// The title and body that carry the branch, with the draft's sentence
