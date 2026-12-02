@@ -665,6 +665,20 @@ mod tests {
                 "A code in a control of the caller's own is text and reaches every draft, but a \
                  password or a passcode doesn't, so a draft is safe to keep across a reload.",
             ),
+            (
+                DRAFT,
+                "A password never reaches the draft. PR #5 made that so.",
+            ),
+            (DRAFT, "A draft pulls no password from the form."),
+            (DRAFT, "`draftOf` never returns a password."),
+            (
+                DRAFT,
+                "A draft never holds a code, whether or not the flow tells it.",
+            ),
+            (
+                DRAFT,
+                "A draft never holds a password\n- A passcode the flow tells is left out.",
+            ),
         ] {
             let reworded = carried().replace(from, to);
             assert_ne!(reworded, carried(), "the draft's sentence was not replaced");
