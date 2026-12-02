@@ -2145,8 +2145,8 @@ function drawTaskFlow(stage, flow, { current, done, drafts }) {
     if (!mine) continue;
     const draft = drafts[at] ?? [];
     for (const control of task.querySelectorAll("input[name], textarea[name], select[name]")) {
-      // A draft holds no secret the flow can tell, so a password box comes
-      // back empty, even one the reader revealed.
+      // A draft holds no secret the flow can tell, so the box of a password
+      // the flow tells comes back empty, even one the reader revealed.
       if (isSecret(control)) continue;
       const entry = draft.find(([name]) => name === control.name);
       if (entry) control.value = entry[1];

@@ -1291,32 +1291,104 @@ the values the caller kept. `dist/task-flow.js` says every change and makes none
 place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
 file, nor a password or a one-time code the flow tells for a secret, so what a caller keeps across
 a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
-component that draws it**: `Input`'s reveal control turns its box into `type="text"`, and an
-`OtpField` with `autocomplete` off draws boxes of `type="text"` with no token, so `isSecret` in
-`dist/task-flow.js` takes the box of an `Input` that draws a reveal control, every box of an
-`OtpField`, an `autocomplete` naming a password or a one-time code, and a control the flow once saw
-as `type="password"`, by its name. **A code in a control of the caller's own that is none of these
-is text**, and every draft carries it. A flow therefore asks for a one-time code with an
-`OtpField`, or with a control whose `autocomplete` names `one-time-code`, so that the flow tells it.
-Each way the flow tells a secret has a test of its own, since the examples' password box answers to
-three. **Every sentence that names a secret in a paragraph about a draft says it is one the flow
-tells**, by whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a
-promise of no secret at all is what a reader takes away, whatever exception a later sentence gives.
+component that draws it.** `Input`'s reveal control turns its box into `type="text"`, and an
+`OtpField` with `autocomplete` off draws boxes of `type="text"` with no token. A secret the flow
+tells is therefore the box of an `Input` that draws a reveal control, every box of an `OtpField`,
+an `autocomplete` that holds `current-password`, `new-password` or `one-time-code`, or a control
+the flow once saw as `type="password"`, by its name, as `isSecret` in `dist/task-flow.js` reads
+them. **A code in a control of the caller's own that is none of these is text**, and every draft
+carries it. A flow therefore asks for a one-time code the flow tells, with an `OtpField` or with a
+control whose `autocomplete` names `one-time-code`. Each way the flow tells a secret has a test of
+its own, since the examples' box of a password the flow tells answers to three. On this site the
+page is the caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so
+a reload brings an example back where the reader left it. Both halves of an example switched to
+React are drawn from that one state, because the hidden Dioxus half keeps the same ids, and the
+React heading is described by whichever progress sentence comes first in the document.
+
+**`xtask/src/promises.rs` holds every text about a task flow's draft to what the flow can tell**:
+this file, the contract whole, every comment of `task-flow.js` and of the site's caller to it,
+wherever the comment starts, and a pull request's title and body (Publishing). A paragraph is about
+a task flow's draft where it says draft or drafts, as a word of its own or as a word of an
+identifier cut where its case turns, such as `draftOf`, `onDraft` or `nd-task-flow-draft`, and not
+inside a longer word such as drafted. Every such draft is read as a flow's but four, each written as
+one name on one line, with nothing but spaces, a hyphen or Markdown marks between its words: a
+draft pull request, a draft PR, a draft release, and the picker's draft, `ColorPicker`'s included.
+A pull request opened as a draft, a draft of the release notes and a draft that pulls or releases
+something are therefore read as a flow's, and so is a draft whose neighbour stands across a full
+stop, a colon, a dash or a line break from it, a heading or a bold label that ends in draft above a
+line that opens with PR among them, so a text that means another thing's draft writes it one of
+those four ways, or in a paragraph of its own. A paragraph that names one of the four beside a
+flow's draft is about the flow's still. A heading, of `#` or underlined, and a bold label on a line
+of its own are read with the paragraph under them as well, across the blank lines between and as a
+sentence of their own, so the paragraph under "## The draft" is about a flow's draft; a `#` heading
+that ends a paragraph heads the next, with the heading that paragraph is read with, so headings
+chain, and a contract's comment is no heading. A paragraph whose last line ends in a colon, a lead
+such as "What a draft keeps out:", is read with the paragraph or the list under it the same way, as
+it is with no blank line between, but where that one opens with a `#` heading or a rule, since a
+line above a heading is no heading of what is under it. A paragraph that ends in a list is read
+whole with a paragraph indented under it, which Markdown makes the last item's, so
+"- **The draft**" heads one, under an item nested in it as well, and so do a sibling item and the
+line that leads to the list, on the safe side; one not indented goes on with the list only where
+its last line ends in a colon. An item opens at `-`, `+`, `*` or a number and `.` or `)`, and then a
+space, a tab or the line's end. A paragraph read whole with the one under it is read only there,
+once, and alone where nothing is under it.
+
+**In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
+whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
+secret at all is what a reader takes away, whatever exception a later sentence gives. A sentence
+ends at a full stop, a question mark or an exclamation mark, at a line that opens a list item or a
+table row, before and after a `#` heading, and at a `<br>`, and any other line break in it is a
+space, so a heading is one sentence wherever it stands. It says so of each name of a secret it
+holds, where the name stands: the name and then "the flow tells" or "the flow can tell", with
+nothing between but the rest of a list of such names, their articles and the kind of a code, joined
+by commas, or, and or nor, and that or which at most; or those words and then the name, for or as
+and an article between at most; or those words, an article at most, and then the list the name
+stands in, as their object, where the list ends its clause, at a mark such as a comma or the
+sentence's end, or at by, from, apart or through and two words at most before such a mark: "no
+secret the flow can tell", "a password or a one-time code the flow tells", "the flow tells for a
+secret", "the flow tells a password or a passcode by its box". After "the flow can tell" the first
+name ends its clause as well, as a name with for or as before it need not, since a name that opens
+a clause there says the flow is sure of what the clause says. Every, any or each between the told
+words and the name says it of none, and so do every, any, each, all, whatever and whichever after
+the name in its own phrase, since the flow tells no such thing of every secret. That phrase goes on
+past an aside set off by a comma, a parenthesis or a dash that opens with in, of, on, at, through,
+across, within or the like, or with such a count, and ends at any other mark, at by, from or apart,
+and at or, and or nor, so "the flow tells every password", "the flow tells a password in any box",
+"the flow tells a password, in any box," and "the flow tells passwords of all kinds" say it of no
+password, "the flow tells a password by each of its marks" of the password, and "every password the
+flow tells" of each, while "the flow tells a password and a passcode, each by its own box" says it
+of the password alone. A list, and after "the flow can tell" a name, whose phrase after by, from,
+apart or through runs past two words is read as the subject of a clause of its own, as "from a
+reader stays out" is, so "the flow tells a password and a passcode by its own box" says it of the
+password alone, and "the flow can tell a secret by what a reveal does not change" of none, though a
+reader may take either as honest: the told words after the name say it however the sentence goes
+on, and a refusal names each of these rules. A list ends at any other word, and at a comma before
+and, as, but, nor, while, whether and the other words that file lists, and no list follows for or
+as, so "a password the flow tells or a passcode" says it of the password alone, "a password and no
+passcode the flow tells" of the passcode alone, "the flow tells a password by its box and holds no
+passcode" and "the flow tells a password and the passcode stays out" of the password alone, and "a
+code the flow tells for a secret, a password or a file" of no password. "Whether or not the flow
+tells it", "one the flow tells" and "the flow tells the rest" say it of none. A code span that holds
+a mark the flow tells a secret by and nothing else, `type="password"`, `current-password`,
+`new-password` or `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a
+test holds that list to the tokens `isSecret` reads, and every sentence that lists more than one
+mark to every token. Such a paragraph that names a one-time code, an OTP or another code of a kind a
+flow asks for names a control of the caller's own as well, the one place a code is not told, and
+names it in the same Markdown block: the lines that lead to a list, a line that ends in a colon and
+each list item, the last with the paragraph indented under it, are blocks of their own, and a
+heading goes with the block under it.
+
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
 into a control, box or field, one beside another name of a secret, one counted as a reader is given
-codes, "a code" or "no code", and any in a sentence that names an `OtpField`. A code review, a code
-point, an exit code and the code of a script are none, so a pull request opened as a draft may say
-them. Only the exception is spared, and by its shape: a sentence that names a control of the
-caller's own, says what is typed there is text, or that a draft carries it or it reaches one, holds
-the word code once and no other name the file lists, and holds none of the words that keep
-something out, "no", "not" or "n't", and "never" among them. That file holds this one, the contract
-whole, the comments of `task-flow.js` and of the site's caller to it, and a pull request's title
-and body with them (Publishing). On this site the page is the caller, in session storage
-(`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back where
-the reader left it. Both halves of an example switched to React are
-drawn from that one state, because the hidden Dioxus half keeps the same ids, and the React heading
-is described by whichever progress sentence comes first in the document.
+codes, "a code" or "no code", and any in a sentence that names an `OtpField`. A code review or a
+code reviewer, a code point, a code fix, an exit code, the code a program exits with ("exits with a
+code of 1") and the code of a script or in a file such as `shell.js` are none, but a code of 6
+digits, of 4 to 8 characters or of 6 from an app is a reader's. Only the exception is spared, and by
+its shape: a sentence that names a control of the caller's own, says with "is text", "carries" or
+"reaches" that what is typed there reaches the caller, holds the word code once and no other name
+the file lists, and holds none of the words that keep something out, "no", "not" or "n't", and
+"never" among them.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
@@ -1808,10 +1880,8 @@ marked change asks for. **CI judges the title and body before a merge takes them
 pull request and every edit of its title or body, and refuses a title and body that leave out a
 break a commit since the last tag marks, that name a version above that tag other than the one the
 branch makes (any in the title, a tag such as `v0.4.0`, or one beside the word `release`), or that
-name a secret in a paragraph about a task flow's draft without saying it is one the flow tells, a
-code counting as a secret only where it is a reader's, such as one typed into a control, and never
-as a code review or an exit code (The task flow). Whoever merges judges the text they pass the same
-way, with
+promise more of a task flow's draft than the flow can tell (The task flow says what that is, and
+what is read as a flow's draft). Whoever merges judges the text they pass the same way, with
 `gh pr view <number> --json title,body --jq '.title + "\n\n" + .body' | cargo xtask check --merge-message -`.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,

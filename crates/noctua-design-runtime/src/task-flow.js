@@ -44,13 +44,14 @@
 // caller keeps across a reload holds none of them. The flow tells a secret by
 // what a reveal does not change, because `Input`'s reveal control turns its box
 // into `type="text"` while the reader reads it, and by the component that draws
-// it, because an `OtpField` with `autocomplete` off draws plain text boxes: the
-// box of an `Input` that draws a reveal control, every box of an `OtpField`, an
-// `autocomplete` naming a password or a one-time code, and any control seen as
-// `type="password"` in this flow, remembered by its name. A code typed into a
-// control of the caller's own with none of these is text like any other, and
-// reaches every draft. `data` on a finish is the whole form, because the caller
-// has to act on all of it once.
+// it, because an `OtpField` with `autocomplete` off draws plain text boxes. A
+// secret the flow tells is therefore the box of an `Input` that draws a reveal
+// control, every box of an `OtpField`, an `autocomplete` that holds
+// `current-password`, `new-password` or `one-time-code`, or any control seen
+// as `type="password"` in this flow, remembered by its name. A code typed into
+// a control of the caller's own with none of these is text like any other, and
+// reaches every draft. `data` on a finish is the whole form, because the
+// caller has to act on all of it once.
 
 /** The attribute `current` becomes, which is all the observer reads. */
 const CURRENT = "data-nd-current";
@@ -87,7 +88,8 @@ const SECRET_FILL = /(^|\s)(current-password|new-password|one-time-code)(\s|$)/i
 /**
  * Whether `control` holds a secret, now or once a reader reveals it: a
  * password box, the box of an `Input` that draws a reveal control, a box of an
- * `OtpField`, or one whose `autocomplete` names a password or a one-time code.
+ * `OtpField`, or one whose `autocomplete` holds `current-password`,
+ * `new-password` or `one-time-code`.
  */
 export function isSecret(control) {
   if (!(control instanceof Element)) return false;

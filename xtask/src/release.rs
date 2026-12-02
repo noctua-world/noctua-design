@@ -631,19 +631,21 @@ mod tests {
         );
         assert!(marked_below.is_empty(), "{marked_below:#?}");
 
-        let reviewed = carried.replacen(
-            "\n\n",
-            "\n\nOpened as a draft pull request; the code review found two defects.\n\n",
-            1,
-        );
-        assert_ne!(&reviewed, carried, "the review's paragraph was not added");
-        let honest = refusals(
-            &reviewed,
-            ("v0.3.1", (0, 3, 1)),
-            &the_branch(),
-            ("0.4.0", (0, 4, 0)),
-        );
-        assert!(honest.is_empty(), "{honest:#?}");
+        for paragraph in [
+            "Opened as a draft pull request; the code review found two defects.",
+            "Opened as a draft pull request until the publish token, a secret of the \
+             repository, was renewed.",
+        ] {
+            let reviewed = carried.replacen("\n\n", &format!("\n\n{paragraph}\n\n"), 1);
+            assert_ne!(&reviewed, carried, "the review's paragraph was not added");
+            let honest = refusals(
+                &reviewed,
+                ("v0.3.1", (0, 3, 1)),
+                &the_branch(),
+                ("0.4.0", (0, 4, 0)),
+            );
+            assert!(honest.is_empty(), "{paragraph}\n{honest:#?}");
+        }
     }
 
     /// The title and body that carry the branch, with the draft's sentence
@@ -662,6 +664,20 @@ mod tests {
                 "A code in a control of the caller's own is text, and reaches every draft.",
                 "A code in a control of the caller's own is text and reaches every draft, but a \
                  password or a passcode doesn't, so a draft is safe to keep across a reload.",
+            ),
+            (
+                DRAFT,
+                "A password never reaches the draft. PR #5 made that so.",
+            ),
+            (DRAFT, "A draft pulls no password from the form."),
+            (DRAFT, "`draftOf` never returns a password."),
+            (
+                DRAFT,
+                "A draft never holds a code, whether or not the flow tells it.",
+            ),
+            (
+                DRAFT,
+                "A draft never holds a password\n- A passcode the flow tells is left out.",
             ),
         ] {
             let reworded = carried().replace(from, to);
