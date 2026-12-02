@@ -1318,7 +1318,10 @@ something are therefore read as a flow's, and so is a draft whose neighbour stan
 stop, a colon, a dash or a line break from it, a heading or a bold label that ends in draft above a
 line that opens with PR among them, so a text that means another thing's draft writes it one of
 those four ways, or in a paragraph of its own. A paragraph that names one of the four beside a
-flow's draft is about the flow's still.
+flow's draft is about the flow's still. A heading, of `#` or underlined, and a bold label on a line
+of its own are read with the paragraph under them as well, across the blank lines between and as a
+sentence of their own, so the paragraph under "## The draft" is about a flow's draft; a `#` heading
+that ends a paragraph heads the next, and a contract's comment is no heading.
 
 **In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
 whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
@@ -1329,18 +1332,21 @@ secret it holds, where the name stands: the name and then "the flow tells" or "t
 with nothing between but the rest of a list of such names, their articles and the kind of a code,
 joined by commas, or, and or nor, and that or which at most; or those words and then the name, for
 or as and an article between at most; or those words, an article at most, and then the list the
-name stands in, as their object: "no secret the flow can tell", "a password or a one-time code the
-flow tells", "the flow tells for a secret", "the flow tells a password or a passcode by its box". A
-list ends at any other word, and at a comma before and, as, but, nor, while, whether and the other
-words that file lists, and no list follows for or as, so "a password the flow tells or a passcode"
-says it of the password alone, "a password and no passcode the flow tells" of the passcode alone,
-"the flow tells a password by its box and holds no passcode" of the password alone, and "a code the
-flow tells for a secret, a password or a file" of no password. "Whether or not the flow tells it",
-"one the flow tells" and "the flow tells the rest" say it of none. A code span that holds a mark the
-flow tells a secret by and nothing else, `type="password"`, `current-password`, `new-password` or
-`one-time-code`, names a secret it tells. Such a paragraph that names a one-time code, an OTP or
-another code of a kind a flow asks for names a control of the caller's own as well, the one place a
-code is not told.
+name stands in, as their object, where the list ends its clause, at a mark such as a comma or the
+sentence's end, or before by, from, apart or through: "no secret the flow can tell", "a password or
+a one-time code the flow tells", "the flow tells for a secret", "the flow tells a password or a
+passcode by its box". A list ends at any other word, and at a comma before and, as, but, nor, while,
+whether and the other words that file lists, and no list follows for or as, so "a password the flow
+tells or a passcode" says it of the password alone, "a password and no passcode the flow tells" of
+the passcode alone, "the flow tells a password by its box and holds no passcode" and "the flow
+tells a password and the passcode stays out" of the password alone, and "a code the flow tells for
+a secret, a password or a file" of no password. "Whether or not the flow tells it", "one the flow
+tells" and "the flow tells the rest" say it of none. A code span that holds a mark the flow tells a
+secret by and nothing else, `type="password"`, `current-password`, `new-password` or
+`one-time-code`, names a secret it tells, and `confirm-new-password` names none; a test holds that
+list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
+token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks for
+names a control of the caller's own as well, the one place a code is not told.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or

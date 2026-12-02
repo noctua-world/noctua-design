@@ -98,7 +98,8 @@ const SECRET_FILL = /(^|\s)(current-password|new-password|one-time-code)(\s|$)/i
 /**
  * Whether `control` holds a secret, now or once a reader reveals it: a
  * password box, the box of an `Input` that draws a reveal control, a box of an
- * `OtpField`, or one whose `autocomplete` names a password or a one-time code.
+ * `OtpField`, or one whose `autocomplete` holds `current-password`,
+ * `new-password` or `one-time-code`.
  */
 export function isSecret(control) {
   if (!(control instanceof Element)) return false;
