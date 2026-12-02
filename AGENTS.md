@@ -1322,34 +1322,42 @@ flow's draft is about the flow's still. A heading, of `#` or underlined, and a b
 of its own are read with the paragraph under them as well, across the blank lines between and as a
 sentence of their own, so the paragraph under "## The draft" is about a flow's draft; a `#` heading
 that ends a paragraph heads the next, with the heading that paragraph is read with, so headings
-chain, and a contract's comment is no heading. A paragraph that ends in a list is read whole with a
-paragraph indented under it, which Markdown makes the last item's, so "- **The draft**" heads one,
-under an item nested in it as well, and so do a sibling item and the line that leads to the list, on
-the safe side; an item opens at `-`, `+`, `*` or a number and `.` or `)`, and then a space, a tab or
-the line's end. A paragraph read whole with the one under it is read only there, once, and alone
-where nothing is under it, and the last rule below, which asks for the caller's own control, judges
-a `#` heading that ends a longer paragraph only with the paragraph it heads.
+chain, and a contract's comment is no heading. A paragraph whose last line ends in a colon, a lead
+such as "What a draft keeps out:", is read with the paragraph or the list under it the same way, as
+it is with no blank line between, but where that one opens with a `#` heading or a rule, since a
+line above a heading is no heading of what is under it. A paragraph that ends in a list is read
+whole with a paragraph indented under it, which Markdown makes the last item's, so
+"- **The draft**" heads one, under an item nested in it as well, and so do a sibling item and the
+line that leads to the list, on the safe side; one not indented goes on with the list only where
+its last line ends in a colon. An item opens at `-`, `+`, `*` or a number and `.` or `)`, and then a
+space, a tab or the line's end. A paragraph read whole with the one under it is read only there,
+once, and alone where nothing is under it.
 
 **In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
 whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
 secret at all is what a reader takes away, whatever exception a later sentence gives. A sentence
 ends at a full stop, a question mark or an exclamation mark, at a line that opens a list item or a
-table row, and at a `<br>`, and any other line break in it is a space. It says so of each name of a
-secret it holds, where the name stands: the name and then "the flow tells" or "the flow can tell",
-with nothing between but the rest of a list of such names, their articles and the kind of a code,
-joined by commas, or, and or nor, and that or which at most; or those words and then the name, for
-or as and an article between at most; or those words, an article at most, and then the list the
-name stands in, as their object, where the list ends its clause, at a mark such as a comma or the
+table row, before and after a `#` heading, and at a `<br>`, and any other line break in it is a
+space, so a heading is one sentence wherever it stands. It says so of each name of a secret it
+holds, where the name stands: the name and then "the flow tells" or "the flow can tell", with
+nothing between but the rest of a list of such names, their articles and the kind of a code, joined
+by commas, or, and or nor, and that or which at most; or those words and then the name, for or as
+and an article between at most; or those words, an article at most, and then the list the name
+stands in, as their object, where the list ends its clause, at a mark such as a comma or the
 sentence's end, or at by, from, apart or through and two words at most before such a mark: "no
 secret the flow can tell", "a password or a one-time code the flow tells", "the flow tells for a
 secret", "the flow tells a password or a passcode by its box". After "the flow can tell" the first
 name ends its clause as well, as a name with for or as before it need not, since a name that opens
 a clause there says the flow is sure of what the clause says. Every, any or each between the told
-words and the name says it of none, and so does one after the name in its own phrase, before a
-mark, by, from, apart, through, or, and or nor, since the flow tells no such thing of every secret,
-so "the flow tells every password" and "the flow tells a password in any box" say it of no
+words and the name says it of none, and so do every, any, each, all, whatever and whichever after
+the name in its own phrase, since the flow tells no such thing of every secret. That phrase goes on
+past an aside set off by a comma, a parenthesis or a dash that opens with in, of, on, at, through,
+across, within or the like, or with such a count, and ends at any other mark, at by, from or apart,
+and at or, and or nor, so "the flow tells every password", "the flow tells a password in any box",
+"the flow tells a password, in any box," and "the flow tells passwords of all kinds" say it of no
 password, "the flow tells a password by each of its marks" of the password, and "every password the
-flow tells" of each. A list, and after "the flow can tell" a name, whose phrase after by, from,
+flow tells" of each, while "the flow tells a password and a passcode, each by its own box" says it
+of the password alone. A list, and after "the flow can tell" a name, whose phrase after by, from,
 apart or through runs past two words is read as the subject of a clause of its own, as "from a
 reader stays out" is, so "the flow tells a password and a passcode by its own box" says it of the
 password alone, and "the flow can tell a secret by what a reveal does not change" of none, though a
@@ -1365,7 +1373,10 @@ a mark the flow tells a secret by and nothing else, `type="password"`, `current-
 `new-password` or `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a
 test holds that list to the tokens `isSecret` reads, and every sentence that lists more than one
 mark to every token. Such a paragraph that names a one-time code, an OTP or another code of a kind a
-flow asks for names a control of the caller's own as well, the one place a code is not told.
+flow asks for names a control of the caller's own as well, the one place a code is not told, and
+names it in the same Markdown block: the lines that lead to a list, a line that ends in a colon and
+each list item, the last with the paragraph indented under it, are blocks of their own, and a
+heading goes with the block under it.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
