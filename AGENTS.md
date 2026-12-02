@@ -1294,16 +1294,16 @@ a reload holds none. **The flow tells a secret by what a reveal does not change,
 component that draws it.** `Input`'s reveal control turns its box into `type="text"`, and an
 `OtpField` with `autocomplete` off draws boxes of `type="text"` with no token. A secret the flow
 tells is therefore the box of an `Input` that draws a reveal control, every box of an `OtpField`,
-an `autocomplete` naming a password or a one-time code, or a control the flow once saw as
-`type="password"`, by its name, as `isSecret` in `dist/task-flow.js` reads them. **A code in a
-control of the caller's own that is none of these is text**, and every draft carries it. A flow
-therefore asks for a one-time code the flow tells, with an `OtpField` or with a control whose
-`autocomplete` names `one-time-code`. Each way the flow tells a secret has a test of its own, since
-the examples' password box answers to three. On this site the page is the caller, in session
-storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so a reload brings an example back
-where the reader left it. Both halves of an example switched to React are drawn from that one
-state, because the hidden Dioxus half keeps the same ids, and the React heading is described by
-whichever progress sentence comes first in the document.
+an `autocomplete` that holds `current-password`, `new-password` or `one-time-code`, or a control
+the flow once saw as `type="password"`, by its name, as `isSecret` in `dist/task-flow.js` reads
+them. **A code in a control of the caller's own that is none of these is text**, and every draft
+carries it. A flow therefore asks for a one-time code the flow tells, with an `OtpField` or with a
+control whose `autocomplete` names `one-time-code`. Each way the flow tells a secret has a test of
+its own, since the examples' box of a password the flow tells answers to three. On this site the
+page is the caller, in session storage (`enhanceTaskFlowHosts` in `docs-site/assets/shell.js`), so
+a reload brings an example back where the reader left it. Both halves of an example switched to
+React are drawn from that one state, because the hidden Dioxus half keeps the same ids, and the
+React heading is described by whichever progress sentence comes first in the document.
 
 **`xtask/src/promises.rs` holds every text about a task flow's draft to what the flow can tell**:
 this file, the contract whole, every comment of `task-flow.js` and of the site's caller to it,
@@ -1833,10 +1833,8 @@ marked change asks for. **CI judges the title and body before a merge takes them
 pull request and every edit of its title or body, and refuses a title and body that leave out a
 break a commit since the last tag marks, that name a version above that tag other than the one the
 branch makes (any in the title, a tag such as `v0.4.0`, or one beside the word `release`), or that
-promise more of a task flow's draft than the flow can tell: a secret other than a secret the flow
-tells, or a one-time code in a paragraph that never names a control of the caller's own (The task
-flow, which says what is read as a flow's draft). Whoever merges judges the text they pass the same
-way, with
+promise more of a task flow's draft than the flow can tell (The task flow says what that is, and
+what is read as a flow's draft). Whoever merges judges the text they pass the same way, with
 `gh pr view <number> --json title,body --jq '.title + "\n\n" + .body' | cargo xtask check --merge-message -`.
 
 **What is published**: `noctua-design` and the crates it depends on — `noctua-design-tokens`,
