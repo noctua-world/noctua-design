@@ -1321,10 +1321,14 @@ those four ways, or in a paragraph of its own. A paragraph that names one of the
 flow's draft is about the flow's still. A heading, of `#` or underlined, and a bold label on a line
 of its own are read with the paragraph under them as well, across the blank lines between and as a
 sentence of their own, so the paragraph under "## The draft" is about a flow's draft; a `#` heading
-that ends a paragraph heads the next, and a contract's comment is no heading. A list item is read so
-with a paragraph indented under it, which Markdown makes the item's, so "- **The draft**" heads one.
-A heading or an item that is a paragraph of its own is read only with the paragraph it heads, once,
-and alone where nothing is under it.
+that ends a paragraph heads the next, with the heading that paragraph is read with, so headings
+chain, and a contract's comment is no heading. A paragraph that ends in a list is read whole with a
+paragraph indented under it, which Markdown makes the last item's, so "- **The draft**" heads one,
+under an item nested in it as well, and so do a sibling item and the line that leads to the list, on
+the safe side; an item opens at `-`, `+`, `*` or a number and `.` or `)`, and then a space, a tab or
+the line's end. A paragraph read whole with the one under it is read only there, once, and alone
+where nothing is under it, and the last rule below, which asks for the caller's own control, judges
+a `#` heading that ends a longer paragraph only with the paragraph it heads.
 
 **In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
 whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
@@ -1341,21 +1345,27 @@ secret the flow can tell", "a password or a one-time code the flow tells", "the 
 secret", "the flow tells a password or a passcode by its box". After "the flow can tell" the first
 name ends its clause as well, as a name with for or as before it need not, since a name that opens
 a clause there says the flow is sure of what the clause says. Every, any or each between the told
-words and the name says it of none, since the flow tells no such thing of every secret, so "the
-flow tells every password" says it of no password, and "every password the flow tells" of each. A
-list whose phrase after by, from, apart or through runs on into a clause, as "from a reader stays
-out" does, is the subject of that clause. A list ends at any other word, and at a comma before and,
-as, but, nor, while, whether and the other words that file lists, and no list follows for or as, so
-"a password the flow tells or a passcode" says it of the password alone, "a password and no passcode
-the flow tells" of the passcode alone, "the flow tells a password by its box and holds no passcode"
-and "the flow tells a password and the passcode stays out" of the password alone, and "a code the
-flow tells for a secret, a password or a file" of no password. "Whether or not the flow tells it",
-"one the flow tells" and "the flow tells the rest" say it of none. A code span that holds a mark the
-flow tells a secret by and nothing else, `type="password"`, `current-password`, `new-password` or
-`one-time-code`, names a secret it tells, and `confirm-new-password` names none; a test holds that
-list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
-token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks for
-names a control of the caller's own as well, the one place a code is not told.
+words and the name says it of none, and so does one after the name in its own phrase, before a
+mark, by, from, apart, through, or, and or nor, since the flow tells no such thing of every secret,
+so "the flow tells every password" and "the flow tells a password in any box" say it of no
+password, "the flow tells a password by each of its marks" of the password, and "every password the
+flow tells" of each. A list, and after "the flow can tell" a name, whose phrase after by, from,
+apart or through runs past two words is read as the subject of a clause of its own, as "from a
+reader stays out" is, so "the flow tells a password and a passcode by its own box" says it of the
+password alone, and "the flow can tell a secret by what a reveal does not change" of none, though a
+reader may take either as honest: the told words after the name say it however the sentence goes
+on, and a refusal names each of these rules. A list ends at any other word, and at a comma before
+and, as, but, nor, while, whether and the other words that file lists, and no list follows for or
+as, so "a password the flow tells or a passcode" says it of the password alone, "a password and no
+passcode the flow tells" of the passcode alone, "the flow tells a password by its box and holds no
+passcode" and "the flow tells a password and the passcode stays out" of the password alone, and "a
+code the flow tells for a secret, a password or a file" of no password. "Whether or not the flow
+tells it", "one the flow tells" and "the flow tells the rest" say it of none. A code span that holds
+a mark the flow tells a secret by and nothing else, `type="password"`, `current-password`,
+`new-password` or `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a
+test holds that list to the tokens `isSecret` reads, and every sentence that lists more than one
+mark to every token. Such a paragraph that names a one-time code, an OTP or another code of a kind a
+flow asks for names a control of the caller's own as well, the one place a code is not told.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
