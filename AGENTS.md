@@ -1321,7 +1321,10 @@ those four ways, or in a paragraph of its own. A paragraph that names one of the
 flow's draft is about the flow's still. A heading, of `#` or underlined, and a bold label on a line
 of its own are read with the paragraph under them as well, across the blank lines between and as a
 sentence of their own, so the paragraph under "## The draft" is about a flow's draft; a `#` heading
-that ends a paragraph heads the next, and a contract's comment is no heading.
+that ends a paragraph heads the next, and a contract's comment is no heading. A list item is read so
+with a paragraph indented under it, which Markdown makes the item's, so "- **The draft**" heads one.
+A heading or an item that is a paragraph of its own is read only with the paragraph it heads, once,
+and alone where nothing is under it.
 
 **In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
 whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
@@ -1333,16 +1336,22 @@ with nothing between but the rest of a list of such names, their articles and th
 joined by commas, or, and or nor, and that or which at most; or those words and then the name, for
 or as and an article between at most; or those words, an article at most, and then the list the
 name stands in, as their object, where the list ends its clause, at a mark such as a comma or the
-sentence's end, or before by, from, apart or through: "no secret the flow can tell", "a password or
-a one-time code the flow tells", "the flow tells for a secret", "the flow tells a password or a
-passcode by its box". A list ends at any other word, and at a comma before and, as, but, nor, while,
-whether and the other words that file lists, and no list follows for or as, so "a password the flow
-tells or a passcode" says it of the password alone, "a password and no passcode the flow tells" of
-the passcode alone, "the flow tells a password by its box and holds no passcode" and "the flow
-tells a password and the passcode stays out" of the password alone, and "a code the flow tells for
-a secret, a password or a file" of no password. "Whether or not the flow tells it", "one the flow
-tells" and "the flow tells the rest" say it of none. A code span that holds a mark the flow tells a
-secret by and nothing else, `type="password"`, `current-password`, `new-password` or
+sentence's end, or at by, from, apart or through and two words at most before such a mark: "no
+secret the flow can tell", "a password or a one-time code the flow tells", "the flow tells for a
+secret", "the flow tells a password or a passcode by its box". After "the flow can tell" the first
+name ends its clause as well, as a name with for or as before it need not, since a name that opens
+a clause there says the flow is sure of what the clause says. Every, any or each between the told
+words and the name says it of none, since the flow tells no such thing of every secret, so "the
+flow tells every password" says it of no password, and "every password the flow tells" of each. A
+list whose phrase after by, from, apart or through runs on into a clause, as "from a reader stays
+out" does, is the subject of that clause. A list ends at any other word, and at a comma before and,
+as, but, nor, while, whether and the other words that file lists, and no list follows for or as, so
+"a password the flow tells or a passcode" says it of the password alone, "a password and no passcode
+the flow tells" of the passcode alone, "the flow tells a password by its box and holds no passcode"
+and "the flow tells a password and the passcode stays out" of the password alone, and "a code the
+flow tells for a secret, a password or a file" of no password. "Whether or not the flow tells it",
+"one the flow tells" and "the flow tells the rest" say it of none. A code span that holds a mark the
+flow tells a secret by and nothing else, `type="password"`, `current-password`, `new-password` or
 `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a test holds that
 list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
 token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks for

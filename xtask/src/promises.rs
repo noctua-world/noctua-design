@@ -21,13 +21,20 @@
 //!   but the rest of a list of such names and `that` or `which` at most, or
 //!   those words and then the name, with `for` or `as` and an article between
 //!   at most, or an article at most and then the list it stands in, where
-//!   that list ends its clause ([`ends_its_clause`]). "No secret the flow can
-//!   tell", "a password or a one-time code the flow tells", "the flow tells
-//!   for a secret" and "the flow tells a password or a passcode by its box"
-//!   say it; "a password the flow tells or a passcode" and "the flow tells a
-//!   password and the passcode never reaches a draft" say it of the password
-//!   alone, and "whether or not the flow tells it", "one the flow tells" and
-//!   "the flow tells the rest" say it of no secret. A code span that holds a
+//!   that list ends its clause ([`ends_its_clause`]): at a mark or the
+//!   sentence's end, or at by, from, apart or through and two words at most
+//!   before one. After "the flow can tell" the first name ends its clause as
+//!   well, and no `every`, `any` or `each` stands between the told words and
+//!   the name ([`EVERY`]), since the flow tells no such thing of every secret.
+//!   "No secret the flow can tell", "a password or a one-time code the flow
+//!   tells", "the flow tells for a secret" and "the flow tells a password or a
+//!   passcode by its box" say it; "a password the flow tells or a passcode",
+//!   "the flow tells a password and the passcode never reaches a draft" and
+//!   "the flow tells a password and the passcode from a reader stays out" say
+//!   it of the password alone, and "whether or not the flow tells it", "one
+//!   the flow tells", "the flow tells the rest", "the flow can tell a secret
+//!   never reaches a draft" and "the flow tells every secret" say it of no
+//!   secret. A code span that holds a
 //!   mark the flow tells a secret by and nothing else, `type="password"`,
 //!   `current-password`, `new-password` or `one-time-code`, names one it tells
 //!   ([`by_its_mark`]). The one sentence spared is the exception, told by its
@@ -82,7 +89,10 @@
 //! paragraph under them as well, across the blank lines between and as a
 //! sentence of their own ([`heads`]), so the paragraph that "## The draft"
 //! heads speaks of a draft; a `#` heading that ends a paragraph heads the
-//! next.
+//! next. A list item is read so with a paragraph indented under it, which
+//! Markdown makes the item's ([`last_item`]), so "- **The draft**" heads one.
+//! A heading or an item that is a paragraph of its own is read only with the
+//! paragraph it heads, once, and alone where nothing is under it.
 //!
 //! The tests below hold the tree's texts to both, a script by every comment
 //! it holds, and `cargo xtask check --merge-message` holds the message a
@@ -190,9 +200,17 @@ const EXTENSIONS: [&str; 14] = [
     "js", "mjs", "ts", "jsx", "tsx", "rs", "toml", "md", "css", "html", "json", "yml", "yaml", "sh",
 ];
 
-/// The words that say the flow tells a secret, each a run of whole words
+/// The words that say the flow tells a secret, a run of whole words
 /// ([`told`]).
-const TOLD: [&[&str]; 2] = [&["the", "flow", "tells"], &["the", "flow", "can", "tell"]];
+const TELLS: &[&str] = &["the", "flow", "tells"];
+
+/// The words that say the flow can tell a secret, a run of whole words, after
+/// which a name may open a clause of its own, "the flow can tell a secret
+/// never reaches a draft" ([`told`]).
+const CAN_TELL: &[&str] = &["the", "flow", "can", "tell"];
+
+/// The words that say the flow tells a secret, or can tell one ([`told`]).
+const TOLD: [&[&str]; 2] = [TELLS, CAN_TELL];
 
 /// The marks the flow tells a secret by, as `isSecret` in `task-flow.js` reads
 /// them, each as the words of a code span that holds it alone ([`by_its_mark`]):
@@ -218,9 +236,20 @@ const TOLD_AS: [&str; 2] = ["for", "as"];
 /// flow tells a password or a passcode by its box" ([`ends_its_clause`]).
 const TOLD_HOW: [&str; 4] = ["by", "from", "apart", "through"];
 
+/// How many words may follow a word of [`TOLD_HOW`] before the clause ends,
+/// "by its box": any more, "from a reader stays out", and the list is the
+/// subject of a clause of its own ([`ends_its_clause`]).
+const TOLD_HOW_REACH: usize = 2;
+
 /// The articles that may stand between [`TOLD`] and a secret after it, or
 /// between a code and the file it is placed in.
 const ARTICLES: [&str; 6] = ["a", "an", "the", "any", "every", "each"];
+
+/// The articles of [`ARTICLES`] that count every secret of a kind: after
+/// [`TOLD`] they say the flow tells each one, a code in a control of the
+/// caller's own among them, which it does not, so a name after one is told by
+/// none ([`told`]), "the flow tells every secret".
+const EVERY: [&str; 3] = ["any", "every", "each"];
 
 /// The words that join the names of a secret into one list, which [`TOLD`]
 /// after the last of them tells ([`listed`]).
@@ -290,13 +319,18 @@ struct Word {
 /// ends in a heading ([`heads`]) heads the next one, across the blank lines
 /// between, and the next is read with that heading before it and a blank line
 /// between, so the paragraph "## The draft" heads speaks of a draft, and the
-/// heading is a sentence of its own there ([`sentences`]).
+/// heading is a sentence of its own there ([`sentences`]). A paragraph that
+/// ends in a list item ([`last_item`]) is read so with the next one where
+/// that one's first line is indented, which makes it the item's in Markdown,
+/// so "- **The draft**" over an indented paragraph heads it. A heading or an
+/// item that is a whole paragraph is read only with the one it heads, once;
+/// with nothing under it, it is read alone.
 fn paragraphs(text: &str) -> Vec<String> {
     let mut paragraphs: Vec<String> = Vec::new();
     let mut open = false;
     let mut own = 0;
     let mut last = "";
-    let mut heading: Option<String> = None;
+    let mut carried: Option<Carried> = None;
     for written in text.lines() {
         let line = written
             .trim_start_matches(['#', '/', ' ', '\t'])
@@ -306,10 +340,16 @@ fn paragraphs(text: &str) -> Vec<String> {
         if line.is_empty() {
             if open {
                 let read = paragraphs.last().map_or("", String::as_str);
-                heading = match heads(last, own == 1) {
-                    Some(Heading::Whole) => Some(read.to_owned()),
-                    Some(Heading::Last) => read.rsplit('\n').next().map(str::to_owned),
-                    None => None,
+                carried = match heads(last, own == 1) {
+                    Some(Heading::Whole) => Some(Carried {
+                        from: 0,
+                        item: false,
+                    }),
+                    Some(Heading::Last) => Some(Carried {
+                        from: read.rfind('\n').map_or(0, |at| at + 1),
+                        item: false,
+                    }),
+                    None => last_item(read).map(|from| Carried { from, item: true }),
                 };
             }
             open = false;
@@ -322,7 +362,17 @@ fn paragraphs(text: &str) -> Vec<String> {
                 own += 1;
             }
             _ => {
-                paragraphs.push(match heading.take() {
+                let heading = carried
+                    .take()
+                    .filter(|carried| !carried.item || written.starts_with([' ', '\t']))
+                    .and_then(|carried| {
+                        let heading = paragraphs.last()?[carried.from..].to_owned();
+                        if carried.from == 0 {
+                            paragraphs.pop();
+                        }
+                        Some(heading)
+                    });
+                paragraphs.push(match heading {
                     Some(heading) => format!("{heading}\n\n{line}"),
                     None => line,
                 });
@@ -333,6 +383,30 @@ fn paragraphs(text: &str) -> Vec<String> {
         open = true;
     }
     paragraphs
+}
+
+/// What of a paragraph the next one is read with ([`paragraphs`]).
+#[derive(Clone, Copy, Debug)]
+struct Carried {
+    /// Where the text carried starts in the paragraph, 0 for all of it.
+    from: usize,
+    /// Whether it is a list item, which only an indented paragraph goes on.
+    item: bool,
+}
+
+/// Where the last list item of `paragraph` starts ([`opens_a_list_item`]),
+/// with the lines after it, if one does: the text a paragraph indented under
+/// it goes on.
+fn last_item(paragraph: &str) -> Option<usize> {
+    let mut start = 0;
+    let mut item = None;
+    for line in paragraph.split('\n') {
+        if opens_a_list_item(line) {
+            item = Some(start);
+        }
+        start += line.len() + 1;
+    }
+    item
 }
 
 /// How much of a paragraph heads the one under it ([`heads`]).
@@ -372,12 +446,15 @@ fn heads(written: &str, alone: bool) -> Option<Heading> {
     }
 }
 
-/// Whether `line` opens a list item, with `-`, `+`, `*` or a number, or a
-/// table row.
+/// Whether `line` opens a list item ([`opens_a_list_item`]) or a table row.
 fn opens_an_item(line: &str) -> bool {
+    line.starts_with('|') || opens_a_list_item(line)
+}
+
+/// Whether `line` opens a list item, with `-`, `+`, `*` or a number.
+fn opens_a_list_item(line: &str) -> bool {
     let number = line.trim_start_matches(|c: char| c.is_ascii_digit());
-    line.starts_with('|')
-        || ["- ", "+ ", "* "].iter().any(|mark| line.starts_with(mark))
+    ["- ", "+ ", "* "].iter().any(|mark| line.starts_with(mark))
         || (number.len() < line.len() && (number.starts_with(". ") || number.starts_with(") ")))
 }
 
@@ -729,19 +806,23 @@ fn in_the_list(words: &[Word], at: usize) -> bool {
 /// Whether the list of the names of a secret that the word at `at` in `words`
 /// stands in ends its clause, as the object of [`TOLD`] does: the list runs on
 /// from `at` while each word may stand in it ([`listed`], [`in_the_list`]),
-/// and after its last word comes no word, a mark that joins no name
+/// and after its last word comes no word or a mark that joins no name
 /// ([`joined`]), such as a comma, a semicolon or a full stop, or a word that
-/// goes on telling it ([`TOLD_HOW`]), "by its box". A list followed by any
-/// other word is the subject of a clause of its own, "the flow tells a
-/// passcode and every secret stays out of a draft".
+/// goes on telling it ([`TOLD_HOW`]) and a phrase that ends the clause there,
+/// at most two words ([`TOLD_HOW_REACH`]) before such a mark or the sentence's
+/// end, "by its box". A list followed by any other word, or by a longer
+/// phrase, is the subject of a clause of its own, "the flow tells a passcode
+/// and every secret stays out of a draft", "the flow tells a password and
+/// every passcode from a reader is kept out".
 fn ends_its_clause(words: &[Word], at: usize) -> bool {
     let mut end = at;
     while words.get(end + 1).is_some() && listed(words, end + 1) && in_the_list(words, end + 1) {
         end += 1;
     }
-    words
-        .get(end + 1)
-        .is_none_or(|next| !joined(&next.gap) || TOLD_HOW.contains(&next.word.as_str()))
+    let ends = |place: usize| words.get(place).is_none_or(|next| !joined(&next.gap));
+    ends(end + 1)
+        || (TOLD_HOW.contains(&words[end + 1].word.as_str())
+            && (end + 2..=end + 2 + TOLD_HOW_REACH).any(ends))
 }
 
 /// Whether `words` say the flow tells the secret at `at`, of it and of no
@@ -753,14 +834,19 @@ fn ends_its_clause(words: &[Word], at: usize) -> bool {
 /// secret", or with an article at most and then the list it stands in, as
 /// the object of those words, where that list ends its clause
 /// ([`ends_its_clause`]), "the flow tells a password or a passcode by its
-/// box". A secret after a told one, "a password the flow tells or a
-/// passcode", one listed after `for` or `as`, "a code the flow tells for a
-/// secret, a password or a file", one in another predicate, "the flow tells a
-/// password and a draft holds no passcode", one in a list that is the subject
-/// of another, "the flow tells a password and the passcode never reaches a
-/// draft", and one beside a word of no list, "a password and no passcode the
-/// flow tells", are told by none, and nor is a secret of "whether or not the
-/// flow tells it".
+/// box". After [`CAN_TELL`] the first name of the list ends its clause as
+/// well, since "the flow can tell a secret never reaches a draft" says the
+/// flow is sure of the clause after it, and no article that counts every
+/// secret of a kind ([`EVERY`]) stands between the told words and the name,
+/// since the flow tells no such thing of every secret. A secret after a told
+/// one, "a password the flow tells or a passcode", one listed after `for` or
+/// `as`, "a code the flow tells for a secret, a password or a file", one in
+/// another predicate, "the flow tells a password and a draft holds no
+/// passcode", one in a list that is the subject of another, "the flow tells a
+/// password and the passcode never reaches a draft", one beside a word of no
+/// list, "a password and no passcode the flow tells", and one counted whole,
+/// "the flow tells every secret", are told by none, and nor is a secret of
+/// "whether or not the flow tells it".
 fn told(words: &[Word], at: usize) -> bool {
     let told_from = |place: usize| {
         words.get(place).is_some_and(|word| joined(&word.gap)) && told_at(words, place).is_some()
@@ -791,6 +877,8 @@ fn told(words: &[Word], at: usize) -> bool {
     };
     let before = (0..at).any(|start| {
         told_at(words, start).is_some_and(|length| {
+            let every =
+                (start + length..=at).any(|place| EVERY.contains(&words[place].word.as_str()));
             let mut place = start + length;
             let as_what = joined_among(place, &TOLD_AS);
             if as_what {
@@ -806,7 +894,10 @@ fn told(words: &[Word], at: usize) -> bool {
                 && (place..=at).all(|next| listed(words, next))
                 && (place + 1..=at).all(|next| in_the_list(words, next))
                 && ends_its_clause(words, at);
-            (place == at && joined(&words[at].gap)) || object
+            let first = place == at
+                && joined(&words[at].gap)
+                && (as_what || length != CAN_TELL.len() || ends_its_clause(words, at));
+            !every && (first || object)
         })
     });
     after || before
@@ -911,8 +1002,9 @@ fn names_a_kind_of_code(paragraph: &str) -> bool {
 /// Every sentence of `text` that may promise what a draft keeps out: each one
 /// that names a secret in a paragraph that speaks of a task flow's draft
 /// ([`about_a_draft`]), whatever words it keeps the secret out with, save the
-/// exception ([`lets_through`]), each once, though a heading is read with its
-/// own paragraph and the one it heads ([`paragraphs`]).
+/// exception ([`lets_through`]), each once, though a `#` heading that ends a
+/// longer paragraph is read with it and with the one it heads
+/// ([`paragraphs`]).
 fn promises(text: &str) -> Vec<String> {
     let mut promises: Vec<String> = Vec::new();
     for sentence in paragraphs(text)
@@ -928,6 +1020,25 @@ fn promises(text: &str) -> Vec<String> {
         }
     }
     promises
+}
+
+/// `paragraph` on one line: a line break is a space, and the blank line under
+/// a heading or a list item it is read with ([`paragraphs`]) is a sentence's
+/// end, a full stop where the heading closes with no mark of its own.
+fn plain(paragraph: &str) -> String {
+    let mut plain = String::new();
+    for part in paragraph.split("\n\n") {
+        if !plain.is_empty() {
+            let closed = plain.trim_end_matches(CLOSERS);
+            plain.push_str(if closed.ends_with(['.', '!', '?', ':']) {
+                " "
+            } else {
+                ". "
+            });
+        }
+        plain.push_str(&part.replace('\n', " "));
+    }
+    plain
 }
 
 /// Every way `text` promises more of a task flow's draft than the flow can
@@ -968,7 +1079,7 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
         })
         .collect();
     for paragraph in paragraphs(text) {
-        let plain = paragraph.replace("\n\n", "\n").replace('\n', " ");
+        let plain = plain(&paragraph);
         if about_a_draft(&paragraph)
             && names_a_kind_of_code(&paragraph)
             && !plain.to_lowercase().contains(OWN)
@@ -1118,9 +1229,12 @@ mod tests {
     /// list, and a code span that holds no mark of the flow's alone, or a mark
     /// among other words, `confirm-new-password`. Then the ones an object of
     /// the told words let through where it was the subject of a clause of its
-    /// own, and a heading that told the first sentence under it. Each is
-    /// refused alone, as a secret named with no word of which, whatever else
-    /// is refused with it.
+    /// own, and a heading that told the first sentence under it. Then the ones
+    /// the clause's end let through: the first name after "the flow can tell"
+    /// that opens a clause of its own, a list whose phrase after by, from or
+    /// through goes on into another clause, and a name after every, any or
+    /// each, which the flow tells of no such thing. Each is refused alone, as a
+    /// secret named with no word of which, whatever else is refused with it.
     #[test]
     fn a_promise_with_no_word_of_which_secret_is_refused() {
         for text in [
@@ -1195,6 +1309,22 @@ mod tests {
             "The flow tells a password or a passcode it reads, and a draft holds neither.",
             "## What the flow tells\n\nA password is never kept in a draft.",
             "**Which secret the flow tells**\n\nA password is never kept in a draft.",
+            "The flow can tell a secret never reaches a draft.",
+            "The flow can tell every secret stays out of a draft.",
+            "The flow can tell the passcode is never kept in a draft.",
+            "The flow can tell a password or a passcode never reaches a draft.",
+            "The flow tells a passcode and every secret from a reader stays out of a draft.",
+            "The flow tells a password and every passcode from a reader is kept out of a draft.",
+            "The flow tells a password and any passcode by default stays out of a draft.",
+            "The flow tells a password and every secret through the form stays out of a draft.",
+            "The flow tells a password and the passcode from a reader stays out of a draft.",
+            "The flow tells a password and a passcode by default stays out. A draft holds none.",
+            "The flow tells a password and the passcode through the form is kept out of a draft.",
+            "The flow tells every secret, so a draft holds none.",
+            "The flow tells any secret by its box, and a draft never holds one.",
+            "The flow tells each secret, so none reaches a draft.",
+            "The flow tells a passcode and every secret (none reaches a draft).",
+            "The flow can tell for every secret, and a draft holds none.",
         ] {
             let found = overpromises(text);
             assert!(
@@ -1281,6 +1411,8 @@ mod tests {
             "#5 changed the draft.\n\nThe CI secret was rotated.",
             "The draft is the form's entries.\n\n---\n\nThe CI secret was rotated.",
             "The draft is the form's entries.\n\n***\n\nThe CI secret was rotated.",
+            "- The draft is the form's entries.\n\nThe CI secret was rotated.",
+            "| The draft | the form's entries |\n\n  The CI secret was rotated.",
         ] {
             assert_eq!(promises(apart), NONE, "{apart}");
         }
@@ -1302,9 +1434,19 @@ mod tests {
             "A draft never holds a box whose `autocomplete` holds `one-time-code`, nor one \
              seen as `type=\"password\"`.",
             "A draft never holds an `autocomplete=\"current-password\"` box.",
+            "The flow can tell a secret, and a draft holds none.",
+            "The flow can tell a password or a passcode by its box, and a draft holds neither.",
+            "A one-time code the flow can tell for a secret never reaches a draft.",
+            "Each way the flow tells a secret has a test of its own.",
+            "A draft never holds any secret the flow tells, nor every passcode the flow can tell.",
+            "A draft never holds every password that the flow can tell.",
         ] {
             assert_eq!(untold(told), NONE, "{told}");
         }
+        assert_eq!(
+            untold("The flow tells a password and every passcode by their boxes."),
+            ["passcode"]
+        );
         let wrapped = "A draft holds no password the flow\ntells.";
         assert_eq!(overpromises(wrapped), NONE);
         assert_eq!(promises(wrapped).len(), 1);
@@ -1474,6 +1616,12 @@ mod tests {
             "**The draft**\n\nNo password is ever kept in it.",
             "**The draft**:\n\nNo password is ever kept in it.",
             "__The draft:__\n\nNo password is ever kept in it.",
+            "- **The draft**\n\n  No password or passcode is ever kept in it.",
+            "1. **The draft**\n\n   No password or passcode is ever kept in it.",
+            "- The draft:\n\n  No password or passcode is ever kept in it.",
+            "* The draft\n\n\n\tNo password is ever kept in it.",
+            "Notes on the flow:\n- **The draft**\n\n  No password is ever kept in it.",
+            "- **The draft**\n\n  It is the form's entries.\n\n  No password is ever kept in it.",
         ] {
             assert!(about_a_draft(text), "{text}");
             let found = overpromises(text);
@@ -1484,8 +1632,6 @@ mod tests {
                 "passed:\n{text}\n{found:#?}"
             );
         }
-        let heading = "## A draft never holds a password\n\nIt is the form's entries.";
-        assert_eq!(overpromises(heading).len(), 1, "{heading}");
         for one_time in [
             "Opened as a draft pull request. Drafts keep a one-time code the flow tells for a \
              secret out.",
@@ -1498,6 +1644,42 @@ mod tests {
                 "{one_time}"
             );
         }
+    }
+
+    /// A heading or a list item that is a paragraph of its own is judged only
+    /// with the paragraph it heads, so a promise in it is reported once, and
+    /// one whose paragraph names a control of the caller's own passes; with
+    /// nothing under it, it is judged alone. A `#` heading that ends a longer
+    /// paragraph is read with both, and its sentence is one promise. The
+    /// paragraph a finding quotes ends a sentence at the heading.
+    #[test]
+    fn a_heading_or_an_item_is_judged_once_with_what_it_heads() {
+        for heading in [
+            "## A draft never holds a password\n\nIt is the form's entries.",
+            "Notes on the flow.\n## A draft never holds a password\n\nIt is the form's entries.",
+            "- A draft never holds a password\n\n  It is the form's entries.",
+        ] {
+            assert_eq!(overpromises(heading).len(), 1, "{heading}");
+        }
+        let code = "## A one-time code never reaches a draft\n\nIt is the form's entries.";
+        let found = overpromises(code);
+        assert_eq!(found.len(), 2, "{code}\n{found:#?}");
+        assert!(
+            found[1].ends_with("A one-time code never reaches a draft. It is the form's entries."),
+            "{code}\n{found:#?}"
+        );
+        for alone in [
+            "## A one-time code never reaches a draft",
+            "## A one-time code never reaches a draft\n\n\n",
+            "- A one-time code never reaches a draft\n\n",
+        ] {
+            assert_eq!(overpromises(alone).len(), 2, "{alone}");
+        }
+        let own = "## A one-time code the flow tells for a secret stays out of the draft\n\n\
+                   A code in a control of the caller's own is text, and reaches every draft.";
+        assert_eq!(overpromises(own), NONE);
+        let item = format!("- {}", own[3..].replace("\n\n", "\n\n  "));
+        assert_eq!(overpromises(&item), NONE, "{item}");
     }
 
     /// A word is read as a writer wrote it, and an identifier by its parts:
