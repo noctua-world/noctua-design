@@ -1311,25 +1311,34 @@ wherever the comment starts, and a pull request's title and body (Publishing). A
 a task flow's draft where it says draft or drafts, as a word of its own or as a word of an
 identifier cut where its case turns, such as `draftOf`, `onDraft` or `nd-task-flow-draft`, and not
 inside a longer word such as drafted. Every such draft is read as a flow's but four, each written as
-one name, with nothing but spaces, a hyphen or Markdown marks between its words: a draft pull
-request, a draft PR, a draft release, and the picker's draft, `ColorPicker`'s included. A pull
-request opened as a draft, a draft of the release notes and a draft that pulls or releases
+one name on one line, with nothing but spaces, a hyphen or Markdown marks between its words: a
+draft pull request, a draft PR, a draft release, and the picker's draft, `ColorPicker`'s included.
+A pull request opened as a draft, a draft of the release notes and a draft that pulls or releases
 something are therefore read as a flow's, and so is a draft whose neighbour stands across a full
-stop, a colon or a dash from it, so a text that means another thing's draft writes it one of those
-four ways, or in a paragraph of its own. A paragraph that names one of the four beside a flow's
-draft is about the flow's still.
+stop, a colon, a dash or a line break from it, a heading or a bold label that ends in draft above a
+line that opens with PR among them, so a text that means another thing's draft writes it one of
+those four ways, or in a paragraph of its own. A paragraph that names one of the four beside a
+flow's draft is about the flow's still.
 
 **In such a paragraph, every sentence that names a secret says it is one the flow tells**, by
 whichever name `xtask/src/promises.rs` lists and whatever words keep it out, because a promise of no
 secret at all is what a reader takes away, whatever exception a later sentence gives. A sentence
 ends at a full stop, a question mark or an exclamation mark, at a line that opens a list item or a
-table row, and at a `<br>`, and a clause ends within it at a semicolon, a colon, a parenthesis, a
-dash and a comma before and, as, but, nor, while, whether and the other words that file lists. Each
-clause that names a secret says so of it, with the name and then "the flow tells" or "the flow can
-tell", that or which between at most, or with those words and then the name, for or as and an
-article between at most: "no secret the flow can tell", "a password or a one-time code the flow
-tells", "the flow tells for a secret". "Whether or not the flow tells it", "one the flow tells" and
-"the flow tells the rest" say it of none. Such a paragraph that names a one-time code, an OTP or
+table row, and at a `<br>`, and any other line break in it is a space. It says so of each name of a
+secret it holds, where the name stands: the name and then "the flow tells" or "the flow can tell",
+with nothing between but the rest of a list of such names, their articles and the kind of a code,
+joined by commas, or, and or nor, and that or which at most; or those words and then the name, for
+or as and an article between at most; or those words, an article at most, and then the list the
+name stands in, as their object: "no secret the flow can tell", "a password or a one-time code the
+flow tells", "the flow tells for a secret", "the flow tells a password or a passcode by its box". A
+list ends at any other word, and at a comma before and, as, but, nor, while, whether and the other
+words that file lists, and no list follows for or as, so "a password the flow tells or a passcode"
+says it of the password alone, "a password and no passcode the flow tells" of the passcode alone,
+"the flow tells a password by its box and holds no passcode" of the password alone, and "a code the
+flow tells for a secret, a password or a file" of no password. "Whether or not the flow tells it",
+"one the flow tells" and "the flow tells the rest" say it of none. A code span that holds a mark the
+flow tells a secret by and nothing else, `type="password"`, `current-password`, `new-password` or
+`one-time-code`, names a secret it tells. Such a paragraph that names a one-time code, an OTP or
 another code of a kind a flow asks for names a control of the caller's own as well, the one place a
 code is not told.
 
@@ -1337,11 +1346,13 @@ A code is read as a secret where it is a reader's, whether or not the flow tells
 flow asks for, such as one-time, OTP or verification, one typed, entered, pasted or sent, one in or
 into a control, box or field, one beside another name of a secret, one counted as a reader is given
 codes, "a code" or "no code", and any in a sentence that names an `OtpField`. A code review or a
-code reviewer, a code point, a code fix, an exit code, "a code of 1" and the code of a script or in
-a file such as `shell.js` are none. Only the exception is spared, and by its shape: a sentence that
-names a control of the caller's own, says with "is text", "carries" or "reaches" that what is typed
-there reaches the caller, holds the word code once and no other name the file lists, and holds none
-of the words that keep something out, "no", "not" or "n't", and "never" among them.
+code reviewer, a code point, a code fix, an exit code, the code a program exits with ("exits with a
+code of 1") and the code of a script or in a file such as `shell.js` are none, but a code of 6
+digits, of 4 to 8 characters or of 6 from an app is a reader's. Only the exception is spared, and by
+its shape: a sentence that names a control of the caller's own, says with "is text", "carries" or
+"reaches" that what is typed there reaches the caller, holds the word code once and no other name
+the file lists, and holds none of the words that keep something out, "no", "not" or "n't", and
+"never" among them.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
