@@ -24,20 +24,21 @@
 //!   that list ends its clause ([`ends_its_clause`]): at a mark or the
 //!   sentence's end, or at by, from, apart or through and two words at most
 //!   before one. After "the flow can tell" the first name ends its clause as
-//!   well, and no `every`, `any` or `each` stands between the told words and
-//!   the name, nor `every`, `any`, `each`, `all`, `whatever` or `whichever`
-//!   after the name in its own phrase ([`EVERY`]), since the flow tells no
-//!   such thing of every secret: that phrase goes on past an aside set off by
-//!   a comma, a parenthesis or a dash that opens with in, of, on, at,
-//!   through, across, within or the like ([`ASIDES`]) or with such a count,
-//!   and ends at any other mark, at by, from or apart, after which a count
-//!   says how the flow tells it, and at or, and or nor. "No secret the flow
-//!   can tell", "a password or a one-time code the flow tells", "the flow
-//!   tells for a secret" and "the flow tells a password or a passcode by its
-//!   box" say it; "a password the flow tells or a passcode", "the flow tells a
-//!   password and the passcode never reaches a draft", "the flow tells a
-//!   password and the passcode from a reader stays out" and "the flow tells a
-//!   password and a passcode by its own box" say it of the password alone,
+//!   well, and no `every`, `any`, `each`, `all`, `whatever` or `whichever`
+//!   ([`EVERY`]) stands between the told words and the name, nor after the
+//!   name in its own phrase, since the flow tells no such thing of every
+//!   secret: that phrase goes on past an aside set off by a comma, a
+//!   parenthesis or a dash that opens with in, into, inside, of, on, at,
+//!   through, throughout, across or within ([`ASIDES`]) or with such a count,
+//!   and ends at an aside that opens with any other word, at any other mark,
+//!   at by, from or apart, after which a count says how the flow tells it,
+//!   and at or, and or nor. "No secret the flow can tell", "a password or a
+//!   one-time code the flow tells", "the flow tells for a secret" and "the
+//!   flow tells a password or a passcode by its box" say it; "a password the
+//!   flow tells or a passcode", "the flow tells a password and the passcode
+//!   never reaches a draft", "the flow tells a password and the passcode from
+//!   a reader stays out" and "the flow tells a password and a passcode by its
+//!   own box" say it of the password alone,
 //!   and "whether or not the flow tells it", "one the flow tells", "the flow
 //!   tells the rest", "the flow can tell a secret never reaches a draft", "the
 //!   flow can tell a password when it sees one", "the flow tells every
@@ -61,10 +62,9 @@
 //!   a flow asks for, a one-time code, a one time code or a verification code
 //!   among them ([`of_a_kind`]), names "a control of the caller's own", the
 //!   one place a code is not told. It names it in the same Markdown block
-//!   ([`Paragraph::parts`]): the lines that lead to a list, a line that ends
-//!   in a colon, and each list item, the last with the paragraph indented
-//!   under it, are blocks of their own, and a heading goes with the block
-//!   under it.
+//!   ([`Paragraph::parts`]): the lines that lead to a list, a paragraph that
+//!   ends in a colon, and each list item with the paragraphs indented under
+//!   it are blocks of their own, and a heading goes with the block under it.
 //!
 //! A sentence ends at a full stop, a question mark or an exclamation mark
 //! before a space, at a line that opens a list item or a table row, before
@@ -100,25 +100,40 @@
 //! beside a flow's draft speaks of the flow's still, and so does one where a
 //! neighbour of a draft stands across a full stop, a colon, a dash or a line
 //! break from it, as under a heading that ends in "draft". A heading, of `#`
-//! or underlined, and a bold label on a line of its own are read with the
-//! paragraph under them as well, across the blank lines between and as a
-//! sentence of their own ([`heads`]), so the paragraph that "## The draft"
-//! heads speaks of a draft; a `#` heading that ends a paragraph heads the
-//! next, with the heading that paragraph is read with, so headings chain. A
-//! paragraph whose last line ends in a colon, a lead such as "What a draft
-//! keeps out:", is read with the paragraph or the list under it in the same
-//! way ([`leads`]), as it is with no blank line between, but where that one
-//! opens a section of its own, a `#` heading or a rule ([`opens_a_section`]),
-//! since a line above a heading is no heading of what is under it. A
+//! or underlined, and a bold label alone in its paragraph are read with the
+//! block under them as well, a paragraph, a list or a table, and with no
+//! other, across the blank lines between and as a sentence of their own
+//! ([`heads`]), so the paragraph that "## The draft" heads speaks of a draft
+//! and a later paragraph of the section is read alone; a `#` heading that
+//! ends a paragraph heads the next, with the heading that paragraph is read
+//! with, so headings chain. A paragraph whose last line ends in a colon, with
+//! the marks of emphasis and of code after it at most, a lead such as "What a
+//! draft keeps out:", is read with the block under it in the same way
+//! ([`leads`]), as it is with no blank line between, but where that one opens
+//! a section of its own, a `#` heading or a rule ([`opens_a_section`]), since
+//! a line above a heading is no heading of what is under it. A
 //! paragraph that ends in a list is read whole with a paragraph indented
-//! under it, which Markdown makes the last item's ([`paragraphs`]), so
-//! "- **The draft**" heads one, under an item nested in it as well, and so do
-//! a sibling item and the line that leads to the list, on the safe side; one
-//! that is not indented goes on with the list only where the list's last
-//! line leads into it. An item opens at `-`, `+`, `*` or a number and `.` or
-//! `)`, and then a space, a tab or the line's end ([`opens_a_list_item`]). A
-//! paragraph read whole with the one under it is read only there, once, and
-//! alone where nothing is under it.
+//! under it, which Markdown makes the last item's ([`paragraphs`]), and with
+//! a paragraph that opens a list item, as a list whose items stand apart by
+//! blank lines writes the next, so "- **The draft**" heads one, under an item
+//! nested in it as well, and so do a sibling item and the line that leads to
+//! the list, on the safe side; one that is not indented and opens no item
+//! goes on with the list only where the list's last line leads into it, and a
+//! rule or a `#` heading ends the list. An item opens at `-`, `+`, `*` or a
+//! number and `.` or `)`, and then a space, a tab or the line's end
+//! ([`opens_a_list_item`]). A paragraph read whole with the one under it is
+//! read only there, once, and alone where nothing is under it.
+//!
+//! The gate reads prose by its marks and its words, so it reads these forms
+//! and no others, and a promise written in another passes unread: a
+//! paragraph that speaks of a draft without the word, by "it" or by what a
+//! caller keeps; a paragraph of a section past the one its heading is read
+//! with and what that one leads into; a line that leads in with a full stop
+//! or a dash; a block quote, a code block and an HTML block, read as
+//! paragraphs of prose with their marks as text; a name of a secret that
+//! [`SECRETS`] does not list, a PIN or a token; and a count that [`EVERY`]
+//! does not list, "wherever it is typed". Told words other than [`TOLD`],
+//! "the task flow tells" among them, say it of no secret.
 //!
 //! The tests below hold the tree's texts to both, a script by every comment
 //! it holds, and `cargo xtask check --merge-message` holds the message a
@@ -413,7 +428,10 @@ struct Paragraph {
 /// line is indented, which makes it the last item's in Markdown: the item's
 /// parents, its siblings and the lines that lead to the list go with it, on
 /// the safe side, so "- **The draft**" over an indented paragraph heads it,
-/// and so does an item nested under it; where that one is not indented, the
+/// and so does an item nested under it. It is read whole with the next one as
+/// well where that one opens a list item and no section ([`opens_a_section`]),
+/// the next item of a list whose items stand apart by blank lines, which is
+/// one list in Markdown; where that one is not indented and opens no item, the
 /// list goes with it only where its last line leads into it. A paragraph read
 /// whole with the next is read only there, once; with nothing under it, it is
 /// read alone. The rule of one-time codes judges each block of what is read
@@ -460,8 +478,11 @@ fn paragraphs(text: &str) -> Vec<Paragraph> {
             }
             _ => {
                 let indented = written.starts_with([' ', '\t']);
+                let sibling = opens_a_list_item(&line) && !opens_a_section(written);
                 let carried = match carried.take() {
-                    Some(Carried::List { leads }) if !indented => leads.then_some(Carried::Lead),
+                    Some(Carried::List { leads }) if !indented && !sibling => {
+                        leads.then_some(Carried::Lead)
+                    }
                     carried => carried,
                 }
                 .filter(|carried| *carried != Carried::Lead || !opens_a_section(written));
@@ -528,9 +549,11 @@ enum Carried {
     /// All of it, where its last line leads into the next ([`leads`]), which
     /// the rule of one-time codes judges apart from it ([`Paragraph::parts`]).
     Lead,
-    /// All of it, where it ends in a list, which only an indented paragraph
-    /// goes on, and one that is not indented as well where the list's last
-    /// line leads into it, as [`Carried::Lead`].
+    /// All of it, where it ends in a list, which an indented paragraph goes
+    /// on, and a paragraph that opens a list item, the next of a list whose
+    /// items stand apart by blank lines, and one that is not indented and opens
+    /// no item as well where the list's last line leads into it, as
+    /// [`Carried::Lead`].
     List {
         /// Whether the list's last line leads into the next ([`leads`]).
         leads: bool,
@@ -2121,6 +2144,55 @@ mod tests {
             "The draft is the form's entries: see `draftOf`.\n\nThe CI secret was rotated.",
         ] {
             assert_eq!(promises(apart), NONE, "{apart}");
+            assert_eq!(overpromises(apart), NONE, "{apart}");
+        }
+    }
+
+    /// A list whose items stand apart by blank lines, a loose list, is one
+    /// list in Markdown, so an item after a blank line is read with the list
+    /// above it, and with the lead or the heading that list is read with, as
+    /// the same list with no blank line is, numbered or not and past a
+    /// paragraph indented under an item. Each item is a block of its own to
+    /// the rule of one-time codes still. A paragraph that opens no item, a
+    /// rule and a `#` heading end the list.
+    #[test]
+    fn a_loose_list_is_read_as_the_same_list_tight() {
+        for (loose, tight) in [
+            (
+                "What a draft keeps out:\n\n- a password the flow tells\n\n- every passcode",
+                "What a draft keeps out:\n- a password the flow tells\n- every passcode",
+            ),
+            (
+                "A draft keeps out:\n\n1. a password the flow tells\n\n2. a one-time code",
+                "A draft keeps out:\n1. a password the flow tells\n2. a one-time code",
+            ),
+            (
+                "- The draft holds the form's entries.\n\n- It never holds a password.",
+                "- The draft holds the form's entries.\n- It never holds a password.",
+            ),
+            (
+                "## The draft\n\n- It holds the form's entries.\n\n  More on them.\n\n- It never \
+                 holds a password.",
+                "## The draft\n\n- It holds the form's entries.\n- It never holds a password.",
+            ),
+        ] {
+            let found = overpromises(loose);
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.contains("no word of which")),
+                "passed:\n{loose}\n{found:#?}"
+            );
+            assert_eq!(judged(loose), judged(tight), "{loose}\n{tight}");
+        }
+        let blocks = "What a draft keeps out:\n\n- An OTP the flow tells.\n\n- A code in a \
+                      control of the caller's own is text, and reaches every draft.";
+        assert_eq!(judged(blocks), (0, 1), "{blocks}");
+        for apart in [
+            "- The draft is the form's entries.\n- Two.\n\nThe CI secret was rotated.",
+            "- The draft is the form's entries.\n\n* * *\n\n- The CI secret was rotated.",
+            "- The draft is the form's entries.\n\n## Notes\n\n- The CI secret was rotated.",
+        ] {
             assert_eq!(overpromises(apart), NONE, "{apart}");
         }
     }
