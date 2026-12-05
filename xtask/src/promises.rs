@@ -68,9 +68,12 @@
 //!   parts of their own, and a heading goes with the first block it heads
 //!   ([`Block::part`]). So the first item under a heading names that control
 //!   for the heading where the heading is judged for a later item that names
-//!   the draft, and a paragraph indented under a parent item names it for that
-//!   item, though neither block is judged. The refusal quotes the judged
-//!   blocks alone.
+//!   the draft and nothing stands between them but a subheading or a bold
+//!   label, which go with the heading as well, and a paragraph indented under
+//!   a parent item names it for that item, though neither block is judged;
+//!   under a lead or the lines just above a list, the heading goes with that
+//!   block, and the first item is a part of its own. The refusal quotes the
+//!   judged blocks alone.
 //!
 //! A sentence ends at a full stop, a question mark or an exclamation mark
 //! before a space, at a line that opens a list item or a table row, between
@@ -151,7 +154,12 @@
 //! "- **The draft**" heads one, and with the item they make one part. No item
 //! is read with a sibling, whether the list's items stand apart by blank lines
 //! or not, so a list of changes that names a flow's draft in one item and a
-//! secret in another promises nothing. A paragraph that is not indented and
+//! secret in another promises nothing. A table is no block of its own: its
+//! rows, the lines that open with `|`, are lines of the paragraph they stand
+//! in, the lines just above and below them with no blank line between among
+//! them, so every row of a table is read with every other, each a sentence of
+//! its own, and the same changes written as a table's rows are refused where
+//! the list passes. A paragraph that is not indented and
 //! opens no item ends every list, and goes on with the list's last block only
 //! where that block's last line leads into it; a `#` heading or a rule ends
 //! every list too. An item opens at `-`, `+`, `*` or a number and `.` or `)`,
@@ -474,7 +482,10 @@ struct Block {
 /// blank.
 ///
 /// A paragraph ends at a blank line, a `#` heading, a rule, a list item, and a
-/// line of `=` or of `-` under it, which makes it a heading. A `#` heading is
+/// line of `=` or of `-` under it, which makes it a heading. A table's row, a
+/// line that opens with `|`, is a line of the paragraph it stands in, so every
+/// row of a table is read with every other, and each ends a sentence
+/// ([`sentences`]). A `#` heading is
 /// read with no block above it but the nearest heading of fewer `#` that the
 /// block above it is, or is read with, where it ends that block's paragraph or
 /// comes under a heading past blank lines, so a section's headings chain into
@@ -3002,6 +3013,112 @@ mod tests {
             refusal.contains(&format!("{OWN} in any of its blocks, judged or not")),
             "the refusal does not say a part names {OWN} in any of its blocks:\n{refusal}"
         );
+    }
+
+    /// This module's documentation and `AGENTS.md`, each on one line.
+    fn accounts() -> [(&'static str, String); 2] {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+        let agents = std::fs::read_to_string(format!("{root}/AGENTS.md"))
+            .unwrap_or_else(|error| panic!("could not read AGENTS.md: {error}"));
+        let module = include_str!("promises.rs")
+            .lines()
+            .filter_map(|line| line.strip_prefix("//!"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        [
+            ("the module's documentation", module),
+            ("AGENTS.md", agents),
+        ]
+        .map(|(name, text)| (name, text.split_whitespace().collect::<Vec<_>>().join(" ")))
+    }
+
+    /// The first item under a heading names a control of the caller's own for
+    /// the heading where nothing stands between them but a subheading or a
+    /// bold label, which go with the heading as well. A lead or the lines just
+    /// above a list are the heading's first block, so the heading goes with
+    /// that block and the first item is a part of its own: a control named
+    /// there counts for that item alone, the heading, judged for a later item
+    /// that names the draft, is refused once, by the rule of one-time codes,
+    /// and the control named in the lead counts for the heading. Each account
+    /// that says what the first item names says so.
+    #[test]
+    fn the_first_item_names_the_callers_own_box_for_a_heading_with_no_lead_between() {
+        let own = "A code in a control of the caller's own is text.";
+        let draft = "`TaskFlow` restores the draft.";
+        let heading = "## One-time codes the flow tells";
+        for between in ["", "**Changes**\n\n", "### Changes\n\n"] {
+            let text = format!("{heading}\n\n{between}- {own}\n- {draft}");
+            assert_eq!(overpromises(&text), NONE, "{text}");
+        }
+        for (over, lead) in [
+            (heading, "What changes:\n\n"),
+            ("**One-time codes the flow tells**", "What changes:\n\n"),
+            (heading, "What changes\n"),
+        ] {
+            let text = format!("{over}\n\n{lead}- {own}\n- {draft}");
+            assert_eq!(judged(&text), (0, 1), "{text}");
+            let named = text.replacen("What changes", &format!("{own} What changes"), 1);
+            assert_eq!(overpromises(&named), NONE, "{named}");
+        }
+        for (name, plain) in accounts() {
+            let says: Vec<String> = sentences(&plain)
+                .into_iter()
+                .filter(|sentence| sentence.contains("names that control for"))
+                .collect();
+            assert!(
+                !says.is_empty()
+                    && says.iter().all(|sentence| {
+                        sentence.contains("nothing stands between them but a subheading or a bold")
+                            && sentence.contains(
+                                "under a lead or the lines just above a list, the heading goes \
+                                 with that block, and the first item is a part of its own",
+                            )
+                    }),
+                "{name} does not say that the first item under a heading names a control of \
+                 the caller's own for it only with no lead between them: {says:#?}"
+            );
+        }
+    }
+
+    /// A table is no block of its own: its rows, the lines that open with
+    /// `|`, are lines of the paragraph they stand in, the lines just above and
+    /// below them with no blank line between among them, and a blank line puts
+    /// a paragraph apart from it. So every row of a table is read with every
+    /// other, each a sentence of its own, and a table of changes that names the
+    /// flow's draft in one row and a password box in another is refused, where
+    /// the same changes as a list pass. Each account says so, and names no
+    /// table row among the blocks the gate knows.
+    #[test]
+    fn every_row_of_a_table_is_read_with_every_other() {
+        let rows = "| Change | Where |\n|---|---|\n| `TaskFlow` restores the draft | \
+                    `task-flow.js` |\n| `Input` names its password box | `input.toml` |";
+        assert_eq!(texts(rows), [rows]);
+        let around = format!("Changes in this release\n{rows}\nNothing else.");
+        assert_eq!(texts(&around), [around.as_str()]);
+        let apart = format!("Changes in this release\n\n{rows}");
+        assert_eq!(texts(&apart), ["Changes in this release", rows]);
+        assert_eq!(
+            sentences(rows),
+            [
+                "| Change | Where |",
+                "|---|---|",
+                "| `TaskFlow` restores the draft | `task-flow.js` |",
+                "| `Input` names its password box | `input.toml` |",
+            ]
+        );
+        assert_eq!(judged(rows), (1, 0), "{rows}");
+        let list = "- `TaskFlow` restores the draft.\n- `Input` names its password box.";
+        assert_eq!(overpromises(list), NONE, "{list}");
+        for (name, plain) in accounts() {
+            assert!(
+                plain.contains("every row of a table is read with every other"),
+                "{name} does not say that every row of a table is read with every other"
+            );
+            assert!(
+                !plain.contains("a table row, a line that opens with `|`;"),
+                "{name} names a table row among the blocks the gate knows"
+            );
+        }
     }
 
     /// The code of a script names its secrets as identifiers, so a script is

@@ -1336,11 +1336,14 @@ and then a space or nothing, or a paragraph above a line all `=` or all `-`; a b
 that opens and ends with `**` or `__`, a colon after it at most, alone in its paragraph, the line
 under a heading or a rule among them; a list item, which opens at `-`, `+`, `*` or a number and `.`
 or `)`, and then a space, a tab or the line's end, and is nested in the item above where its marker
-stands two columns or more past that one's; a table row, a line that opens with `|`; and a rule,
-three or more of one of `-`, `*`, `_` or `=` and spaces. A block quote, a code block and an HTML
-block are read as paragraphs of prose, their marks as text, so no heading or list inside a block
-quote is one, and a line that opens with another mark, such as `•`, opens no item. Each block is
-read with the blocks below and with no other. A heading and a bold label are read with the first
+stands two columns or more past that one's; and a rule, three or more of one of `-`, `*`, `_` or
+`=` and spaces. A block quote, a code block, an HTML block and a table are read as paragraphs of
+prose, their marks as text, so no heading or list inside a block quote is one, every row of a table
+is read with every other, each a sentence of its own (below), and a line that opens with another
+mark, such as `•`, opens no item. A table's rows, the lines that open with `|`, are lines of the
+paragraph they stand in, the lines just above and below them with no blank line between among
+them, so a text that means its rows apart writes them as a list. Each block is read with the blocks
+below and with no other. A heading and a bold label are read with the first
 block under them, a paragraph, a list or a table, across the blank lines between and as a sentence
 of their own, so the paragraph under "## The draft" is about a flow's draft; they head that one
 block and what it is read with in turn, and no other, so a later paragraph of the section is read
@@ -1418,7 +1421,10 @@ is not told, and names it in the same part, in a block held to these rules or in
 the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
 paragraph indented under it are parts of their own, and a heading goes with the first block it
 heads. So the first item under a heading names that control for a heading held to these rules for a
-later item, and a paragraph indented under a parent item names it for that item.
+later item where nothing stands between them but a subheading or a bold label, which go with the
+heading as well, and a paragraph indented under a parent item names it for that item; under a lead
+or the lines just above a list, the heading goes with that block, and the first item is a part of
+its own.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification; one with typed, types, type, typing, entered,
