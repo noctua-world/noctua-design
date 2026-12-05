@@ -1589,7 +1589,12 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
                  says that a code in {OWN} that the flow cannot tell is text, which every \
                  draft carries. Each list item, with every paragraph indented under it, the \
                  lines that lead to a list, and a paragraph that ends in a colon are judged \
-                 apart from the rest, and a heading with the first block it heads:\n    {}",
+                 apart from the rest, and a heading with the first block it heads. A heading, a \
+                 bold label, a line that ends in a colon, the lines above a list and a parent \
+                 item are judged too wherever a block they head or lead into is about a flow's \
+                 draft, though they say no draft themselves, so what they say is refused for \
+                 what is under them, and a heading or a bold label is quoted without the first \
+                 block it heads where that block is about no draft:\n    {}",
                 plain.trim()
             ));
         }
@@ -2869,6 +2874,51 @@ mod tests {
             "the refusal does not say how to write another thing's draft before its \
              rules:\n{refusal}"
         );
+    }
+
+    /// The refusal of a part of one-time codes says, as the other refusal
+    /// does, that a heading, a lead or a parent item is refused for what is
+    /// under it: each of them, judged for a later item that names the draft
+    /// and quoted alone, told words in it so no other rule refuses it, is
+    /// refused once, by that refusal, and the refusal says why.
+    #[test]
+    fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
+        let items = [
+            "`Input`'s reveal is named in both locales.",
+            "`TaskFlow` restores the draft.",
+        ];
+        for (text, quoted) in [
+            (
+                format!(
+                    "## One-time codes the flow tells\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells",
+            ),
+            (
+                format!(
+                    "Changes to one-time codes the flow tells:\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "Changes to one-time codes the flow tells:",
+            ),
+            (
+                format!(
+                    "- Verification codes the flow tells:\n  - {}\n  - {}",
+                    items[0], items[1]
+                ),
+                "- Verification codes the flow tells:",
+            ),
+        ] {
+            let found = overpromises(&text);
+            assert!(
+                found.len() == 1
+                    && found[0].starts_with("a paragraph about")
+                    && found[0].ends_with(&format!("\n    {quoted}"))
+                    && found[0].contains("is refused for what is under them"),
+                "{text}\n{found:#?}"
+            );
+        }
     }
 
     /// The code of a script names its secrets as identifiers, so a script is
