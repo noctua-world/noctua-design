@@ -89,20 +89,29 @@
 //! The word names a program's text and a number as often, and a code that is
 //! none of these is no secret: a code review or a code reviewer, a code point
 //! or a code fix, counted and followed by a word of [`COMPOUNDS`], an exit
-//! code, and the code of a script or in a file such as `task-flow.js`
-//! ([`in_a_file`]), with no word that gives it after it. A counted code is the
-//! status a program exits with only as exit, exits, exited or exiting
-//! ([`EXITS`]), `with` at most, the count, the code, `of` and a number in
-//! digits, "exits with a code of 1" ([`an_exit_status`]); "exits with a code
-//! other than 0" and "fails with a code of 1" are a reader's codes.
+//! code and the code of a script, each with no word that gives it after it,
+//! and a code placed in a file ([`in_a_file`]), in, of or from ([`PLACED`]),
+//! an article at most, and a name whose parts stand with no space between,
+//! its last after a full stop and one of [`EXTENSIONS`], such as
+//! `task-flow.js`, whatever word follows it: no word gives, holds or counts a
+//! code placed in a file, which is a reader's only by its kind, by another
+//! name of a secret beside it or by an `OtpField` in its sentence, so "the
+//! code in `shell.js` sent each change twice" names no secret. A counted
+//! code is the status a program exits with only as exit, exits, exited or
+//! exiting ([`EXITS`]), `with` at most, the count, the code, `of` and a number
+//! in digits, "exits with a code of 1" ([`an_exit_status`]); "exits with a
+//! code other than 0" and "fails with a code of 1" are a reader's codes.
 //!
 //! The blocks of a part are judged where, with what the part is read with
 //! ([`read_with`]), it says "draft" or "drafts" ([`about_a_draft`]), as a word
 //! of its own or as a word of an identifier, which is cut where its case turns
 //! ([`names`]): `draftOf`, `onDraft` and `TaskFlowDraft` name a draft, and
 //! "drafted" does not; and each block the part is read with is judged as well,
-//! a heading, a lead or a parent item, without the rest of its own part, so a
-//! sibling of the item a heading went with is not. Every such draft is read as
+//! a heading, a bold label, a lead, the lines above a list or a parent item,
+//! without the rest of its own part, so a sibling of the item a heading went
+//! with is not. Such a block is judged though it says no draft itself, so a
+//! sentence it holds is refused for what is under it, as "## Password box" is
+//! over an item that names the draft. Every such draft is read as
 //! a task flow's but five, each written as one name on one line, with nothing
 //! but spaces, a hyphen or Markdown marks between its words
 //! ([`anothers_draft`]): a draft pull request, a draft PR, a draft release, the
@@ -467,8 +476,9 @@ struct Block {
 /// its subsections and two headings of one level do not. A paragraph or a list
 /// after a heading, past blank lines or not, is read with it; one after a
 /// paragraph whose last line leads into what follows ([`leads`]), past blank
-/// lines, is read with that one; and a paragraph alone in its run of lines
-/// that is a bold label ([`bold`]) heads what follows as a heading does.
+/// lines, is read with that one; and a bold label ([`bold`]) that is the only
+/// line of its paragraph heads what follows as a heading does, the line under
+/// a heading or a rule among them, as it is after a blank line.
 ///
 /// A list item is read with what its list is read with: the heading or the
 /// lead above the list, past blank lines, or the lines just above its first
@@ -485,7 +495,6 @@ struct Block {
 /// nothing and leads into nothing.
 fn blocks(text: &str) -> Vec<Block> {
     let mut reader = Reader::default();
-    let mut lines = 0;
     let mut written_last = "";
     for written in text.lines() {
         let line = written
@@ -494,11 +503,9 @@ fn blocks(text: &str) -> Vec<Block> {
             .replace('\u{2019}', "'")
             .replace(['\u{2010}', '\u{2011}'], "-");
         if line.is_empty() {
-            reader.end(lines == 1, written_last);
-            lines = 0;
+            reader.end(written_last);
             continue;
         }
-        lines += 1;
         written_last = written;
         let above = reader.above();
         if let Some(level) = hashes(written) {
@@ -507,7 +514,6 @@ fn blocks(text: &str) -> Vec<Block> {
             // The paragraph above is a heading now, and the line is no text.
         } else if a_rule(&line) {
             reader.rule();
-            lines = 0;
         } else if opens_a_list_item(&line) {
             reader.item(&line, columns(written), above);
         } else {
@@ -624,14 +630,15 @@ impl Reader {
     }
 
     /// Ends the open paragraph at a blank line, whose last line as a writer
-    /// wrote it is `last`, where `alone` says it is its only line: a bold
-    /// label alone is a heading, and a heading or a paragraph that leads heads
-    /// or leads into the next block.
-    fn end(&mut self, alone: bool, last: &str) {
+    /// wrote it is `last`: a bold label that is the paragraph's only line is a
+    /// heading, whatever ended the block above it, and a heading or a
+    /// paragraph that leads heads or leads into the next block.
+    fn end(&mut self, last: &str) {
         let Some(at) = self.current.take() else {
             return;
         };
-        if alone && self.blocks[at].kind == Kind::Text && bold(last) {
+        let block = &self.blocks[at];
+        if block.kind == Kind::Text && !block.text.contains('\n') && bold(last) {
             self.blocks[at].kind = Kind::Heading(LABEL);
         }
         let leads = leads(last);
@@ -1527,9 +1534,13 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
                  `draftOf`, or where what it is read with says so: a heading or a bold label \
                  over it, a line above it that ends in a colon, the lines just above the list \
                  it is an item of, or the item it is nested or indented in, and never a sibling \
-                 item. Of each secret named, say where it stands that it is a secret the flow \
-                 can tell, or tells, as in \"no secret the flow can tell\", \"a password or a \
-                 one-time code the flow tells\" or \"the flow tells for a secret\", name it by a \
+                 item. A heading, a bold label, a line that ends in a colon, the lines above a \
+                 list and a parent item are judged too wherever a block they head or lead into \
+                 is about a flow's draft, though they say no draft themselves, so a sentence of \
+                 theirs is refused for what is under them. Of each secret named, say where it \
+                 stands that it is a secret the flow can tell, or tells, as in \"no secret the \
+                 flow can tell\", \"a password or a one-time code the flow tells\" or \"the flow \
+                 tells for a secret\", name it by a \
                  code span that holds `type=\"password\"`, `current-password`, `new-password` \
                  or `one-time-code` and nothing else, with `autocomplete=` before it at most, \
                  or say of a code in {OWN} only that it is text and reaches the draft, with no \
@@ -2436,7 +2447,10 @@ mod tests {
     /// apart from it and from what it heads: a pull request's body with no
     /// blank line around its headings is read by section. A subsection's
     /// heading that ends a paragraph of its section is read with the section's
-    /// heading, and a heading of the same level or above is not.
+    /// heading, and a heading of the same level or above is not. A bold label
+    /// on the line under a heading, of `#` or underlined, or under a rule, is
+    /// alone in its paragraph, so it heads the paragraph under it as it does
+    /// with a blank line above it.
     #[test]
     fn a_heading_opens_a_section_where_it_stands() {
         for apart in [
@@ -2455,9 +2469,20 @@ mod tests {
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
             "# The draft\nIntro.\n## What it keeps out\nNo password is ever kept in it.",
             "## The draft\n\n### What it keeps out\n\nNo password is ever kept in it.",
+            "## Notes\n**The draft**\n\nNo password is ever kept in it.",
+            "## Notes\n\n**The draft**\n\nNo password is ever kept in it.",
+            "Notes\n-----\n**The draft**\n\nNo password is ever kept in it.",
+            "Notes\n=====\n__The draft:__\n\nNo password is ever kept in it.",
+            "Intro.\n\n---\n**The draft**\n\nNo password is ever kept in it.",
         ] {
             assert_eq!(judged(chained), (1, 0), "{chained}");
         }
+        let label = blocks("## Notes\n**The draft**\n\nNo password is ever kept in it.");
+        assert_eq!(
+            label.iter().map(|block| block.kind).collect::<Vec<_>>(),
+            [Kind::Heading(2), Kind::Heading(LABEL), Kind::Text]
+        );
+        assert_eq!(label[2].parent, Some(1));
     }
 
     /// A line that ends in a colon leads into what follows, so it is read
@@ -2764,8 +2789,12 @@ mod tests {
     /// the refusal, so no account names fewer words than a rule reads or
     /// others, and a writer the refusal stops finds the rule that did. Each
     /// says that a code span names a mark with `autocomplete=` before it at
-    /// most, and the refusal says how to write another thing's draft before
-    /// any rule of which secret.
+    /// most, and that a heading, a lead or a parent item is refused for what
+    /// is under it, as the refusal of a heading over an item that names the
+    /// draft says, and the refusal says how to write another thing's draft
+    /// before any rule of which secret. The module's documentation and
+    /// `AGENTS.md` give the example of a code placed in a file that a word
+    /// which gives a code follows, and it names no secret.
     #[test]
     fn each_account_names_the_words_each_rule_reads() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
@@ -2777,6 +2806,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         let refusal = overpromises("A draft holds no secret.").concat();
+        let placed = "the code in `shell.js` sent each change twice";
         let rules: [(&str, &[&str]); 6] = [
             ("a word that gives a code", &GIVEN),
             ("a count", &EVERY),
@@ -2810,7 +2840,27 @@ mod tests {
                 span.contains("`autocomplete=` before it at most"),
                 "{name} does not say a code span may hold `autocomplete=` before a mark: {span}"
             );
+            assert!(
+                plain.contains("is refused for what is under"),
+                "{name} does not say a heading, a lead or a parent item is judged for the block \
+                 under it that speaks of a draft"
+            );
+            assert!(
+                name == "the refusal" || plain.contains(&format!("\"{placed}\" names no secret")),
+                "{name} does not say that no word gives a code placed in a file, as \"{placed}\""
+            );
         }
+        assert_eq!(secrets(placed), NONE, "{placed}");
+        let heading = overpromises(
+            "## Password box\n\n- `Input`'s reveal is named in both locales.\n- `TaskFlow` \
+             restores the draft on a reload.",
+        );
+        assert!(
+            heading.len() == 1
+                && heading[0].ends_with("\n    Password box")
+                && heading[0].contains("is refused for what is under them"),
+            "{heading:#?}"
+        );
         let another =
             refusal.find("write \"draft pull request\", \"draft PR\" or \"draft release\"");
         let rules = refusal.find("Of each secret named");

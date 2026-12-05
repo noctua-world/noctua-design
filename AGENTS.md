@@ -1333,34 +1333,38 @@ paragraph that names one of the five beside a flow's draft is about the flow's s
 **It knows these Markdown blocks and no others**: a paragraph, which a blank line, a `#` heading, a
 rule or a list item ends, a line of spaces, `#` or `/` alone being blank; a heading, one or more `#`
 and then a space or nothing, or a paragraph above a line all `=` or all `-`; a bold label, a line
-that opens and ends with `**` or `__`, a colon after it at most, alone in its paragraph; a list
-item, which opens at `-`, `+`, `*` or a number and `.` or `)`, and then a space, a tab or the line's
-end, and is nested in the item above where its marker stands two columns or more past that one's; a
-table row, a line that opens with `|`; and a rule, three or more of one of `-`, `*`, `_` or `=` and
-spaces. A block quote, a code block and an HTML block are read as paragraphs of prose, their marks
-as text, so no heading or list inside a block quote is one, and a line that opens with another mark,
-such as `•`, opens no item. Each block is read with the blocks below and with no other. A heading
-and a bold label are read with the first block under them, a paragraph, a list or a table, across
-the blank lines between and as a sentence of their own, so the paragraph under "## The draft" is
-about a flow's draft; they head that one block and what it is read with in turn, and no other, so a
-later paragraph of the section is read alone. A `#` heading opens a section where it stands, with a
-blank line above it or none, so the paragraph above it is read apart from it; where it ends a
-paragraph or stands under another heading, it is read with the nearest heading of fewer `#` that
-block is or is read with, so a subsection chains to its section and two headings of one level do
-not, and a contract's comment is no heading. A paragraph whose last line ends in a colon, with
-emphasis or code marks after it at most, a lead such as "What a draft keeps out:", is read with the
-block under it the same way, as it is with no blank line between, but where that one is a `#`
-heading or a rule, since a line above a heading is no heading of what is under it; a line that leads
-in with a full stop or a dash, "as follows." among them, leads into nothing. A list item is read
-with what its list is read with, the lead, the heading or the bold label above the list, or the
-lines just above its first item, and an item nested in another with that one, or with a lead or a
-label indented under that one above it; a paragraph indented past an open item's marker after a
-blank line is that item's, so "- **The draft**" heads what is indented under it. **No item is read
-with a sibling**, whether the list's items stand apart by blank lines or not, because Markdown makes
-each a block of its own: a list of changes whose one item names a flow's draft promises nothing in
-the others, and a list whose lead, heading or parent item names a draft is about one in every item.
-A paragraph not indented that opens no item ends every list, and goes on with the list's last block
-only where that block's last line ends in a colon; a rule or a `#` heading ends every list too.
+that opens and ends with `**` or `__`, a colon after it at most, alone in its paragraph, the line
+under a heading or a rule among them; a list item, which opens at `-`, `+`, `*` or a number and `.`
+or `)`, and then a space, a tab or the line's end, and is nested in the item above where its marker
+stands two columns or more past that one's; a table row, a line that opens with `|`; and a rule,
+three or more of one of `-`, `*`, `_` or `=` and spaces. A block quote, a code block and an HTML
+block are read as paragraphs of prose, their marks as text, so no heading or list inside a block
+quote is one, and a line that opens with another mark, such as `•`, opens no item. Each block is
+read with the blocks below and with no other. A heading and a bold label are read with the first
+block under them, a paragraph, a list or a table, across the blank lines between and as a sentence
+of their own, so the paragraph under "## The draft" is about a flow's draft; they head that one
+block and what it is read with in turn, and no other, so a later paragraph of the section is read
+alone. A `#` heading opens a section where it stands, with a blank line above it or none, so the
+paragraph above it is read apart from it; where it ends a paragraph or stands under another heading,
+it is read with the nearest heading of fewer `#` that block is or is read with, so a subsection
+chains to its section and two headings of one level do not, and a contract's comment is no heading.
+A paragraph whose last line ends in a colon, with emphasis or code marks after it at most, a lead
+such as "What a draft keeps out:", is read with the block under it the same way, as it is with no
+blank line between, but where that one is a `#` heading or a rule, since a line above a heading is
+no heading of what is under it; a line that leads in with a full stop or a dash, "as follows." among
+them, leads into nothing. A list item is read with what its list is read with, the lead, the heading
+or the bold label above the list, or the lines just above its first item, and an item nested in
+another with that one, or with a lead or a label indented under that one above it; a paragraph
+indented past an open item's marker after a blank line is that item's, so "- **The draft**" heads
+what is indented under it. **No item is read with a sibling**, whether the list's items stand apart
+by blank lines or not, because Markdown makes each a block of its own: a list of changes whose one
+item names a flow's draft promises nothing in the others, and a list whose lead, heading or parent
+item names a draft is about one in every item. A paragraph not indented that opens no item ends
+every list, and goes on with the list's last block only where that block's last line ends in a
+colon; a rule or a `#` heading ends every list too. A heading, a bold label, a lead, the lines above
+a list and a parent item are held to the rules below wherever a block they head or lead into is
+about a flow's draft, though they say no draft themselves, so a sentence of theirs is refused for
+what is under them.
 
 **In a paragraph that is about a task flow's, every sentence that names a secret says it is one the
 flow tells**, whatever words keep it out, because a promise of no secret at all is what a reader
@@ -1422,15 +1426,20 @@ box, field or input within three words after that; one within three words of ano
 secret; one counted by a, every, each, any, no, another or one just before it, as a reader is given
 codes, "a code" or "no code"; and any in a sentence that names an `OtpField`. A code that is none of
 these is no secret: a code review or a code reviewer, a code point or a code fix, counted and
-followed by one of the words the file lists, an exit code, and the code of a script or in a file
-such as `shell.js`, though a word that gives a code after any of them makes it a reader's, as in "an
-exit code, sent back". A counted code is the status a program exits with only as exit, exits, exited
-or exiting, with at most, the count, code, of and a number in digits, "exits with a code of 1", and
-any other wording of an exit status, "exits with a code other than 0" or "fails with a code of 1",
-is read as a reader's code, as a code of 6 digits, of 4 to 8 characters or of 6 from an app is. Only
-the exception is spared, and by its shape: a sentence that names a control of the caller's own,
-holds "is text", "carries" or "reaches", holds the word code once and no other name the file lists,
-and holds none of the words that keep something out, "no", "not" or "n't", and "never" among them.
+followed by one of the words the file lists, an exit code and the code of a script, though a word
+that gives a code after any of them makes it a reader's, as in "an exit code, sent back", and a code
+placed in a file, in, of or from, an article at most, and a name whose parts stand with no space
+between, its last after a full stop and one of the extensions the file lists, such as `shell.js`,
+whatever word follows it: no word gives, holds or counts a code placed in a file, which is a
+reader's only by its kind, by another name of a secret beside it or by an `OtpField` in its
+sentence, so "the code in `shell.js` sent each change twice" names no secret. A counted code is the
+status a program exits with only as exit, exits, exited or exiting, with at most, the count, code,
+of and a number in digits, "exits with a code of 1", and any other wording of an exit status, "exits
+with a code other than 0" or "fails with a code of 1", is read as a reader's code, as a code of 6
+digits, of 4 to 8 characters or of 6 from an app is. Only the exception is spared, and by its shape:
+a sentence that names a control of the caller's own, holds "is text", "carries" or "reaches", holds
+the word code once and no other name the file lists, and holds none of the words that keep something
+out, "no", "not" or "n't", and "never" among them.
 
 **Every state is an attribute or a text on an element that stays.** A task is a button whatever its
 state, its tick is drawn on every task and shown on a done one, the word a screen reader hears after
