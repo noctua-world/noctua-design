@@ -68,12 +68,19 @@
 //!   parts of their own, and a heading goes with the first block it heads
 //!   ([`Block::part`]). So the first item under a heading names that control
 //!   for the heading where the heading is judged for a later item that names
-//!   the draft and nothing stands between them but a subheading or a bold
-//!   label, which go with the heading as well, and a paragraph indented under
-//!   a parent item names it for that item, though neither block is judged;
+//!   the draft and nothing stands between them but subheadings and bold
+//!   labels, each the first block the one above it heads, as the item is,
+//!   which go with the heading as well, and a paragraph indented under a
+//!   parent item names it for that item, though neither block is judged;
 //!   under a lead or the lines just above a list, the heading goes with that
-//!   block, and the first item is a part of its own. The refusal quotes the
-//!   judged blocks alone.
+//!   block, and the first item is a part of its own. A `#` heading is read
+//!   with no bold label and with no heading of as many `#` or more, so a `#`
+//!   subheading under a bold label, or under a sibling subheading or a deeper
+//!   one, is not the first block the one above it heads: the heading went
+//!   with the first block between them, and the subheading is a part of its
+//!   own with the first item under it, so a control named there does not
+//!   count for the heading, though nothing but subheadings and bold labels
+//!   stand between them. The refusal quotes the judged blocks alone.
 //!
 //! A sentence ends at a full stop, a question mark or an exclamation mark
 //! before a space, at a line that opens a list item or a table row, between
@@ -448,8 +455,9 @@ enum Kind {
 }
 
 /// The level of a bold label read as a heading ([`Kind::Heading`]): below
-/// every heading of `#`, so no such heading is read with one.
-const LABEL: usize = 7;
+/// every heading of `#`, however many `#` it has, so no such heading is read
+/// with one.
+const LABEL: usize = usize::MAX;
 
 /// A Markdown block as it is read ([`blocks`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -3033,22 +3041,51 @@ mod tests {
     }
 
     /// The first item under a heading names a control of the caller's own for
-    /// the heading where nothing stands between them but a subheading or a
-    /// bold label, which go with the heading as well. A lead or the lines just
-    /// above a list are the heading's first block, so the heading goes with
-    /// that block and the first item is a part of its own: a control named
-    /// there counts for that item alone, the heading, judged for a later item
-    /// that names the draft, is refused once, by the rule of one-time codes,
-    /// and the control named in the lead counts for the heading. Each account
-    /// that says what the first item names says so.
+    /// the heading where nothing stands between them but subheadings and bold
+    /// labels, each the first block the one above it heads, as the item is,
+    /// which go with the heading as well: a subheading of more `#` than the
+    /// one above it, an underlined one, and a bold label, with a colon or not,
+    /// one after another. A `#` heading is read with no bold label and with no
+    /// heading of as many `#` or more, so a `#` subheading under a bold label,
+    /// or under a sibling subheading or a deeper one, is a part of its own with
+    /// the first item under it, and the heading, which went with the first
+    /// block between them, is refused once, by the rule of one-time codes. A
+    /// lead or the lines just above a list are the heading's first block, so
+    /// the heading goes with that block and the first item is a part of its
+    /// own: a control named there counts for that item alone, the heading,
+    /// judged for a later item that names the draft, is refused once, and the
+    /// control named in the lead counts for the heading. Each account that
+    /// says what the first item names says so, and names the subheadings that
+    /// go with no heading above them.
     #[test]
     fn the_first_item_names_the_callers_own_box_for_a_heading_with_no_lead_between() {
         let own = "A code in a control of the caller's own is text.";
         let draft = "`TaskFlow` restores the draft.";
         let heading = "## One-time codes the flow tells";
-        for between in ["", "**Changes**\n\n", "### Changes\n\n"] {
+        for between in [
+            "",
+            "**Changes**\n\n",
+            "**Changes:**\n\n",
+            "### Changes\n\n",
+            "Changes\n-------\n\n",
+            "### Changes\n\n#### Inputs\n\n",
+            "### Changes\n\n**Inputs**\n\n",
+            "**Changes**\n\n**Inputs**\n\n",
+            "**Changes**\n\nInputs\n------\n\n",
+        ] {
             let text = format!("{heading}\n\n{between}- {own}\n- {draft}");
             assert_eq!(overpromises(&text), NONE, "{text}");
+        }
+        for between in [
+            "**Changes**\n\n### Inputs\n\n",
+            "### Changes\n\n**Inputs**\n\n#### Fields\n\n",
+            "### Changes\n\n### Inputs\n\n",
+            "#### Changes\n\n### Inputs\n\n",
+            "### Changes\n\n#### Inputs\n\n### Fields\n\n",
+            "**Changes**\n\n######## Inputs\n\n",
+        ] {
+            let text = format!("{heading}\n\n{between}- {own}\n- {draft}");
+            assert_eq!(judged(&text), (0, 1), "{text}");
         }
         for (over, lead) in [
             (heading, "What changes:\n\n"),
@@ -3068,14 +3105,27 @@ mod tests {
             assert!(
                 !says.is_empty()
                     && says.iter().all(|sentence| {
-                        sentence.contains("nothing stands between them but a subheading or a bold")
-                            && sentence.contains(
-                                "under a lead or the lines just above a list, the heading goes \
-                                 with that block, and the first item is a part of its own",
-                            )
+                        sentence.contains(
+                            "nothing stands between them but subheadings and bold labels, each \
+                             the first block the one above it heads, as the item is,",
+                        ) && sentence.contains(
+                            "under a lead or the lines just above a list, the heading goes with \
+                             that block, and the first item is a part of its own",
+                        )
                     }),
                 "{name} does not say that the first item under a heading names a control of \
                  the caller's own for it only with no lead between them: {says:#?}"
+            );
+            assert!(
+                plain.contains(
+                    "A `#` heading is read with no bold label and with no heading of as many \
+                     `#` or more, so a `#` subheading under a bold label, or under a sibling \
+                     subheading or a deeper one, is not the first block the one above it \
+                     heads: the heading went with the first block between them, and the \
+                     subheading is a part of its own with the first item under it",
+                ) && !plain.contains("nothing stands between them but a subheading or a bold"),
+                "{name} does not say that a `#` subheading under a bold label or a sibling \
+                 makes a part of its own with the first item under it"
             );
         }
     }

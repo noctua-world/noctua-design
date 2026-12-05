@@ -1421,10 +1421,15 @@ is not told, and names it in the same part, in a block held to these rules or in
 the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
 paragraph indented under it are parts of their own, and a heading goes with the first block it
 heads. So the first item under a heading names that control for a heading held to these rules for a
-later item where nothing stands between them but a subheading or a bold label, which go with the
-heading as well, and a paragraph indented under a parent item names it for that item; under a lead
-or the lines just above a list, the heading goes with that block, and the first item is a part of
-its own.
+later item where nothing stands between them but subheadings and bold labels, each the first block
+the one above it heads, as the item is, which go with the heading as well, and a paragraph indented
+under a parent item names it for that item; under a lead or the lines just above a list, the
+heading goes with that block, and the first item is a part of its own. A `#` heading is read with
+no bold label and with no heading of as many `#` or more, so a `#` subheading under a bold label, or
+under a sibling subheading or a deeper one, is not the first block the one above it heads: the
+heading went with the first block between them, and the subheading is a part of its own with the
+first item under it, so a control named there does not count for the heading, though nothing but
+subheadings and bold labels stand between them.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification; one with typed, types, type, typing, entered,
