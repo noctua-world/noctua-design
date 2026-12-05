@@ -58,14 +58,19 @@
 //!   `not`). The exception written in a later sentence does not save a
 //!   promise, since the claim a reader takes away is the one the paragraph
 //!   opens with.
-//! - **A part of one-time codes that leaves out the caller's own box.** The
-//!   judged blocks of a part that speak of an OTP or a code of a kind a flow
+//! - **A part of one-time codes that leaves out the caller's own box.** Where
+//!   the judged blocks of a part speak of an OTP or a code of a kind a flow
 //!   asks for, a one-time code, a one time code or a verification code among
-//!   them ([`of_a_kind`]), name "a control of the caller's own", the one place
-//!   a code is not told, in the part itself ([`Block::part`]): the lines that
-//!   lead to a list, a paragraph that ends in a colon, and each list item with
-//!   every paragraph indented under it are parts of their own, and a heading
-//!   goes with the first block it heads.
+//!   them ([`of_a_kind`]), the part names "a control of the caller's own", the
+//!   one place a code is not told, in any of its blocks, judged or not
+//!   ([`Part`]): the lines that lead to a list, a paragraph that ends in a
+//!   colon, and each list item with every paragraph indented under it are
+//!   parts of their own, and a heading goes with the first block it heads
+//!   ([`Block::part`]). So the first item under a heading names that control
+//!   for the heading where the heading is judged for a later item that names
+//!   the draft, and a paragraph indented under a parent item names it for that
+//!   item, though neither block is judged. The refusal quotes the judged
+//!   blocks alone.
 //!
 //! A sentence ends at a full stop, a question mark or an exclamation mark
 //! before a space, at a line that opens a list item or a table row, between
@@ -807,20 +812,36 @@ fn judged_blocks(blocks: &[Block]) -> Vec<bool> {
     judged
 }
 
-/// The judged blocks of each part of `blocks` ([`judged_blocks`]), a blank
-/// line between two, in order, for each part that holds one.
-fn judged_texts(blocks: &[Block]) -> Vec<String> {
+/// A part of a text that holds a judged block ([`judged_parts`]).
+struct Part {
+    /// Its judged blocks ([`judged_blocks`]), a blank line between two: what
+    /// a promise is read in, and what a refusal quotes.
+    judged: String,
+    /// Every block of it, judged or not, a blank line between two: where it
+    /// names a control of the caller's own ([`OWN`]), so the first item a
+    /// heading judged for a later one heads, and a paragraph indented under a
+    /// parent item judged for a nested one, name it for the part.
+    whole: String,
+}
+
+/// Each part of `blocks` that holds a judged block ([`judged_blocks`]), in
+/// order.
+fn judged_parts(blocks: &[Block]) -> Vec<Part> {
     let judged = judged_blocks(blocks);
+    let text = |part: usize, only_judged: bool| {
+        (part..blocks.len())
+            .filter(|&at| blocks[at].part == part && (judged[at] || !only_judged))
+            .map(|at| blocks[at].text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    };
     (0..blocks.len())
         .filter(|&at| blocks[at].part == at)
-        .map(|part| {
-            (part..blocks.len())
-                .filter(|&at| blocks[at].part == part && judged[at])
-                .map(|at| blocks[at].text.as_str())
-                .collect::<Vec<_>>()
-                .join("\n\n")
+        .map(|part| Part {
+            judged: text(part, true),
+            whole: text(part, false),
         })
-        .filter(|text| !text.is_empty())
+        .filter(|part| !part.judged.is_empty())
         .collect()
 }
 
@@ -922,7 +943,7 @@ fn a_break_at(text: &str) -> Option<usize> {
 /// an exclamation mark with the marks that close beside it ([`CLOSERS`]) and
 /// a space after, but the full stop of a list item's number, at a line that
 /// opens a list item or a table row, at a `<br>`, and at a blank line, which
-/// stands between two blocks of what is read ([`read_with`], [`judged_texts`]).
+/// stands between two blocks of what is read ([`read_with`], [`judged_parts`]).
 /// Any other line break is read as a space, so a sentence wrapped across
 /// lines is one.
 fn sentences(paragraph: &str) -> Vec<String> {
@@ -1475,9 +1496,9 @@ fn names_a_kind_of_code(paragraph: &str) -> bool {
 /// save the exception ([`lets_through`]), each once.
 fn promises(text: &str) -> Vec<String> {
     let mut promises: Vec<String> = Vec::new();
-    for sentence in judged_texts(&blocks(text))
+    for sentence in judged_parts(&blocks(text))
         .iter()
-        .flat_map(|part| sentences(part))
+        .flat_map(|part| sentences(&part.judged))
     {
         if !secrets(&sentence).is_empty()
             && !lets_through(&sentence)
@@ -1490,7 +1511,7 @@ fn promises(text: &str) -> Vec<String> {
 }
 
 /// `paragraph` on one line: a line break is a space, and a blank line, between
-/// two blocks of a part ([`judged_texts`]), is a sentence's end, a full stop
+/// two blocks of a part ([`judged_parts`]), is a sentence's end, a full stop
 /// where the text before closes with no mark of its own.
 fn plain(paragraph: &str) -> String {
     let mut plain = String::new();
@@ -1580,22 +1601,24 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
             ))
         })
         .collect();
-    for part in judged_texts(&blocks(text)) {
-        let plain = plain(&part);
-        if names_a_kind_of_code(&part) && !plain.to_lowercase().contains(OWN) {
+    for part in judged_parts(&blocks(text)) {
+        if names_a_kind_of_code(&part.judged) && !plain(&part.whole).to_lowercase().contains(OWN) {
             found.push(format!(
                 "a paragraph about a task flow's draft, with what it is read with, speaks of a \
-                 one-time code, an OTP or another code of a kind a flow asks for, and never \
-                 says that a code in {OWN} that the flow cannot tell is text, which every \
+                 one-time code, an OTP or another code of a kind a flow asks for, and its part \
+                 never says that a code in {OWN} that the flow cannot tell is text, which every \
                  draft carries. Each list item, with every paragraph indented under it, the \
-                 lines that lead to a list, and a paragraph that ends in a colon are judged \
-                 apart from the rest, and a heading with the first block it heads. A heading, a \
-                 bold label, a line that ends in a colon, the lines above a list and a parent \
-                 item are judged too wherever a block they head or lead into is about a flow's \
+                 lines that lead to a list, and a paragraph that ends in a colon are parts of \
+                 their own, and a heading goes with the first block it heads. A heading, a bold \
+                 label, a line that ends in a colon, the lines above a list and a parent item \
+                 are judged too wherever a block they head or lead into is about a flow's \
                  draft, though they say no draft themselves, so what they say is refused for \
-                 what is under them, and a heading or a bold label is quoted without the first \
-                 block it heads where that block is about no draft:\n    {}",
-                plain.trim()
+                 what is under them. A code of a kind is read in the judged blocks of a part, \
+                 and {OWN} in any of its blocks, judged or not. The refusal quotes the judged \
+                 blocks, so a heading or a bold label stands without the first block it heads \
+                 where that block is not judged itself, being about no draft and heading or \
+                 leading into no block that is:\n    {}",
+                plain(&part.judged).trim()
             ));
         }
     }
@@ -2878,9 +2901,13 @@ mod tests {
 
     /// The refusal of a part of one-time codes says, as the other refusal
     /// does, that a heading, a lead or a parent item is refused for what is
-    /// under it: each of them, judged for a later item that names the draft
-    /// and quoted alone, told words in it so no other rule refuses it, is
-    /// refused once, by that refusal, and the refusal says why.
+    /// under it: each of them, judged for a later item that names the draft,
+    /// told words in it so no other rule refuses it, is refused once, by that
+    /// refusal, and the refusal says why. It quotes the part's judged blocks:
+    /// a heading alone where the first block it heads is an item that is not
+    /// judged, and a heading with that block where the block is judged for
+    /// leading into the item, a lead, a parent item or a subheading, though
+    /// neither says draft. The refusal says which.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -2888,6 +2915,27 @@ mod tests {
             "`TaskFlow` restores the draft.",
         ];
         for (text, quoted) in [
+            (
+                format!(
+                    "## One-time codes the flow tells\n\nWhat changes:\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. What changes:",
+            ),
+            (
+                format!(
+                    "## One-time codes the flow tells\n\n- Changes:\n  - {}\n  - {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. - Changes:",
+            ),
+            (
+                format!(
+                    "## Changes\n\n### One-time codes the flow tells\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "Changes. One-time codes the flow tells",
+            ),
             (
                 format!(
                     "## One-time codes the flow tells\n\n- {}\n- {}",
@@ -2915,10 +2963,45 @@ mod tests {
                 found.len() == 1
                     && found[0].starts_with("a paragraph about")
                     && found[0].ends_with(&format!("\n    {quoted}"))
-                    && found[0].contains("is refused for what is under them"),
+                    && found[0].contains("is refused for what is under them")
+                    && found[0].contains(
+                        "a heading or a bold label stands without the first block it heads \
+                         where that block is not judged itself, being about no draft and \
+                         heading or leading into no block that is"
+                    ),
                 "{text}\n{found:#?}"
             );
         }
+    }
+
+    /// A part of one-time codes names a control of the caller's own in any of
+    /// its blocks, judged or not, as `AGENTS.md` says: a heading or a bold
+    /// label judged for a later item that names the flow's draft names it in
+    /// the first item it heads, and a parent item judged for a nested one in
+    /// the paragraph indented under it, though that item and that paragraph
+    /// are not judged. With that sentence gone, each is refused once, by the
+    /// rule of one-time codes, so each is judged.
+    #[test]
+    fn a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks() {
+        let own = "A code in a control of the caller's own is text.";
+        let draft = "`TaskFlow` restores the draft.";
+        for text in [
+            format!("## One-time codes the flow tells\n\n- {own}\n- {draft}"),
+            format!("**One-time codes the flow tells**\n\n- {own}\n- {draft}"),
+            format!(
+                "- Verification codes the flow tells:\n\n  {own}\n\n  - `Input`'s reveal is \
+                 named.\n  - {draft}"
+            ),
+        ] {
+            assert_eq!(overpromises(&text), NONE, "{text}");
+            let without = text.replace(own, "Its box is named in both locales.");
+            assert_eq!(judged(&without), (0, 1), "{without}");
+        }
+        let refusal = overpromises("The draft keeps no verification code the flow tells.").concat();
+        assert!(
+            refusal.contains(&format!("{OWN} in any of its blocks, judged or not")),
+            "the refusal does not say a part names {OWN} in any of its blocks:\n{refusal}"
+        );
     }
 
     /// The code of a script names its secrets as identifiers, so a script is

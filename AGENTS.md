@@ -1414,9 +1414,11 @@ with `autocomplete=` before it at most, `type="password"`, `current-password`, `
 list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
 token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks
 for, of the kinds the file lists, names a control of the caller's own as well, the one place a code
-is not told, and names it in the same part: the lines that lead to a list, a paragraph that ends in
-a colon, and each list item with every paragraph indented under it are parts of their own, and a
-heading goes with the first block it heads.
+is not told, and names it in the same part, in a block held to these rules or in one that is not:
+the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
+paragraph indented under it are parts of their own, and a heading goes with the first block it
+heads. So the first item under a heading names that control for a heading held to these rules for a
+later item, and a paragraph indented under a parent item names it for that item.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification; one with typed, types, type, typing, entered,
