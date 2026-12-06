@@ -61,8 +61,11 @@
 //! - **A part of one-time codes that leaves out the caller's own box.** Where
 //!   the judged blocks of a part speak of an OTP or a code of a kind a flow
 //!   asks for, a one-time code, a one time code or a verification code among
-//!   them ([`of_a_kind`]), the part names "a control of the caller's own", the
-//!   one place a code is not told, in any of its blocks, judged or not
+//!   them ([`of_a_kind`]), the kind read by the word or two just before code
+//!   in the code's own sentence ([`names_a_kind_of_code`]), so a heading
+//!   "## Security" over "Code review of the draft." names none, the part
+//!   names "a control of the caller's own", the one place a code is not
+//!   told, in any of its blocks, judged or not
 //!   ([`Part`]): the lines that lead to a list, a paragraph that ends in a
 //!   colon, and each list item with every paragraph indented under it are
 //!   parts of their own ([`Block::part`]), and a heading goes with the first
@@ -212,8 +215,8 @@ const SECRETS: [&str; 6] = [
 const CODE: &str = "code";
 
 /// The kinds of code a flow asks a reader for, read as the word just before
-/// [`CODE`]. A one-time code, a sign-in code and a log-in code are read by
-/// the two words before it ([`KINDS_OF_TWO`]).
+/// [`CODE`] in its sentence ([`sentences`]). A one-time code, a sign-in code
+/// and a log-in code are read by the two words before it ([`KINDS_OF_TWO`]).
 const KINDS: [&str; 14] = [
     "otp",
     "totp",
@@ -1521,12 +1524,17 @@ fn about_a_draft(paragraph: &str) -> bool {
     (0..names.len()).any(|at| is(&names[at].word, &[DRAFT]) && !anothers_draft(&names, at))
 }
 
-/// Whether `paragraph` names an OTP or a code of a kind a flow asks for
-/// ([`of_a_kind`]).
+/// Whether a sentence of `paragraph` ([`sentences`]) names an OTP or a code
+/// of a kind a flow asks for ([`of_a_kind`]). The kind is read in the code's
+/// own sentence, so it ends where the sentence does, at a full stop or
+/// between two blocks of a part: "## Security" over "Code review of the
+/// draft." and "after a login. Code that reads it" name no kind.
 fn names_a_kind_of_code(paragraph: &str) -> bool {
-    let words = tokens(paragraph);
-    (0..words.len()).any(|at| {
-        is(&words[at].word, &["otp"]) || (is(&words[at].word, &[CODE]) && of_a_kind(&words, at))
+    sentences(paragraph).iter().any(|sentence| {
+        let words = tokens(sentence);
+        (0..words.len()).any(|at| {
+            is(&words[at].word, &["otp"]) || (is(&words[at].word, &[CODE]) && of_a_kind(&words, at))
+        })
     })
 }
 
@@ -1657,7 +1665,8 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
                  a parent item are judged too wherever a block they head or lead into is about \
                  a flow's draft, though they say no draft themselves, so what they say is \
                  refused for what is under them. A code of a kind is read in the judged blocks \
-                 of a part, and {OWN} in any of its blocks, judged or not. The refusal quotes \
+                 of a part, by the word or two just before code in the code's own sentence, \
+                 and {OWN} in any of its blocks, judged or not. The refusal quotes \
                  the judged blocks, so a heading or a bold label stands without the first block \
                  it heads where that block is not judged itself, being about no draft and \
                  heading or leading into no block that is:\n    {}",
@@ -3261,6 +3270,52 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The kind of a code is read by the word or two just before it in the
+    /// code's own sentence, so a kind that ends a heading, a bold label or a
+    /// sentence names none with a code that opens the block or the sentence
+    /// after it, though the two blocks are one part: "Security" over "Code
+    /// review of the draft" is a code review, with a blank line between them
+    /// or none, under a heading of `#` or an underlined one, and "after a
+    /// login. Code that reads it" names no login code. A kind wrapped across
+    /// two lines of its sentence is read still, and so is one in the heading's
+    /// or the item's own sentence. Each account and the refusal say where a
+    /// kind is read.
+    #[test]
+    fn a_kind_of_code_is_read_in_the_codes_own_sentence() {
+        for text in [
+            "**Security**\n- Code review of `TaskFlow`'s draft found nothing.",
+            "**Backup**\n- Code `TaskFlow` restores from the draft is fine.\n- Other.",
+            "**Security**\n\n- Code review of `TaskFlow`'s draft found nothing.",
+            "## Security\n\nCode review of `TaskFlow`'s draft.",
+            "Security\n--------\nCode review of `TaskFlow`'s draft.",
+            "The draft comes back after a login. Code that reads it lives in `shell.js`.",
+        ] {
+            assert_eq!(overpromises(text), NONE, "{text}");
+        }
+        for text in [
+            "The draft keeps no one-time\ncode the flow tells.",
+            "## Security codes the flow tells\n\n`TaskFlow` restores the draft.",
+            "**Backup**\n- A backup code the flow tells stays out of `TaskFlow`'s draft.",
+        ] {
+            assert_eq!(judged(text), (0, 1), "{text}");
+        }
+        let says = "the word or two just before code in the code's own sentence";
+        for (name, plain) in accounts() {
+            assert!(
+                plain.contains(&format!("the kind read by {says}")),
+                "{name} does not say that the kind of a code is read in the code's own sentence"
+            );
+        }
+        let refusal = overpromises("The draft keeps no verification code the flow tells.").concat();
+        assert!(
+            refusal.contains(&format!(
+                "A code of a kind is read in the judged blocks of a part, by {says}"
+            )),
+            "the refusal does not say that the kind of a code is read in the code's own \
+             sentence:\n{refusal}"
+        );
     }
 
     /// A table is no block of its own: its rows, the lines that open with

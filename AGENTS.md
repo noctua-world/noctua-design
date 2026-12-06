@@ -1417,8 +1417,10 @@ with `autocomplete=` before it at most, `type="password"`, `current-password`, `
 `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a test holds that
 list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
 token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks
-for, of the kinds the file lists, names a control of the caller's own as well, the one place a code
-is not told, and names it in the same part, in a block held to these rules or in one that is not:
+for, of the kinds the file lists, the kind read by the word or two just before code in the code's
+own sentence, so a heading "## Security" over "Code review of the flow." names none, names a control
+of the caller's own as well, the one place a code is not told, and names it in the same part, in a
+block held to these rules or in one that is not:
 the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
 paragraph indented under it are parts of their own, and a heading goes with the first block it
 heads, and so does a bold label indented under no item. To this rule a bold label is neither a lead
