@@ -1420,23 +1420,23 @@ token. Such a paragraph that names a one-time code, an OTP or another code of a 
 for, of the kinds the file lists, the kind read by the word or two just before code in the code's
 own sentence, so a heading "## Security" over "Code review of the flow." names none, names a control
 of the caller's own as well, the one place a code is not told, and names it in the same part, in a
-block held to these rules or in one that is not:
-the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
-paragraph indented under it are parts of their own, and a heading goes with the first block it
-heads, and so does a bold label indented under no item. To this rule a bold label is neither a lead
-nor the lines above a list, though it ends in a colon or stands on the line just above an item, so
-`**Changes:**` goes with the first item under it as `**Changes**` does, a blank line between them
-or none, and a label indented under an item is that item's, as a paragraph is, and the first item
-nested under it is a part of its own. So the first item under a heading names that control for a
-heading held to these rules for a later item where nothing stands between them but subheadings and
-bold labels, each the first block the one above it heads, as the item is, which go with the heading
-as well, and a paragraph indented under a parent item names it for that item; under a lead or the
-lines just above a list, the heading goes with that block, and the first item is a part of its own.
-A `#` heading is read with no bold label and with no heading of as many `#` or more, so a `#`
-subheading under a bold label, or under a sibling subheading or a deeper one, is not the first block
-the one above it heads: the heading went with the first block between them, and the subheading is a
-part of its own with the first item under it, so a control named there does not count for the
-heading, though nothing but subheadings and bold labels stand between them.
+block held to these rules or in one that is not: the lines that lead to a list, a paragraph that
+ends in a colon, and each list item with every paragraph indented under it are parts of their own,
+and a heading or a bold label indented under no item goes with the first block it heads. To this
+rule a bold label is neither a lead nor the lines above a list, though it ends in a colon or stands
+on the line just above an item, so `**Changes:**` goes with the first item under it as `**Changes**`
+does, a blank line between them or none, and a heading or a label indented under an item, the
+heading an underlined one since a `#` heading ends every list, is that item's, as a paragraph is,
+and the first item nested under it is a part of its own. So the first item under a heading names
+that control for a heading held to these rules for a later item where nothing stands between them
+but subheadings and bold labels, each the first block the one above it heads, as the item is, which
+go with the heading as well, and a paragraph indented under a parent item names it for that item;
+under a lead or the lines just above a list, the heading goes with that block, and the first item is
+a part of its own. A `#` heading is read with no bold label and with no heading of as many `#` or
+more, so a `#` subheading under a bold label, or under a sibling subheading or a deeper one, is not
+the first block the one above it heads: the heading went with the first block between them, and the
+subheading is a part of its own with the first item under it, so a control named there does not
+count for the heading, though nothing but subheadings and bold labels stand between them.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification; one with typed, types, type, typing, entered,
