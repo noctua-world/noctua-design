@@ -61,26 +61,37 @@
 //! - **A part of one-time codes that leaves out the caller's own box.** Where
 //!   the judged blocks of a part speak of an OTP or a code of a kind a flow
 //!   asks for, a one-time code, a one time code or a verification code among
-//!   them ([`of_a_kind`]), the part names "a control of the caller's own", the
-//!   one place a code is not told, in any of its blocks, judged or not
-//!   ([`Part`]): the lines that lead to a list, a paragraph that ends in a
-//!   colon, and each list item with every paragraph indented under it are
-//!   parts of their own, and a heading goes with the first block it heads
-//!   ([`Block::part`]). So the first item under a heading names that control
-//!   for the heading where the heading is judged for a later item that names
-//!   the draft and nothing stands between them but subheadings and bold
-//!   labels, each the first block the one above it heads, as the item is,
-//!   which go with the heading as well, and a paragraph indented under a
-//!   parent item names it for that item, though neither block is judged;
-//!   under a lead or the lines just above a list, the heading goes with that
-//!   block, and the first item is a part of its own. A `#` heading is read
-//!   with no bold label and with no heading of as many `#` or more, so a `#`
-//!   subheading under a bold label, or under a sibling subheading or a deeper
-//!   one, is not the first block the one above it heads: the heading went
-//!   with the first block between them, and the subheading is a part of its
-//!   own with the first item under it, so a control named there does not
-//!   count for the heading, though nothing but subheadings and bold labels
-//!   stand between them. The refusal quotes the judged blocks alone.
+//!   them ([`of_a_kind`]), the kind read by the word or two just before code
+//!   in the code's own sentence ([`names_a_kind_of_code`]), so a heading
+//!   "## Security" over "Code review of the draft." names none, the part names
+//!   "a control of the caller's own", the one place a code is not told, in any
+//!   of its blocks, judged or not ([`Part`]): the lines that lead to a list, a
+//!   paragraph that ends in a colon, and each list item with every paragraph
+//!   indented under it are parts of their own ([`Block::part`]), and a heading
+//!   or a bold label indented under no item goes with the first block it
+//!   heads. To this rule a bold label is neither a lead nor the lines above a
+//!   list, though it ends in a colon or stands on the line just above an item,
+//!   so `**Changes:**` goes with the first item under it as `**Changes**`
+//!   does, a blank line between them or none, and a heading or a label
+//!   indented under an item, the heading an underlined one since a `#` heading
+//!   ends every list, is that item's, as a paragraph is, and the first item
+//!   nested under it is a part of its own. So the first item under a heading
+//!   names that control for the heading where the heading is judged for a
+//!   later item that names the draft and nothing stands between them but
+//!   subheadings and bold labels, each the first block the one above it heads,
+//!   as the item is, which go with the heading as well, and a paragraph
+//!   indented under a parent item names it for that item, though neither block
+//!   is judged, and the first item nested under the parent item does not,
+//!   being a part of its own; under a lead or the lines just above a list, the
+//!   heading goes with that block, and the first item is a part of its own. A
+//!   `#` heading is read with no bold label and with no heading of as many `#`
+//!   or more, so a `#` subheading under a bold label, or under a sibling
+//!   subheading or a deeper one, is not the first block the one above it
+//!   heads: the heading went with the first block between them, and the
+//!   subheading is a part of its own with the first item under it, so a
+//!   control named there does not count for the heading, though nothing but
+//!   subheadings and bold labels stand between them. The refusal quotes the
+//!   judged blocks alone.
 //!
 //! A sentence ends at a full stop, a question mark or an exclamation mark
 //! before a space, at a line that opens a list item or a table row, between
@@ -140,7 +151,8 @@
 //!
 //! The text is read as Markdown blocks ([`blocks`]), and each block with what
 //! it is read with ([`Block::parent`]). A heading, of `#` or underlined, and
-//! a bold label alone in its paragraph are read with the first block under
+//! a bold label alone in its paragraph, whatever line ends it, the line just
+//! above a list item among them, are read with the first block under
 //! them, a paragraph, a list or a table, across the blank lines between and
 //! as a sentence of their own, and with no other, so the paragraph that "## The
 //! draft" heads speaks of a draft and a later paragraph of the section is read
@@ -149,7 +161,11 @@
 //! read with the nearest heading of fewer `#` that the block above it is or is
 //! read with, where it ends that block's paragraph or stands under a heading,
 //! so a subsection's heading chains to its section's and two of one level do
-//! not. A paragraph whose last line ends in a colon, with the marks of emphasis
+//! not. Past a blank line under a paragraph or a list item, a lead among them,
+//! a `#` heading is read with no heading, so a subsection's heading after a
+//! paragraph of its section, a blank line between them, is read with no
+//! heading of its section, as a later paragraph of the section is read alone.
+//! A paragraph whose last line ends in a colon, with the marks of emphasis
 //! and of code after it at most, a lead such as "What a draft keeps out:", is
 //! read with the block under it in the same way ([`leads`]), as it is with no
 //! blank line between, but where that one is a `#` heading or a rule, since a
@@ -205,8 +221,8 @@ const SECRETS: [&str; 6] = [
 const CODE: &str = "code";
 
 /// The kinds of code a flow asks a reader for, read as the word just before
-/// [`CODE`]. A one-time code, a sign-in code and a log-in code are read by
-/// the two words before it ([`KINDS_OF_TWO`]).
+/// [`CODE`] in its sentence ([`sentences`]). A one-time code, a sign-in code
+/// and a log-in code are read by the two words before it ([`KINDS_OF_TWO`]).
 const KINDS: [&str; 14] = [
     "otp",
     "totp",
@@ -446,7 +462,7 @@ struct Word {
 enum Kind {
     /// A heading, which heads the block under it: one of so many `#`, one
     /// underlined with `=` as one and with `-` as two, or a bold label alone in
-    /// its paragraph as [`LABEL`].
+    /// its paragraph, whatever line ends it, as [`LABEL`] ([`Reader::label`]).
     Heading(usize),
     /// A list item, its marker so many columns in ([`columns`]).
     Item(usize),
@@ -478,7 +494,8 @@ struct Block {
     item: Option<usize>,
     /// The first block of the part it is judged in ([`judged_blocks`]): an
     /// item with every block indented under it but a nested item, a heading
-    /// with the first block it heads, and any other block alone.
+    /// or a bold label among them, a heading indented under no item with the
+    /// first block it heads, and any other block alone.
     part: usize,
 }
 
@@ -501,8 +518,9 @@ struct Block {
 /// after a heading, past blank lines or not, is read with it; one after a
 /// paragraph whose last line leads into what follows ([`leads`]), past blank
 /// lines, is read with that one; and a bold label ([`bold`]) that is the only
-/// line of its paragraph heads what follows as a heading does, the line under
-/// a heading or a rule among them, as it is after a blank line.
+/// line of its paragraph, whatever line ends it, heads what follows as a
+/// heading does, the line under a heading or a rule and the line just above a
+/// list item among them, as it is after a blank line ([`Reader::label`]).
 ///
 /// A list item is read with what its list is read with: the heading or the
 /// lead above the list, past blank lines, or the lines just above its first
@@ -530,15 +548,18 @@ fn blocks(text: &str) -> Vec<Block> {
             reader.end(written_last);
             continue;
         }
-        written_last = written;
+        let previous = std::mem::replace(&mut written_last, written);
         let above = reader.above();
         if let Some(level) = hashes(written) {
+            reader.label(previous);
             reader.heading(&line, level, above);
         } else if reader.underlined(&line) {
             // The paragraph above is a heading now, and the line is no text.
         } else if a_rule(&line) {
+            reader.label(previous);
             reader.rule();
         } else if opens_a_list_item(&line) {
+            reader.label(previous);
             reader.item(&line, columns(written), above);
         } else {
             reader.text(&line, columns(written), above);
@@ -621,8 +642,8 @@ impl Reader {
     }
 
     /// Adds a block, in the part of the item it is indented under, or in the
-    /// part of the heading it is the first block under, or in a part of its
-    /// own ([`Block::part`]).
+    /// part of the heading indented under no item that it is the first block
+    /// under, or in a part of its own ([`Block::part`]).
     fn push(
         &mut self,
         (text, kind): (&str, Kind),
@@ -653,18 +674,29 @@ impl Reader {
         at
     }
 
-    /// Ends the open paragraph at a blank line, whose last line as a writer
-    /// wrote it is `last`: a bold label that is the paragraph's only line is a
-    /// heading, whatever ended the block above it, and a heading or a
-    /// paragraph that leads heads or leads into the next block.
-    fn end(&mut self, last: &str) {
-        let Some(at) = self.current.take() else {
+    /// Reads the open paragraph as a bold label where a line ends it, a blank
+    /// line, a `#` heading, a rule or a list item, and `last`, its last line
+    /// as a writer wrote it, is its only line and a bold label ([`bold`]): it
+    /// is a heading then ([`LABEL`]), whatever ended the block above it.
+    fn label(&mut self, last: &str) {
+        let Some(at) = self.current else {
             return;
         };
         let block = &self.blocks[at];
         if block.kind == Kind::Text && !block.text.contains('\n') && bold(last) {
             self.blocks[at].kind = Kind::Heading(LABEL);
         }
+    }
+
+    /// Ends the open paragraph at a blank line, whose last line as a writer
+    /// wrote it is `last`: a bold label that is the paragraph's only line is a
+    /// heading ([`Reader::label`]), and a heading or a paragraph that leads
+    /// heads or leads into the next block.
+    fn end(&mut self, last: &str) {
+        self.label(last);
+        let Some(at) = self.current.take() else {
+            return;
+        };
         let leads = leads(last);
         self.pending = (self.is_heading(at) || leads).then_some((at, leads));
     }
@@ -1499,12 +1531,17 @@ fn about_a_draft(paragraph: &str) -> bool {
     (0..names.len()).any(|at| is(&names[at].word, &[DRAFT]) && !anothers_draft(&names, at))
 }
 
-/// Whether `paragraph` names an OTP or a code of a kind a flow asks for
-/// ([`of_a_kind`]).
+/// Whether a sentence of `paragraph` ([`sentences`]) names an OTP or a code
+/// of a kind a flow asks for ([`of_a_kind`]). The kind is read in the code's
+/// own sentence, so it ends where the sentence does, at a full stop or
+/// between two blocks of a part: "## Security" over "Code review of the
+/// draft." and "after a login. Code that reads it" name no kind.
 fn names_a_kind_of_code(paragraph: &str) -> bool {
-    let words = tokens(paragraph);
-    (0..words.len()).any(|at| {
-        is(&words[at].word, &["otp"]) || (is(&words[at].word, &[CODE]) && of_a_kind(&words, at))
+    sentences(paragraph).iter().any(|sentence| {
+        let words = tokens(sentence);
+        (0..words.len()).any(|at| {
+            is(&words[at].word, &["otp"]) || (is(&words[at].word, &[CODE]) && of_a_kind(&words, at))
+        })
     })
 }
 
@@ -1628,15 +1665,20 @@ pub(crate) fn overpromises(text: &str) -> Vec<String> {
                  never says that a code in {OWN} that the flow cannot tell is text, which every \
                  draft carries. Each list item, with every paragraph indented under it, the \
                  lines that lead to a list, and a paragraph that ends in a colon are parts of \
-                 their own, and a heading goes with the first block it heads. A heading, a bold \
-                 label, a line that ends in a colon, the lines above a list and a parent item \
-                 are judged too wherever a block they head or lead into is about a flow's \
-                 draft, though they say no draft themselves, so what they say is refused for \
-                 what is under them. A code of a kind is read in the judged blocks of a part, \
-                 and {OWN} in any of its blocks, judged or not. The refusal quotes the judged \
-                 blocks, so a heading or a bold label stands without the first block it heads \
-                 where that block is not judged itself, being about no draft and heading or \
-                 leading into no block that is:\n    {}",
+                 their own, and a heading or a bold label indented under no item goes with the \
+                 first block it heads, a label being neither a lead nor the lines above a list, \
+                 though it ends in a colon or stands on the line just above an item. A heading \
+                 or a label indented under an item is that item's, as a paragraph is, and the \
+                 first item nested under it is a part of its own. A heading, a bold label, a \
+                 line that ends in a colon, the lines above a list and a parent item are judged \
+                 too wherever a block they head or lead into is about a flow's draft, though \
+                 they say no draft themselves, so what they say is refused for what is under \
+                 them. A code of a kind is read in the judged blocks of a part, by the word or \
+                 two just before code in the code's own sentence, and {OWN} in any of its \
+                 blocks, judged or not. The refusal quotes the judged blocks, so a heading or a \
+                 bold label stands without the first block it heads where that block is not \
+                 judged itself, being about no draft and heading or leading into no block that \
+                 is:\n    {}",
                 plain(&part.judged).trim()
             ));
         }
@@ -2494,12 +2536,18 @@ mod tests {
     /// apart from it and from what it heads: a pull request's body with no
     /// blank line around its headings is read by section. A subsection's
     /// heading that ends a paragraph of its section is read with the section's
-    /// heading, and a heading of the same level or above is not. A bold label
+    /// heading, and a heading of the same level or above is not. Past a blank
+    /// line under a paragraph or a list item, a lead among them, a `#` heading
+    /// is read with no heading, so a subsection's heading after a paragraph of
+    /// its section is read alone, as a later paragraph of the section is, and
+    /// each account says so where it says when a heading chains. A bold label
     /// on the line under a heading, of `#` or underlined, or under a rule, is
     /// alone in its paragraph, so it heads the paragraph under it as it does
     /// with a blank line above it.
     #[test]
     fn a_heading_opens_a_section_where_it_stands() {
+        let past =
+            "## The draft\n\nIntro.\n\n### What it keeps out\n\nNo password is ever kept in it.";
         for apart in [
             "## Summary\nReads a loose list whole, so a task flow's draft is judged as \
              written.\n## Test plan\nTyped a password into the example and reloaded.",
@@ -2509,8 +2557,49 @@ mod tests {
             "# The draft\n\nIntro.\n# Notes\n\nThe CI secret was rotated.",
             "The CI secret was rotated.\n## The draft\n\nIt holds the form's entries.",
             "What a draft keeps out:\n\nIntro.\n## Notes\n\nThe CI secret was rotated.",
+            past,
+            "## The draft\n\n- Intro.\n\n### What it keeps out\n\nNo password is ever kept in it.",
+            "## The draft\n\nWhat it holds:\n\n### What it keeps out\n\nNo password is ever kept \
+             in it.",
         ] {
             assert_eq!(overpromises(apart), NONE, "{apart}");
+        }
+        let read = blocks(past);
+        assert_eq!(
+            read.iter()
+                .map(|block| (block.kind, block.parent))
+                .collect::<Vec<_>>(),
+            [
+                (Kind::Heading(2), None),
+                (Kind::Text, Some(0)),
+                (Kind::Heading(3), None),
+                (Kind::Text, Some(2)),
+            ],
+            "{past}"
+        );
+        for (name, plain) in accounts() {
+            let chains: Vec<String> = sentences(&plain)
+                .into_iter()
+                .filter(|sentence| sentence.contains("the nearest heading of fewer `#`"))
+                .collect();
+            assert!(
+                !chains.is_empty()
+                    && chains.iter().all(|sentence| {
+                        sentence.contains("where it ends") && sentence.contains("or stands under")
+                    }),
+                "{name} says a `#` heading is read with the nearest heading of fewer `#` without \
+                 saying where: {chains:#?}"
+            );
+            assert!(
+                plain.contains(
+                    "Past a blank line under a paragraph or a list item, a lead among them, a `#` \
+                     heading is read with no heading, so a subsection's heading after a paragraph \
+                     of its section, a blank line between them, is read with no heading of its \
+                     section, as a later paragraph of the section is read alone."
+                ),
+                "{name} does not say that a `#` heading past a blank line under a paragraph is \
+                 read with no heading"
+            );
         }
         for chained in [
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
@@ -2926,7 +3015,10 @@ mod tests {
     /// a heading alone where the first block it heads is an item that is not
     /// judged, and a heading with that block where the block is judged for
     /// leading into the item, a lead, a parent item or a subheading, though
-    /// neither says draft. The refusal says which.
+    /// neither says draft. The refusal says which, that a heading or a bold
+    /// label indented under no item goes with the first block it heads, a
+    /// label though it ends in a colon or stands on the line just above an
+    /// item, and that one indented under an item is that item's.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -2987,6 +3079,13 @@ mod tests {
                         "a heading or a bold label stands without the first block it heads \
                          where that block is not judged itself, being about no draft and \
                          heading or leading into no block that is"
+                    )
+                    && found[0].contains(
+                        "and a heading or a bold label indented under no item goes with the \
+                         first block it heads, a label being neither a lead nor the lines above \
+                         a list, though it ends in a colon or stands on the line just above an \
+                         item. A heading or a label indented under an item is that item's, as a \
+                         paragraph is, and the first item nested under it is a part of its own."
                     ),
                 "{text}\n{found:#?}"
             );
@@ -2996,10 +3095,17 @@ mod tests {
     /// A part of one-time codes names a control of the caller's own in any of
     /// its blocks, judged or not, as `AGENTS.md` says: a heading or a bold
     /// label judged for a later item that names the flow's draft names it in
-    /// the first item it heads, and a parent item judged for a nested one in
-    /// the paragraph indented under it, though that item and that paragraph
-    /// are not judged. With that sentence gone, each is refused once, by the
-    /// rule of one-time codes, so each is judged.
+    /// the first item it heads, a bold label on the line just above the list
+    /// as well, and a parent item judged for a nested one in the paragraph
+    /// indented under it, though that item and that paragraph are not judged.
+    /// With that sentence gone, each is refused once, by the rule of one-time
+    /// codes, so each is judged. A bold label or an underlined heading
+    /// indented under an item, with a blank line under it or none, is that
+    /// item's, as a paragraph is, so the first item nested under it is a part
+    /// of its own, and a control named there counts for neither. So is the
+    /// first item nested under a parent item, with a blank line above it or
+    /// none, and a control named there does not count for the parent item, as
+    /// each account says.
     #[test]
     fn a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks() {
         let own = "A code in a control of the caller's own is text.";
@@ -3007,6 +3113,8 @@ mod tests {
         for text in [
             format!("## One-time codes the flow tells\n\n- {own}\n- {draft}"),
             format!("**One-time codes the flow tells**\n\n- {own}\n- {draft}"),
+            format!("**One-time codes the flow tells**\n- {own}\n- {draft}"),
+            format!("## Changes\n**One-time codes the flow tells**\n1. {own}\n2. {draft}"),
             format!(
                 "- Verification codes the flow tells:\n\n  {own}\n\n  - `Input`'s reveal is \
                  named.\n  - {draft}"
@@ -3015,6 +3123,39 @@ mod tests {
             assert_eq!(overpromises(&text), NONE, "{text}");
             let without = text.replace(own, "Its box is named in both locales.");
             assert_eq!(judged(&without), (0, 1), "{without}");
+        }
+        for label in [
+            "**Changes**\n\n",
+            "**Changes**\n",
+            "Changes\n  -------\n\n",
+            "Changes\n  -------\n",
+        ] {
+            let text =
+                format!("- Verification codes the flow tells:\n\n  {label}  - {own}\n  - {draft}");
+            assert_eq!(judged(&text), (0, 1), "{text}");
+        }
+        for text in [
+            format!("- Verification codes the flow tells:\n  - {own}\n  - {draft}"),
+            format!("- Verification codes the flow tells:\n\n  - {own}\n\n  - {draft}"),
+        ] {
+            assert_eq!(judged(&text), (0, 1), "{text}");
+            let read = blocks(&text);
+            assert_eq!(
+                read.iter().map(|block| block.part).collect::<Vec<_>>(),
+                [0, 1, 2],
+                "{text}"
+            );
+        }
+        for (name, plain) in accounts() {
+            assert!(
+                plain.contains("a paragraph indented under a parent item names it for that item")
+                    && plain.contains(
+                        "and the first item nested under the parent item does not, being a part \
+                         of its own;"
+                    ),
+                "{name} does not say that the first item nested under a parent item names no \
+                 control of the caller's own for it"
+            );
         }
         let refusal = overpromises("The draft keeps no verification code the flow tells.").concat();
         assert!(
@@ -3045,9 +3186,10 @@ mod tests {
     /// labels, each the first block the one above it heads, as the item is,
     /// which go with the heading as well: a subheading of more `#` than the
     /// one above it, an underlined one, and a bold label, with a colon or not,
-    /// one after another. A `#` heading is read with no bold label and with no
-    /// heading of as many `#` or more, so a `#` subheading under a bold label,
-    /// or under a sibling subheading or a deeper one, is a part of its own with
+    /// one after another, with a blank line under it or none. A `#` heading is
+    /// read with no bold label and with no heading of as many `#` or more, so
+    /// a `#` subheading under a bold label, or under a sibling subheading or a
+    /// deeper one, is a part of its own with
     /// the first item under it, and the heading, which went with the first
     /// block between them, is refused once, by the rule of one-time codes. A
     /// lead or the lines just above a list are the heading's first block, so
@@ -3072,6 +3214,11 @@ mod tests {
             "### Changes\n\n**Inputs**\n\n",
             "**Changes**\n\n**Inputs**\n\n",
             "**Changes**\n\nInputs\n------\n\n",
+            "**Changes**\n",
+            "**Changes:**\n",
+            "__What changes.__\n",
+            "### Changes\n**Inputs**\n",
+            "**Changes**\n\n**Inputs:**\n",
         ] {
             let text = format!("{heading}\n\n{between}- {own}\n- {draft}");
             assert_eq!(overpromises(&text), NONE, "{text}");
@@ -3128,6 +3275,169 @@ mod tests {
                  makes a part of its own with the first item under it"
             );
         }
+    }
+
+    /// A bold line alone in its paragraph is a bold label whatever line ends
+    /// that paragraph, a blank line, a `#` heading, a rule or a list item, so
+    /// a label on the line just above a list heads the list as it does with a
+    /// blank line between, and goes with the heading above it and the first
+    /// item under it: a control of the caller's own named in that item counts
+    /// for the heading, with a label on the line under the heading as well,
+    /// in any list. To this rule a label that ends in a colon is a label and
+    /// no lead. A bold line under another line of its paragraph is emphasis,
+    /// and a `#` heading on the line under a label is a part of its own still.
+    /// A label or an underlined heading indented under an item is that item's,
+    /// and the first item nested under it is a part of its own. Each account
+    /// says which bold line is a label, and that a heading or a label goes with
+    /// the first block it heads where it is indented under no item, a label
+    /// though it ends in a colon or stands on the line just above an item, and
+    /// that one indented under an item is that item's.
+    #[test]
+    fn a_bold_label_on_the_line_just_above_a_list_heads_it() {
+        let own = "A code in a control of the caller's own is text.";
+        let draft = "`TaskFlow` restores the draft.";
+        let heading = "## One-time codes the flow tells";
+        for text in [
+            format!("{heading}\n**What changes.**\n- {own}\n- {draft}"),
+            format!("{heading}\n\n**Changes**\n* {own}\n* {draft}"),
+            format!("{heading}\n\n**Changes:**\n1. {own}\n2. {draft}"),
+            format!("**What changes for one-time codes the flow tells.**\n- {own}\n- {draft}"),
+        ] {
+            assert_eq!(overpromises(&text), NONE, "{text}");
+        }
+        let text = format!("{heading}\n\n**Changes**\n### Inputs\n\n- {own}\n- {draft}");
+        assert_eq!(judged(&text), (0, 1), "{text}");
+        for (text, kinds, parts) in [
+            (
+                "**Changes**\n- One.\n- Two.",
+                vec![Kind::Heading(LABEL), Kind::Item(0), Kind::Item(0)],
+                vec![0, 0, 2],
+            ),
+            (
+                "**Changes:**\n\n- One.\n- Two.",
+                vec![Kind::Heading(LABEL), Kind::Item(0), Kind::Item(0)],
+                vec![0, 0, 2],
+            ),
+            (
+                "**Changes**\n## Notes\nText.",
+                vec![Kind::Heading(LABEL), Kind::Heading(2), Kind::Text],
+                vec![0, 1, 1],
+            ),
+            (
+                "**Changes**\n* * *\nText.",
+                vec![Kind::Heading(LABEL), Kind::Text],
+                vec![0, 1],
+            ),
+            (
+                "Intro.\n**Changes**\n- One.",
+                vec![Kind::Text, Kind::Item(0)],
+                vec![0, 1],
+            ),
+            (
+                "- Item.\n\n  **Changes**\n  - One.\n  - Two.",
+                vec![
+                    Kind::Item(0),
+                    Kind::Heading(LABEL),
+                    Kind::Item(2),
+                    Kind::Item(2),
+                ],
+                vec![0, 0, 2, 3],
+            ),
+            (
+                "- Item.\n\n  Changes\n  -------\n\n  - One.\n  - Two.",
+                vec![
+                    Kind::Item(0),
+                    Kind::Heading(2),
+                    Kind::Item(2),
+                    Kind::Item(2),
+                ],
+                vec![0, 0, 2, 3],
+            ),
+        ] {
+            let read = blocks(text);
+            assert_eq!(
+                read.iter().map(|block| block.kind).collect::<Vec<_>>(),
+                kinds,
+                "{text}"
+            );
+            assert_eq!(
+                read.iter().map(|block| block.part).collect::<Vec<_>>(),
+                parts,
+                "{text}"
+            );
+        }
+        for (name, plain) in accounts() {
+            for says in [
+                "alone in its paragraph, whatever line ends it, the line",
+                "the line just above a list item among them",
+                "and a heading or a bold label indented under no item goes with the first block \
+                 it heads.",
+                "To this rule a bold label is neither a lead nor the lines above a list, though \
+                 it ends in a colon or stands on the line just above an item, so `**Changes:**` \
+                 goes with the first item under it as `**Changes**` does, a blank line between \
+                 them or none, and a heading or a label indented under an item, the heading an \
+                 underlined one since a `#` heading ends every list, is that item's, as a \
+                 paragraph is, and the first item nested under it is a part of its own.",
+            ] {
+                assert!(
+                    plain.contains(says),
+                    "{name} does not say which bold line is a label, and that a heading or a label \
+                     goes with the first block it heads only where it is indented under no item: \
+                     \"{says}\""
+                );
+            }
+            assert!(
+                !plain.contains("a heading goes with the first block it heads"),
+                "{name} says that every heading goes with the first block it heads, though one \
+                 indented under an item is that item's"
+            );
+        }
+    }
+
+    /// The kind of a code is read by the word or two just before it in the
+    /// code's own sentence, so a kind that ends a heading, a bold label or a
+    /// sentence names none with a code that opens the block or the sentence
+    /// after it, though the two blocks are one part: "Security" over "Code
+    /// review of the draft" is a code review, with a blank line between them
+    /// or none, under a heading of `#` or an underlined one, and "after a
+    /// login. Code that reads it" names no login code. A kind wrapped across
+    /// two lines of its sentence is read still, and so is one in the heading's
+    /// or the item's own sentence. Each account and the refusal say where a
+    /// kind is read.
+    #[test]
+    fn a_kind_of_code_is_read_in_the_codes_own_sentence() {
+        for text in [
+            "**Security**\n- Code review of `TaskFlow`'s draft found nothing.",
+            "**Backup**\n- Code `TaskFlow` restores from the draft is fine.\n- Other.",
+            "**Security**\n\n- Code review of `TaskFlow`'s draft found nothing.",
+            "## Security\n\nCode review of `TaskFlow`'s draft.",
+            "Security\n--------\nCode review of `TaskFlow`'s draft.",
+            "The draft comes back after a login. Code that reads it lives in `shell.js`.",
+        ] {
+            assert_eq!(overpromises(text), NONE, "{text}");
+        }
+        for text in [
+            "The draft keeps no one-time\ncode the flow tells.",
+            "## Security codes the flow tells\n\n`TaskFlow` restores the draft.",
+            "**Backup**\n- A backup code the flow tells stays out of `TaskFlow`'s draft.",
+        ] {
+            assert_eq!(judged(text), (0, 1), "{text}");
+        }
+        let says = "the word or two just before code in the code's own sentence";
+        for (name, plain) in accounts() {
+            assert!(
+                plain.contains(&format!("the kind read by {says}")),
+                "{name} does not say that the kind of a code is read in the code's own sentence"
+            );
+        }
+        let refusal = overpromises("The draft keeps no verification code the flow tells.").concat();
+        assert!(
+            refusal.contains(&format!(
+                "A code of a kind is read in the judged blocks of a part, by {says}"
+            )),
+            "the refusal does not say that the kind of a code is read in the code's own \
+             sentence:\n{refusal}"
+        );
     }
 
     /// A table is no block of its own: its rows, the lines that open with

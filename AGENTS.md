@@ -1333,11 +1333,12 @@ paragraph that names one of the five beside a flow's draft is about the flow's s
 **It knows these Markdown blocks and no others**: a paragraph, which a blank line, a `#` heading, a
 rule or a list item ends, a line of spaces, `#` or `/` alone being blank; a heading, one or more `#`
 and then a space or nothing, or a paragraph above a line all `=` or all `-`; a bold label, a line
-that opens and ends with `**` or `__`, a colon after it at most, alone in its paragraph, the line
-under a heading or a rule among them; a list item, which opens at `-`, `+`, `*` or a number and `.`
-or `)`, and then a space, a tab or the line's end, and is nested in the item above where its marker
-stands two columns or more past that one's; and a rule, three or more of one of `-`, `*`, `_` or
-`=` and spaces. A block quote, a code block, an HTML block and a table are read as paragraphs of
+that opens and ends with `**` or `__`, a colon after it at most, alone in its paragraph, whatever
+line ends it, the line under a heading or a rule and the line just above a list item among them; a
+list item, which opens at `-`, `+`, `*` or a number and `.` or `)`, and then a space, a tab or the
+line's end, and is nested in the item above where its marker stands two columns or more past that
+one's; and a rule, three or more of one of `-`, `*`, `_` or `=` and spaces. A block quote, a code
+block, an HTML block and a table are read as paragraphs of
 prose, their marks as text, so no heading or list inside a block quote is one, every row of a table
 is read with every other, each a sentence of its own (below), and a line that opens with another
 mark, such as `•`, opens no item. A table's rows, the lines that open with `|`, are lines of the
@@ -1351,7 +1352,10 @@ alone. A `#` heading opens a section where it stands, with a blank line above it
 paragraph above it is read apart from it; where it ends a paragraph or stands under another heading,
 it is read with the nearest heading of fewer `#` that block is or is read with, so a subsection
 chains to its section and two headings of one level do not, and a contract's comment is no heading.
-A paragraph whose last line ends in a colon, with emphasis or code marks after it at most, a lead
+Past a blank line under a paragraph or a list item, a lead among them, a `#` heading is read with no
+heading, so a subsection's heading after a paragraph of its section, a blank line between them, is
+read with no heading of its section, as a later paragraph of the section is read alone. A paragraph
+whose last line ends in a colon, with emphasis or code marks after it at most, a lead
 such as "What a draft keeps out:", is read with the block under it the same way, as it is with no
 blank line between, but where that one is a `#` heading or a rule, since a line above a heading is
 no heading of what is under it; a line that leads in with a full stop or a dash, "as follows." among
@@ -1416,20 +1420,27 @@ with `autocomplete=` before it at most, `type="password"`, `current-password`, `
 `one-time-code`, names a secret it tells, and `confirm-new-password` names none; a test holds that
 list to the tokens `isSecret` reads, and every sentence that lists more than one mark to every
 token. Such a paragraph that names a one-time code, an OTP or another code of a kind a flow asks
-for, of the kinds the file lists, names a control of the caller's own as well, the one place a code
-is not told, and names it in the same part, in a block held to these rules or in one that is not:
-the lines that lead to a list, a paragraph that ends in a colon, and each list item with every
-paragraph indented under it are parts of their own, and a heading goes with the first block it
-heads. So the first item under a heading names that control for a heading held to these rules for a
-later item where nothing stands between them but subheadings and bold labels, each the first block
-the one above it heads, as the item is, which go with the heading as well, and a paragraph indented
-under a parent item names it for that item; under a lead or the lines just above a list, the
-heading goes with that block, and the first item is a part of its own. A `#` heading is read with
-no bold label and with no heading of as many `#` or more, so a `#` subheading under a bold label, or
-under a sibling subheading or a deeper one, is not the first block the one above it heads: the
-heading went with the first block between them, and the subheading is a part of its own with the
-first item under it, so a control named there does not count for the heading, though nothing but
-subheadings and bold labels stand between them.
+for, of the kinds the file lists, the kind read by the word or two just before code in the code's
+own sentence, so a heading "## Security" over "Code review of the flow." names none, names a control
+of the caller's own as well, the one place a code is not told, and names it in the same part, in a
+block held to these rules or in one that is not: the lines that lead to a list, a paragraph that
+ends in a colon, and each list item with every paragraph indented under it are parts of their own,
+and a heading or a bold label indented under no item goes with the first block it heads. To this
+rule a bold label is neither a lead nor the lines above a list, though it ends in a colon or stands
+on the line just above an item, so `**Changes:**` goes with the first item under it as `**Changes**`
+does, a blank line between them or none, and a heading or a label indented under an item, the
+heading an underlined one since a `#` heading ends every list, is that item's, as a paragraph is,
+and the first item nested under it is a part of its own. So the first item under a heading names
+that control for a heading held to these rules for a later item where nothing stands between them
+but subheadings and bold labels, each the first block the one above it heads, as the item is, which
+go with the heading as well, and a paragraph indented under a parent item names it for that item,
+and the first item nested under the parent item does not, being a part of its own; under a lead or
+the lines just above a list, the heading goes with that block, and the first item is a part of its
+own. A `#` heading is read with no bold label and with no heading of as many `#` or
+more, so a `#` subheading under a bold label, or under a sibling subheading or a deeper one, is not
+the first block the one above it heads: the heading went with the first block between them, and the
+subheading is a part of its own with the first item under it, so a control named there does not
+count for the heading, though nothing but subheadings and bold labels stand between them.
 
 A code is read as a secret where it is a reader's, whether or not the flow tells it: one of a kind a
 flow asks for, such as one-time, OTP or verification; one with typed, types, type, typing, entered,
