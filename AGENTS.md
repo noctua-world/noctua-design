@@ -1352,7 +1352,10 @@ alone. A `#` heading opens a section where it stands, with a blank line above it
 paragraph above it is read apart from it; where it ends a paragraph or stands under another heading,
 it is read with the nearest heading of fewer `#` that block is or is read with, so a subsection
 chains to its section and two headings of one level do not, and a contract's comment is no heading.
-A paragraph whose last line ends in a colon, with emphasis or code marks after it at most, a lead
+Past a blank line under a paragraph or a list item, a lead among them, a `#` heading is read with no
+heading, so a subsection's heading after a paragraph of its section, a blank line between them, is
+read with no heading of its section, as a later paragraph of the section is read alone. A paragraph
+whose last line ends in a colon, with emphasis or code marks after it at most, a lead
 such as "What a draft keeps out:", is read with the block under it the same way, as it is with no
 blank line between, but where that one is a `#` heading or a rule, since a line above a heading is
 no heading of what is under it; a line that leads in with a full stop or a dash, "as follows." among
@@ -1430,9 +1433,10 @@ heading an underlined one since a `#` heading ends every list, is that item's, a
 and the first item nested under it is a part of its own. So the first item under a heading names
 that control for a heading held to these rules for a later item where nothing stands between them
 but subheadings and bold labels, each the first block the one above it heads, as the item is, which
-go with the heading as well, and a paragraph indented under a parent item names it for that item;
-under a lead or the lines just above a list, the heading goes with that block, and the first item is
-a part of its own. A `#` heading is read with no bold label and with no heading of as many `#` or
+go with the heading as well, and a paragraph indented under a parent item names it for that item,
+and the first item nested under the parent item does not, being a part of its own; under a lead or
+the lines just above a list, the heading goes with that block, and the first item is a part of its
+own. A `#` heading is read with no bold label and with no heading of as many `#` or
 more, so a `#` subheading under a bold label, or under a sibling subheading or a deeper one, is not
 the first block the one above it heads: the heading went with the first block between them, and the
 subheading is a part of its own with the first item under it, so a control named there does not
