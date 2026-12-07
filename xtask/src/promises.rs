@@ -159,12 +159,18 @@
 //! alone. A `#` heading opens a section where it stands, with a blank line
 //! above it or none, so the paragraph above it is read apart from it, and is
 //! read with the nearest heading of fewer `#` that the block above it is or is
-//! read with, where it ends that block's paragraph or stands under a heading,
-//! so a subsection's heading chains to its section's and two of one level do
-//! not. Past a blank line under a paragraph or a list item, a lead among them,
-//! a `#` heading is read with no heading, so a subsection's heading after a
-//! paragraph of its section, a blank line between them, is read with no
-//! heading of its section, as a later paragraph of the section is read alone.
+//! read with, where it ends that block's paragraph, or stands under a heading
+//! or a bold label with blank lines between or none, so a subsection's heading
+//! chains to its section's and two of one level do not. Past a blank line
+//! under a paragraph or a list item, a lead among them, though not a bold
+//! label, a `#` heading is read with no heading, so a subsection's heading
+//! after a paragraph of its section, a blank line between them, is read with
+//! no heading of its section, as a later paragraph of the section is read
+//! alone; past a blank line under a bold label, with a colon or not, it is
+//! read as it is with none between, since a label heads as a heading does, so
+//! where `**Changes:**` or `**Changes**` is read with a section's heading, a
+//! subsection's heading under it is read with that heading too, and under a
+//! label read with no heading it is read with no heading.
 //! A paragraph whose last line ends in a colon, with the marks of emphasis
 //! and of code after it at most, a lead such as "What a draft keeps out:", is
 //! read with the block under it in the same way ([`leads`]), as it is with no
@@ -512,9 +518,10 @@ struct Block {
 /// row of a table is read with every other, and each ends a sentence
 /// ([`sentences`]). A `#` heading is
 /// read with no block above it but the nearest heading of fewer `#` that the
-/// block above it is, or is read with, where it ends that block's paragraph or
-/// comes under a heading past blank lines, so a section's headings chain into
-/// its subsections and two headings of one level do not. A paragraph or a list
+/// block above it is, or is read with, where it ends that block's paragraph,
+/// or stands under a heading or a bold label with blank lines between or none,
+/// so a section's headings chain into its subsections and two headings of one
+/// level do not. A paragraph or a list
 /// after a heading, past blank lines or not, is read with it; one after a
 /// paragraph whose last line leads into what follows ([`leads`]), past blank
 /// lines, is read with that one; and a bold label ([`bold`]) that is the only
@@ -703,7 +710,9 @@ impl Reader {
 
     /// Reads a `#` heading of `level`, read with the nearest heading of fewer
     /// `#` that the block above it is or is read with, where it ends that
-    /// block's paragraph or comes under a heading past blank lines.
+    /// block's paragraph, or stands under a heading or a bold label with blank
+    /// lines between or none, a label read as a heading below every `#` one
+    /// ([`LABEL`]).
     fn heading(&mut self, line: &str, level: usize, above: Above) {
         self.lists.clear();
         let mut place = above.at.filter(|&at| !above.fresh || self.is_heading(at));
@@ -2535,15 +2544,19 @@ mod tests {
     /// it or none, as Markdown reads it, so the paragraph above it is read
     /// apart from it and from what it heads: a pull request's body with no
     /// blank line around its headings is read by section. A subsection's
-    /// heading that ends a paragraph of its section is read with the section's
-    /// heading, and a heading of the same level or above is not. Past a blank
-    /// line under a paragraph or a list item, a lead among them, a `#` heading
-    /// is read with no heading, so a subsection's heading after a paragraph of
-    /// its section is read alone, as a later paragraph of the section is, and
-    /// each account says so where it says when a heading chains. A bold label
-    /// on the line under a heading, of `#` or underlined, or under a rule, is
-    /// alone in its paragraph, so it heads the paragraph under it as it does
-    /// with a blank line above it.
+    /// heading that ends a paragraph of its section, or stands under its
+    /// section's heading or under a bold label read with that heading, a blank
+    /// line between them or none, is read with the section's heading, and a
+    /// heading of the same level or above is not. Past a blank line under a
+    /// paragraph or a list item, a lead among them, though not a bold label, a
+    /// `#` heading is read with no heading, so a subsection's heading after a
+    /// paragraph of its section is read alone, as a later paragraph of the
+    /// section is, and so is one under a bold label after such a paragraph,
+    /// which is read alone as well; each account says so
+    /// ([`each_account_says_what_a_heading_is_read_with`]). A
+    /// bold label on the line under a heading, of `#` or underlined, or under
+    /// a rule, is alone in its paragraph, so it heads the paragraph under it as
+    /// it does with a blank line above it.
     #[test]
     fn a_heading_opens_a_section_where_it_stands() {
         let past =
@@ -2561,6 +2574,10 @@ mod tests {
             "## The draft\n\n- Intro.\n\n### What it keeps out\n\nNo password is ever kept in it.",
             "## The draft\n\nWhat it holds:\n\n### What it keeps out\n\nNo password is ever kept \
              in it.",
+            "## The draft\n\n**Changes:**\n\n## Test plan\n\nTyped a password into the example \
+             and reloaded.",
+            "## The draft\n\nIntro.\n\n**Changes:**\n\n### Test plan\n\nTyped a password into the \
+             example and reloaded.",
         ] {
             assert_eq!(overpromises(apart), NONE, "{apart}");
         }
@@ -2577,30 +2594,6 @@ mod tests {
             ],
             "{past}"
         );
-        for (name, plain) in accounts() {
-            let chains: Vec<String> = sentences(&plain)
-                .into_iter()
-                .filter(|sentence| sentence.contains("the nearest heading of fewer `#`"))
-                .collect();
-            assert!(
-                !chains.is_empty()
-                    && chains.iter().all(|sentence| {
-                        sentence.contains("where it ends") && sentence.contains("or stands under")
-                    }),
-                "{name} says a `#` heading is read with the nearest heading of fewer `#` without \
-                 saying where: {chains:#?}"
-            );
-            assert!(
-                plain.contains(
-                    "Past a blank line under a paragraph or a list item, a lead among them, a `#` \
-                     heading is read with no heading, so a subsection's heading after a paragraph \
-                     of its section, a blank line between them, is read with no heading of its \
-                     section, as a later paragraph of the section is read alone."
-                ),
-                "{name} does not say that a `#` heading past a blank line under a paragraph is \
-                 read with no heading"
-            );
-        }
         for chained in [
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
             "# The draft\nIntro.\n## What it keeps out\nNo password is ever kept in it.",
@@ -2610,15 +2603,97 @@ mod tests {
             "Notes\n-----\n**The draft**\n\nNo password is ever kept in it.",
             "Notes\n=====\n__The draft:__\n\nNo password is ever kept in it.",
             "Intro.\n\n---\n**The draft**\n\nNo password is ever kept in it.",
+            "## The draft\n### Test plan\nTyped a password into the example and reloaded.",
+            "## The draft\n\n**Changes:**\n\n### Test plan\n\nTyped a password into the example \
+             and reloaded.",
+            "## The draft\n\n**Notes**\n\n### Test plan\n\nTyped a password into the example and \
+             reloaded.",
+            "## The draft\n\n**Changes:**\n### Test plan\n\nTyped a password into the example and \
+             reloaded.",
+            "## The draft\n\nWhat it holds:\n\n**Changes:**\n\n### Test plan\n\nTyped a password \
+             into the example and reloaded.",
         ] {
             assert_eq!(judged(chained), (1, 0), "{chained}");
         }
+        let under = blocks("## The draft\n\n**Changes:**\n\n### Test plan\n\nTyped and reloaded.");
+        assert_eq!(
+            under
+                .iter()
+                .map(|block| (block.kind, block.parent))
+                .collect::<Vec<_>>(),
+            [
+                (Kind::Heading(2), None),
+                (Kind::Heading(LABEL), Some(0)),
+                (Kind::Heading(3), Some(0)),
+                (Kind::Text, Some(2)),
+            ]
+        );
         let label = blocks("## Notes\n**The draft**\n\nNo password is ever kept in it.");
         assert_eq!(
             label.iter().map(|block| block.kind).collect::<Vec<_>>(),
             [Kind::Heading(2), Kind::Heading(LABEL), Kind::Text]
         );
         assert_eq!(label[2].parent, Some(1));
+    }
+
+    /// Each account, and each item's documentation here, that says which
+    /// heading above a `#` heading it chains to says where, the bold label and
+    /// the blank lines or none among it, so none reads narrower than
+    /// [`Reader::heading`] does: a heading on the line under another is read
+    /// with it as one past a blank line is. Each account says that past a
+    /// blank line under a paragraph or a list item, a lead among them, a `#`
+    /// heading is read with no heading, and that a bold label, which is a
+    /// paragraph and may end in a colon, is not such a paragraph, so a writer
+    /// who follows it is not refused for a subsection under a label
+    /// ([`a_heading_opens_a_section_where_it_stands`]).
+    #[test]
+    fn each_account_says_what_a_heading_is_read_with() {
+        let items = include_str!("promises.rs")
+            .lines()
+            .filter_map(|line| line.trim_start().strip_prefix("///"))
+            .collect::<Vec<_>>()
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let accounts = accounts();
+        for (name, plain) in accounts
+            .iter()
+            .map(|(name, plain)| (*name, plain))
+            .chain([("the items' documentation", &items)])
+        {
+            let chains: Vec<String> = sentences(plain)
+                .into_iter()
+                .filter(|sentence| sentence.contains("the nearest heading of fewer `#`"))
+                .collect();
+            assert!(
+                !chains.is_empty()
+                    && chains.iter().all(|sentence| {
+                        sentence.contains("where it ends")
+                            && sentence.contains(", or stands under")
+                            && sentence.contains("or a bold label with blank lines between or none")
+                    }),
+                "{name} says a `#` heading is read with the nearest heading of fewer `#` without \
+                 saying where, a bold label and the blank lines or none among it: {chains:#?}"
+            );
+        }
+        for (name, plain) in &accounts {
+            assert!(
+                plain.contains(
+                    "Past a blank line under a paragraph or a list item, a lead among them, though \
+                     not a bold label, a `#` heading is read with no heading, so a subsection's \
+                     heading after a paragraph of its section, a blank line between them, is read \
+                     with no heading of its section, as a later paragraph of the section is read \
+                     alone; past a blank line under a bold label, with a colon or not, it is read \
+                     as it is with none between, since a label heads as a heading does, so where \
+                     `**Changes:**` or `**Changes**` is read with a section's heading, a \
+                     subsection's heading under it is read with that heading too, and under a \
+                     label read with no heading it is read with no heading."
+                ),
+                "{name} does not say that a `#` heading past a blank line under a paragraph is \
+                 read with no heading, and under a bold label with the section's heading"
+            );
+        }
     }
 
     /// A line that ends in a colon leads into what follows, so it is read

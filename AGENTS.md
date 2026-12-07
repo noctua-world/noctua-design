@@ -1349,12 +1349,17 @@ block under them, a paragraph, a list or a table, across the blank lines between
 of their own, so the paragraph under "## The draft" is about a flow's draft; they head that one
 block and what it is read with in turn, and no other, so a later paragraph of the section is read
 alone. A `#` heading opens a section where it stands, with a blank line above it or none, so the
-paragraph above it is read apart from it; where it ends a paragraph or stands under another heading,
-it is read with the nearest heading of fewer `#` that block is or is read with, so a subsection
-chains to its section and two headings of one level do not, and a contract's comment is no heading.
-Past a blank line under a paragraph or a list item, a lead among them, a `#` heading is read with no
-heading, so a subsection's heading after a paragraph of its section, a blank line between them, is
-read with no heading of its section, as a later paragraph of the section is read alone. A paragraph
+paragraph above it is read apart from it; where it ends a paragraph, or stands under another heading
+or a bold label with blank lines between or none, it is read with the nearest heading of fewer `#`
+that block is or is read with, so a subsection chains to its section and two headings of one level
+do not, and a contract's comment is no heading. Past a blank line under a paragraph or a list item,
+a lead among them, though not a bold label, a `#` heading is read with no heading, so a subsection's
+heading after a paragraph of its section, a blank line between them, is read with no heading of its
+section, as a later paragraph of the section is read alone; past a blank line under a bold label,
+with a colon or not, it is read as it is with none between, since a label heads as a heading does,
+so where `**Changes:**` or `**Changes**` is read with a section's heading, a subsection's heading
+under it is read with that heading too, and under a label read with no heading it is read with no
+heading. A paragraph
 whose last line ends in a colon, with emphasis or code marks after it at most, a lead
 such as "What a draft keeps out:", is read with the block under it the same way, as it is with no
 blank line between, but where that one is a `#` heading or a rule, since a line above a heading is
