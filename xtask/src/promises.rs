@@ -546,7 +546,8 @@ struct Block {
 /// of a list, its items standing apart by blank lines or not, is read only
 /// with what the list is read with. A paragraph indented past an open item's
 /// marker after a blank line is that item's, the deepest such, and is read
-/// with it, or with the lead or the label of that item it follows. A line
+/// with it, or with the lead, the bold label or the underlined heading of
+/// that item it follows. A line
 /// that is not indented and opens no item ends every list, and is read with
 /// the list's last block only where that block's last line leads into it; a
 /// `#` heading and a rule end every list as well, and a rule is read with
@@ -648,9 +649,11 @@ impl Reader {
         matches!(self.blocks[at].kind, Kind::Heading(_))
     }
 
-    /// `above` where it is the item `under` or a block indented under it, a
-    /// lead or a label that the next block of that item follows, and `under`
-    /// otherwise.
+    /// `above`, the block the next block of the item `under` follows
+    /// ([`Reader::above`]), where it is that item or a block indented under
+    /// it: the open paragraph on the line just above, whatever it says, or a
+    /// lead, a bold label or an underlined heading past blank lines; and
+    /// `under` otherwise.
     fn within(&self, above: Option<usize>, under: usize) -> Option<usize> {
         above
             .filter(|&at| self.blocks[at].item == Some(under))
@@ -2735,6 +2738,76 @@ mod tests {
                 "{name} does not say that a nested item is read with the lines just above its \
                  list whatever they say: {says:#?}"
             );
+        }
+    }
+
+    /// A paragraph indented under an item past a blank line is read with
+    /// the lead, the bold label or the underlined heading of that item it
+    /// follows, and with the item where it follows none of them, so where a
+    /// nested item that names the draft stands on the line just under that
+    /// paragraph, the lead, the label or the heading is judged with the
+    /// paragraph and the item, and a sentence of theirs that the rules refuse
+    /// is refused once, while the same text with a blank line above the
+    /// nested item passes. The items'
+    /// documentation names the three wherever it says which block of an item
+    /// the next block of that item is read with, as [`blocks`] and
+    /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
+    /// and [`Reader::item`] do, as each did when it named a lead and a label
+    /// alone, and no account and no item's documentation names those two
+    /// alone.
+    #[test]
+    fn each_doc_says_what_a_block_under_an_item_is_read_with() {
+        let item = "- **Reveal.** `Input` draws a reveal control.\n\n  ";
+        let secret = "Its password box keeps its token";
+        let nested = "\n  - `TaskFlow` leaves it out of the draft.";
+        for (above, parent, refused) in [
+            (format!("{secret}:\n\n"), 1, 1),
+            (format!("**{secret}.**\n\n"), 1, 1),
+            (format!("{secret}.\n  ---------\n\n"), 1, 1),
+            (format!("{secret}.\n\n"), 0, 0),
+        ] {
+            let text = format!("{item}{above}  It is drawn twice.{nested}");
+            let found = overpromises(&text);
+            assert!(
+                blocks(&text)[2].parent == Some(parent)
+                    && found.len() == refused
+                    && found.iter().all(|finding| finding.contains(secret)),
+                "{text}\n{found:#?}"
+            );
+            let apart = format!("{item}{above}  It is drawn twice.\n{nested}");
+            assert_eq!(overpromises(&apart), NONE, "{apart}");
+        }
+        let items = items();
+        let says: Vec<String> = sentences(&items)
+            .into_iter()
+            .filter(|sentence| {
+                sentence.contains("indented past an open item's marker")
+                    || sentence.contains("or a block indented under it")
+            })
+            .collect();
+        assert!(
+            says.len() >= 2
+                && says.iter().all(|sentence| {
+                    sentence.contains("lead")
+                        && sentence.contains("bold label")
+                        && sentence.contains("underlined heading")
+                }),
+            "the items' documentation does not say that a block of an item is read with the lead, \
+             the bold label or the underlined heading of that item it follows: {says:#?}"
+        );
+        for (name, plain) in accounts()
+            .iter()
+            .chain([&("the items' documentation", items)])
+        {
+            for pair in ["lead or a", "lead or the"]
+                .map(|or| ["label", "bold label"].map(|label| format!("{or} {label}")))
+                .concat()
+            {
+                assert!(
+                    !plain.contains(&pair),
+                    "{name} names a lead and a label alone as what a block is read with: \"{pair}\""
+                );
+            }
         }
     }
 
