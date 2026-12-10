@@ -499,8 +499,12 @@ struct Block {
     /// What it is.
     kind: Kind,
     /// The block it is read with, if any: the heading over it, the lead or
-    /// the lines that lead into it, the item it is indented under, and for an
-    /// item, what its list is read with or the item it is nested in.
+    /// the lines that lead into it, or the item it is indented under. A list
+    /// item is read with what its list is read with, the lead, the heading or
+    /// the lines just above its first item, and an item nested in another with
+    /// that one, or with the block indented under that one that its list
+    /// follows, the lines just above its first item, whatever they say, or a
+    /// lead, a bold label or an underlined heading past blank lines.
     parent: Option<usize>,
     /// The item it is a part of: an item itself, and every block indented
     /// under one but a nested item.
@@ -761,9 +765,13 @@ impl Reader {
     }
 
     /// Reads a list item whose marker stands `indent` columns in: the next of
-    /// its list, read with what the list is read with, a nested one, read with
-    /// the item it is nested in or the block of that item it follows, or the
-    /// first of a list, read with the block above it.
+    /// its list, read with what the list is read with; the first of a list
+    /// nested in the open item, read as an item nested in another is, with
+    /// that one, or with the block indented under that one that its list
+    /// follows, the lines just above its first item, whatever they say, or a
+    /// lead, a bold label or an underlined heading past blank lines
+    /// ([`Reader::within`]); or the first of a list, read with the block above
+    /// it.
     fn item(&mut self, line: &str, indent: usize, above: Above) {
         while self.lists.len() > 1 && self.lists.last().is_some_and(|list| list.indent > indent) {
             self.lists.pop();
@@ -863,10 +871,11 @@ fn read_with(blocks: &[Block], part: usize) -> String {
 /// Whether each block of `blocks` is judged: every block of a part that,
 /// with what it is read with ([`read_with`]), speaks of a task flow's draft
 /// ([`about_a_draft`]), and every block that part is read with, a heading, a
-/// lead or a parent item, but not the rest of that block's own part, so a
-/// sibling of the item that took a heading's part, or a paragraph indented
-/// under a parent item that no nested list is read with, is judged by what it
-/// is read with alone.
+/// bold label, a lead, the lines above a list or a parent item, the block
+/// indented under a parent item that a nested list is read with among them,
+/// but not the rest of that block's own part, so a sibling of the item that
+/// took a heading's part, or a paragraph indented under a parent item that no
+/// nested list is read with, is judged by what it is read with alone.
 fn judged_blocks(blocks: &[Block]) -> Vec<bool> {
     let mut judged = vec![false; blocks.len()];
     for part in (0..blocks.len()).filter(|&at| blocks[at].part == at) {
@@ -2703,17 +2712,27 @@ mod tests {
     }
 
     /// An item nested in another is read with that one, or with the block
-    /// indented under that one that its list follows, the lines just above
-    /// its first item among them whatever they say, so a paragraph on the
-    /// line just above a nested list is judged with the parent item for an
-    /// item of that list that names the draft
+    /// indented under that one that its list follows, the lines just above its
+    /// first item, whatever they say, or a lead, a bold label or an underlined
+    /// heading past blank lines, so a paragraph on the line just above a
+    /// nested list is judged with the parent item for an item of that list
+    /// that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
-    /// Each account and the items' documentation say so wherever they say
-    /// what a nested item is read with, so none reads narrower than
-    /// [`Reader::item`] does, as each did when it named a lead and a label
-    /// alone.
+    /// Each account and the items' documentation say so in every sentence
+    /// that says what a nested item is read with, by either of the two phrases
+    /// they name one by, and the module's documentation and the items' name
+    /// every block [`judged_blocks`] judges with a part, a heading, a bold
+    /// label, a lead, the lines above a list or a parent item, in every
+    /// sentence that says which blocks a part is read with. So none reads
+    /// narrower than [`Reader::item`] and [`judged_blocks`] do, as some did
+    /// when they named a lead and a label alone, or a heading, a lead and the
+    /// parent item alone.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
+        let nested = "with that one, or with the block indented under that one that its list \
+                      follows, the lines just above its first item, whatever they say, or a lead, \
+                      a bold label or an underlined heading past blank lines";
+        let five = "a heading, a bold label, a lead, the lines above a list or a parent item";
         let items = items();
         let accounts = accounts();
         for (name, plain) in accounts
@@ -2721,22 +2740,27 @@ mod tests {
             .map(|(name, plain)| (*name, plain))
             .chain([("the items' documentation", &items)])
         {
-            let says: Vec<String> = sentences(plain)
-                .into_iter()
-                .filter(|sentence| sentence.contains("an item nested in another"))
-                .collect();
+            let saying = |phrases: &[&str]| -> Vec<String> {
+                sentences(plain)
+                    .into_iter()
+                    .filter(|sentence| {
+                        let sentence = sentence.to_lowercase();
+                        phrases.iter().any(|phrase| sentence.contains(phrase))
+                    })
+                    .collect()
+            };
+            let reads = saying(&["an item nested in another", "the item it is nested in"]);
             assert!(
-                !says.is_empty()
-                    && says.iter().all(|sentence| {
-                        sentence.contains(
-                            "with that one, or with the block indented under that one that its \
-                             list follows, the lines just above its first item, whatever they \
-                             say, or a lead, a bold label or an underlined heading past blank \
-                             lines",
-                        )
-                    }),
+                !reads.is_empty() && reads.iter().all(|sentence| sentence.contains(nested)),
                 "{name} does not say that a nested item is read with the lines just above its \
-                 list whatever they say: {says:#?}"
+                 list whatever they say: {reads:#?}"
+            );
+            let judges = saying(&["part is read with"]);
+            assert!(
+                (name == "AGENTS.md" || !judges.is_empty())
+                    && judges.iter().all(|sentence| sentence.contains(five)),
+                "{name} does not name every block a part is read with that is judged, the lines \
+                 above a list among them: {judges:#?}"
             );
         }
     }
@@ -2857,11 +2881,14 @@ mod tests {
 
     /// A list whose items stand apart by blank lines, a loose list, is one
     /// list in Markdown, so an item after a blank line is read with what the
-    /// list is read with, the lead, the heading or the item it is nested in,
-    /// as the same list with no blank line is, numbered or not and past a
-    /// paragraph indented under an item. Each item is a part of its own to
-    /// the rule of one-time codes still. A paragraph that opens no item, a
-    /// rule and a `#` heading end the list.
+    /// list is read with, as the same list with no blank line is, numbered or
+    /// not and past a paragraph indented under an item: the lead, the heading
+    /// or the lines just above its first item, and an item nested in another
+    /// with that one, or with the block indented under that one that its list
+    /// follows, the lines just above its first item, whatever they say, or a
+    /// lead, a bold label or an underlined heading past blank lines. Each item
+    /// is a part of its own to the rule of one-time codes still. A paragraph
+    /// that opens no item, a rule and a `#` heading end the list.
     #[test]
     fn a_loose_list_is_read_as_the_same_list_tight() {
         for (loose, tight) in [
