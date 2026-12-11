@@ -3068,15 +3068,16 @@ mod tests {
                        restores the draft.";
         assert_eq!(overpromises(content), NONE, "{content}");
         for under in [
-            "What the draft keeps out:\n\n- `TaskFlow` restores entries.\n\n- A password.",
-            "## The draft\n\n- `TaskFlow` restores entries.\n\n- A password.",
-            "**The draft**\n\n- `TaskFlow` restores entries.\n\n- A password.",
-            "The draft\n- `TaskFlow` restores entries.\n\n- A password.",
-            "- **The draft**\n  - `TaskFlow` restores entries.\n  - A password.",
-            "- `TaskFlow` restores entries.\n- A password.\n\n  The draft holds it.",
+            "What the draft keeps out:\n\n- A passcode.\n\n- A password.",
+            "## The draft\n\n- A passcode.\n\n- A password.",
+            "**The draft**\n\n- A passcode.\n\n- A password.",
+            "The draft\n- A passcode.\n\n- A password.",
+            "- **The draft**\n  - A passcode.\n  - A password.",
         ] {
-            assert_eq!(judged(under), (1, 0), "{under}");
+            assert_eq!(judged(under), (2, 0), "{under}");
         }
+        let indented = "- `TaskFlow` restores entries.\n- A password.\n\n  The draft holds it.";
+        assert_eq!(judged(indented), (1, 0), "{indented}");
     }
 
     /// The rule of one-time codes judges each Markdown block on its own: the
