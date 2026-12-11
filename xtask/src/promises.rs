@@ -2877,9 +2877,11 @@ mod tests {
         assert!(
             says.len() >= 2
                 && says.iter().all(|sentence| {
-                    sentence.contains("lead")
-                        && sentence.contains("bold label")
-                        && sentence.contains("underlined heading")
+                    let said = format!(" {} ", words(sentence).join(" "));
+                    let names = |name: &str| said.contains(&format!(" {name} "));
+                    (names("a lead") || names("the lead"))
+                        && names("bold label")
+                        && names("underlined heading")
                 }),
             "the items' documentation does not say that a block of an item is read with the lead, \
              the bold label or the underlined heading of that item it follows: {says:#?}"
