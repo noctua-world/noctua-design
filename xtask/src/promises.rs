@@ -772,8 +772,9 @@ impl Reader {
     /// that one, or with the block indented under that one that its list
     /// follows, the lines just above its first item, whatever they say, or a
     /// lead, a bold label or an underlined heading past blank lines
-    /// ([`Reader::within`]); or the first of a list, read with the block above
-    /// it.
+    /// ([`Reader::within`]); or the first of a list, read with the lead, the
+    /// heading or the bold label above the list, past blank lines, or the
+    /// lines just above its first item.
     fn item(&mut self, line: &str, indent: usize, above: Above) {
         while self.lists.len() > 1 && self.lists.last().is_some_and(|list| list.indent > indent) {
             self.lists.pop();
@@ -2725,8 +2726,8 @@ mod tests {
     /// list that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
     /// Each account and the items' documentation say so at least once, in
-    /// every sentence that holds the words "is read with what its list is
-    /// read with" or "is read with what the list is read with", and in every
+    /// every sentence that holds the words "read with what its list is read
+    /// with" or "read with what the list is read with", and in every
     /// sentence that holds the words "an item nested in another" or "the item
     /// it is nested in". The
     /// module's documentation and the items' name every block
@@ -2792,8 +2793,8 @@ mod tests {
                     .collect()
             };
             let lists = saying(&[
-                "is read with what its list is read with",
-                "is read with what the list is read with",
+                "read with what its list is read with",
+                "read with what the list is read with",
             ]);
             assert!(
                 !lists.is_empty()
