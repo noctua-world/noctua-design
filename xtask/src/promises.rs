@@ -2724,11 +2724,13 @@ mod tests {
     /// above a nested list is judged with the parent item for an item of that
     /// list that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
-    /// Each account and the items' documentation say so at least once, in
-    /// every sentence that holds the words "read with what its list is read
-    /// with" or "read with what the list is read with", and in every
-    /// sentence that holds the words "an item nested in another" or "the item
-    /// it is nested in". The
+    /// Each account and the items' documentation say what a list item and a
+    /// nested item are read with at least once, in every sentence that holds
+    /// the words "read with what its list is read with", "read with what the
+    /// list is read with", "an item nested in another" or "the item it is
+    /// nested in", so one of those sentences that reads a list item with no
+    /// bold label or without the lines just above its first item, or a nested
+    /// item with a lead and a label alone, fails the test. The
     /// module's documentation and the items' name every block
     /// [`judged_blocks`] judges with a part, a heading, a bold label, a lead,
     /// the lines above a list or a parent item, in every sentence that says
@@ -2739,14 +2741,11 @@ mod tests {
     /// none and one or more: every such sentence that holds the word heading,
     /// label or lead, or the words line above or parent item, in the singular
     /// or the plural, "just" before "above" or not, a verb "lead" among them.
-    /// The items' documentation is read without this test's own
-    /// ([`items_but`]), which holds the words each check finds a sentence by.
-    /// So none of those sentences reads narrower than [`Reader::item`]
-    /// and [`judged_blocks`] do: one that reads a list item with no bold label
-    /// or without the lines just above its first item, a nested item with a
-    /// lead and a label alone, or a part with a heading, a lead and a parent
-    /// item alone, or that refuses the heading, the lead and the parent item
-    /// alone for what is under them, fails the test, which quotes it.
+    /// So one that says a part is read with a heading, a lead and a parent
+    /// item alone, or that the heading, the lead and the parent item alone are
+    /// refused for what is under them, fails it as well. The items'
+    /// documentation is read without this test's own ([`items_but`]), which
+    /// holds the words each check finds a sentence by.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let listed = "the lead, the heading or the bold label above the list";
@@ -2794,20 +2793,19 @@ mod tests {
             let lists = saying(&[
                 "read with what its list is read with",
                 "read with what the list is read with",
+                "an item nested in another",
+                "the item it is nested in",
             ]);
             assert!(
                 !lists.is_empty()
-                    && lists
-                        .iter()
-                        .all(|sentence| sentence.contains(listed) && sentence.contains(first)),
+                    && lists.iter().all(|sentence| {
+                        sentence.contains(listed)
+                            && sentence.contains(first)
+                            && sentence.contains(nested)
+                    }),
                 "{name} does not say that a list item is read with the bold label above its \
-                 list and the lines just above its first item: {lists:#?}"
-            );
-            let reads = saying(&["an item nested in another", "the item it is nested in"]);
-            assert!(
-                !reads.is_empty() && reads.iter().all(|sentence| sentence.contains(nested)),
-                "{name} does not say that a nested item is read with the lines just above its \
-                 list whatever they say: {reads:#?}"
+                 list and the lines just above its first item, and a nested item with the lines \
+                 just above its list whatever they say: {lists:#?}"
             );
             let judges = saying(&["part is read with"]);
             assert!(
@@ -2843,10 +2841,9 @@ mod tests {
     /// documentation but this test's own ([`items_but`]) names the three in
     /// every sentence that holds the words "indented past an open item's
     /// marker" or "or a block indented under it", as [`blocks`] and
-    /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
-    /// and [`Reader::item`] do, and no account and no item's documentation
-    /// holds "lead or" followed by "a label", "a bold label", "the label" or
-    /// "the bold label".
+    /// [`Reader::within`] do, and no account and no item's documentation holds
+    /// "lead or" followed by "a label", "a bold label", "the label" or "the
+    /// bold label".
     #[test]
     fn each_doc_says_what_a_block_under_an_item_is_read_with() {
         let item = "- **Reveal.** `Input` draws a reveal control.\n\n  ";
