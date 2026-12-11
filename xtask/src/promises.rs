@@ -2720,19 +2720,30 @@ mod tests {
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
     /// Each account and the items' documentation say so in every sentence
     /// that says what a nested item is read with, by either of the two phrases
-    /// they name one by, and the module's documentation and the items' name
-    /// every block [`judged_blocks`] judges with a part, a heading, a bold
-    /// label, a lead, the lines above a list or a parent item, in every
-    /// sentence that says which blocks a part is read with. So none reads
-    /// narrower than [`Reader::item`] and [`judged_blocks`] do, as some did
-    /// when they named a lead and a label alone, or a heading, a lead and the
-    /// parent item alone.
+    /// they name one by. The module's documentation and the items' name every
+    /// block [`judged_blocks`] judges with a part, a heading, a bold label, a
+    /// lead, the lines above a list or a parent item, in every sentence that
+    /// says which blocks a part is read with, and each account and the items'
+    /// documentation say at least once what is refused for what is under it,
+    /// and name all five, the last after "or" or "and", in every sentence
+    /// that names any of them where it says so. So none reads narrower than
+    /// [`Reader::item`] and [`judged_blocks`] do, as some did when they named
+    /// a lead and a label alone, or a heading, a lead and the parent item
+    /// alone.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let nested = "with that one, or with the block indented under that one that its list \
                       follows, the lines just above its first item, whatever they say, or a lead, \
                       a bold label or an underlined heading past blank lines";
-        let five = "a heading, a bold label, a lead, the lines above a list or a parent item";
+        let kinds = [
+            "a heading",
+            "a bold label",
+            "a lead",
+            "the lines above a list",
+            "a parent item",
+        ];
+        let five = spoken(&kinds, "or");
+        let all = spoken(&kinds, "and");
         let items = items();
         let accounts = accounts();
         for (name, plain) in accounts
@@ -2758,9 +2769,22 @@ mod tests {
             let judges = saying(&["part is read with"]);
             assert!(
                 (name == "AGENTS.md" || !judges.is_empty())
-                    && judges.iter().all(|sentence| sentence.contains(five)),
+                    && judges.iter().all(|sentence| sentence.contains(&five)),
                 "{name} does not name every block a part is read with that is judged, the lines \
                  above a list among them: {judges:#?}"
+            );
+            let refused = saying(&["refused for what is under"]);
+            assert!(
+                !refused.is_empty()
+                    && refused.iter().all(|sentence| {
+                        let sentence = sentence.to_lowercase();
+                        !kinds.iter().any(|kind| sentence.contains(kind))
+                            || sentence.contains(&five)
+                            || sentence.contains(&all)
+                    }),
+                "{name} names fewer blocks than a part is read with where it says which are \
+                 refused for what is under them, the bold label and the lines above a list among \
+                 them: {refused:#?}"
             );
         }
     }
@@ -3142,12 +3166,13 @@ mod tests {
     /// the refusal, so no account names fewer words than a rule reads or
     /// others, and a writer the refusal stops finds the rule that did. Each
     /// says that a code span names a mark with `autocomplete=` before it at
-    /// most, and that a heading, a lead or a parent item is refused for what
-    /// is under it, as the refusal of a heading over an item that names the
-    /// draft says, and the refusal says how to write another thing's draft
-    /// before any rule of which secret. The module's documentation and
-    /// `AGENTS.md` give the example of a code placed in a file that a word
-    /// which gives a code follows, and it names no secret.
+    /// most, and that a heading, a bold label, a lead, the lines above a list
+    /// or a parent item is refused for what is under it, as the refusal of a
+    /// heading over an item that names the draft says, and the refusal says
+    /// how to write another thing's draft before any rule of which secret.
+    /// The module's documentation and `AGENTS.md` give the example of a code
+    /// placed in a file that a word which gives a code follows, and it names
+    /// no secret.
     #[test]
     fn each_account_names_the_words_each_rule_reads() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
@@ -3195,8 +3220,8 @@ mod tests {
             );
             assert!(
                 plain.contains("is refused for what is under"),
-                "{name} does not say a heading, a lead or a parent item is judged for the block \
-                 under it that speaks of a draft"
+                "{name} does not say a heading, a bold label, a lead, the lines above a list or a \
+                 parent item is judged for the block under it that speaks of a draft"
             );
             assert!(
                 name == "the refusal" || plain.contains(&format!("\"{placed}\" names no secret")),
@@ -3225,17 +3250,18 @@ mod tests {
     }
 
     /// The refusal of a part of one-time codes says, as the other refusal
-    /// does, that a heading, a lead or a parent item is refused for what is
-    /// under it: each of them, judged for a later item that names the draft,
-    /// told words in it so no other rule refuses it, is refused once, by that
-    /// refusal, and the refusal says why. It quotes the part's judged blocks:
-    /// a heading alone where the first block it heads is an item that is not
-    /// judged, and a heading with that block where the block is judged for
-    /// leading into the item, a lead, a parent item or a subheading, though
-    /// neither says draft. The refusal says which, that a heading or a bold
-    /// label indented under no item goes with the first block it heads, a
-    /// label though it ends in a colon or stands on the line just above an
-    /// item, and that one indented under an item is that item's.
+    /// does, that a heading, a bold label, a lead, the lines above a list or a
+    /// parent item is refused for what is under it: each of them, judged for
+    /// a later item that names the draft, told words in it so no other rule
+    /// refuses it, is refused once, by that refusal, and the refusal says why.
+    /// It quotes the part's judged blocks: a heading or a bold label alone
+    /// where the first block it heads is an item that is not judged, and a
+    /// heading with that block where the block is judged for leading into the
+    /// item, a lead, a parent item or a subheading, though neither says
+    /// draft. The refusal says which, that a heading or a bold label indented
+    /// under no item goes with the first block it heads, a label though it
+    /// ends in a colon or stands on the line just above an item, and that one
+    /// indented under an item is that item's.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -3267,6 +3293,20 @@ mod tests {
             (
                 format!(
                     "## One-time codes the flow tells\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells",
+            ),
+            (
+                format!(
+                    "**One-time codes the flow tells**\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "**One-time codes the flow tells**",
+            ),
+            (
+                format!(
+                    "One-time codes the flow tells\n- {}\n- {}",
                     items[0], items[1]
                 ),
                 "One-time codes the flow tells",
