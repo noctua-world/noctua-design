@@ -2725,9 +2725,10 @@ mod tests {
     /// list that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
     /// Each account and the items' documentation say so at least once, in
-    /// every sentence that says a list item is read with what its list, or
-    /// the list, is read with, and in every sentence that says what a nested
-    /// item is read with, by either of the two phrases they name one by. The
+    /// every sentence that holds the words "is read with what its list is
+    /// read with" or "is read with what the list is read with", and in every
+    /// sentence that says what a nested item is read with, by either of the
+    /// two phrases they name one by. The
     /// module's documentation and the items' name every block
     /// [`judged_blocks`] judges with a part, a heading, a bold label, a lead,
     /// the lines above a list or a parent item, in every sentence that says
