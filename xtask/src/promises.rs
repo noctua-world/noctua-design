@@ -2726,7 +2726,9 @@ mod tests {
     /// says which blocks a part is read with, and each account and the items'
     /// documentation say at least once what is refused for what is under it,
     /// and name all five, the last after "or" or "and", in every sentence
-    /// that names any of them where it says so. So none reads narrower than
+    /// that names any of them where it says so. The items' documentation is
+    /// read without this test's own ([`items_but`]), which says each of these
+    /// and would meet every check alone. So none reads narrower than
     /// [`Reader::item`] and [`judged_blocks`] do, as some did when they named
     /// a lead and a label alone, or a heading, a lead and the parent item
     /// alone.
@@ -2744,7 +2746,7 @@ mod tests {
         ];
         let five = spoken(&kinds, "or");
         let all = spoken(&kinds, "and");
-        let items = items();
+        let items = items_but("each_account_says_what_a_nested_item_is_read_with");
         let accounts = accounts();
         for (name, plain) in accounts
             .iter()
@@ -3487,6 +3489,37 @@ mod tests {
             .filter_map(|line| line.trim_start().strip_prefix("///"))
             .collect::<Vec<_>>()
             .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// The documentation of this module's items, as [`items`] holds it, but
+    /// the test `name`'s own: a test that holds the items' documentation to
+    /// what its own says would find its own there, and pass on it alone.
+    fn items_but(name: &str) -> String {
+        let own = format!("fn {name}(");
+        let mut docs = Vec::new();
+        let mut block = Vec::new();
+        let mut left_out = false;
+        for line in include_str!("promises.rs").lines().map(str::trim_start) {
+            if let Some(doc) = line.strip_prefix("///") {
+                block.push(doc);
+            } else if !line.starts_with("#[") {
+                if line.contains(&own) {
+                    left_out = !block.is_empty();
+                    block.clear();
+                } else {
+                    docs.append(&mut block);
+                }
+            }
+        }
+        docs.append(&mut block);
+        assert!(
+            left_out,
+            "no test named {name} has documentation to leave out"
+        );
+        docs.join(" ")
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
