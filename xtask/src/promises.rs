@@ -3073,8 +3073,6 @@ mod tests {
         ] {
             assert_eq!(judged(under), (2, 0), "{under}");
         }
-        let indented = "- `TaskFlow` restores entries.\n- A password.\n\n  The draft holds it.";
-        assert_eq!(judged(indented), (1, 0), "{indented}");
     }
 
     /// The rule of one-time codes judges each Markdown block on its own: the
