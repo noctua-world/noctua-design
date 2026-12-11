@@ -2736,12 +2736,14 @@ mod tests {
     /// read without this test's own ([`items_but`]), which says each of these
     /// and would meet every check alone. So none reads narrower than
     /// [`Reader::item`] and [`judged_blocks`] do: a sentence that reads a list
-    /// item with no bold label, a nested item with a lead and a label alone,
-    /// or a part with a heading, a lead and a parent item alone fails the
-    /// test, which quotes it.
+    /// item with no bold label or without the lines just above its first
+    /// item, a nested item with a lead and a label alone, or a part with a
+    /// heading, a lead and a parent item alone fails the test, which quotes
+    /// it.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let listed = "the lead, the heading or the bold label above the list";
+        let first = "or the lines just above its first item";
         let nested = "with that one, or with the block indented under that one that its list \
                       follows, the lines just above its first item, whatever they say, or a lead, \
                       a bold label or an underlined heading past blank lines";
@@ -2775,9 +2777,12 @@ mod tests {
                 "is read with what the list is read with",
             ]);
             assert!(
-                !lists.is_empty() && lists.iter().all(|sentence| sentence.contains(listed)),
+                !lists.is_empty()
+                    && lists
+                        .iter()
+                        .all(|sentence| sentence.contains(listed) && sentence.contains(first)),
                 "{name} does not say that a list item is read with the bold label above its \
-                 list: {lists:#?}"
+                 list and the lines just above its first item: {lists:#?}"
             );
             let reads = saying(&["an item nested in another", "the item it is nested in"]);
             assert!(
