@@ -181,11 +181,12 @@
 //! read with the block under it in the same way ([`leads`]), as it is with no
 //! blank line between, but where that one is a `#` heading or a rule, since a
 //! line above a heading is no heading of what is under it. A list item is read
-//! with what its list is read with, the lead, the heading or the lines just
-//! above its first item, and an item nested in another with that one, or with
-//! the block indented under that one that its list follows, the lines just
-//! above its first item, whatever they say, or a lead, a bold label or an
-//! underlined heading past blank lines; a paragraph indented
+//! with what its list is read with, the lead, the heading or the bold label
+//! above the list, or the lines just above its first item, and an item nested
+//! in another with that one, or with the block indented under that one that
+//! its list follows, the lines just above its first item, whatever they say,
+//! or a lead, a bold label or an underlined heading past blank lines; a
+//! paragraph indented
 //! past an item's marker, after a blank line, is that item's, so
 //! "- **The draft**" heads one, and with the item they make one part. No item
 //! is read with a sibling, whether the list's items stand apart by blank lines
@@ -501,10 +502,11 @@ struct Block {
     /// The block it is read with, if any: the heading over it, the lead or
     /// the lines that lead into it, or the item it is indented under. A list
     /// item is read with what its list is read with, the lead, the heading or
-    /// the lines just above its first item, and an item nested in another with
-    /// that one, or with the block indented under that one that its list
-    /// follows, the lines just above its first item, whatever they say, or a
-    /// lead, a bold label or an underlined heading past blank lines.
+    /// the bold label above the list, or the lines just above its first item,
+    /// and an item nested in another with that one, or with the block indented
+    /// under that one that its list follows, the lines just above its first
+    /// item, whatever they say, or a lead, a bold label or an underlined
+    /// heading past blank lines.
     parent: Option<usize>,
     /// The item it is a part of: an item itself, and every block indented
     /// under one but a nested item.
@@ -540,13 +542,13 @@ struct Block {
 /// heading does, the line under a heading or a rule and the line just above a
 /// list item among them, as it is after a blank line ([`Reader::label`]).
 ///
-/// A list item is read with what its list is read with: the heading or the
-/// lead above the list, past blank lines, or the lines just above its first
-/// item, and an item nested in another, its marker two columns or more past
-/// that one's, with that one, or with the block indented under that one that
-/// its list follows, the lines just above its first item, whatever they say,
-/// or a lead, a bold label or an underlined heading past blank lines. An item
-/// is never read with a sibling: each item
+/// A list item is read with what its list is read with: the lead, the heading
+/// or the bold label above the list, past blank lines, or the lines just above
+/// its first item, and an item nested in another, its marker two columns or
+/// more past that one's, with that one, or with the block indented under that
+/// one that its list follows, the lines just above its first item, whatever
+/// they say, or a lead, a bold label or an underlined heading past blank
+/// lines. An item is never read with a sibling: each item
 /// of a list, its items standing apart by blank lines or not, is read only
 /// with what the list is read with. A paragraph indented past an open item's
 /// marker after a blank line is that item's, the deepest such, and is read
@@ -2711,16 +2713,20 @@ mod tests {
         }
     }
 
-    /// An item nested in another is read with that one, or with the block
-    /// indented under that one that its list follows, the lines just above its
-    /// first item, whatever they say, or a lead, a bold label or an underlined
-    /// heading past blank lines, so a paragraph on the line just above a
-    /// nested list is judged with the parent item for an item of that list
-    /// that names the draft
+    /// A list item is read with what its list is read with, the lead, the
+    /// heading or the bold label above the list, or the lines just above its
+    /// first item, and an item nested in another with that one, or with the
+    /// block indented under that one that its list follows, the lines just
+    /// above its first item, whatever they say, or a lead, a bold label or an
+    /// underlined heading past blank lines, so a paragraph on the line just
+    /// above a nested list is judged with the parent item for an item of that
+    /// list that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
-    /// Each account and the items' documentation say so in every sentence
-    /// that says what a nested item is read with, by either of the two phrases
-    /// they name one by. The module's documentation and the items' name every
+    /// Each account and the items' documentation say so at least once, in
+    /// every sentence that says a list item is read with what its list, or
+    /// the list, is read with, and in every sentence that says what a nested
+    /// item is read with, by either of the two phrases they name one by. The
+    /// module's documentation and the items' name every
     /// block [`judged_blocks`] judges with a part, a heading, a bold label, a
     /// lead, the lines above a list or a parent item, in every sentence that
     /// says which blocks a part is read with, and each account and the items'
@@ -2734,6 +2740,7 @@ mod tests {
     /// alone.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
+        let listed = "the lead, the heading or the bold label above the list";
         let nested = "with that one, or with the block indented under that one that its list \
                       follows, the lines just above its first item, whatever they say, or a lead, \
                       a bold label or an underlined heading past blank lines";
@@ -2762,6 +2769,15 @@ mod tests {
                     })
                     .collect()
             };
+            let lists = saying(&[
+                "is read with what its list is read with",
+                "is read with what the list is read with",
+            ]);
+            assert!(
+                !lists.is_empty() && lists.iter().all(|sentence| sentence.contains(listed)),
+                "{name} does not say that a list item is read with the bold label above its \
+                 list: {lists:#?}"
+            );
             let reads = saying(&["an item nested in another", "the item it is nested in"]);
             assert!(
                 !reads.is_empty() && reads.iter().all(|sentence| sentence.contains(nested)),
@@ -2909,12 +2925,13 @@ mod tests {
     /// list in Markdown, so an item after a blank line is read with what the
     /// list is read with, as the same list with no blank line is, numbered or
     /// not and past a paragraph indented under an item: the lead, the heading
-    /// or the lines just above its first item, and an item nested in another
-    /// with that one, or with the block indented under that one that its list
-    /// follows, the lines just above its first item, whatever they say, or a
-    /// lead, a bold label or an underlined heading past blank lines. Each item
-    /// is a part of its own to the rule of one-time codes still. A paragraph
-    /// that opens no item, a rule and a `#` heading end the list.
+    /// or the bold label above the list, or the lines just above its first
+    /// item, and an item nested in another with that one, or with the block
+    /// indented under that one that its list follows, the lines just above its
+    /// first item, whatever they say, or a lead, a bold label or an underlined
+    /// heading past blank lines. Each item is a part of its own to the rule of
+    /// one-time codes still. A paragraph that opens no item, a rule and a `#`
+    /// heading end the list.
     #[test]
     fn a_loose_list_is_read_as_the_same_list_tight() {
         for (loose, tight) in [
