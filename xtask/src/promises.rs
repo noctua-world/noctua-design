@@ -181,11 +181,12 @@
 //! read with the block under it in the same way ([`leads`]), as it is with no
 //! blank line between, but where that one is a `#` heading or a rule, since a
 //! line above a heading is no heading of what is under it. A list item is read
-//! with what its list is read with, the lead, the heading or the lines just
-//! above its first item, and an item nested in another with that one, or with
-//! the block indented under that one that its list follows, the lines just
-//! above its first item, whatever they say, or a lead, a bold label or an
-//! underlined heading past blank lines; a paragraph indented
+//! with what its list is read with, the lead, the heading or the bold label
+//! above the list, or the lines just above its first item, and an item nested
+//! in another with that one, or with the block indented under that one that
+//! its list follows, the lines just above its first item, whatever they say,
+//! or a lead, a bold label or an underlined heading past blank lines; a
+//! paragraph indented
 //! past an item's marker, after a blank line, is that item's, so
 //! "- **The draft**" heads one, and with the item they make one part. No item
 //! is read with a sibling, whether the list's items stand apart by blank lines
@@ -499,8 +500,13 @@ struct Block {
     /// What it is.
     kind: Kind,
     /// The block it is read with, if any: the heading over it, the lead or
-    /// the lines that lead into it, the item it is indented under, and for an
-    /// item, what its list is read with or the item it is nested in.
+    /// the lines that lead into it, or the item it is indented under. A list
+    /// item is read with what its list is read with, the lead, the heading or
+    /// the bold label above the list, or the lines just above its first item,
+    /// and an item nested in another with that one, or with the block indented
+    /// under that one that its list follows, the lines just above its first
+    /// item, whatever they say, or a lead, a bold label or an underlined
+    /// heading past blank lines.
     parent: Option<usize>,
     /// The item it is a part of: an item itself, and every block indented
     /// under one but a nested item.
@@ -536,18 +542,18 @@ struct Block {
 /// heading does, the line under a heading or a rule and the line just above a
 /// list item among them, as it is after a blank line ([`Reader::label`]).
 ///
-/// A list item is read with what its list is read with: the heading or the
-/// lead above the list, past blank lines, or the lines just above its first
-/// item, and an item nested in another, its marker two columns or more past
-/// that one's, with that one, or with the block indented under that one that
-/// its list follows, the lines just above its first item, whatever they say,
-/// or a lead, a bold label or an underlined heading past blank lines. An item
-/// is never read with a sibling: each item
+/// A list item is read with what its list is read with: the lead, the heading
+/// or the bold label above the list, past blank lines, or the lines just above
+/// its first item, and an item nested in another, its marker two columns or
+/// more past that one's, with that one, or with the block indented under that
+/// one that its list follows, the lines just above its first item, whatever
+/// they say, or a lead, a bold label or an underlined heading past blank
+/// lines. An item is never read with a sibling: each item
 /// of a list, its items standing apart by blank lines or not, is read only
 /// with what the list is read with. A paragraph indented past an open item's
 /// marker after a blank line is that item's, the deepest such, and is read
 /// with it, or with the lead, the bold label or the underlined heading of
-/// that item it follows. A line
+/// that item it follows. A paragraph
 /// that is not indented and opens no item ends every list, and is read with
 /// the list's last block only where that block's last line leads into it; a
 /// `#` heading and a rule end every list as well, and a rule is read with
@@ -761,9 +767,14 @@ impl Reader {
     }
 
     /// Reads a list item whose marker stands `indent` columns in: the next of
-    /// its list, read with what the list is read with, a nested one, read with
-    /// the item it is nested in or the block of that item it follows, or the
-    /// first of a list, read with the block above it.
+    /// its list, read with what the list is read with; the first of a list
+    /// nested in the open item, read as an item nested in another is, with
+    /// that one, or with the block indented under that one that its list
+    /// follows, the lines just above its first item, whatever they say, or a
+    /// lead, a bold label or an underlined heading past blank lines
+    /// ([`Reader::within`]); or the first of a list, read with the lead, the
+    /// heading or the bold label above the list, past blank lines, or the
+    /// lines just above its first item.
     fn item(&mut self, line: &str, indent: usize, above: Above) {
         while self.lists.len() > 1 && self.lists.last().is_some_and(|list| list.indent > indent) {
             self.lists.pop();
@@ -803,9 +814,9 @@ impl Reader {
     }
 
     /// Reads a line of text, `indent` columns in: the next line of the open
-    /// paragraph, or the first of a paragraph under a heading in its own run of
-    /// lines, or past blank lines, the first of a paragraph indented under an
-    /// open item, or of one that ends every list.
+    /// paragraph, or, under a heading in its own run of lines or past blank
+    /// lines, the first of a paragraph indented under an open item, or of one
+    /// that ends every list.
     fn text(&mut self, line: &str, indent: usize, above: Above) {
         if let Some(at) = self.current.filter(|&at| !self.is_heading(at)) {
             let text = &mut self.blocks[at].text;
@@ -813,21 +824,17 @@ impl Reader {
             text.push_str(line);
             return;
         }
-        let (parent, item) = if above.fresh {
-            let open = !self.lists.is_empty();
-            while self.lists.last().is_some_and(|list| list.indent >= indent) {
-                self.lists.pop();
+        let open = !self.lists.is_empty();
+        while self.lists.last().is_some_and(|list| list.indent >= indent) {
+            self.lists.pop();
+        }
+        let (parent, item) = match self.lists.last() {
+            Some(list) => {
+                let under = list.item;
+                (self.within(above.at, under), Some(under))
             }
-            match self.lists.last() {
-                Some(list) => {
-                    let under = list.item;
-                    (self.within(above.at, under), Some(under))
-                }
-                None if open => (above.at.filter(|_| above.leads), None),
-                None => (above.at, None),
-            }
-        } else {
-            (above.at, above.at.and_then(|at| self.blocks[at].item))
+            None if open => (above.at.filter(|_| above.leads), None),
+            None => (above.at, None),
         };
         let at = self.push((line, Kind::Text), parent, item);
         self.current = Some(at);
@@ -863,10 +870,11 @@ fn read_with(blocks: &[Block], part: usize) -> String {
 /// Whether each block of `blocks` is judged: every block of a part that,
 /// with what it is read with ([`read_with`]), speaks of a task flow's draft
 /// ([`about_a_draft`]), and every block that part is read with, a heading, a
-/// lead or a parent item, but not the rest of that block's own part, so a
-/// sibling of the item that took a heading's part, or a paragraph indented
-/// under a parent item that no nested list is read with, is judged by what it
-/// is read with alone.
+/// bold label, a lead, the lines above a list or a parent item, the block
+/// indented under a parent item that a nested list is read with among them,
+/// but not the rest of that block's own part, so a sibling of the item that
+/// took a heading's part, or a paragraph indented under a parent item that no
+/// nested list is read with, is judged by what it is read with alone.
 fn judged_blocks(blocks: &[Block]) -> Vec<bool> {
     let mut judged = vec![false; blocks.len()];
     for part in (0..blocks.len()).filter(|&at| blocks[at].part == at) {
@@ -2299,7 +2307,8 @@ mod tests {
     /// `AGENTS.md` says. A heading or a bold label alone that ends in draft is
     /// read with the paragraph under it, past a blank line, and its sentence
     /// is one promise. An item is read with every paragraph indented under it,
-    /// an item nested in it and the line that leads to its list, its item
+    /// an item nested in it, and the heading or the bold label above its list,
+    /// past a blank line, or the lines just above its first item, its item
     /// opened by a tab or by a marker alone as well, a heading goes on with the
     /// paragraph it heads to the list that paragraph ends in, and a subsection
     /// with the section its heading ends a paragraph of.
@@ -2380,17 +2389,18 @@ mod tests {
             "-\n  **The draft**\n\n  No password is ever kept in it.",
             "- **The draft**\nwhat it keeps out\n\n  No password is ever kept in it.",
             "Notes on the draft:\n- What it keeps out\n\n  No password is ever kept in it.",
+            "The draft\n- What it keeps out\n\n  No password is ever kept in it.",
+            "**The draft**\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\n- What it keeps out\n\n  No password is ever kept in it.",
+            "## The draft\n\nIntro.\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
         ] {
             assert!(about_a_draft(text), "{text}");
             let found = overpromises(text);
-            assert!(
-                found
-                    .iter()
-                    .any(|finding| finding.contains("no word of which")),
-                "passed:\n{text}\n{found:#?}"
-            );
+            let refused = found
+                .iter()
+                .any(|finding| finding.contains("no word of which"));
+            assert!(refused, "passed:\n{text}\n{found:#?}");
         }
         for one_time in [
             "Opened as a draft pull request. Drafts keep a one-time code the flow tells for a \
@@ -2702,41 +2712,117 @@ mod tests {
         }
     }
 
-    /// An item nested in another is read with that one, or with the block
-    /// indented under that one that its list follows, the lines just above
-    /// its first item among them whatever they say, so a paragraph on the
-    /// line just above a nested list is judged with the parent item for an
-    /// item of that list that names the draft
+    /// A list item is read with what its list is read with, the lead, the
+    /// heading or the bold label above the list, or the lines just above its
+    /// first item, and an item nested in another with that one, or with the
+    /// block indented under that one that its list follows, the lines just
+    /// above its first item, whatever they say, or a lead, a bold label or an
+    /// underlined heading past blank lines, so a paragraph on the line just
+    /// above a nested list is judged with the parent item for an item of that
+    /// list that names the draft
     /// ([`a_part_of_one_time_codes_names_the_callers_own_box_in_any_of_its_blocks`]).
-    /// Each account and the items' documentation say so wherever they say
-    /// what a nested item is read with, so none reads narrower than
-    /// [`Reader::item`] does, as each did when it named a lead and a label
-    /// alone.
+    /// Each account and the items' documentation say what a list item and a
+    /// nested item are read with at least once, in every sentence that holds
+    /// the words "read with what its list is read with", "read with what the
+    /// list is read with", "an item nested in another" or "the item it is
+    /// nested in", so one of those sentences that reads a list item with no
+    /// bold label or without the lines just above its first item, or a nested
+    /// item with a lead and a label alone, fails the test. The
+    /// module's documentation and the items' name every block
+    /// [`judged_blocks`] judges with a part, a heading, a bold label, a lead,
+    /// the lines above a list or a parent item, in every sentence that says
+    /// by those words which blocks a part is read with, and each account and
+    /// the items' documentation say at least once what is refused for what is
+    /// under it, and name all five, the last after "or" or "and", in every
+    /// sentence that names any of them where it says so, by any article or
+    /// none and one or more: every such sentence that holds the word heading,
+    /// label or lead, or the words line above or parent item, in the singular
+    /// or the plural, "just" before "above" or not, a verb "lead" among them.
+    /// So one that says a part is read with a heading, a lead and a parent
+    /// item alone, or that the heading, the lead and the parent item alone are
+    /// refused for what is under them, fails it as well. The items'
+    /// documentation is read without this test's own ([`items_but`]), which
+    /// holds the words each check finds a sentence by.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
-        let items = items();
+        let listed = "the lead, the heading or the bold label above the list";
+        let first = "or the lines just above its first item";
+        let nested = "with that one, or with the block indented under that one that its list \
+                      follows, the lines just above its first item, whatever they say, or a lead, \
+                      a bold label or an underlined heading past blank lines";
+        let kinds = [
+            "a heading",
+            "a bold label",
+            "a lead",
+            "the lines above a list",
+            "a parent item",
+        ];
+        let five = spoken(&kinds, "or");
+        let all = spoken(&kinds, "and");
+        let nouns = ["heading", "label", "lead", "line above", "parent item"];
+        let names_a_kind = |sentence: &str| {
+            let words: Vec<&str> = sentence
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|word| !word.is_empty() && *word != "just")
+                .map(|word| word.strip_suffix('s').unwrap_or(word))
+                .collect();
+            let words = format!(" {} ", words.join(" "));
+            nouns
+                .iter()
+                .any(|noun| words.contains(&format!(" {noun} ")))
+        };
+        let items = items_but("each_account_says_what_a_nested_item_is_read_with");
         let accounts = accounts();
         for (name, plain) in accounts
             .iter()
             .map(|(name, plain)| (*name, plain))
             .chain([("the items' documentation", &items)])
         {
-            let says: Vec<String> = sentences(plain)
-                .into_iter()
-                .filter(|sentence| sentence.contains("an item nested in another"))
-                .collect();
+            let saying = |phrases: &[&str]| -> Vec<String> {
+                sentences(plain)
+                    .into_iter()
+                    .filter(|sentence| {
+                        let sentence = sentence.to_lowercase();
+                        phrases.iter().any(|phrase| sentence.contains(phrase))
+                    })
+                    .collect()
+            };
+            let lists = saying(&[
+                "read with what its list is read with",
+                "read with what the list is read with",
+                "an item nested in another",
+                "the item it is nested in",
+            ]);
             assert!(
-                !says.is_empty()
-                    && says.iter().all(|sentence| {
-                        sentence.contains(
-                            "with that one, or with the block indented under that one that its \
-                             list follows, the lines just above its first item, whatever they \
-                             say, or a lead, a bold label or an underlined heading past blank \
-                             lines",
-                        )
+                !lists.is_empty()
+                    && lists.iter().all(|sentence| {
+                        sentence.contains(listed)
+                            && sentence.contains(first)
+                            && sentence.contains(nested)
                     }),
-                "{name} does not say that a nested item is read with the lines just above its \
-                 list whatever they say: {says:#?}"
+                "{name} does not say that a list item is read with the bold label above its \
+                 list and the lines just above its first item, and a nested item with the lines \
+                 just above its list whatever they say: {lists:#?}"
+            );
+            let judges = saying(&["part is read with"]);
+            assert!(
+                (name == "AGENTS.md" || !judges.is_empty())
+                    && judges.iter().all(|sentence| sentence.contains(&five)),
+                "{name} does not name every block a part is read with that is judged, the lines \
+                 above a list among them: {judges:#?}"
+            );
+            let refused = saying(&["refused for what is under"]);
+            assert!(
+                !refused.is_empty()
+                    && refused.iter().all(|sentence| {
+                        let sentence = sentence.to_lowercase();
+                        !names_a_kind(&sentence)
+                            || sentence.contains(&five)
+                            || sentence.contains(&all)
+                    }),
+                "{name} names fewer blocks than a part is read with where it says which are \
+                 refused for what is under them, the bold label and the lines above a list among \
+                 them: {refused:#?}"
             );
         }
     }
@@ -2749,12 +2835,12 @@ mod tests {
     /// paragraph and the item, and a sentence of theirs that the rules refuse
     /// is refused once, while the same text with a blank line above the
     /// nested item passes. The items'
-    /// documentation names the three wherever it says which block of an item
-    /// the next block of that item is read with, as [`blocks`] and
-    /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
-    /// and [`Reader::item`] do, as each did when it named a lead and a label
-    /// alone, and no account and no item's documentation names those two
-    /// alone.
+    /// documentation but this test's own ([`items_but`]) names the three in
+    /// every sentence that holds the words "indented past an open item's
+    /// marker" or "or a block indented under it", as [`blocks`] and
+    /// [`Reader::within`] do, and no account and no item's documentation holds
+    /// "lead or" followed by "a label", "a bold label", "the label" or "the
+    /// bold label".
     #[test]
     fn each_doc_says_what_a_block_under_an_item_is_read_with() {
         let item = "- **Reveal.** `Input` draws a reveal control.\n\n  ";
@@ -2777,8 +2863,8 @@ mod tests {
             let apart = format!("{item}{above}  It is drawn twice.\n{nested}");
             assert_eq!(overpromises(&apart), NONE, "{apart}");
         }
-        let items = items();
-        let says: Vec<String> = sentences(&items)
+        let others = items_but("each_doc_says_what_a_block_under_an_item_is_read_with");
+        let says: Vec<String> = sentences(&others)
             .into_iter()
             .filter(|sentence| {
                 sentence.contains("indented past an open item's marker")
@@ -2788,25 +2874,25 @@ mod tests {
         assert!(
             says.len() >= 2
                 && says.iter().all(|sentence| {
-                    sentence.contains("lead")
-                        && sentence.contains("bold label")
-                        && sentence.contains("underlined heading")
+                    let said = format!(" {} ", words(sentence).join(" "));
+                    let names = |name: &str| said.contains(&format!(" {name} "));
+                    (names("a lead") || names("the lead"))
+                        && names("bold label")
+                        && names("underlined heading")
                 }),
             "the items' documentation does not say that a block of an item is read with the lead, \
              the bold label or the underlined heading of that item it follows: {says:#?}"
         );
         for (name, plain) in accounts()
             .iter()
-            .chain([&("the items' documentation", items)])
+            .chain([&("the items' documentation", items())])
         {
+            let plain = plain.to_lowercase();
             for pair in ["lead or a", "lead or the"]
                 .map(|or| ["label", "bold label"].map(|label| format!("{or} {label}")))
                 .concat()
             {
-                assert!(
-                    !plain.contains(&pair),
-                    "{name} names a lead and a label alone as what a block is read with: \"{pair}\""
-                );
+                assert!(!plain.contains(&pair), "{name} holds \"{pair}\"");
             }
         }
     }
@@ -2857,11 +2943,15 @@ mod tests {
 
     /// A list whose items stand apart by blank lines, a loose list, is one
     /// list in Markdown, so an item after a blank line is read with what the
-    /// list is read with, the lead, the heading or the item it is nested in,
-    /// as the same list with no blank line is, numbered or not and past a
-    /// paragraph indented under an item. Each item is a part of its own to
-    /// the rule of one-time codes still. A paragraph that opens no item, a
-    /// rule and a `#` heading end the list.
+    /// list is read with, as the same list with no blank line is, numbered or
+    /// not and past a paragraph indented under an item: the lead, the heading
+    /// or the bold label above the list, or the lines just above its first
+    /// item, and an item nested in another with that one, or with the block
+    /// indented under that one that its list follows, the lines just above its
+    /// first item, whatever they say, or a lead, a bold label or an underlined
+    /// heading past blank lines. Each item is a part of its own to the rule of
+    /// one-time codes still. A paragraph not indented, just under an
+    /// underlined heading in an item, ends the list.
     #[test]
     fn a_loose_list_is_read_as_the_same_list_tight() {
         for (loose, tight) in [
@@ -2879,9 +2969,41 @@ mod tests {
                 "## The draft\n\n- It holds the form's entries.\n- It never holds a password.",
             ),
             (
+                "**The draft**\n\n- It holds the form's entries.\n\n- It never holds a password.",
+                "**The draft**\n\n- It holds the form's entries.\n- It never holds a password.",
+            ),
+            (
+                "The draft\n- It holds the form's entries.\n\n- It never holds a password.",
+                "The draft\n- It holds the form's entries.\n- It never holds a password.",
+            ),
+            (
                 "- **The draft**\n\n  - It holds the form's entries.\n\n  - It never holds a \
                  password.",
                 "- **The draft**\n  - It holds the form's entries.\n  - It never holds a password.",
+            ),
+            (
+                "- Notes\n\n  The draft\n  - It holds the form's entries.\n\n  - It never holds a \
+                 password.",
+                "- Notes\n\n  The draft\n  - It holds the form's entries.\n  - It never holds a \
+                 password.",
+            ),
+            (
+                "- Notes\n\n  What a draft keeps out:\n\n  - a password the flow tells\n\n  - every \
+                 passcode",
+                "- Notes\n\n  What a draft keeps out:\n\n  - a password the flow tells\n  - every \
+                 passcode",
+            ),
+            (
+                "- Notes\n\n  **The draft**\n\n  - It holds the form's entries.\n\n  - It never \
+                 holds a password.",
+                "- Notes\n\n  **The draft**\n\n  - It holds the form's entries.\n  - It never \
+                 holds a password.",
+            ),
+            (
+                "- Notes\n\n  The draft\n  ---------\n\n  - It holds the form's entries.\n\n  - It \
+                 never holds a password.",
+                "- Notes\n\n  The draft\n  ---------\n\n  - It holds the form's entries.\n  - It \
+                 never holds a password.",
             ),
         ] {
             let found = overpromises(loose);
@@ -2898,6 +3020,7 @@ mod tests {
         assert_eq!(judged(blocks), (0, 1), "{blocks}");
         for apart in [
             "- The draft is the form's entries.\n- Two.\n\nThe CI secret was rotated.",
+            "- The draft is the form's entries.\n\n  Notes\n  -----\nThe CI secret was rotated.",
             "- The draft is the form's entries.\n\n* * *\n\n- The CI secret was rotated.",
             "- The draft is the form's entries.\n\n## Notes\n\n- The CI secret was rotated.",
         ] {
@@ -2910,8 +3033,9 @@ mod tests {
     /// item names the flow's draft and another a secret passes, as a pull
     /// request's body and this repository's commit messages write one, and a
     /// sibling that speaks of a draft by "it" is not read, as `AGENTS.md`
-    /// says, nor a paragraph indented under a sibling. A lead, a heading or a
-    /// parent item that names a draft is read with each item under it still.
+    /// says, nor a paragraph indented under a sibling. A heading, a bold
+    /// label, a lead, the lines above a list or a parent item that names a
+    /// draft is read with each item under it still.
     #[test]
     fn an_item_is_never_read_with_a_sibling() {
         for loose in [
@@ -2941,12 +3065,13 @@ mod tests {
                        restores the draft.";
         assert_eq!(overpromises(content), NONE, "{content}");
         for under in [
-            "What the draft keeps out:\n\n- `TaskFlow` restores entries.\n\n- A password.",
-            "## The draft\n\n- `TaskFlow` restores entries.\n\n- A password.",
-            "- **The draft**\n  - `TaskFlow` restores entries.\n  - A password.",
-            "- `TaskFlow` restores entries.\n- A password.\n\n  The draft holds it.",
+            "What the draft keeps out:\n\n- A passcode.\n\n- A password.",
+            "## The draft\n\n- A passcode.\n\n- A password.",
+            "**The draft**\n\n- A passcode.\n\n- A password.",
+            "The draft\n- A passcode.\n\n- A password.",
+            "- **The draft**\n  - A passcode.\n  - A password.",
         ] {
-            assert_eq!(judged(under), (1, 0), "{under}");
+            assert_eq!(judged(under), (2, 0), "{under}");
         }
     }
 
@@ -3115,10 +3240,12 @@ mod tests {
     /// the refusal, so no account names fewer words than a rule reads or
     /// others, and a writer the refusal stops finds the rule that did. Each
     /// says that a code span names a mark with `autocomplete=` before it at
-    /// most, and that a heading, a lead or a parent item is refused for what
-    /// is under it, as the refusal of a heading over an item that names the
-    /// draft says, and the refusal says how to write another thing's draft
-    /// before any rule of which secret. The module's documentation and
+    /// most, and that a heading, a bold label, a lead, the lines above a list
+    /// or a parent item is refused for what is under it, all five named
+    /// ([`names_the_judged_blocks`]), the refusal naming a lead as a line that
+    /// ends in a colon, as the refusal of a heading over an item that names
+    /// the draft says, and the refusal says how to write another thing's
+    /// draft before any rule of which secret. The module's documentation and
     /// `AGENTS.md` give the example of a code placed in a file that a word
     /// which gives a code follows, and it names no secret.
     #[test]
@@ -3141,10 +3268,14 @@ mod tests {
             ("a count of codes", &COUNTED),
             ("an exit status", &EXITS),
         ];
-        for (name, text) in [
-            ("the module's documentation", module),
-            ("AGENTS.md", agents),
-            ("the refusal", refusal.clone()),
+        for (name, text, lead) in [
+            ("the module's documentation", module, "a lead"),
+            ("AGENTS.md", agents, "a lead"),
+            (
+                "the refusal",
+                refusal.clone(),
+                "a line that ends in a colon",
+            ),
         ] {
             let plain = text
                 .split_whitespace()
@@ -3167,9 +3298,10 @@ mod tests {
                 "{name} does not say a code span may hold `autocomplete=` before a mark: {span}"
             );
             assert!(
-                plain.contains("is refused for what is under"),
-                "{name} does not say a heading, a lead or a parent item is judged for the block \
-                 under it that speaks of a draft"
+                plain.contains("is refused for what is under")
+                    && names_the_judged_blocks(&plain, lead),
+                "{name} does not say a heading, a bold label, {lead}, the lines above a list or a \
+                 parent item is judged for the block under it that speaks of a draft"
             );
             assert!(
                 name == "the refusal" || plain.contains(&format!("\"{placed}\" names no secret")),
@@ -3198,17 +3330,20 @@ mod tests {
     }
 
     /// The refusal of a part of one-time codes says, as the other refusal
-    /// does, that a heading, a lead or a parent item is refused for what is
-    /// under it: each of them, judged for a later item that names the draft,
-    /// told words in it so no other rule refuses it, is refused once, by that
-    /// refusal, and the refusal says why. It quotes the part's judged blocks:
-    /// a heading alone where the first block it heads is an item that is not
+    /// does, that a heading, a bold label, a lead, the lines above a list or a
+    /// parent item is refused for what is under it, all five named, a lead as
+    /// a line that ends in a colon ([`names_the_judged_blocks`]): each of
+    /// them, judged for a later item that names the draft, told words in it
+    /// so no other rule refuses it, is refused once, by that refusal, and the
+    /// refusal says why. It quotes the part's judged blocks: a heading or a
+    /// bold label alone where the first block it heads is an item that is not
     /// judged, and a heading with that block where the block is judged for
-    /// leading into the item, a lead, a parent item or a subheading, though
-    /// neither says draft. The refusal says which, that a heading or a bold
-    /// label indented under no item goes with the first block it heads, a
-    /// label though it ends in a colon or stands on the line just above an
-    /// item, and that one indented under an item is that item's.
+    /// leading into the item, a lead, the lines just above a list, a parent
+    /// item, a bold label or a subheading, though neither says draft. The
+    /// refusal says which, that a heading or a bold label indented under no
+    /// item goes with the first block it heads, a label though it ends in a
+    /// colon or stands on the line just above an item, and that one indented
+    /// under an item is that item's.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -3225,10 +3360,24 @@ mod tests {
             ),
             (
                 format!(
+                    "## One-time codes the flow tells\n\nWhat changes\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. What changes",
+            ),
+            (
+                format!(
                     "## One-time codes the flow tells\n\n- Changes:\n  - {}\n  - {}",
                     items[0], items[1]
                 ),
                 "One-time codes the flow tells. - Changes:",
+            ),
+            (
+                format!(
+                    "## One-time codes the flow tells\n\n**Changes**\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. **Changes**",
             ),
             (
                 format!(
@@ -3240,6 +3389,20 @@ mod tests {
             (
                 format!(
                     "## One-time codes the flow tells\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells",
+            ),
+            (
+                format!(
+                    "**One-time codes the flow tells**\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "**One-time codes the flow tells**",
+            ),
+            (
+                format!(
+                    "One-time codes the flow tells\n- {}\n- {}",
                     items[0], items[1]
                 ),
                 "One-time codes the flow tells",
@@ -3265,6 +3428,7 @@ mod tests {
                     && found[0].starts_with("a paragraph about")
                     && found[0].ends_with(&format!("\n    {quoted}"))
                     && found[0].contains("is refused for what is under them")
+                    && names_the_judged_blocks(&found[0], "a line that ends in a colon")
                     && found[0].contains(
                         "a heading or a bold label stands without the first block it heads \
                          where that block is not judged itself, being about no draft and \
@@ -3420,6 +3584,59 @@ mod tests {
             .filter_map(|line| line.trim_start().strip_prefix("///"))
             .collect::<Vec<_>>()
             .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Whether `text` names the five blocks [`judged_blocks`] judges with a
+    /// part, in one list whose last comes after "or" or "and", by `lead` for
+    /// the block that leads into what is under it: "a lead" in an account and
+    /// "a line that ends in a colon" in a refusal.
+    fn names_the_judged_blocks(text: &str, lead: &str) -> bool {
+        let blocks = [
+            "a heading",
+            "a bold label",
+            lead,
+            "the lines above a list",
+            "a parent item",
+        ];
+        let text = text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        ["or", "and"]
+            .iter()
+            .any(|last| text.contains(&spoken(&blocks, last)))
+    }
+
+    /// The documentation of this module's items, as [`items`] holds it, but
+    /// the test `name`'s own: a test that holds the items' documentation to
+    /// what its own says would find its own there, and be held to it.
+    fn items_but(name: &str) -> String {
+        let own = format!("fn {name}(");
+        let mut docs = Vec::new();
+        let mut block = Vec::new();
+        let mut left_out = false;
+        for line in include_str!("promises.rs").lines().map(str::trim_start) {
+            if let Some(doc) = line.strip_prefix("///") {
+                block.push(doc);
+            } else if !line.starts_with("#[") {
+                if line.contains(&own) {
+                    left_out = !block.is_empty();
+                    block.clear();
+                } else {
+                    docs.append(&mut block);
+                }
+            }
+        }
+        docs.append(&mut block);
+        assert!(
+            left_out,
+            "no test named {name} has documentation to leave out"
+        );
+        docs.join(" ")
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")

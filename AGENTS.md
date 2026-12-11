@@ -1372,13 +1372,13 @@ blank lines; a paragraph
 indented past an open item's marker after a blank line is that item's, so "- **The draft**" heads
 what is indented under it. **No item is read with a sibling**, whether the list's items stand apart
 by blank lines or not, because Markdown makes each a block of its own: a list of changes whose one
-item names a flow's draft promises nothing in the others, and a list whose lead, heading or parent
-item names a draft is about one in every item. A paragraph not indented that opens no item ends
-every list, and goes on with the list's last block only where that block's last line ends in a
-colon; a rule or a `#` heading ends every list too. A heading, a bold label, a lead, the lines above
-a list and a parent item are held to the rules below wherever a block they head or lead into is
-about a flow's draft, though they say no draft themselves, so a sentence of theirs is refused for
-what is under them.
+item names a flow's draft promises nothing in the others, and a list whose heading, bold label,
+lead, lines above or parent item names a draft is about one in every item. A paragraph not indented
+that opens no item ends every list, and goes on with the list's last block only where that block's
+last line ends in a colon; a rule or a `#` heading ends every list too. A heading, a bold label, a
+lead, the lines above a list and a parent item are held to the rules below wherever a block they
+head or lead into is about a flow's draft, though they say no draft themselves, so a sentence of
+theirs is refused for what is under them.
 
 **In a paragraph that is about a task flow's, every sentence that names a secret says it is one the
 flow tells**, whatever words keep it out, because a promise of no secret at all is what a reader
