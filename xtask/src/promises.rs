@@ -2972,9 +2972,41 @@ mod tests {
                 "## The draft\n\n- It holds the form's entries.\n- It never holds a password.",
             ),
             (
+                "**The draft**\n\n- It holds the form's entries.\n\n- It never holds a password.",
+                "**The draft**\n\n- It holds the form's entries.\n- It never holds a password.",
+            ),
+            (
+                "The draft\n- It holds the form's entries.\n\n- It never holds a password.",
+                "The draft\n- It holds the form's entries.\n- It never holds a password.",
+            ),
+            (
                 "- **The draft**\n\n  - It holds the form's entries.\n\n  - It never holds a \
                  password.",
                 "- **The draft**\n  - It holds the form's entries.\n  - It never holds a password.",
+            ),
+            (
+                "- Notes\n\n  The draft\n  - It holds the form's entries.\n\n  - It never holds a \
+                 password.",
+                "- Notes\n\n  The draft\n  - It holds the form's entries.\n  - It never holds a \
+                 password.",
+            ),
+            (
+                "- Notes\n\n  What a draft keeps out:\n\n  - a password the flow tells\n\n  - every \
+                 passcode",
+                "- Notes\n\n  What a draft keeps out:\n\n  - a password the flow tells\n  - every \
+                 passcode",
+            ),
+            (
+                "- Notes\n\n  **The draft**\n\n  - It holds the form's entries.\n\n  - It never \
+                 holds a password.",
+                "- Notes\n\n  **The draft**\n\n  - It holds the form's entries.\n  - It never \
+                 holds a password.",
+            ),
+            (
+                "- Notes\n\n  The draft\n  ---------\n\n  - It holds the form's entries.\n\n  - It \
+                 never holds a password.",
+                "- Notes\n\n  The draft\n  ---------\n\n  - It holds the form's entries.\n  - It \
+                 never holds a password.",
             ),
         ] {
             let found = overpromises(loose);
