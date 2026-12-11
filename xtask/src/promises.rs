@@ -2726,18 +2726,19 @@ mod tests {
     /// every sentence that says a list item is read with what its list, or
     /// the list, is read with, and in every sentence that says what a nested
     /// item is read with, by either of the two phrases they name one by. The
-    /// module's documentation and the items' name every
-    /// block [`judged_blocks`] judges with a part, a heading, a bold label, a
-    /// lead, the lines above a list or a parent item, in every sentence that
-    /// says which blocks a part is read with, and each account and the items'
+    /// module's documentation and the items' name every block
+    /// [`judged_blocks`] judges with a part, a heading, a bold label, a lead,
+    /// the lines above a list or a parent item, in every sentence that says
+    /// which blocks a part is read with, and each account and the items'
     /// documentation say at least once what is refused for what is under it,
     /// and name all five, the last after "or" or "and", in every sentence
     /// that names any of them where it says so. The items' documentation is
     /// read without this test's own ([`items_but`]), which says each of these
     /// and would meet every check alone. So none reads narrower than
-    /// [`Reader::item`] and [`judged_blocks`] do, as some did when they named
-    /// a lead and a label alone, or a heading, a lead and the parent item
-    /// alone.
+    /// [`Reader::item`] and [`judged_blocks`] do: a sentence that reads a list
+    /// item with no bold label, a nested item with a lead and a label alone,
+    /// or a part with a heading, a lead and a parent item alone fails the
+    /// test, which quotes it.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let listed = "the lead, the heading or the bold label above the list";
