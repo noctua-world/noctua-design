@@ -2826,9 +2826,8 @@ mod tests {
     /// documentation names the three wherever it says which block of an item
     /// the next block of that item is read with, as [`blocks`] and
     /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
-    /// and [`Reader::item`] do, as each did when it named a lead and a label
-    /// alone, and no account and no item's documentation names those two
-    /// alone.
+    /// and [`Reader::item`] do, and no account and no item's documentation
+    /// names a lead and a label alone.
     #[test]
     fn each_doc_says_what_a_block_under_an_item_is_read_with() {
         let item = "- **Reveal.** `Input` draws a reveal control.\n\n  ";
