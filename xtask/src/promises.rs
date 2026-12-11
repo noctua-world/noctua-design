@@ -2310,10 +2310,11 @@ mod tests {
     /// `AGENTS.md` says. A heading or a bold label alone that ends in draft is
     /// read with the paragraph under it, past a blank line, and its sentence
     /// is one promise. An item is read with every paragraph indented under it,
-    /// an item nested in it and the line that leads to its list, its item
-    /// opened by a tab or by a marker alone as well, a heading goes on with the
-    /// paragraph it heads to the list that paragraph ends in, and a subsection
-    /// with the section its heading ends a paragraph of.
+    /// an item nested in it and the heading, the bold label, the lead or the
+    /// lines above its list, its item opened by a tab or by a marker alone as
+    /// well, a heading goes on with the paragraph it heads to the list that
+    /// paragraph ends in, and a subsection with the section its heading ends a
+    /// paragraph of.
     #[test]
     fn a_draft_that_is_another_things_is_no_task_flows() {
         for text in [
@@ -2391,6 +2392,7 @@ mod tests {
             "-\n  **The draft**\n\n  No password is ever kept in it.",
             "- **The draft**\nwhat it keeps out\n\n  No password is ever kept in it.",
             "Notes on the draft:\n- What it keeps out\n\n  No password is ever kept in it.",
+            "**The draft**\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
         ] {
@@ -2729,17 +2731,17 @@ mod tests {
     /// module's documentation and the items' name every block
     /// [`judged_blocks`] judges with a part, a heading, a bold label, a lead,
     /// the lines above a list or a parent item, in every sentence that says
-    /// which blocks a part is read with, and each account and the items'
-    /// documentation say at least once what is refused for what is under it,
-    /// and name all five, the last after "or" or "and", in every sentence
-    /// that names any of them where it says so. The items' documentation is
-    /// read without this test's own ([`items_but`]), which says each of these
-    /// and would meet every check alone. So none reads narrower than
-    /// [`Reader::item`] and [`judged_blocks`] do: a sentence that reads a list
-    /// item with no bold label or without the lines just above its first
-    /// item, a nested item with a lead and a label alone, or a part with a
-    /// heading, a lead and a parent item alone fails the test, which quotes
-    /// it.
+    /// by those words which blocks a part is read with, and each account and
+    /// the items' documentation say at least once what is refused for what is
+    /// under it, and name all five, the last after "or" or "and", in every
+    /// sentence that names any of them where it says so. The items'
+    /// documentation is read without this test's own ([`items_but`]), which
+    /// says each of these and would meet every check alone. So none of those
+    /// sentences reads narrower than [`Reader::item`] and [`judged_blocks`]
+    /// do: one that reads a list item with no bold label or without the lines
+    /// just above its first item, a nested item with a lead and a label alone,
+    /// or a part with a heading, a lead and a parent item alone fails the
+    /// test, which quotes it.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let listed = "the lead, the heading or the bold label above the list";
@@ -2986,8 +2988,9 @@ mod tests {
     /// item names the flow's draft and another a secret passes, as a pull
     /// request's body and this repository's commit messages write one, and a
     /// sibling that speaks of a draft by "it" is not read, as `AGENTS.md`
-    /// says, nor a paragraph indented under a sibling. A lead, a heading or a
-    /// parent item that names a draft is read with each item under it still.
+    /// says, nor a paragraph indented under a sibling. A heading, a bold
+    /// label, a lead, the lines above a list or a parent item that names a
+    /// draft is read with each item under it still.
     #[test]
     fn an_item_is_never_read_with_a_sibling() {
         for loose in [
@@ -3019,6 +3022,8 @@ mod tests {
         for under in [
             "What the draft keeps out:\n\n- `TaskFlow` restores entries.\n\n- A password.",
             "## The draft\n\n- `TaskFlow` restores entries.\n\n- A password.",
+            "**The draft**\n\n- `TaskFlow` restores entries.\n\n- A password.",
+            "The draft\n- `TaskFlow` restores entries.\n\n- A password.",
             "- **The draft**\n  - `TaskFlow` restores entries.\n  - A password.",
             "- `TaskFlow` restores entries.\n- A password.\n\n  The draft holds it.",
         ] {
