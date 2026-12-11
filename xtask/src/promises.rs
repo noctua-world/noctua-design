@@ -2734,14 +2734,18 @@ mod tests {
     /// by those words which blocks a part is read with, and each account and
     /// the items' documentation say at least once what is refused for what is
     /// under it, and name all five, the last after "or" or "and", in every
-    /// sentence that names any of them where it says so. The items'
-    /// documentation is read without this test's own ([`items_but`]), which
-    /// says each of these and would meet every check alone. So none of those
-    /// sentences reads narrower than [`Reader::item`] and [`judged_blocks`]
-    /// do: one that reads a list item with no bold label or without the lines
-    /// just above its first item, a nested item with a lead and a label alone,
-    /// or a part with a heading, a lead and a parent item alone fails the
-    /// test, which quotes it.
+    /// sentence that names any of them where it says so, by any article or
+    /// none and one or more: every such sentence that holds the word heading,
+    /// label or lead, or the words line above or parent item, in the singular
+    /// or the plural, "just" before "above" or not, a verb "lead" among them.
+    /// The items' documentation is read without this test's own
+    /// ([`items_but`]), which says each of these and would meet every check
+    /// alone. So none of those sentences reads narrower than [`Reader::item`]
+    /// and [`judged_blocks`] do: one that reads a list item with no bold label
+    /// or without the lines just above its first item, a nested item with a
+    /// lead and a label alone, or a part with a heading, a lead and a parent
+    /// item alone, or that refuses the heading, the lead and the parent item
+    /// alone for what is under them, fails the test, which quotes it.
     #[test]
     fn each_account_says_what_a_nested_item_is_read_with() {
         let listed = "the lead, the heading or the bold label above the list";
@@ -2758,6 +2762,18 @@ mod tests {
         ];
         let five = spoken(&kinds, "or");
         let all = spoken(&kinds, "and");
+        let nouns = ["heading", "label", "lead", "line above", "parent item"];
+        let names_a_kind = |sentence: &str| {
+            let words: Vec<&str> = sentence
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|word| !word.is_empty() && *word != "just")
+                .map(|word| word.strip_suffix('s').unwrap_or(word))
+                .collect();
+            let words = format!(" {} ", words.join(" "));
+            nouns
+                .iter()
+                .any(|noun| words.contains(&format!(" {noun} ")))
+        };
         let items = items_but("each_account_says_what_a_nested_item_is_read_with");
         let accounts = accounts();
         for (name, plain) in accounts
@@ -2804,7 +2820,7 @@ mod tests {
                 !refused.is_empty()
                     && refused.iter().all(|sentence| {
                         let sentence = sentence.to_lowercase();
-                        !kinds.iter().any(|kind| sentence.contains(kind))
+                        !names_a_kind(&sentence)
                             || sentence.contains(&five)
                             || sentence.contains(&all)
                     }),
