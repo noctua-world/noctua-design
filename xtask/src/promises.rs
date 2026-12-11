@@ -3186,12 +3186,13 @@ mod tests {
     /// others, and a writer the refusal stops finds the rule that did. Each
     /// says that a code span names a mark with `autocomplete=` before it at
     /// most, and that a heading, a bold label, a lead, the lines above a list
-    /// or a parent item is refused for what is under it, as the refusal of a
-    /// heading over an item that names the draft says, and the refusal says
-    /// how to write another thing's draft before any rule of which secret.
-    /// The module's documentation and `AGENTS.md` give the example of a code
-    /// placed in a file that a word which gives a code follows, and it names
-    /// no secret.
+    /// or a parent item is refused for what is under it, all five named
+    /// ([`names_the_judged_blocks`]), the refusal naming a lead as a line that
+    /// ends in a colon, as the refusal of a heading over an item that names
+    /// the draft says, and the refusal says how to write another thing's
+    /// draft before any rule of which secret. The module's documentation and
+    /// `AGENTS.md` give the example of a code placed in a file that a word
+    /// which gives a code follows, and it names no secret.
     #[test]
     fn each_account_names_the_words_each_rule_reads() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
@@ -3212,10 +3213,14 @@ mod tests {
             ("a count of codes", &COUNTED),
             ("an exit status", &EXITS),
         ];
-        for (name, text) in [
-            ("the module's documentation", module),
-            ("AGENTS.md", agents),
-            ("the refusal", refusal.clone()),
+        for (name, text, lead) in [
+            ("the module's documentation", module, "a lead"),
+            ("AGENTS.md", agents, "a lead"),
+            (
+                "the refusal",
+                refusal.clone(),
+                "a line that ends in a colon",
+            ),
         ] {
             let plain = text
                 .split_whitespace()
@@ -3238,8 +3243,9 @@ mod tests {
                 "{name} does not say a code span may hold `autocomplete=` before a mark: {span}"
             );
             assert!(
-                plain.contains("is refused for what is under"),
-                "{name} does not say a heading, a bold label, a lead, the lines above a list or a \
+                plain.contains("is refused for what is under")
+                    && names_the_judged_blocks(&plain, lead),
+                "{name} does not say a heading, a bold label, {lead}, the lines above a list or a \
                  parent item is judged for the block under it that speaks of a draft"
             );
             assert!(
@@ -3270,17 +3276,18 @@ mod tests {
 
     /// The refusal of a part of one-time codes says, as the other refusal
     /// does, that a heading, a bold label, a lead, the lines above a list or a
-    /// parent item is refused for what is under it: each of them, judged for
-    /// a later item that names the draft, told words in it so no other rule
-    /// refuses it, is refused once, by that refusal, and the refusal says why.
-    /// It quotes the part's judged blocks: a heading or a bold label alone
-    /// where the first block it heads is an item that is not judged, and a
-    /// heading with that block where the block is judged for leading into the
-    /// item, a lead, a parent item or a subheading, though neither says
-    /// draft. The refusal says which, that a heading or a bold label indented
-    /// under no item goes with the first block it heads, a label though it
-    /// ends in a colon or stands on the line just above an item, and that one
-    /// indented under an item is that item's.
+    /// parent item is refused for what is under it, all five named, a lead as
+    /// a line that ends in a colon ([`names_the_judged_blocks`]): each of
+    /// them, judged for a later item that names the draft, told words in it
+    /// so no other rule refuses it, is refused once, by that refusal, and the
+    /// refusal says why. It quotes the part's judged blocks: a heading or a
+    /// bold label alone where the first block it heads is an item that is not
+    /// judged, and a heading with that block where the block is judged for
+    /// leading into the item, a lead, a parent item or a subheading, though
+    /// neither says draft. The refusal says which, that a heading or a bold
+    /// label indented under no item goes with the first block it heads, a
+    /// label though it ends in a colon or stands on the line just above an
+    /// item, and that one indented under an item is that item's.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -3351,6 +3358,7 @@ mod tests {
                     && found[0].starts_with("a paragraph about")
                     && found[0].ends_with(&format!("\n    {quoted}"))
                     && found[0].contains("is refused for what is under them")
+                    && names_the_judged_blocks(&found[0], "a line that ends in a colon")
                     && found[0].contains(
                         "a heading or a bold label stands without the first block it heads \
                          where that block is not judged itself, being about no draft and \
@@ -3509,6 +3517,28 @@ mod tests {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    /// Whether `text` names the five blocks [`judged_blocks`] judges with a
+    /// part, in one list whose last comes after "or" or "and", by `lead` for
+    /// the block that leads into what is under it: "a lead" in an account and
+    /// "a line that ends in a colon" in a refusal.
+    fn names_the_judged_blocks(text: &str, lead: &str) -> bool {
+        let blocks = [
+            "a heading",
+            "a bold label",
+            lead,
+            "the lines above a list",
+            "a parent item",
+        ];
+        let text = text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        ["or", "and"]
+            .iter()
+            .any(|last| text.contains(&spoken(&blocks, last)))
     }
 
     /// The documentation of this module's items, as [`items`] holds it, but
