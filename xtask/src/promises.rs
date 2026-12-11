@@ -2307,11 +2307,11 @@ mod tests {
     /// `AGENTS.md` says. A heading or a bold label alone that ends in draft is
     /// read with the paragraph under it, past a blank line, and its sentence
     /// is one promise. An item is read with every paragraph indented under it,
-    /// an item nested in it and the heading, the bold label, the lead or the
-    /// lines above its list, its item opened by a tab or by a marker alone as
-    /// well, a heading goes on with the paragraph it heads to the list that
-    /// paragraph ends in, and a subsection with the section its heading ends a
-    /// paragraph of.
+    /// an item nested in it, and the heading or the bold label above its list,
+    /// past a blank line, or the lines just above its first item, its item
+    /// opened by a tab or by a marker alone as well, a heading goes on with the
+    /// paragraph it heads to the list that paragraph ends in, and a subsection
+    /// with the section its heading ends a paragraph of.
     #[test]
     fn a_draft_that_is_another_things_is_no_task_flows() {
         for text in [
