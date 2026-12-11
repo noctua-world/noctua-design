@@ -553,7 +553,7 @@ struct Block {
 /// with what the list is read with. A paragraph indented past an open item's
 /// marker after a blank line is that item's, the deepest such, and is read
 /// with it, or with the lead, the bold label or the underlined heading of
-/// that item it follows. A line
+/// that item it follows. A paragraph
 /// that is not indented and opens no item ends every list, and is read with
 /// the list's last block only where that block's last line leads into it; a
 /// `#` heading and a rule end every list as well, and a rule is read with
@@ -814,9 +814,9 @@ impl Reader {
     }
 
     /// Reads a line of text, `indent` columns in: the next line of the open
-    /// paragraph, or the first of a paragraph under a heading in its own run of
-    /// lines, or past blank lines, the first of a paragraph indented under an
-    /// open item, or of one that ends every list.
+    /// paragraph, or, under a heading in its own run of lines or past blank
+    /// lines, the first of a paragraph indented under an open item, or of one
+    /// that ends every list.
     fn text(&mut self, line: &str, indent: usize, above: Above) {
         if let Some(at) = self.current.filter(|&at| !self.is_heading(at)) {
             let text = &mut self.blocks[at].text;
@@ -824,21 +824,17 @@ impl Reader {
             text.push_str(line);
             return;
         }
-        let (parent, item) = if above.fresh {
-            let open = !self.lists.is_empty();
-            while self.lists.last().is_some_and(|list| list.indent >= indent) {
-                self.lists.pop();
+        let open = !self.lists.is_empty();
+        while self.lists.last().is_some_and(|list| list.indent >= indent) {
+            self.lists.pop();
+        }
+        let (parent, item) = match self.lists.last() {
+            Some(list) => {
+                let under = list.item;
+                (self.within(above.at, under), Some(under))
             }
-            match self.lists.last() {
-                Some(list) => {
-                    let under = list.item;
-                    (self.within(above.at, under), Some(under))
-                }
-                None if open => (above.at.filter(|_| above.leads), None),
-                None => (above.at, None),
-            }
-        } else {
-            (above.at, above.at.and_then(|at| self.blocks[at].item))
+            None if open => (above.at.filter(|_| above.leads), None),
+            None => (above.at, None),
         };
         let at = self.push((line, Kind::Text), parent, item);
         self.current = Some(at);
@@ -3024,6 +3020,7 @@ mod tests {
         assert_eq!(judged(blocks), (0, 1), "{blocks}");
         for apart in [
             "- The draft is the form's entries.\n- Two.\n\nThe CI secret was rotated.",
+            "- The draft is the form's entries.\n\n  Notes\n  -----\nThe CI secret was rotated.",
             "- The draft is the form's entries.\n\n* * *\n\n- The CI secret was rotated.",
             "- The draft is the form's entries.\n\n## Notes\n\n- The CI secret was rotated.",
         ] {
