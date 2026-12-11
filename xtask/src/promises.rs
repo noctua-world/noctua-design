@@ -2845,7 +2845,8 @@ mod tests {
     /// marker" or "or a block indented under it", as [`blocks`] and
     /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
     /// and [`Reader::item`] do, and no account and no item's documentation
-    /// names a lead and a label alone.
+    /// holds "lead or" followed by "a label", "a bold label", "the label" or
+    /// "the bold label".
     #[test]
     fn each_doc_says_what_a_block_under_an_item_is_read_with() {
         let item = "- **Reveal.** `Input` draws a reveal control.\n\n  ";
@@ -2890,14 +2891,12 @@ mod tests {
             .iter()
             .chain([&("the items' documentation", items())])
         {
+            let plain = plain.to_lowercase();
             for pair in ["lead or a", "lead or the"]
                 .map(|or| ["label", "bold label"].map(|label| format!("{or} {label}")))
                 .concat()
             {
-                assert!(
-                    !plain.contains(&pair),
-                    "{name} names a lead and a label alone as what a block is read with: \"{pair}\""
-                );
+                assert!(!plain.contains(&pair), "{name} holds \"{pair}\"");
             }
         }
     }
