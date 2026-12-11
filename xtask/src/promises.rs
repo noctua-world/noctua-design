@@ -2950,8 +2950,8 @@ mod tests {
     /// indented under that one that its list follows, the lines just above its
     /// first item, whatever they say, or a lead, a bold label or an underlined
     /// heading past blank lines. Each item is a part of its own to the rule of
-    /// one-time codes still. A paragraph that opens no item, a rule and a `#`
-    /// heading end the list.
+    /// one-time codes still. A paragraph not indented, just under an
+    /// underlined heading in an item, ends the list.
     #[test]
     fn a_loose_list_is_read_as_the_same_list_tight() {
         for (loose, tight) in [
