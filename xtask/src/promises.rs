@@ -3293,11 +3293,12 @@ mod tests {
     /// refusal says why. It quotes the part's judged blocks: a heading or a
     /// bold label alone where the first block it heads is an item that is not
     /// judged, and a heading with that block where the block is judged for
-    /// leading into the item, a lead, a parent item or a subheading, though
-    /// neither says draft. The refusal says which, that a heading or a bold
-    /// label indented under no item goes with the first block it heads, a
-    /// label though it ends in a colon or stands on the line just above an
-    /// item, and that one indented under an item is that item's.
+    /// leading into the item, a lead, the lines just above a list, a parent
+    /// item, a bold label or a subheading, though neither says draft. The
+    /// refusal says which, that a heading or a bold label indented under no
+    /// item goes with the first block it heads, a label though it ends in a
+    /// colon or stands on the line just above an item, and that one indented
+    /// under an item is that item's.
     #[test]
     fn a_part_of_one_time_codes_says_a_heading_is_refused_for_what_is_under_it() {
         let items = [
@@ -3314,10 +3315,24 @@ mod tests {
             ),
             (
                 format!(
+                    "## One-time codes the flow tells\n\nWhat changes\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. What changes",
+            ),
+            (
+                format!(
                     "## One-time codes the flow tells\n\n- Changes:\n  - {}\n  - {}",
                     items[0], items[1]
                 ),
                 "One-time codes the flow tells. - Changes:",
+            ),
+            (
+                format!(
+                    "## One-time codes the flow tells\n\n**Changes**\n\n- {}\n- {}",
+                    items[0], items[1]
+                ),
+                "One-time codes the flow tells. **Changes**",
             ),
             (
                 format!(
