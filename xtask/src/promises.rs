@@ -2393,18 +2393,17 @@ mod tests {
             "-\n  **The draft**\n\n  No password is ever kept in it.",
             "- **The draft**\nwhat it keeps out\n\n  No password is ever kept in it.",
             "Notes on the draft:\n- What it keeps out\n\n  No password is ever kept in it.",
+            "The draft\n- What it keeps out\n\n  No password is ever kept in it.",
             "**The draft**\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
         ] {
             assert!(about_a_draft(text), "{text}");
             let found = overpromises(text);
-            assert!(
-                found
-                    .iter()
-                    .any(|finding| finding.contains("no word of which")),
-                "passed:\n{text}\n{found:#?}"
-            );
+            let refused = found
+                .iter()
+                .any(|finding| finding.contains("no word of which"));
+            assert!(refused, "passed:\n{text}\n{found:#?}");
         }
         for one_time in [
             "Opened as a draft pull request. Drafts keep a one-time code the flow tells for a \
