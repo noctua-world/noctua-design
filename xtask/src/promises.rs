@@ -2396,6 +2396,7 @@ mod tests {
             "The draft\n- What it keeps out\n\n  No password is ever kept in it.",
             "**The draft**\n\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\n- What it keeps out\n\n  No password is ever kept in it.",
+            "## The draft\n\nIntro.\n- What it keeps out\n\n  No password is ever kept in it.",
             "## The draft\n\nIntro.\n### What it keeps out\n\nNo password is ever kept in it.",
         ] {
             assert!(about_a_draft(text), "{text}");
