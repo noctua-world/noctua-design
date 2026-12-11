@@ -2840,8 +2840,9 @@ mod tests {
     /// paragraph and the item, and a sentence of theirs that the rules refuse
     /// is refused once, while the same text with a blank line above the
     /// nested item passes. The items'
-    /// documentation names the three wherever it says which block of an item
-    /// the next block of that item is read with, as [`blocks`] and
+    /// documentation but this test's own ([`items_but`]) names the three in
+    /// every sentence that holds the words "indented past an open item's
+    /// marker" or "or a block indented under it", as [`blocks`] and
     /// [`Reader::within`] do, so neither reads narrower than [`Reader::text`]
     /// and [`Reader::item`] do, and no account and no item's documentation
     /// names a lead and a label alone.
@@ -2867,8 +2868,8 @@ mod tests {
             let apart = format!("{item}{above}  It is drawn twice.\n{nested}");
             assert_eq!(overpromises(&apart), NONE, "{apart}");
         }
-        let items = items();
-        let says: Vec<String> = sentences(&items)
+        let others = items_but("each_doc_says_what_a_block_under_an_item_is_read_with");
+        let says: Vec<String> = sentences(&others)
             .into_iter()
             .filter(|sentence| {
                 sentence.contains("indented past an open item's marker")
@@ -2887,7 +2888,7 @@ mod tests {
         );
         for (name, plain) in accounts()
             .iter()
-            .chain([&("the items' documentation", items)])
+            .chain([&("the items' documentation", items())])
         {
             for pair in ["lead or a", "lead or the"]
                 .map(|or| ["label", "bold label"].map(|label| format!("{or} {label}")))
