@@ -5,9 +5,10 @@
 // the attributes. Everything `NOCTUA.md §12.3` says about a footer is geometry
 // and paint, and that is asked here: how tall a line is, how wide a corner, that
 // nothing draws a border, that four shades are four, what a folded footer is
-// and what opens it, and when the control that expands a line shows. And what
-// a screen reader is told, read from the engine's own accessibility tree: a
-// notice, and never what a pointer or a keyboard is on (`NOCTUA.md §12.6`).
+// and what opens it, that a cut line ends in an ellipsis, and when the control
+// that expands a line shows. And what a screen reader is told, read from the
+// engine's own accessibility tree: a notice, and never what a pointer or a
+// keyboard is on (`NOCTUA.md §12.6`).
 
 import { expect, test } from "@playwright/test";
 
@@ -217,11 +218,16 @@ async function drawn(page, control) {
 test("the expanding control shows under a pointer and under the focus, and is a full target", async ({
   page,
 }) => {
+  // A LINE THAT SHOWS ALL IT HOLDS, which hides its control until a pointer
+  // or the focus reaches it. A cut line shows it at rest, which the test after
+  // this one asks.
   await open(page);
-  const line = page.locator('.nd-footer-line:has([data-nd-action="example-footer-expand"])');
+  const line = whole(page).locator('.nd-footer-line[data-nd-kind="info"]');
   const control = line.locator(".nd-footer-line-toggle");
   await line.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
+  const hidden = await line.locator(".nd-footer-line-content").evaluate((one) => one.scrollWidth - one.clientWidth);
+  expect(hidden, "the line is cut, so it asks nothing about a line that fits").toBeLessThanOrEqual(0);
   expect(await drawn(page, control), "the control shows on a line nothing is on").toBe(false);
 
   // A target all the same, and no smaller for being unseen.
@@ -245,6 +251,121 @@ test("the expanding control shows under a pointer and under the focus, and is a 
   await kept.scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   expect(await drawn(page, kept), "an expanded line hides the way back").toBe(true);
+});
+
+test("a cut line shows its control with nothing on it, and only while it is cut", async ({ page }) => {
+  // THERE IS MORE, AND THE LINE SAYS SO. A control that waits for a pointer
+  // keeps the rest of a cut line from every reader with no reason to look.
+  // `dist/footer-line.js` writes `data-nd-cut` while what the line holds does
+  // not all show, and measures again when the window or the words change.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  const line = whole(page).locator('.nd-footer-line[data-nd-kind="info"]');
+  const control = line.locator(".nd-footer-line-toggle");
+  const rest = async () => {
+    await line.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+  };
+  await rest();
+  await expect(line, "a line cut at 320 does not say so").toHaveAttribute("data-nd-cut", "true");
+  expect(await drawn(page, control), "a cut line hides the way to the rest").toBe(true);
+
+  // THE WINDOW WIDENS, and all of it shows.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await rest();
+  await expect(line, "a line that fits still says it is cut").not.toHaveAttribute("data-nd-cut");
+  expect(await drawn(page, control), "the control shows on a line with nothing more").toBe(false);
+
+  // THE WORDS GROW in a window that stays as it is, and shrink back.
+  const words = line.locator(".nd-footer-line-content > span").last();
+  const said = await words.textContent();
+  await words.evaluate((one, text) => {
+    one.textContent = `${text} ${text} ${text}`;
+  }, said);
+  await rest();
+  await expect(line, "words that grew past the line are not measured").toHaveAttribute("data-nd-cut", "true");
+  expect(await drawn(page, control), "the control hides on a line its words outgrew").toBe(true);
+  await words.evaluate((one, text) => {
+    one.textContent = text;
+  }, said);
+  await rest();
+  await expect(line, "words that shrank are not measured").not.toHaveAttribute("data-nd-cut");
+  expect(await drawn(page, control)).toBe(false);
+});
+
+test("taken back off, a line says nothing of a cut, and put back on, it says so again", async ({ page }) => {
+  // A BEHAVIOUR THAT CANNOT BE RELEASED IS A DEFECT for a consumer with a
+  // router, and a `data-nd-cut` left behind would keep a control showing that
+  // nothing would hide again.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  const footer = whole(page);
+  const line = footer.locator('.nd-footer-line[data-nd-kind="info"]');
+  await expect(line).toHaveAttribute("data-nd-cut", "true");
+  const module = await page.evaluateHandle(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    return import(new URL("footer-line.js", tag.src).href);
+  });
+  await footer.evaluate((root, lines) => lines.releaseFooterLines(root), module);
+  await expect(line).not.toHaveAttribute("data-nd-cut");
+  await expect(line).not.toHaveAttribute("data-nd-enhanced");
+  // Nothing measures it any more: words that change are not read.
+  await line.locator(".nd-footer-line-content > span").last().evaluate((one) => {
+    one.textContent += " and more";
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(line).not.toHaveAttribute("data-nd-cut");
+  await footer.evaluate((root, lines) => lines.enhanceFooterLines(root), module);
+  await expect(line).toHaveAttribute("data-nd-cut", "true");
+});
+
+/**
+ * Whether `box` ends in an ellipsis where it is cut: the same box drawn as the
+ * stylesheet draws it and again with the ellipsis taken away. A box cut with
+ * no ellipsis draws the two alike.
+ */
+async function ellipsised(box) {
+  const drawn = await box.screenshot();
+  await box.evaluate((one) => {
+    one.style.textOverflow = "clip";
+  });
+  const clipped = await box.screenshot();
+  await box.evaluate((one) => {
+    one.style.textOverflow = "";
+  });
+  return !drawn.equals(clipped);
+}
+
+test("a cut line ends in an ellipsis, and so does a cut notice", async ({ page }) => {
+  // A CUT SAYS IT IS ONE (`NOCTUA.md §12.6`). One line tall, an info line is
+  // one line of text, so the engine ends its words with an ellipsis where it
+  // cuts them, and never draws half a glyph at the line's end.
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const locale of LOCALES) {
+    await open(page, locale);
+    const line = page.locator('.nd-footer-line:has([data-nd-action="example-footer-expand"])');
+    await line.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const content = line.locator(".nd-footer-line-content");
+    const hidden = await content.evaluate((one) => one.scrollWidth - one.clientWidth);
+    expect(hidden, `${locale}: nothing is cut at 320, so the example shows nothing`).toBeGreaterThan(0);
+    expect(await ellipsised(content), `${locale}: the cut words end in no ellipsis`).toBe(true);
+
+    // A NOTICE, on a line of one line, longer than the line.
+    const noticed = page.locator('.nd-footer-line[data-nd-notice="true"]:not([data-nd-expanded])').first();
+    await noticed.scrollIntoViewIfNeeded();
+    const words = noticed.locator(".nd-footer-line-said");
+    await words.evaluate((one) => {
+      one.textContent = `${one.textContent} ${one.textContent} ${one.textContent} ${one.textContent}`;
+    });
+    const over = await words.evaluate((one) => one.scrollWidth - one.clientWidth);
+    expect(over, `${locale}: a notice four times over fits at 320, so this asks nothing`).toBeGreaterThan(0);
+    expect(await ellipsised(words), `${locale}: the cut notice ends in no ellipsis`).toBe(true);
+    await expect(noticed, `${locale}: a notice that outgrew its line is not measured`).toHaveAttribute(
+      "data-nd-cut",
+      "true",
+    );
+  }
 });
 
 test("on a screen with no pointer that hovers, the control always shows", async ({ browser }) => {

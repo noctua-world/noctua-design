@@ -4710,6 +4710,8 @@ pub enum Key {
     ComponentFooterLinePropChildrenDoc,
     /// `component.footer-line.state.noticed.doc`
     ComponentFooterLineStateNoticedDoc,
+    /// `component.footer-line.state.cut.doc`
+    ComponentFooterLineStateCutDoc,
     /// `component.heading.a11y-notes`
     ComponentHeadingA11yNotes,
     /// `component.heading.prop.level.doc`
@@ -7012,7 +7014,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3444] = [
+    pub const ALL: [Self; 3445] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -9308,6 +9310,7 @@ impl Key {
         Self::ComponentFooterLinePropNoticeDoc,
         Self::ComponentFooterLinePropChildrenDoc,
         Self::ComponentFooterLineStateNoticedDoc,
+        Self::ComponentFooterLineStateCutDoc,
         Self::ComponentHeadingA11yNotes,
         Self::ComponentHeadingPropLevelDoc,
         Self::ComponentHeadingPropSizeDoc,
@@ -13046,6 +13049,7 @@ impl Key {
             Self::ComponentFooterLinePropNoticeDoc => "component.footer-line.prop.notice.doc",
             Self::ComponentFooterLinePropChildrenDoc => "component.footer-line.prop.children.doc",
             Self::ComponentFooterLineStateNoticedDoc => "component.footer-line.state.noticed.doc",
+            Self::ComponentFooterLineStateCutDoc => "component.footer-line.state.cut.doc",
             Self::ComponentHeadingA11yNotes => "component.heading.a11y-notes",
             Self::ComponentHeadingPropLevelDoc => "component.heading.prop.level.doc",
             Self::ComponentHeadingPropSizeDoc => "component.heading.prop.size.doc",
@@ -15728,7 +15732,7 @@ impl Locale {
                     "Each kind has its own shade. `prompt` has the page's own."
                 }
                 Key::ExampleFooterLineCut => {
-                    "Content longer than the line is cut. The control at the end shows under a pointer or the focus."
+                    "Content longer than the line ends in an ellipsis. The control at the end shows while the line is cut, and under a pointer or the focus."
                 }
                 Key::ExampleFooterLineExpanded => {
                     "Expanded, the line wraps and grows, and the control stays showing."
@@ -19206,10 +19210,10 @@ impl Locale {
                     "Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own."
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "Whether the line ends in a control that expands it. The control shows while a pointer is over the line or the focus is inside it. On a touch screen it always shows."
+                    "Whether the line ends in a control that expands it. The control shows while the line is cut, while a pointer is over it and while the focus is inside it. On a touch screen it always shows."
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit."
+                    "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis."
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "The name of the control while the line is one line tall, such as *Show all*. Wanted in practice by `expandable`."
@@ -19231,6 +19235,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. The control that expands the line shows while it is set."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "The level must not skip. An `<h2>` followed by an `<h4>` leaves a gap in the outline a screen reader navigates by. Choose the level from the document and the size from the design."
@@ -23538,7 +23545,7 @@ impl Locale {
                     "Cada tipo tem o próprio tom. `prompt` tem o da página."
                 }
                 Key::ExampleFooterLineCut => {
-                    "O conteúdo mais longo que a linha é cortado. O controle no fim aparece sob um ponteiro ou com o foco."
+                    "O conteúdo mais longo que a linha termina em reticências. O controle no fim aparece com a linha cortada, sob um ponteiro ou com o foco."
                 }
                 Key::ExampleFooterLineExpanded => {
                     "Expandida, a linha quebra e cresce, e o controle continua à mostra."
@@ -27044,10 +27051,10 @@ impl Locale {
                     "Qual linha é esta: `modeline`, para controles, `info`, para estado, ou `prompt`, para a linha de digitar. Cada uma tem o próprio tom, e `prompt` tem o da página."
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "Se a linha termina num controle que a expande. O controle aparece enquanto um ponteiro está sobre a linha ou o foco está dentro dela. Numa tela de toque ele aparece sempre."
+                    "Se a linha termina num controle que a expande. O controle aparece enquanto a linha está cortada, enquanto um ponteiro está sobre ela e enquanto o foco está dentro dela. Numa tela de toque ele aparece sempre."
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "Se a linha quebra e cresce para mostrar todo o conteúdo. Desligado, a linha tem uma linha de altura e o conteúdo é cortado para caber."
+                    "Se a linha quebra e cresce para mostrar todo o conteúdo. Desligado, a linha tem uma linha de altura e o conteúdo é cortado para caber. Numa linha `info` as palavras cortadas terminam em reticências."
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "O nome do controle enquanto a linha tem uma linha de altura, como *Mostrar tudo*. Na prática, `expandable` pede este."
@@ -27069,6 +27076,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Escrito enquanto `notice` tem um aviso. Numa linha de uma linha o conteúdo é guardado até o aviso sair."
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "Escrito por `dist/footer-line.js` enquanto o que a linha contém, ou o aviso dela, não aparece inteiro. O controle que expande a linha aparece enquanto ele está escrito."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "O nível não pode pular. Um `<h2>` seguido de um `<h4>` deixa um buraco no sumário pelo qual um leitor de tela navega. Escolha o nível pelo documento e o tamanho pelo desenho."
@@ -31422,7 +31432,7 @@ impl Locale {
                     "⟦EEaach kiind haas iits oown shaadee. `proompt` haas thee paagee's oown.⟧"
                 }
                 Key::ExampleFooterLineCut => {
-                    "⟦Coonteent loongeer thaan thee liinee iis cuut. Thee coontrool aat thee eend shoows uundeer aa pooiinteer oor thee foocuus.⟧"
+                    "⟦Coonteent loongeer thaan thee liinee eends iin aan eelliipsiis. Thee coontrool aat thee eend shoows whiilee thee liinee iis cuut, aand uundeer aa pooiinteer oor thee foocuus.⟧"
                 }
                 Key::ExampleFooterLineExpanded => {
                     "⟦EExpaandeed, thee liinee wraaps aand groows, aand thee coontrool staays shoowiing.⟧"
@@ -35032,10 +35042,10 @@ impl Locale {
                     "⟦Whiich liinee thiis iis: `moodeeliinee`, foor coontrools, `iinfoo`, foor staatuus, oor `proompt`, foor thee liinee too typee iin. EEaach haas iits oown shaadee, aand `proompt` haas thee paagee's oown.⟧"
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "⟦Wheetheer thee liinee eends iin aa coontrool thaat eexpaands iit. Thee coontrool shoows whiilee aa pooiinteer iis ooveer thee liinee oor thee foocuus iis iinsiidee iit. OOn aa toouuch screeeen iit aalwaays shoows.⟧"
+                    "⟦Wheetheer thee liinee eends iin aa coontrool thaat eexpaands iit. Thee coontrool shoows whiilee thee liinee iis cuut, whiilee aa pooiinteer iis ooveer iit aand whiilee thee foocuus iis iinsiidee iit. OOn aa toouuch screeeen iit aalwaays shoows.⟧"
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "⟦Wheetheer thee liinee wraaps aand groows too shoow aall iits coonteent. OOff, thee liinee iis oonee liinee taall aand iits coonteent iis cuut too fiit.⟧"
+                    "⟦Wheetheer thee liinee wraaps aand groows too shoow aall iits coonteent. OOff, thee liinee iis oonee liinee taall aand iits coonteent iis cuut too fiit. OOn aan `iinfoo` liinee thee cuut woords eend iin aan eelliipsiis.⟧"
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "⟦Thee naamee oof thee coontrool whiilee thee liinee iis oonee liinee taall, suuch aas *Shoow aall*. Waanteed iin praactiicee by `eexpaandaablee`.⟧"
@@ -35057,6 +35067,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "⟦Seet whiilee `nootiicee` hoolds oonee. OOn aa liinee oof oonee liinee thee coonteent iis puut aawaay uuntiil thee nootiicee iis goonee.⟧"
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "⟦Seet by `diist/fooooteer-liinee.js` whiilee whaat thee liinee hoolds, oor iits nootiicee, dooees noot aall shoow. Thee coontrool thaat eexpaands thee liinee shoows whiilee iit iis seet.⟧"
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "⟦Thee leeveel muust noot skiip. AAn `<h2>` foollooweed by aan `<h4>` leeaavees aa gaap iin thee oouutliinee aa screeeen reeaadeer naaviigaatees by. Choooosee thee leeveel froom thee doocuumeent aand thee siizee froom thee deesiign.⟧"

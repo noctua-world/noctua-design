@@ -86,8 +86,6 @@ const PRELOADED = "Noto Sans"; // allow-literal: the face `fonts.css` opens the 
 const PAST_THEIR_END = [
   // An avatar overlaps the next one by its `overlap`, which is the stack.
   ".nd-avatar-group > li",
-  // A footer line is one line, and what does not fit is cut at its end.
-  ".nd-example-run",
 ];
 
 walk(

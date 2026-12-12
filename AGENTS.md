@@ -326,6 +326,7 @@ of these carries measured rules, not description:
 | a split: the line between two panes, its keys and its drag | `crates/noctua-design-runtime/src/split.js` |
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
+| a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -956,14 +957,24 @@ line's end, and only an `expanded` line or a `prompt` line grows. Every ring ins
 drawn inside its control, because the lines touch and each paints over what the one above it
 hangs out.
 
-**The footer ships no script, and the caller turns every state.** `expanded` and `shown` are
-props, and the control that expands a line reaches the caller through `action`. Its one chevron is
-turned by the stylesheet from `aria-expanded`, so the glyph is drawn from the attribute that says
-the state. On this site the page is the caller and turns a line in an example marked
-`nd-example-expand`, which carries the control's two names (`shell.js`). That control is a
+**A cut says it is one.** One line tall, an `info` line lays out what it holds as one line of
+text, because an engine ends only a line of text with an ellipsis: its words end in one where they
+are cut, at any depth of inline elements, and a glyph or a box of its own is hidden whole rather
+than cut in half. A notice's words end in one on a line of any kind. A `modeline` is a row of
+controls and stays one, so what gives way there is the caller's to cut. On this site an
+`nd-example-run` is inline on a line of one line for that reason (`shell.css`).
+
+**The caller turns every state, and the footer's one script only measures.** `expanded` and
+`shown` are props, and the control that expands a line reaches the caller through `action`. Its
+one chevron is turned by the stylesheet from `aria-expanded`, so the glyph is drawn from the
+attribute that says the state. On this site the page is the caller and turns a line in an example
+marked `nd-example-expand`, which carries the control's two names (`shell.js`). That control is a
 bare `<button>` because it says `aria-expanded="false"`, which `Button` never writes. It is hidden
 only behind `@media (hover: hover)`, and a pointer on the line or the focus inside it shows it,
-so a touch screen and a keyboard both reach it.
+so a touch screen and a keyboard both reach it. **And a cut line shows it**: `dist/footer-line.js`
+writes `data-nd-cut` while what the line holds, or its notice, does not all show, counting a box
+of the caller's own inside the line that cuts its words, and measures again as the line resizes,
+changes or loads a face. It turns nothing, and with no script the control shows as it did before.
 
 **A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
 every movement and is not a notice, so a line's content is never a live region. A notice is

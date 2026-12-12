@@ -12475,6 +12475,33 @@ because a specimen of a `needs_name` component must not render a
   white-space: nowrap;
 }
 
+/* ONE LINE OF STATUS IS ONE LINE OF TEXT, AND WHERE IT IS CUT IT SAYS SO.
+ *
+ * An `info` line one line tall lays out what it holds as text and not as a
+ * row of boxes, because an engine ends only a line of text with an ellipsis.
+ * The words in it, at any depth of inline elements, are cut at the line's end
+ * and end in one. A glyph, a control, or anything laid out as a box of its own
+ * is never cut in half: it is hidden whole where it does not fit.
+ *
+ * The parts keep the row's gap, as a margin, and the line stands in the middle
+ * of the box as the row's items do. `safe`, so content taller than the line
+ * shows its first line and not its middle. A modeline is a row of controls and
+ * stays one: what gives way in it is the caller's to cut. */
+.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content {
+  display: block;
+  align-content: safe center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content > * + * {
+  margin-inline-start: var(--noctua-space-2);
+}
+
+.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content :is(.nd-icon-glyph, .nd-button) {
+  vertical-align: middle;
+}
+
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
 .nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-content {
   flex-wrap: wrap;
@@ -12528,6 +12555,13 @@ because a specimen of a `needs_name` component must not render a
    beside it rather than under it. */
 .nd-footer-line-said {
   min-inline-size: 0;
+}
+
+/* One line tall, the words that do not fit end in an ellipsis, on a line of
+   any kind. */
+.nd-footer-line:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
@@ -12610,7 +12644,10 @@ because a specimen of a `needs_name` component must not render a
  * order, and reaching it shows it.
  *
  * An expanded line keeps it showing, because the way back is not something a
- * reader should have to find again. */
+ * reader should have to find again. A cut line shows it too: `data-nd-cut` is
+ * written by `dist/footer-line.js` while what the line holds does not all
+ * show, so a reader sees there is more without first finding the control.
+ * With no script the attribute never comes, and the control shows as it did. */
 @media (hover: hover) {
   .nd-footer-line-toggle {
     opacity: 0;
@@ -12619,7 +12656,8 @@ because a specimen of a `needs_name` component must not render a
 
 .nd-footer-line:is(:hover, [data-nd-seat-hover]) > .nd-footer-line-toggle,
 .nd-footer-line:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) > .nd-footer-line-toggle,
-.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle {
+.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle,
+.nd-footer-line[data-nd-cut="true"] > .nd-footer-line-toggle {
   opacity: 1;
 }
 

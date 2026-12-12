@@ -1,8 +1,9 @@
 # What a `FooterLine` has to be, in both languages, in a real browser.
 #
-# The line ships no script: the caller turns `expanded`, and the press reaches
-# it through `action`. So a case asks what the markup says in each state, and
-# that a press on the control changes nothing by itself.
+# The caller turns `expanded`, and the press reaches it through `action`. So a
+# case asks what the markup says in each state, and that a press on the control
+# changes nothing by itself. The one script the line ships measures, and a case
+# asks what it wrote on a line cut and on a line that fits.
 
 [[case]]
 name = "a line with nothing to expand has no control"
@@ -81,3 +82,17 @@ note = "A line that follows a pointer changes on every movement, and a live regi
 props = { kind = "info" }
 children = "Saved."
 expect = { hidden = ["[role]"] }
+
+[[case]]
+name = "a line that holds more than it shows says it is cut"
+note = "The control that expands the line shows while `data-nd-cut` is there, so a reader sees there is more without hovering first."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else."
+expect = { attrs = { "data-nd-cut" = "true" } }
+
+[[case]]
+name = "a line that shows all it holds is not cut"
+note = "The control stays hidden until a pointer or the focus reaches the line while there is nothing more to show."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Saved."
+expect = { absent = ["data-nd-cut"] }

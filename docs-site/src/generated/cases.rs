@@ -1068,6 +1068,36 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "FooterLine",
+        "case-footer-line-11",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[Node::Text(Value::Data(
+                "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else.",
+            ))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-12",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[Node::Text(Value::Data("Saved."))],
+        }],
+    ),
+    (
         "Info",
         "case-info-0",
         &[Node::Component {

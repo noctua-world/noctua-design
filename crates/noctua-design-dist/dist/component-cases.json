@@ -79,6 +79,8 @@
   {"component": "FooterLine", "id": "case-footer-line-8", "name": "a notice on a line that is not live is drawn and not announced", "steps": [], "expect": {"attrs": {"data-nd-notice": "true"}, "visible": [".nd-footer-line-notice:not([role])"]}},
   {"component": "FooterLine", "id": "case-footer-line-9", "name": "an empty notice is no notice", "steps": [], "expect": {"absent": ["data-nd-notice"], "visible": [".nd-footer-line-content"], "hidden": [".nd-footer-line-notice"]}},
   {"component": "FooterLine", "id": "case-footer-line-10", "name": "a line that is not live is no status", "steps": [], "expect": {"hidden": ["[role]"]}},
+  {"component": "FooterLine", "id": "case-footer-line-11", "name": "a line that holds more than it shows says it is cut", "steps": [], "expect": {"attrs": {"data-nd-cut": "true"}}},
+  {"component": "FooterLine", "id": "case-footer-line-12", "name": "a line that shows all it holds is not cut", "steps": [], "expect": {"absent": ["data-nd-cut"]}},
   {"component": "Info", "id": "case-info-0", "name": "the marker is a real button that announces a shut note", "steps": [], "expect": {"visible": ["button[aria-expanded=false]"]}},
   {"component": "Info", "id": "case-info-1", "name": "pressing it opens the note", "steps": ["click:button"], "expect": {"visible": ["button[aria-expanded=true]"]}},
   {"component": "Info", "id": "case-info-2", "name": "Escape closes it and puts the focus back on the marker", "steps": ["click:button", "key:Escape"], "expect": {"focus": "button", "visible": ["button[aria-expanded=false]"]}},

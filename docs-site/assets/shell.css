@@ -1603,15 +1603,30 @@ a {
   margin-inline-start: auto;
 }
 
-/* A glyph and the sentence it marks, kept together when a line wraps. It
-   keeps its own width, so a line of one line cuts it at the line's end, and it
-   is never wider than the line, so an expanded line wraps the sentence. */
+/* A glyph and the sentence it marks. On a line of one line it is text, so its
+   words run on with the rest and are cut at the line's end with an ellipsis,
+   where a box of its own would be hidden whole. On an expanded line it is a
+   box again, never wider than the line, and the sentence wraps beside its
+   glyph. */
 .nd-example-run {
+  display: inline;
+}
+
+.nd-example-run > .nd-icon-glyph {
+  margin-inline-end: var(--noctua-space-2);
+  vertical-align: middle;
+}
+
+.nd-footer-line[data-nd-expanded="true"] .nd-example-run {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--noctua-space-2);
   max-inline-size: 100%;
+}
+
+.nd-footer-line[data-nd-expanded="true"] .nd-example-run > .nd-icon-glyph {
+  margin-inline-end: 0;
 }
 
 /* A flow of tasks the page keeps (`enhanceTaskFlowHosts` in `shell.js`). It

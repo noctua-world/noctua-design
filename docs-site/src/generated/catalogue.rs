@@ -5835,11 +5835,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentFooterLinePropChildrenDoc,
             },
         ],
-        states: &[DocState {
-            name: "noticed",
-            attribute: "data-nd-notice",
-            doc: Key::ComponentFooterLineStateNoticedDoc,
-        }],
+        states: &[
+            DocState {
+                name: "noticed",
+                attribute: "data-nd-notice",
+                doc: Key::ComponentFooterLineStateNoticedDoc,
+            },
+            DocState {
+                name: "cut",
+                attribute: "data-nd-cut",
+                doc: Key::ComponentFooterLineStateCutDoc,
+            },
+        ],
         keyboard: &[],
         role: None,
         needs_name: false,

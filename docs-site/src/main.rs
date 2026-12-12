@@ -614,6 +614,7 @@ fn copy_runtime(root: &Path, out: &Path) -> Result<usize, String> {
         "split.js",
         "key-capture.js",
         "log.js",
+        "footer-line.js",
         "task-flow.js",
         "tabs.js",
         "date-input.js",

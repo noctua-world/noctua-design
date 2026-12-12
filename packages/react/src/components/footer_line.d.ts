@@ -11,9 +11,9 @@ export type FooterLineKind = "modeline" | "info" | "prompt";
 export interface FooterLineProps {
   /** Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own. */
   kind?: FooterLineKind;
-  /** Whether the line ends in a control that expands it. The control shows while a pointer is over the line or the focus is inside it. On a touch screen it always shows. */
+  /** Whether the line ends in a control that expands it. The control shows while the line is cut, while a pointer is over it and while the focus is inside it. On a touch screen it always shows. */
   expandable?: boolean;
-  /** Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. */
+  /** Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis. */
   expanded?: boolean;
   /** The name of the control while the line is one line tall, such as *Show all*. Wanted in practice by `expandable`. */
   expandLabel?: string;
