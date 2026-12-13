@@ -588,6 +588,117 @@ test("in columns a list enhanced while hidden is measured once it is shown, and 
   expect(await page.evaluate(() => window.ndProbeErrors), "showing the list again said an error on the window").toEqual([]);
 });
 
+test("in columns a list measured inside a transform or a zoom is measured in its own pixels, and no name wraps", async ({
+  page,
+}) => {
+  // A RECTANGLE IS WHERE A BOX IS DRAWN, scaled by every transform and zoom
+  // around it, and a column is written in the list's own pixels. Measured in a
+  // popover that opens from 60%, a list wrote a column 60% as wide and kept
+  // it once the popover stood at its size: a transform changes no size, so
+  // nothing measured it again. Measured where it opens from nothing, it wrote
+  // none. Either way its widest names wrapped. And inside a zoom that stays,
+  // the column it wrote was zoomed a second time. The list is as wide as it
+  // was read before, from border to border, whichever box the page sizes it by.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+      const holder = document.createElement("div");
+      holder.id = "nd-probe-holder";
+      holder.style.inlineSize = `${inline}px`;
+      one.before(holder);
+      holder.append(one);
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  const wrapped = () =>
+    root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    });
+  /** Enhances the list again while what holds it is drawn with `property` at `value`, a frame on. */
+  const enhanceUnder = (property, value) =>
+    root.evaluate(
+      async (one, [name, to]) => {
+        document.getElementById("nd-probe-holder").style.setProperty(name, to);
+        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+        releaseOptionLists(document);
+        enhanceOptionLists(document);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      },
+      [property, value],
+    );
+  /** Takes `property` off what holds the list, a frame on. */
+  const settle = (property) =>
+    root.evaluate(async (one, name) => {
+      document.getElementById("nd-probe-holder").style.removeProperty(name);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, property);
+
+  const padded = "#nd-probe-holder .nd-option-list-items { padding-inline: var(--noctua-space-4); border-inline: var(--noctua-space-1) solid; }";
+  // This site sizes every box by its border, and a page with no reset sizes
+  // it by its content, so both are asked.
+  const sizing = (by) => `#nd-probe-holder .nd-option-list-items { box-sizing: ${by}; }`;
+  for (const [sized, rule] of [
+    ["by its content", sizing("content-box")],
+    ["by its content, padded and bordered", `${padded} ${sizing("content-box")}`],
+    ["by its border, padded and bordered", `${padded} ${sizing("border-box")}`],
+  ]) {
+    await page.evaluate((text) => {
+      document.querySelector('style[data-probe="rule"]')?.remove();
+      const sheet = document.createElement("style");
+      sheet.dataset.probe = "rule";
+      sheet.textContent = text;
+      document.head.append(sheet);
+    }, rule);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const most = await root.evaluate(widest);
+    expect(most, `${sized}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+
+    for (const scale of ["scale(0.6)", "scale(0)"]) {
+      await enhanceUnder("transform", scale);
+      await settle("transform");
+      expect(await column(), `${sized}, measured under ${scale}: the column is not the widest option`).toBeCloseTo(most, 1);
+      expect(await wrapped(), `${sized}, measured under ${scale}: a name wraps once the list stands at its size`).toBe(0);
+    }
+
+    // A zoom draws a border in whole device pixels of its own, so the list
+    // is not quite as wide inside it, and what is asked there is the wrap.
+    await enhanceUnder("zoom", "0.6");
+    expect(await wrapped(), `${sized}: inside a zoom, a name wraps`).toBe(0);
+    await settle("zoom");
+  }
+  await page.evaluate(() => document.querySelector('style[data-probe="rule"]')?.remove());
+});
+
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const locale of ["en", "pt-BR", "qps"]) {

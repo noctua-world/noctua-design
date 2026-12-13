@@ -219,8 +219,17 @@ function buildList(root_) {
  * one column as wide as its widest option (`option-list.css`), so the key, the
  * name, a detail, a tick, the padding and the bar's room are all counted by
  * the engine that draws them. Rounded up to the engine's own step, a
- * sixty-fourth of a pixel, so a column is never a fraction too narrow. A list
- * that is not drawn has no width, and keeps the one it had.
+ * sixty-fourth of a pixel, so a column is never a fraction too narrow: read as
+ * the few decimals an engine writes a width in, it may be one step wider. A
+ * list that is not drawn has no width, and keeps the one it had.
+ *
+ * AND IN THE LIST'S OWN PIXELS, which are what the width is written in. A
+ * box's rectangle is where it is drawn, scaled by every transform and zoom
+ * around it, so a list measured in a popover that opens from 60% wrote a
+ * column 60% as wide, and kept it once the popover stood at its size: a
+ * transform changes no size, so nothing measured it again, and its widest
+ * names wrapped. Measured where it opens from nothing, it wrote nothing. The
+ * width the layout gave it is the one no transform or zoom scales.
  */
 function measureColumns(state) {
   const { root: root_, list } = state;
@@ -230,13 +239,27 @@ function measureColumns(state) {
     return true;
   }
   root_.setAttribute(MEASURING, "");
-  const width = list.getBoundingClientRect().width;
+  const width = laidOut(getComputedStyle(list));
   root_.removeAttribute(MEASURING);
   if (!width) return false;
   const value = `${Math.ceil(width * 64) / 64}px`;
   if (root_.style.getPropertyValue(COLUMN) === value) return false;
   root_.style.setProperty(COLUMN, value);
   return true;
+}
+
+/**
+ * The width the layout gave a box, border to border, in its own pixels: the
+ * used width an engine reports for a box it draws, with its padding and border
+ * where the width leaves them out. Nothing for a box it does not draw, whose
+ * width it reports as `auto`.
+ */
+function laidOut(style) {
+  const width = Number.parseFloat(style.width);
+  if (!width) return 0;
+  if (style.boxSizing === "border-box") return width;
+  const sides = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"];
+  return sides.reduce((sum, side) => sum + (Number.parseFloat(style[side]) || 0), width);
 }
 
 // A FACE THAT ARRIVES LATE draws every name at another width, and no box

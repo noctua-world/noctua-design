@@ -1069,7 +1069,15 @@ option holds and which a list heard only for its children never heard. **A width
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
 it stops hearing the list until the next frame, which tells the size then. Written a frame later
-instead, the first frame a list is drawn in wrapped every name longer than the floor.
+instead, the first frame a list is drawn in wrapped every name longer than the floor. **And it
+reads the width the layout gave the list, not its rectangle**: a rectangle is where a box is drawn,
+scaled by every transform and zoom around it, and the width is written in the list's own pixels.
+Read off the rectangle in a popover that opens from 60%, the column was written 60% as wide and
+kept once the popover stood at its size, since a transform changes no size and nothing measured it
+again; read where it opens from nothing, none was written. So it reads the computed `width` and adds
+the padding and border where `box-sizing` leaves them out. An engine writes that width to a few
+decimals, so the column rounded up to a sixty-fourth may be one sixty-fourth wider than the
+rectangle was.
 
 ### Rails
 
