@@ -4678,6 +4678,8 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
  * colours keep. */
 .nd-codeblock::after {
   border-radius: inherit;
+  /* It lies over the whole of the code, so a press goes through it to the
+     code. */
   pointer-events: none;
 }
 
@@ -11683,6 +11685,8 @@ because a specimen of a `needs_name` component must not render a
   z-index: var(--noctua-layer-sticky);
   outline: inherit;
   outline-offset: inherit;
+  /* It lies over the whole panel, so a press goes through it to what the
+     panel holds. */
   pointer-events: none;
 }
 

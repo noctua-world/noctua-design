@@ -30,9 +30,11 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # `"true"` where a box the panel holds is painted over the band its ring is
 # drawn in, as a block of code or a table's sticky header taken to its edge is,
 # and placing the panel moves nothing it holds. Only there is the outline drawn
-# again by a box over what it holds. A box placed inside a box that scrolls
-# scrolls with it, so a panel a page makes scroll, or one no script has read,
-# keeps the outline on its box alone, and so does every panel nothing covers.
+# again by a box over what it holds, which takes no pointer, so a press on a
+# control the panel holds reaches the control. A box placed inside a box that
+# scrolls scrolls with it, so a panel a page makes scroll, or one no script has
+# read, keeps the outline on its box alone, and so does every panel nothing
+# covers.
 #
 # THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
 # takes the panel's corners, and it stands out over the panel's border as far

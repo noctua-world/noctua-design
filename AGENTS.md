@@ -777,7 +777,10 @@ then the whole of it. `dist/tabs.js` reads which a panel is, as `data-nd-scrolls
 shown, when the keyboard or a seat gives it the focus, and when it scrolls, and the box is drawn
 only on `"false"`, so a panel no script has read keeps the outline too. A `CodeBlock`'s
 surface draws a box, because numbered lines are placed boxes and a marked line's fill lay over a
-ring of the code's own, and its fade keeps the ring's edges while the code has the focus. **A
+ring of the code's own, and its fade keeps the ring's edges while the code has the focus. **Both
+boxes take no pointer**, `pointer-events: none`: each lies over the whole of what it rings, so
+one that took the pointer took a press on a button the panel holds, which pressed nothing, and
+a press on the code, which left the code without the focus. **A
 `Table` is the one region marked outside itself**: its header and its frozen columns stick to the
 edges of the box that scrolls. A ring inside a region lies over the outermost ring's width of what
 the region holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can
@@ -795,9 +798,11 @@ nothing it holds, at rest and with the keyboard's or a seat's focus, holding wor
 across its edge beside a box placed outside it; and a panel with the focus where the page placed
 it, outside any layer and in a layer named before the system's sheets, with the ring drawn over a
 placed fill at its edge, with the page's own ring, or none where the page took it away, and with
-its own under a page's rule for whatever has the focus. `tests/browser/tabs.spec.js` holds what
-`dist/tabs.js` reads a panel as holding: what covers its ring and what does not, what placing it
-would move, and where the page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
+its own under a page's rule for whatever has the focus; and it presses through the box a panel's
+ring and a block of code's ring are drawn as, with the keyboard's focus and a seat's, to a button
+the panel holds, which is pressed, and to the code, which keeps the focus.
+`tests/browser/tabs.spec.js` holds what `dist/tabs.js` reads a panel as holding: what covers its
+ring and what does not, what placing it would move, and where the page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
 and of a region of its own, and not a log's or a panel's.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written

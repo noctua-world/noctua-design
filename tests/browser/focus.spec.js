@@ -24,10 +24,11 @@
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
 //    the box, at the corner, seen against what is under it, and nowhere outside,
 //    over what a panel holds as well as over words, and on a panel that
-//    scrolls once it has scrolled to its end. A table is the one region
-//    marked outside itself, because what it holds sticks to the edges of the
-//    box that scrolls, and its ring is read off the box, all round, beside the
-//    row of headings and once it has stuck.
+//    scrolls once it has scrolled to its end. Where the ring is drawn as a box
+//    over what a region holds, a press goes through the box to what is under
+//    it. A table is the one region marked outside itself, because what it
+//    holds sticks to the edges of the box that scrolls, and its ring is read
+//    off the box, all round, beside the row of headings and once it has stuck.
 //
 // THE FOCUS IS A SEAT'S. `data-nd-seat-focus` is styled exactly as
 // `:focus-visible` is (`gates::seat_twin`, and `seats.spec.js` in pixels), and
@@ -928,6 +929,147 @@ test("a panel stays under a page's header and places nothing, at rest and with t
     one.blur();
     one.removeAttribute(attribute);
   }, FOCUS);
+});
+
+/**
+ * Who answers a pointer at the middle of `target`: `"it"` when the element
+ * the engine hits is `target` or inside it, and the element's id, class or tag
+ * when it is something else.
+ */
+async function hitAt(page, target) {
+  const box = await target.boundingBox();
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const hit = await target.evaluate((one, { x, y }) => {
+    const found = document.elementFromPoint(x, y);
+    if (!found) return "nothing";
+    if (one.contains(found)) return "it";
+    return found.id || found.className || found.tagName;
+  }, point);
+  return { hit, point };
+}
+
+// THE BOX A RING IS DRAWN AS OVER WHAT A REGION HOLDS TAKES NO POINTER. A still
+// panel whose ring what it holds would cover draws it as a box over the whole
+// panel, lifted to the sticky layer, and a block of code's surface draws its
+// ring as a box over the whole of its code. A box is hit by a pointer as any
+// other is unless it says it is not, and nothing else in the suite presses
+// through one: taken out, a press on a button inside the panel reached the
+// panel and pressed nothing. Asked of a panel the script reads, holding a fill
+// at its edge and a button among its words, with the keyboard's focus and with
+// a seat's, by the point the engine hits at the button's middle and by a press
+// there.
+test("a press inside a panel whose ring is drawn over what it holds reaches what is pressed", async ({ page }) => {
+  await page.goto(url(PAGE.tabs));
+  await showParts(page);
+  await page.evaluate(() => {
+    const before = document.createElement("button");
+    before.type = "button";
+    before.id = "nd-probe-before";
+    before.textContent = "Before the panel";
+    const panel = document.createElement("div");
+    panel.id = "nd-probe-panel";
+    panel.className = "nd-tab-panel";
+    panel.setAttribute("aria-label", "Probe");
+    const fill = document.createElement("div");
+    fill.style.cssText = "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words in a panel, from its start to its end, and a control among them. ";
+    const press = document.createElement("button");
+    press.type = "button";
+    press.id = "nd-probe-press";
+    press.textContent = "Press";
+    press.dataset.presses = "0";
+    press.addEventListener("click", () => {
+      press.dataset.presses = String(Number(press.dataset.presses) + 1);
+    });
+    words.append(press);
+    panel.append(fill, words);
+    document.body.append(before, panel);
+  });
+  await enhance(page);
+  const panel = page.locator("#nd-probe-panel");
+  const press = page.locator("#nd-probe-press");
+  await panel.evaluate((element) => element.scrollIntoView({ block: "center" }));
+
+  for (const via of ["keyboard", "seat"]) {
+    await press.evaluate((one) => {
+      one.dataset.presses = "0";
+    });
+    await panel.evaluate((one, attribute) => {
+      one.blur();
+      one.removeAttribute(attribute);
+    }, FOCUS);
+    if (via === "keyboard") {
+      await page.locator("#nd-probe-before").focus();
+      await page.keyboard.press("Tab");
+      await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+    } else {
+      await panel.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
+    }
+    const where = `with the ${via}'s focus`;
+    await expect(panel, `${where}, the panel draws no box over what it holds, so this asks nothing`).toHaveAttribute(
+      "data-nd-covered",
+      "true",
+    );
+    const drawn = await panel.evaluate((one) => getComputedStyle(one, "::after").content);
+    expect(drawn, `${where}, no box is drawn over what the panel holds, so this asks nothing`).not.toBe("none");
+
+    const { hit, point } = await hitAt(page, press);
+    expect(hit, `${where}, what a pointer at the button's middle hits`).toBe("it");
+    await page.mouse.click(point.x, point.y);
+    await expect(press, `${where}, a press on the button`).toHaveAttribute("data-presses", "1");
+  }
+  await panel.evaluate((one, attribute) => {
+    one.blur();
+    one.removeAttribute(attribute);
+  }, FOCUS);
+});
+
+// AND A BLOCK OF CODE KEEPS THE PRESS ITS RING IS DRAWN OVER. The surface takes
+// no focus, so a press its box took from the code also took the focus from it,
+// to nothing. Asked of a block of code and of one that is capped, with the
+// keyboard's focus and with a seat's, by the point the engine hits at the
+// middle of the first line and by a press there, which leaves the focus on the
+// code.
+test("a press on a block of code whose ring is drawn reaches the code", async ({ page }) => {
+  await page.goto(url(PAGE.codeBlock));
+  await showParts(page);
+  const blocks = [
+    { name: "a block of code", selector: ".nd-codeblock-code[role='region']" },
+    {
+      name: "a block of code that is capped",
+      selector: ".nd-codeblock[data-nd-collapsed='true'] > .nd-codeblock-code[role='region']",
+    },
+  ];
+  for (const block of blocks) {
+    const code = page.locator(block.selector).first();
+    const surface = code.locator("xpath=..");
+    const line = code.locator(".nd-codeblock-line").first();
+    await expect(line, `${block.name} has no line, so this asks nothing`).toBeVisible();
+    for (const via of ["keyboard", "seat"]) {
+      const where = `${block.name}, with the ${via}'s focus`;
+      await page.evaluate(() => document.activeElement?.blur());
+      await code.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+      await surface.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      if (via === "keyboard") {
+        await code.focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+        await expect(code, `${where}: the keyboard does not reach the code, so this asks nothing`).toBeFocused();
+      } else {
+        await code.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
+      }
+      const drawn = await surface.evaluate((one) => getComputedStyle(one, "::after").content);
+      expect(drawn, `${where}: the surface draws no ring over the code, so this asks nothing`).not.toBe("none");
+
+      const { hit, point } = await hitAt(page, line);
+      expect(hit, `${where}: what a pointer at the middle of the first line hits`).toBe("it");
+      await page.mouse.click(point.x, point.y);
+      await expect(code, `${where}: a press on the code leaves the focus on it`).toBeFocused();
+      await code.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+    }
+  }
 });
 
 // A PAGE'S OWN RULES FOR ITS PANEL WIN WHILE IT HAS THE FOCUS, as they did in

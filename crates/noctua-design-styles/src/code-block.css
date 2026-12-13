@@ -181,6 +181,8 @@
  * colours keep. */
 .nd-codeblock::after {
   border-radius: inherit;
+  /* It lies over the whole of the code, so a press goes through it to the
+     code. */
   pointer-events: none;
 }
 
