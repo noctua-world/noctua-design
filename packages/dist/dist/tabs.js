@@ -44,6 +44,29 @@
 // panel's own. So a panel with a border is given how far out the box stands,
 // side by side, read at the same moments, and a panel with none is given
 // nothing, which the stylesheet reads as standing where it is placed.
+//
+// AND WHETHER THE BOX IS DRAWN AT ALL, as `data-nd-covered`, read whenever the
+// keyboard or a seat gives a still panel the focus. The box is placed against
+// the panel, so a panel in the flow is placed while it draws it, and a placed
+// box is painted with the placed boxes, in the order of the page: over a
+// header of the page's own placed before it with no z-index, which a panel
+// scrolled under a header that sticks then hid and took the clicks of. 0.4.0's
+// panel stayed under it. So the box is drawn only where it is the one way the
+// ring shows: where a box the panel holds is painted over the band the ring
+// is drawn in, as a block of code or a table's header that sticks is, taken
+// to its edge, and where placing the panel moves nothing it holds. A box placed
+// against something outside the panel would be placed against the panel
+// instead, and one fixed to the window would be held under the page by the
+// panel's stacking context, so a panel holding either keeps its outline, unless
+// the box is no larger than a pixel, as a line written for a screen reader
+// alone is, which shows nothing wherever it stands. Any other panel keeps
+// 0.4.0's place in the paint and its outline, which nothing it holds covers.
+// Read again at the next focus, not while it lasts.
+//
+// AND WHETHER THE PAGE LEFT IT IN THE FLOW, as `data-nd-in-flow`, read at the
+// same moment with the stylesheet's own place for it taken away. The stylesheet
+// places only such a panel, so one the page places, in a layer of its own or
+// in none, whatever order its layers are named in, stays where the page put it.
 
 import { roving } from "./roving.js";
 
@@ -53,15 +76,98 @@ const SCROLLS = "data-nd-scrolls";
 /** How far out over a panel's border the box that draws its ring stands. */
 const RING_INSET = "--nd-tab-panel-ring-inset";
 
+/** The attribute that says a box a still panel holds is painted over its ring. */
+const COVERED = "data-nd-covered";
+
+/** The attribute that says the page left a covered panel in the flow. */
+const IN_FLOW = "data-nd-in-flow";
+
 /** The attribute a seat's focus arrives as (`seats.js`). */
 const SEAT_FOCUS = "data-nd-seat-focus";
+
+/** What a property is where an engine does not know it. */
+const own = (style, property) => style[property] ?? "none";
+
+/**
+ * Whether the box `style` describes is painted after an outline of a box that
+ * holds it: a placed box, or one a stacking context of its own lifts, which an
+ * engine paints with the placed boxes. A z-index lifts only an item of a flex
+ * or a grid box, among boxes that are not placed.
+ */
+function lifted(style, parent) {
+  return (
+    style.position !== "static" ||
+    ["transform", "translate", "rotate", "scale", "filter", "backdropFilter", "clipPath", "maskImage", "perspective"].some(
+      (property) => own(style, property) !== "none",
+    ) ||
+    Number.parseFloat(style.opacity) < 1 ||
+    own(style, "mixBlendMode") !== "normal" ||
+    style.isolation === "isolate" ||
+    /paint|layout|strict|content/.test(style.contain) ||
+    /transform|translate|rotate|scale|opacity|filter|perspective|position|isolation|mix-blend|clip-path|mask/.test(
+      style.willChange,
+    ) ||
+    (style.zIndex !== "auto" && /flex|grid/.test(getComputedStyle(parent).display))
+  );
+}
+
+/**
+ * Whether `element` or anything it holds is drawn larger than a pixel. A box
+ * no larger, as a line written for a screen reader alone is, shows nothing
+ * wherever it is placed.
+ */
+function shows(element) {
+  const large = (one) => [...one.getClientRects()].some((rect) => rect.width > 1 && rect.height > 1);
+  return large(element) || [...element.querySelectorAll("*")].some(large);
+}
+
+/**
+ * Whether `panel` holds a box painted over the band its ring is drawn in, as
+ * deep into it as `depth`, and whether placing the panel would move a box it
+ * holds that shows. What a lifted box holds is painted with it, so it is read
+ * as lifted too.
+ */
+function holds(panel, depth) {
+  const edge = panel.getBoundingClientRect();
+  const over = (rect) =>
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.right > edge.left &&
+    rect.left < edge.right &&
+    rect.bottom > edge.top &&
+    rect.top < edge.bottom &&
+    (rect.left < edge.left + depth ||
+      rect.right > edge.right - depth ||
+      rect.top < edge.top + depth ||
+      rect.bottom > edge.bottom - depth);
+  let covered = false;
+  const walk = (parent, late) => {
+    for (const child of parent.children) {
+      const style = getComputedStyle(child);
+      if (style.display === "none") continue;
+      const rects = [...child.getClientRects()];
+      const outside =
+        style.position === "fixed" ||
+        (style.position === "absolute" && child instanceof HTMLElement && !panel.contains(child.offsetParent));
+      if (outside && shows(child)) return true;
+      const painted = late || lifted(style, parent);
+      if (painted && rects.some(over)) covered = true;
+      if (walk(child, painted)) return true;
+    }
+    return false;
+  };
+  const moves = walk(panel, false);
+  return { covered, moves };
+}
 
 /**
  * Writes whether `panel` is a box that scrolls: one whose overflow is neither
  * `visible` nor `clip` on either axis, which a script, a focus or a search can
  * scroll even where a reader cannot. And how far out the box that draws its
  * ring stands, the width of its border on each side, on a panel that has one.
- * Each only when the answer changed.
+ * And on a still panel that has the keyboard's focus or a seat's, whether the
+ * box is drawn, and whether the page left the panel in the flow. Each only when
+ * the answer changed.
  */
 function readPanel(panel) {
   const style = getComputedStyle(panel);
@@ -72,9 +178,28 @@ function readPanel(panel) {
   // has no style.
   const widths = ["Top", "Right", "Bottom", "Left"].map((side) => Number.parseFloat(style[`border${side}Width`]) || 0);
   const inset = widths.some((width) => width > 0) ? widths.map((width) => `${-width}px`).join(" ") : "";
-  if (panel.style.getPropertyValue(RING_INSET) === inset) return;
-  if (inset) panel.style.setProperty(RING_INSET, inset);
-  else panel.style.removeProperty(RING_INSET);
+  if (panel.style.getPropertyValue(RING_INSET) !== inset) {
+    if (inset) panel.style.setProperty(RING_INSET, inset);
+    else panel.style.removeProperty(RING_INSET);
+  }
+  if (!still) {
+    panel.removeAttribute(COVERED);
+    panel.removeAttribute(IN_FLOW);
+    return;
+  }
+  if (!(panel.matches(":focus") || panel.hasAttribute(SEAT_FOCUS))) return;
+  // The stylesheet's own place for the panel, and the box, are taken away
+  // while it is read, so what is read is the page's: where it put the panel,
+  // and what it placed against what. The ring is the panel's outline, the
+  // system's or the page's, and the band it is drawn in reaches as far into
+  // the panel as the outline is wide or as its offset takes it, the deeper.
+  panel.removeAttribute(COVERED);
+  const depth = Math.max(Number.parseFloat(style.outlineWidth) || 0, -(Number.parseFloat(style.outlineOffset) || 0));
+  const { covered, moves } = holds(panel, depth);
+  const drawn = covered && !moves;
+  const flows = drawn && style.position === "static";
+  if (flows !== panel.hasAttribute(IN_FLOW)) panel.toggleAttribute(IN_FLOW, flows);
+  panel.setAttribute(COVERED, String(drawn));
 }
 
 // WHAT THE MARKUP CLAIMS AND WHAT THIS ADDS.
@@ -111,6 +236,8 @@ export function releaseTabs(root = document) {
       const panel = document.getElementById(tab.getAttribute("aria-controls"));
       panel?.removeAttribute("role");
       panel?.removeAttribute(SCROLLS);
+      panel?.removeAttribute(COVERED);
+      panel?.removeAttribute(IN_FLOW);
       panel?.style.removeProperty(RING_INSET);
     }
     delete strip.dataset.ndEnhanced;

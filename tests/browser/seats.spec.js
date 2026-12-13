@@ -912,6 +912,13 @@ const UNSEEN = [
   // No example holds a `Lineage` card that is a link.
   "a.nd-lineage-card:hover",
   "a.nd-lineage-card:focus-visible",
+  // No example's panel holds a placed box at its edge, which is the one panel
+  // whose ring is drawn again by a box over what it holds, placed while it
+  // has the focus. `focus.spec.js` stands a block of code and a table's header
+  // that sticks there.
+  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:focus-visible',
+  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:focus-visible::after',
+  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"][data-nd-in-flow]:focus-visible',
 ];
 
 /**
@@ -949,12 +956,6 @@ const BLIND = [
   // weight 0.4.0's own rule for the log had, which the region's rule, at the
   // weight of the state alone, draws in the same pixels.
   ".nd-log-lines:focus-visible",
-  // And the box a still panel draws that outline again with, over what it
-  // holds. It takes the panel's own outline and draws it in the same pixels,
-  // so it shows only where a placed box the panel holds stands at its edge,
-  // which no swept example has. `focus.spec.js` stands a block of code and a
-  // table's header that sticks there.
-  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:focus-visible::after',
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

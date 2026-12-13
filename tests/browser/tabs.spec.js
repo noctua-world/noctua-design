@@ -345,3 +345,154 @@ test("the script says how far out over a panel's border its ring stands", async 
   });
   expect(await inset(), "a released panel still says how far out its ring stands").toBe("");
 });
+
+test("the script says whether what a still panel holds covers its ring, and whether the page left it in the flow", async ({
+  page,
+}) => {
+  // THE BOX THAT DRAWS A STILL PANEL'S RING OVER WHAT IT HOLDS IS PLACED
+  // AGAINST IT, and a placed panel is painted with the placed boxes: placed
+  // whenever it had the focus, a panel scrolled under a header of the page's
+  // own with no z-index was drawn over the header and took its clicks. So as the
+  // keyboard or a seat gives a still panel the focus, the script writes whether
+  // a box the panel holds is painted over the band its ring is drawn in,
+  // `data-nd-covered`, which the stylesheet draws the box on alone: `"false"`
+  // where nothing covers it, and where placing the panel would move a box it
+  // holds that shows. And `data-nd-in-flow` where the page left the panel in the
+  // flow, the one panel the stylesheet places.
+  const set = await strip(page);
+  const tab = set.locator('[role="tab"][aria-selected="true"]');
+  const id = await tab.getAttribute("aria-controls");
+  const panel = page.locator(`#${id}`);
+  await expect(panel, "a panel shown, with no focus").not.toHaveAttribute("data-nd-covered");
+  await expect(panel, "a panel shown, with no focus").not.toHaveAttribute("data-nd-in-flow");
+  const focus = async (via) => {
+    await panel.evaluate((one) => {
+      one.blur();
+      one.removeAttribute("data-nd-seat-focus");
+    });
+    if (via === "keyboard") {
+      await tab.focus();
+      await page.keyboard.press("Tab");
+      await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+    } else {
+      await panel.evaluate((one) => one.setAttribute("data-nd-seat-focus", "2"));
+    }
+  };
+  // Words after what the panel holds, so the panel is as wide as a line of
+  // them and a block it holds runs across it.
+  const holding = (html) =>
+    panel.evaluate((one, markup) => {
+      one.innerHTML = `${markup}<p>Words in a panel, from its start to its end, after what it holds.</p>`;
+    }, html);
+  const position = () => panel.evaluate((one) => getComputedStyle(one).position);
+
+  const fill = "block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+  const placedFill = `<div style="position:relative;${fill}"></div>`;
+  const cases = [
+    { name: "words alone", html: "<p>Words in a panel, from its start to its end.</p>", covered: false },
+    { name: "a fill in the flow, which its ring is drawn over", html: `<div style="${fill}"></div>`, covered: false },
+    { name: "a placed fill at its edge", html: placedFill, covered: true },
+    {
+      name: "a fill that sticks",
+      html: `<div style="position:sticky;inset-block-start:0;${fill}"></div>`,
+      covered: true,
+    },
+    { name: "a fill a transform lifts", html: `<div style="transform:translateX(0);${fill}"></div>`, covered: true },
+    { name: "a fill an opacity lifts", html: `<div style="opacity:0.99;${fill}"></div>`, covered: true },
+    {
+      name: "a fill a z-index lifts, in a flex box",
+      html: `<div style="display:flex"><div style="z-index:1;flex:1;${fill}"></div></div>`,
+      covered: true,
+    },
+    {
+      name: "a placed fill clear of its edge",
+      html: `<div style="position:relative;margin-inline:var(--noctua-space-4);${fill}"></div>`,
+      covered: false,
+    },
+    {
+      name: "a fill at its edge, held by a placed box clear of it",
+      html:
+        '<div style="position:relative;margin-inline:var(--noctua-space-4)">' +
+        `<div style="margin-inline:calc(-1 * var(--noctua-space-4));${fill}"></div></div>`,
+      covered: true,
+    },
+    {
+      name: "a placed fill and a box placed against what holds the panel",
+      html: `${placedFill}<span style="position:absolute;inset-block-start:0">Placed</span>`,
+      covered: false,
+    },
+    {
+      name: "a placed fill and a box fixed to the window",
+      html: `${placedFill}<span style="position:fixed;inset-block-end:0">Fixed</span>`,
+      covered: false,
+    },
+    {
+      name: "a placed fill and a box placed inside it",
+      html: `<div style="position:relative;${fill}"><span style="position:absolute;inset-block-start:0">Placed</span></div>`,
+      covered: true,
+    },
+    {
+      name: "a placed fill and a line for a screen reader alone",
+      html: `${placedFill}<span class="nd-visually-hidden">Read alone</span>`,
+      covered: true,
+    },
+  ];
+  for (const one of cases) {
+    await holding(one.html);
+    for (const via of ["keyboard", "seat"]) {
+      await focus(via);
+      const where = `${one.name}, with the ${via}'s focus`;
+      await expect(panel, where).toHaveAttribute("data-nd-covered", String(one.covered));
+      if (one.covered) await expect(panel, `${where}: left in the flow`).toHaveAttribute("data-nd-in-flow", "");
+      else await expect(panel, `${where}: left in the flow`).not.toHaveAttribute("data-nd-in-flow");
+      expect(await position(), `${where}: placed`).toBe(one.covered ? "relative" : "static");
+    }
+  }
+
+  // A PANEL THE PAGE PLACES is read where the page put it, and not placed again.
+  await holding(placedFill);
+  await panel.evaluate((one) => {
+    one.blur();
+    one.removeAttribute("data-nd-seat-focus");
+    one.style.position = "sticky";
+    one.style.insetBlockStart = "0";
+  });
+  await focus("keyboard");
+  await expect(panel, "a panel the page places").toHaveAttribute("data-nd-covered", "true");
+  await expect(panel, "a panel the page places is read as left in the flow").not.toHaveAttribute("data-nd-in-flow");
+  expect(await position(), "a panel the page places, with the focus").toBe("sticky");
+
+  // A PANEL MADE TO SCROLL keeps its outline, and nothing of the box is left.
+  await panel.evaluate((one) => {
+    one.blur();
+    one.style.position = "";
+    one.style.insetBlockStart = "";
+  });
+  await focus("keyboard");
+  await expect(panel, "a still panel holding a placed fill").toHaveAttribute("data-nd-in-flow", "");
+  await panel.evaluate((one) => {
+    one.blur();
+    one.style.blockSize = "var(--noctua-space-16)";
+    one.style.overflow = "auto";
+  });
+  await focus("keyboard");
+  await expect(panel, "a panel that scrolls").toHaveAttribute("data-nd-scrolls", "true");
+  await expect(panel, "a panel that scrolls is read as covered").not.toHaveAttribute("data-nd-covered");
+  await expect(panel, "a panel that scrolls is read as left in the flow").not.toHaveAttribute("data-nd-in-flow");
+
+  // Taken back off, the strip leaves nothing of it behind.
+  await panel.evaluate((one) => {
+    one.blur();
+    one.style.blockSize = "";
+    one.style.overflow = "";
+  });
+  await focus("seat");
+  await expect(panel, "a still panel holding a placed fill, again").toHaveAttribute("data-nd-covered", "true");
+  await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { releaseTabs } = await import(new URL("tabs.js", tag.src).href);
+    releaseTabs(document);
+  });
+  await expect(panel, "a released panel still says whether its ring is covered").not.toHaveAttribute("data-nd-covered");
+  await expect(panel, "a released panel still says whether it is in the flow").not.toHaveAttribute("data-nd-in-flow");
+});

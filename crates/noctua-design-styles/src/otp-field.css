@@ -258,17 +258,19 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
-/* A PANEL IS MARKED INSIDE ITS OWN BOX, AND OVER WHAT IT HOLDS. It is a region
- * as wide as the tabs, so a ring outside it is cut by whatever holds it, as a
- * window's drawer cuts it. And it holds what a page puts in it: an outline
- * inside it is painted under every placed box it holds, so a block of code or
- * a table's sticky header taken to its edge hid the ring's sides there. So the
- * panel's outline is drawn again by a box over the panel, drawn last, which
- * takes the outline the panel has: the system's ring, or the page's own, or
- * none where the page took it away. For as long as the panel has the focus it
- * is a stacking context of its own, so a box it holds that a z-index lifts is
- * lifted inside it and under the ring, never over the page. `dist/tabs.js`
- * makes a panel a stop and a `role="tabpanel"` together.
+/* A PANEL IS MARKED INSIDE ITS OWN BOX, AND OVER WHAT IT HOLDS WHERE THAT IS
+ * THE ONE WAY ITS RING SHOWS. It is a region as wide as the tabs, so a ring
+ * outside it is cut by whatever holds it, as a window's drawer cuts it. And it
+ * holds what a page puts in it: an outline inside it is painted under every
+ * placed box it holds, so a block of code or a table's sticky header taken to
+ * its edge hid the ring's sides there. So where `dist/tabs.js` reads such a box
+ * over the band the ring is drawn in, `data-nd-covered="true"`, the panel's
+ * outline is drawn again by a box over the panel, drawn last, which takes the
+ * outline the panel has: the system's ring, or the page's own, or none where
+ * the page took it away. For as long as that panel has the focus it is a
+ * stacking context of its own, so a box it holds that a z-index lifts is lifted
+ * inside it and under the ring, never over the page. `dist/tabs.js` makes a
+ * panel a stop and a `role="tabpanel"` together.
  *
  * THE BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
  * takes the panel's corners: square, it drew a second ring whose corners stood
@@ -282,18 +284,22 @@ because a specimen of a `needs_name` component must not render a
  * a page's rule on every element that has the focus does not outweigh it, and
  * a page's own rule for its panel, linked after this sheet, does.
  *
- * PLACED ONLY WHILE THE RING IS DRAWN, AND ONLY WHERE THE PAGE DOES NOT PLACE
- * IT. The box is placed against the panel, so the panel is a placed box for
- * as long as it draws it, and at rest it is the box in the flow 0.4.0 drew.
- * Placed at rest, it was painted with the placed boxes, after a page's own
- * header placed before it with no z-index: a panel scrolled under a header
- * that sticks was drawn over the header and took its clicks, and a box placed
- * inside the panel was placed against the panel and not against what held
- * it. While it has the focus it is both. And what places it is written in the
- * layer every rule outside it beats: written outside any layer, it took a
- * panel the page had placed, stacked with its siblings in a box, out of its
- * place and into the flow the moment the panel took the focus. A panel the
- * page places is already a box the ring can be placed against.
+ * PLACED ONLY WHERE IT DRAWS THE BOX, AND ONLY WHERE THE PAGE LEFT IT IN THE
+ * FLOW. The box is placed against the panel, and a placed box is painted with
+ * the placed boxes, in the order of the page: placed, a panel scrolled under a
+ * header of the page's own that sticks with no z-index was drawn over the
+ * header and took its clicks, at rest and then with the focus, and a box placed
+ * inside it was placed against it and not against what held it. 0.4.0's panel
+ * was the box in the flow, under the header. So any other panel is that box,
+ * with the focus too, and its outline, which nothing it holds covers, is its
+ * ring. A covered panel with the focus is painted with the placed boxes, as the
+ * box it holds that covers its edge already was. `dist/tabs.js` draws no box
+ * where placing the panel would move what it holds: a box placed against
+ * something outside the panel, or fixed to the window. And it writes
+ * `data-nd-in-flow` only where the page left the panel in the flow, read with
+ * this sheet's place for it taken away, so a panel the page places, in a layer
+ * of its own or in none, stays where the page put it, and the box is placed
+ * against it as it stands.
  *
  * ONLY ON A PANEL THAT DOES NOT SCROLL. The box is placed against the panel,
  * and a box placed inside a box that scrolls scrolls with what it holds: on a
@@ -311,18 +317,19 @@ because a specimen of a `needs_name` component must not render a
 /* The box's corners are the panel's, written where the focus is not asked
    for, as every corner is (`gates::focus_corners`): with no focus no box is
    drawn, so they round nothing until the ring. */
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]::after {
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]::after {
   border-radius: inherit;
 }
 
-@layer noctua-defaults {
-  .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
-    position: relative;
-    isolation: isolate;
-  }
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:is(:focus-visible, [data-nd-seat-focus]) {
+  isolation: isolate;
 }
 
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus])::after {
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"][data-nd-in-flow]:is(:focus-visible, [data-nd-seat-focus]) {
+  position: relative;
+}
+
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:is(:focus-visible, [data-nd-seat-focus])::after {
   content: "";
   position: absolute;
   inset: var(--nd-tab-panel-ring-inset);

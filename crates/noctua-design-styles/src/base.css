@@ -16,8 +16,8 @@
  *
  * The cut a `FooterLine` makes across the line, on the part of a page's that
  * gives way, is written here too, so the part's own overflow and the page's
- * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
- * draws its ring, so a panel the page places stays where the page put it
+ * beat it (`footer.css`). The place a `TabPanel` takes to draw its ring is not:
+ * `dist/tabs.js` asks for it only where the page left the panel in the flow
  * (`otp-field.css`). The corners a control that draws no box of its own rounds
  * its ring with are not here: they are set with the focus, outside any layer,
  * as 0.4.0 set them (below). */
@@ -146,12 +146,13 @@
  * region has the focus the ring lies over the outermost ring's width of what it
  * holds, words included. So a component whose region holds what a page puts in
  * it, and does not scroll, draws its ring as a box of its own over what it
- * holds (a `TabPanel` that `dist/tabs.js` has read as still, and a
- * `CodeBlock`'s surface), and one whose own placed boxes stand at the edges of
- * a box that scrolls draws it outside (`Table`): a box drawn over what a box
- * scrolls scrolls with it, which is why a `TabPanel` a page makes scroll keeps
- * this outline. A page's own region that holds a placed box with a fill at its
- * edge gives that box room, or draws its ring over it the same way.
+ * holds (a `TabPanel` that `dist/tabs.js` has read as still and as holding
+ * such a box at its edge, and a `CodeBlock`'s surface), and one whose own
+ * placed boxes stand at the edges of a box that scrolls draws it outside
+ * (`Table`): a box drawn over what a box scrolls scrolls with it, which is why
+ * a `TabPanel` a page makes scroll keeps this outline. A page's own region that
+ * holds a placed box with a fill at its edge gives that box room, or draws its
+ * ring over it the same way.
  *
  * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
  * `:where()`. In 0.4.0 a region of no component took its ring from that rule

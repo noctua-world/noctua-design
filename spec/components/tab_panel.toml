@@ -23,13 +23,16 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # both could not have separated them at render either. `CodeBlock` hit the same
 # wall over line numbers, and `Lineage` over its graph.
 #
-# ITS RING IS DRAWN OVER WHAT IT HOLDS, WHERE IT DOES NOT SCROLL. `dist/tabs.js`
-# makes a panel a stop, and writes `data-nd-scrolls` on it, `true` or `false`,
-# as it is shown, takes the focus or scrolls. A still panel's outline is drawn
-# again by a box over what it holds, which a block of code taken to its edge
-# cannot cover. A box placed inside a box that scrolls scrolls with it, so a
-# panel a page makes scroll, or one no script has read, keeps the outline on
-# its box alone.
+# ITS RING IS DRAWN OVER WHAT IT HOLDS, WHERE THAT COVERS IT AND IT DOES NOT
+# SCROLL. `dist/tabs.js` makes a panel a stop, and writes `data-nd-scrolls` on
+# it, `true` or `false`, as it is shown, takes the focus or scrolls. On a still
+# panel the keyboard or a seat gives the focus it writes `data-nd-covered`:
+# `"true"` where a box the panel holds is painted over the band its ring is
+# drawn in, as a block of code or a table's sticky header taken to its edge is,
+# and placing the panel moves nothing it holds. Only there is the outline drawn
+# again by a box over what it holds. A box placed inside a box that scrolls
+# scrolls with it, so a panel a page makes scroll, or one no script has read,
+# keeps the outline on its box alone, and so does every panel nothing covers.
 #
 # THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
 # takes the panel's corners, and it stands out over the panel's border as far
@@ -45,13 +48,14 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # whatever has the focus does not outweigh it, and a page's rule for its panel,
 # linked after the system's sheet, does.
 #
-# IT IS PLACED ONLY WHILE IT DRAWS THAT RING, AND NEVER OVER THE PAGE'S PLACE.
-# The ring is placed against the panel, and at rest the panel is the box in the
-# flow 0.4.0 drew, so a page's own header placed before it with no z-index
-# stays over it, and a box placed inside it is placed against what holds the
-# panel. With the focus, what places it is in `@layer noctua-defaults`, so a
-# panel the page places, stacked with its siblings, stays where the page put
-# it.
+# IT IS PLACED ONLY WHILE IT DRAWS THAT BOX, AND NEVER OVER THE PAGE'S PLACE.
+# The box is placed against the panel, and a placed panel is painted with the
+# placed boxes: placed whenever it had the focus, a panel scrolled under a
+# header of the page's own with no z-index was drawn over the header. Every
+# other panel is the box in the flow 0.4.0 drew, at rest and with the focus.
+# And `dist/tabs.js` writes `data-nd-in-flow` only where the page left the
+# panel in the flow, so a panel the page places, stacked with its siblings,
+# stays where the page put it, whatever order its layers are named in.
 
 [prop.name]
 type = "text"

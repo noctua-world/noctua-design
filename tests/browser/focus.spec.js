@@ -432,19 +432,43 @@ async function ownRegion(page) {
 }
 
 /**
- * A tab's panel as `dist/tabs.js` leaves one that does not scroll, holding
- * `what`, a copy of the first part of the page `selector` names, and words
- * after it. Each is taken to the panel's edges, as a page puts them there.
+ * The panel `#nd-probe-panel` a test has put on the page, given to
+ * `dist/tabs.js` as a page's own is: a strip of one tab that names it, hidden,
+ * is put before it and enhanced by the script the page loaded, so the panel is
+ * shown, made a stop and read at every focus, as `data-nd-covered` among the
+ * rest.
+ */
+async function enhance(page) {
+  await page.evaluate(async () => {
+    const panel = document.querySelector("#nd-probe-panel");
+    const strip = document.createElement("div");
+    strip.dataset.ndTabs = "probe";
+    strip.hidden = true;
+    const tab = document.createElement("a");
+    tab.className = "nd-tab";
+    tab.href = "#nd-probe-panel";
+    tab.setAttribute("aria-controls", "nd-probe-panel");
+    tab.textContent = "Probe";
+    strip.append(tab);
+    panel.before(strip);
+    const shell = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { enhanceTabs } = await import(new URL("tabs.js", shell.src).href);
+    enhanceTabs(strip.parentElement);
+  });
+  await expect(page.locator("#nd-probe-panel"), "the script did not take the panel").toHaveAttribute("role", "tabpanel");
+}
+
+/**
+ * A tab's panel as `dist/tabs.js` leaves one, holding `what`, a copy of the
+ * first part of the page `selector` names, and words after it. Each is taken
+ * to the panel's edges, as a page puts them there.
  */
 async function panelOf(page, selector) {
   await page.evaluate((what) => {
     const panel = document.createElement("div");
     panel.id = "nd-probe-panel";
     panel.className = "nd-tab-panel";
-    panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", "Probe");
-    panel.dataset.ndScrolls = "false";
-    panel.tabIndex = 0;
     const part = document.querySelector(what).cloneNode(true);
     for (const named of [part, ...part.querySelectorAll("[id]")]) named.removeAttribute("id");
     const words = document.createElement("p");
@@ -453,6 +477,7 @@ async function panelOf(page, selector) {
     panel.append(part, words);
     document.querySelector(".nd-main").prepend(panel);
   }, selector);
+  await enhance(page);
 }
 
 /**
@@ -698,14 +723,15 @@ for (const mode of ["light", "dark"]) {
 }
 
 // AND NEVER OVER THE PAGE. A panel's ring is a box lifted over what the panel
-// holds, a table's sticky header among it, and for as long as the panel has the
-// focus the panel is a stacking context of its own, so the lift stays inside
-// it: what the page stands over the panel at the same height, as a sticky
-// header of the page's own does once it scrolls, is drawn over the ring too.
-// The panel and what stands over it are the page's own, at its foot, because
-// a stacking context round an example's stage would keep the lift in it
-// whatever the panel did, and the site's frosted header would blur the two
-// together at its top.
+// holds where that covers its edge, a table's sticky header among it, and for
+// as long as the panel has the focus the panel is a stacking context of its
+// own, so the lift stays inside it: what the page stands over the panel at the
+// same height, as a sticky header of the page's own does once it scrolls, is
+// drawn over the ring too. The panel holds a placed box with a fill across its
+// whole width, so the box is drawn. The panel and what stands over it are the
+// page's own, at its foot, because a stacking context round an example's stage
+// would keep the lift in it whatever the panel did, and the site's frosted
+// header would blur the two together at its top.
 test("a panel's ring is drawn under what the page stands over the panel", async ({ page }) => {
   await page.goto(url(PAGE.tabs));
   await showParts(page);
@@ -713,17 +739,23 @@ test("a panel's ring is drawn under what the page stands over the panel", async 
     const panel = document.createElement("div");
     panel.id = "nd-probe-panel";
     panel.className = "nd-tab-panel";
-    panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", "Probe");
-    panel.dataset.ndScrolls = "false";
-    panel.tabIndex = 0;
+    const fill = document.createElement("div");
+    fill.style.cssText = "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
     const words = document.createElement("p");
     words.style.margin = "0";
     words.textContent = "Words in a panel, from its start to its end. ".repeat(12);
-    panel.append(words);
+    panel.append(fill, words);
     document.body.append(panel);
   });
+  await enhance(page);
   const panel = page.locator("#nd-probe-panel");
+  await panel.evaluate((one, focus) => one.setAttribute(focus, "1"), FOCUS);
+  await expect(panel, "the panel draws no box over what it holds, so this asks nothing").toHaveAttribute(
+    "data-nd-covered",
+    "true",
+  );
+  await panel.evaluate((one, focus) => one.removeAttribute(focus), FOCUS);
   await panel.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const box = await panel.boundingBox();
   await page.evaluate(({ x, y }) => {
@@ -751,16 +783,22 @@ test("a panel's ring is drawn under what the page stands over the panel", async 
   expect(free.moved, "no ring is drawn where nothing stands over the panel, so this asks nothing").toBe(true);
 });
 
-// AT REST A PANEL IS THE BOX IN THE FLOW 0.4.0 DREW. Its ring is placed against
-// it, so it is a placed box only while it draws the ring. Placed at rest, it was
-// painted with the placed boxes, after a header of the page's own placed before
-// it with no z-index: a panel scrolled under a header that sticks was drawn
-// over the header and took its clicks. And a box placed inside it was placed
-// against the panel rather than against what holds it. Both are asked with
-// nothing focused, in a box of the page's own at its foot, placed as a page
-// places a header and what it holds, which then stands over the panel as 0.4.0
-// drew it.
-test("at rest a panel stays under a page's header and places nothing", async ({ page }) => {
+// A PANEL IS THE BOX IN THE FLOW 0.4.0 DREW, AT REST AND WITH THE FOCUS,
+// WHEREVER ITS OUTLINE IS ITS RING. The box that draws its ring over what it
+// holds is placed against it, and a placed box is painted with the placed
+// boxes, after a header of the page's own placed before it with no z-index: a
+// panel scrolled under a header that sticks was drawn over the header and took
+// its clicks, at rest and then whenever it had the focus. And a box placed
+// inside it was placed against the panel rather than against what holds it.
+// So the panel is placed only where what it holds covers its ring, and never
+// where placing it moves a box it holds. Asked of a panel the script reads, in
+// a box of the page's own at its foot, placed as a page places a header and
+// what it holds, which then stands over the panel as 0.4.0 drew it: with
+// nothing focused, with the keyboard's focus and with a seat's, holding words
+// and a box placed against the page's box; holding a placed box with a fill
+// across its edge as well, which the box placed outside it keeps from being
+// covered; and holding words alone.
+test("a panel stays under a page's header and places nothing, at rest and with the focus", async ({ page }) => {
   await page.goto(url(PAGE.tabs));
   await showParts(page);
   await page.evaluate(() => {
@@ -772,14 +810,15 @@ test("at rest a panel stays under a page's header and places nothing", async ({ 
     head.style.cssText =
       "position:sticky;inset-block-start:var(--nd-header-h);block-size:var(--noctua-space-12);" +
       "background:var(--nc-color-surface)";
-    head.textContent = "A header of the page's own";
+    const before = document.createElement("button");
+    before.type = "button";
+    before.id = "nd-probe-before";
+    before.textContent = "A header of the page's own";
+    head.append(before);
     const panel = document.createElement("div");
     panel.id = "nd-probe-panel";
     panel.className = "nd-tab-panel";
-    panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", "Probe");
-    panel.dataset.ndScrolls = "false";
-    panel.tabIndex = 0;
     const placed = document.createElement("span");
     placed.id = "nd-probe-placed";
     placed.style.cssText = "position:absolute;inset-block-start:0;inset-inline-start:0";
@@ -793,40 +832,102 @@ test("at rest a panel stays under a page's header and places nothing", async ({ 
     holder.append(head, panel, after);
     document.body.append(holder);
   });
+  await enhance(page);
+  const panel = page.locator("#nd-probe-panel");
   const read = () =>
     page.evaluate(() => {
       const holder = document.querySelector("#nd-probe-holder").getBoundingClientRect();
       const head = document.querySelector("#nd-probe-head");
-      const panel = document.querySelector("#nd-probe-panel").getBoundingClientRect();
-      const placed = document.querySelector("#nd-probe-placed").getBoundingClientRect();
+      const one = document.querySelector("#nd-probe-panel");
+      const panel = one.getBoundingClientRect();
+      const placed = document.querySelector("#nd-probe-placed")?.getBoundingClientRect();
       const box = head.getBoundingClientRect();
       const hit = document.elementFromPoint((box.left + box.right) / 2, box.top + (box.height * 3) / 4);
       return {
         head: box.toJSON(),
         panel: panel.toJSON(),
+        position: getComputedStyle(one).position,
         hit: hit && (head.contains(hit) ? "the header" : hit.closest("#nd-probe-panel") ? "the panel" : hit.tagName),
         panelFromHolder: panel.top - holder.top,
-        placedFromHolder: placed.top - holder.top,
+        placedFromHolder: placed ? placed.top - holder.top : 0,
       };
     });
+  // The panel's top halfway up the header, which sticks over it.
+  const under = () =>
+    page.evaluate(() => {
+      const head = document.querySelector("#nd-probe-head").getBoundingClientRect();
+      const panel = document.querySelector("#nd-probe-panel").getBoundingClientRect();
+      const stuck = Number.parseFloat(getComputedStyle(document.querySelector("#nd-probe-head")).insetBlockStart);
+      window.scrollBy(0, panel.top - (stuck + head.height / 2));
+    });
+  const asked = async (what) => {
+    await under();
+    const scrolled = await read();
+    expect(scrolled.panel.top, `${what}: the panel is not under the header, so this asks nothing`).toBeLessThan(
+      scrolled.head.bottom - 1,
+    );
+    expect(scrolled.panel.top, `${what}: the panel is not under the header, so this asks nothing`).toBeGreaterThan(
+      scrolled.head.top,
+    );
+    expect(scrolled.position, `${what}: the panel is placed`).toBe("static");
+    expect(scrolled.hit, `${what}: the panel is drawn over the page's header, and takes its clicks`).toBe("the header");
+    expect(scrolled.placedFromHolder, `${what}: the box the panel holds is placed against the panel`).toBeCloseTo(0, 1);
+  };
+  const focus = async (via) => {
+    await panel.evaluate((one, attribute) => {
+      one.blur();
+      one.removeAttribute(attribute);
+    }, FOCUS);
+    if (via === "keyboard") {
+      await page.locator("#nd-probe-before").focus();
+      await page.keyboard.press("Tab");
+      await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+    } else {
+      await panel.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
+    }
+    await expect(panel, "the panel is not read as still, so this asks nothing").toHaveAttribute("data-nd-scrolls", "false");
+  };
+
   const laid = await read();
   expect(laid.panelFromHolder, "the panel begins where its holder does, so this asks nothing").toBeGreaterThan(1);
   expect(laid.placedFromHolder, "the box the panel holds is placed against the panel").toBeCloseTo(0, 1);
-  // The panel's top halfway up the header, which sticks over it.
-  await page.evaluate(() => {
-    const head = document.querySelector("#nd-probe-head").getBoundingClientRect();
-    const panel = document.querySelector("#nd-probe-panel").getBoundingClientRect();
-    const stuck = Number.parseFloat(getComputedStyle(document.querySelector("#nd-probe-head")).insetBlockStart);
-    window.scrollBy(0, panel.top - (stuck + head.height / 2));
+  await asked("at rest");
+  for (const via of ["keyboard", "seat"]) {
+    await focus(via);
+    await asked(`with the ${via}'s focus, holding a box placed outside it`);
+  }
+
+  // A FILL ACROSS ITS EDGE, which only the box could draw the ring over, and
+  // the box placed against the page's own, which placing the panel would move.
+  await panel.evaluate((one) => {
+    const fill = document.createElement("div");
+    fill.id = "nd-probe-fill";
+    fill.style.cssText = "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+    one.prepend(fill);
   });
-  const scrolled = await read();
-  expect(scrolled.panel.top, "the panel is not under the header, so this asks nothing").toBeLessThan(
-    scrolled.head.bottom - 1,
-  );
-  expect(scrolled.panel.top, "the panel is not under the header, so this asks nothing").toBeGreaterThan(
-    scrolled.head.top,
-  );
-  expect(scrolled.hit, "the panel is drawn over the page's header, and takes its clicks").toBe("the header");
+  for (const via of ["keyboard", "seat"]) {
+    await focus(via);
+    await expect(panel, `with the ${via}'s focus, the box placed outside it is moved`).toHaveAttribute(
+      "data-nd-covered",
+      "false",
+    );
+    await asked(`with the ${via}'s focus, holding a fill and a box placed outside it`);
+  }
+
+  // WORDS ALONE, which nothing covers: the panel's outline is its ring.
+  await panel.evaluate((one) => {
+    one.querySelector("#nd-probe-fill").remove();
+    one.querySelector("#nd-probe-placed").remove();
+  });
+  for (const via of ["keyboard", "seat"]) {
+    await focus(via);
+    await expect(panel, `with the ${via}'s focus, words cover the ring`).toHaveAttribute("data-nd-covered", "false");
+    await asked(`with the ${via}'s focus, holding words`);
+  }
+  await panel.evaluate((one, attribute) => {
+    one.blur();
+    one.removeAttribute(attribute);
+  }, FOCUS);
 });
 
 // A PAGE'S OWN RULES FOR ITS PANEL WIN WHILE IT HAS THE FOCUS, as they did in
@@ -950,6 +1051,55 @@ test("a page's own rules for a panel hold while it has the focus", async ({ page
   shots.seated = await page.screenshot({ clip });
   expect(await moved(points["inside its start"]), "a seat's ring is not drawn on the panel the page placed").toBe(true);
   await panel.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+
+  // A PLACED BOX WITH A FILL ACROSS ITS START, which only the box that draws
+  // the ring over what the panel holds marks, so the panel draws it, and still
+  // where the page put the panel: placed outside any layer, and placed in a
+  // layer of the page's own named before the system's sheets, which ranks
+  // under every layer they name.
+  await panel.evaluate((one) => {
+    const fill = document.createElement("div");
+    fill.id = "nd-probe-fill";
+    fill.style.cssText = "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+    one.prepend(fill);
+  });
+  const across = await page.locator("#nd-probe-fill").evaluate((one) => {
+    const at = one.getBoundingClientRect();
+    return at.top + at.height / 2;
+  });
+  const overFill = [left + 0.5, across - clip.y];
+  for (const layered of [false, true]) {
+    const where = layered ? "placed in a layer named first" : "placed outside any layer";
+    await panel.evaluate((one) => one.blur());
+    if (layered) {
+      await page.evaluate(() => {
+        const first = document.createElement("style");
+        first.textContent = "@layer nd-probe-page;";
+        document.head.prepend(first);
+      });
+    }
+    await own.evaluate(
+      (tag, css) => {
+        tag.textContent = css;
+      },
+      layered ? `@layer nd-probe-page { ${placed} }` : placed,
+    );
+    await page.mouse.move(0, 0);
+    const still = await read();
+    expect(still.position, `${where}: the page places no panel, so this asks nothing`).toBe("absolute");
+    expect(still.top, `${where}: the page's place moved at rest, so this asks nothing`).toBeCloseTo(rest.top, 1);
+    shots.rest = await page.screenshot({ clip });
+    await focus();
+    await expect(panel, `${where}: the panel draws no box over what it holds`).toHaveAttribute("data-nd-covered", "true");
+    await expect(panel, `${where}: the panel is read as left in the flow`).not.toHaveAttribute("data-nd-in-flow");
+    const drawn = await read();
+    expect(drawn.position, `${where}: the page's place for the panel, with the focus`).toBe(rest.position);
+    expect(drawn.top, `${where}: where the page put the panel, with the focus`).toBeCloseTo(rest.top, 1);
+    expect(drawn.height, `${where}: as tall as the page made the panel, with the focus`).toBeCloseTo(rest.height, 1);
+    shots.seated = await page.screenshot({ clip });
+    expect(await moved(overFill), `${where}: no ring is drawn over the box the panel holds`).toBe(true);
+  }
+  await panel.evaluate((one) => one.blur());
 });
 
 // A PANEL THE PAGE ROUNDS OR BORDERS IS MARKED ONCE, ON ITS OWN EDGE, as 0.4.0
@@ -959,10 +1109,11 @@ test("a page's own rules for a panel hold while it has the focus", async ({ page
 // stood out past every rounded corner, and inside a panel the page bordered a
 // second ring ran along the border, beside the panel's own over it. So the box
 // takes the panel's corners and stands out over its border. Asked of the page's
-// first panel as the script leaves it, with the system's ring and the page's
-// own, by the keyboard and by a seat, at the points where the second ring
-// stood; and of a panel that holds a placed box at its side, under a ring the
-// page draws inside its border, which only the box draws over what it holds.
+// first panel as the script leaves it, holding a placed box with a fill across
+// its start, which is where the box is drawn, with the system's ring and the
+// page's own, by the keyboard and by a seat, at the points where the second
+// ring stood; and under a ring the page draws inside its border, which only the
+// box draws over what the panel holds.
 test("a panel the page rounds or borders is marked once, on its own edge", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(url(PAGE.tabs));
@@ -995,21 +1146,27 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
   const bordered = ".nd-probe-own { border: var(--noctua-space-1) solid var(--nc-color-border-strong); }";
   const ring = (at) =>
     `.nd-probe-own:focus-visible { outline: var(--noctua-focus-width) solid var(--nc-color-danger); outline-offset: ${at}; }`;
-  // A box the panel holds at its start, placed, with a fill across the panel.
-  const fill = async (on) =>
-    panel.evaluate((one, wanted) => {
-      one.querySelector("#nd-probe-fill")?.remove();
-      if (!wanted) return;
-      const box = document.createElement("div");
-      box.id = "nd-probe-fill";
-      box.style.cssText =
-        "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
-      one.prepend(box);
-    }, on);
+  // A box the panel holds at its start, placed, with a fill across the panel,
+  // and with `bleed` across the panel's border too, as a page takes a part it
+  // puts in a bordered box to the box's edge.
+  const fill = async (on, bleed) =>
+    panel.evaluate(
+      (one, [wanted, over]) => {
+        one.querySelector("#nd-probe-fill")?.remove();
+        if (!wanted) return;
+        const box = document.createElement("div");
+        box.id = "nd-probe-fill";
+        box.style.cssText =
+          "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+        if (over) box.style.marginInline = "calc(-1 * var(--noctua-space-1))";
+        one.prepend(box);
+      },
+      [on, bleed],
+    );
 
   // Each point is a depth into the panel from its own edge, a negative one
   // outside it, at the middle of its start or its top, or into its corner.
-  const look = async ({ css, via, placed = false, drawn, clean }) => {
+  const look = async ({ css, via, placed = true, bleed = false, covered = placed, drawn, clean }) => {
     await panel.evaluate((one, attribute) => {
       one.blur();
       one.removeAttribute(attribute);
@@ -1017,7 +1174,7 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
     await own.evaluate((tag, text) => {
       tag.textContent = text;
     }, tall + css);
-    await fill(placed);
+    await fill(placed, bleed);
     await panel.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     const box = await panel.boundingBox();
@@ -1037,6 +1194,10 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
       await panel.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
     }
     await expect(panel, "the panel is not read as still, so this asks nothing").toHaveAttribute("data-nd-scrolls", "false");
+    await expect(panel, "the script misreads whether what the panel holds covers its ring").toHaveAttribute(
+      "data-nd-covered",
+      String(covered),
+    );
     shots.seated = await page.screenshot({ clip });
     const left = box.x - clip.x;
     const top = box.y - clip.y;
@@ -1073,6 +1234,7 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
   await look({
     css: bordered,
     via: "seat",
+    bleed: true,
     drawn: [["start", width / 2, "a bordered panel"], ["top", width / 2, "a bordered panel"]],
     clean: [
       ["start", border + 0.5, "a bordered panel"],
@@ -1080,12 +1242,15 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
       ["top", border + 0.5, "a bordered panel"],
     ],
   });
-  // THE PAGE'S OWN RING ROUND A PANEL IT ROUNDS AND BORDERS, outside it.
+  // THE PAGE'S OWN RING ROUND A PANEL IT ROUNDS AND BORDERS, outside it,
+  // where nothing the panel holds covers it, so the panel's outline is the
+  // ring and no box is drawn.
   const outside = -offset - width / 2;
   const within = -(offset - border) - width / 2;
   await look({
     css: rounded + bordered + ring("var(--noctua-space-2)"),
     via: "keyboard",
+    covered: false,
     drawn: [["start", outside, "the page's ring"], ["top", outside, "the page's ring"]],
     clean: [
       ["start", within, "the page's ring"],
@@ -1099,7 +1264,6 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
   await look({
     css: bordered + ring("calc(-1 * (var(--noctua-space-1) + var(--noctua-focus-width)))"),
     via: "keyboard",
-    placed: true,
     drawn: [["start", border + width / 2, "over a placed box"]],
     clean: [["start", 2 * border + width / 2, "over a placed box"]],
   });
