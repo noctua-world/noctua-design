@@ -761,6 +761,39 @@ test("a drawer at a side whose share is a ceiling slides shut from its width and
   expect((await box(one)).width).toBeCloseTo(full, 0);
 });
 
+// AND A PAGE'S OWN RULE STILL WINS. Shut, a drawer at a side with a share is
+// told to be nothing, and one whose share is a ceiling is not. Asked with a
+// weight of its own, that exception made the rule outweigh a page's own rule
+// of 0.4.0's weight linked after the sheets, so a drawer the page kept a strip
+// of while shut closed to nothing.
+test("a page's own rule for a shut drawer at a side, of 0.4.0's weight, still wins over its share", async ({ page }) => {
+  await open(page);
+  const frame = windowOf(page, "drawer-start");
+  const one = drawer(page, "drawer-start");
+  await frame.scrollIntoViewIfNeeded();
+  const strip = await token(page, "--noctua-space-12");
+  expect(strip, "the page declares no such space").toBeGreaterThan(1);
+  await page.evaluate(() => {
+    const sheet = document.createElement("style");
+    sheet.dataset.probe = "rule";
+    // Two classes and two attributes, as the rule that shut a share in 0.4.0.
+    sheet.textContent =
+      '.nd-example-window .nd-drawer[data-nd-collapsed="true"][data-nd-side="start"] { inline-size: var(--noctua-space-12); }';
+    document.head.append(sheet);
+  });
+  await one.evaluate((el) => el.setAttribute("data-nd-share", "30"));
+  await settled(one);
+  await one.evaluate((el) => el.setAttribute("data-nd-collapsed", "true"));
+  await settled(one);
+  expect(await one.evaluate((el) => getComputedStyle(el).visibility), "the drawer is not shut").toBe("hidden");
+  expect((await box(one)).width, "a page's own rule for a shut drawer lost to its share").toBeCloseTo(strip, 1);
+  await page.evaluate(() => document.querySelector('style[data-probe="rule"]').remove());
+  await settled(one);
+  expect((await box(one)).width, "a shut side drawer keeps its share with no rule of the page's").toBeLessThanOrEqual(
+    0.5,
+  );
+});
+
 test("a drawer stands at the side it names wherever it is written", async ({ page }) => {
   await open(page);
   const frame = windowOf(page, "drawer-start");

@@ -1324,7 +1324,10 @@ as its content, up to the share of its row. A block box reads no ceiling of cont
 in Chromium or in WebKit, with `share` or without it: a drawer there with no share stands at the
 cap whatever is in it, and one with a ceiling at its share. The docs say so rather than promise
 it. A drawer that does not ask for a ceiling is the markup it was, and a share without one is the
-exact height it was. `tests/browser/drawer.spec.js` holds the three windows.
+exact height it was. **And weighs what it did**: shut, a drawer at a side with a share is told to be
+nothing, and one with a ceiling is not, so that it slides; the exception is asked in `:where()`, so
+the rule weighs what 0.4.0's did and a page's own rule of that weight, linked after the sheets,
+still wins. `tests/browser/drawer.spec.js` holds the three windows, and the page's rule.
 
 **It slides by a grid track, and the hiding is the stylesheet's.** No engine moves a box between
 nothing and the size of its content, so the root is a grid of one track and `.nd-drawer-panel` is
