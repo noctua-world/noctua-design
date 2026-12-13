@@ -12,7 +12,11 @@
  * them: in a layer of its own, or in none. A layer is ordered by where it is
  * first named, so a page that names its layers before it links this sheet puts
  * them under this one. What a component spaces with a length of its own, and
- * every zero 0.4.0 shipped, stays outside it. */
+ * every zero 0.4.0 shipped, stays outside it.
+ *
+ * The cut a `FooterLine` makes across the line, on the part of a page's that
+ * gives way, is written here too, so the part's own overflow and the page's
+ * beat it (`footer.css`). */
 @layer noctua-defaults;
 
 :root {

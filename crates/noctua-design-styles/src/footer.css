@@ -170,11 +170,20 @@
   text-overflow: ellipsis;
 }
 
-.nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
-  > .nd-footer-line-content
-  > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
-  overflow-x: clip;
-  overflow-y: visible;
+/* A PART THAT CUTS ITSELF KEEPS ITS OWN CUT. Cut across the line only, a box
+   keeps no rounded corners in Chromium, so an `Avatar` last on a cut line drew
+   its initials and its picture square where its own `overflow: hidden` cuts
+   them to its circle. So the line's cut is written in the layer every rule
+   outside it beats (`base.css`): whatever says how a part cuts what it holds,
+   the part's own rule or the page's, in a layer of its own or in none, wins
+   over it, and a part that says nothing is cut across the line. */
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
+    > .nd-footer-line-content
+    > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */

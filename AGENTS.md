@@ -608,7 +608,9 @@ is the first: an author rule outside any layer beats every layer whatever its we
 written outside one undoes a page's `mt-4` or `space-y-4` wherever its utilities are layered, as
 Tailwind's are. A length a component spaces a block with stays outside the layer, and so does every
 zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and side: a zero written
-outside the layer since fails there, and moving one of those into it is a change of its own.
+outside the layer since fails there, and moving one of those into it is a change of its own. The
+cut a `FooterLine` makes across the part of the page's that gives way is in the layer too, so the
+part's own overflow and the page's beat it (see "The window's footer").
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
@@ -1037,7 +1039,10 @@ what comes before the last child is cut as it always was. A last child laid out 
 `display: contents` draws no box, so it gives nothing way and the script walks through it: its
 rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut.
 A notice's words end in one on a line of any kind. Both boxes cut with `clip`, so neither is one a
-focus or a search scrolls sideways. A `modeline` is a row of controls, so what gives way there is
+focus or a search scrolls sideways. **A part that cuts itself keeps its own cut**: cut across the
+line only, a box keeps no rounded corners in Chromium, and an `Avatar` last on a cut line drew its
+initials and its picture square. So the last child's cut is written in `@layer noctua-defaults`,
+and the part's own `overflow`, or the page's in a layer or in none, wins over it. A `modeline` is a row of controls, so what gives way there is
 the caller's to cut. **A line that fits cuts nothing.** A glyph draws past its advance, an italic
 f's hook, a J's tail, a mark above or below a letter, and a box cut at the edges of its own words
 cut that ink off a line with nothing to cut. So the last child and a notice's words cut only where

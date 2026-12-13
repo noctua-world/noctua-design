@@ -676,6 +676,56 @@ test("a cut line cuts across it only, and a mark above or below a letter stays w
   }
 });
 
+test("a part that cuts itself keeps its own cut on a cut line", async ({ page }) => {
+  // A PART'S OWN CUT IS ITS OWN. The part that gives way on a cut line is cut
+  // across the line and not down it, and that was written over the overflow
+  // of a part that cuts itself: an `Avatar` cuts its initials and its picture
+  // to its circle, and cut across only, Chromium drew both square, because a
+  // box cut on one axis keeps no rounded corners. So an avatar last on a cut
+  // line is drawn as it is with its own overflow put back, and not as it is
+  // with none. Its initials, and its picture over them.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const initials = '<span class="nd-avatar-initials nd-identifier" aria-hidden="true">AL</span>';
+  const picture = '<img class="nd-avatar-image" src="../../assets/portraits/ada.svg" alt="">';
+  const avatar = (inside) =>
+    `<span class="nd-avatar" data-nd-size="small" data-nd-shape="circle" data-nd-tone="neutral" aria-hidden="true">${inside}</span>`;
+  const held = [avatar(initials), avatar(`${initials}${picture}`)];
+  await lines(page, 900, held.map((part) => ["info", `${glyph}<span>Saved the page to disk</span>${part}`]));
+  await page.locator('[data-probe="footer"] img').evaluate((one) => one.decode());
+  // As wide as puts the avatar's middle on the line's end, so its corner nearer
+  // the words is drawn and the rest is cut.
+  const width = await page.locator('[data-probe="line-0"]').evaluate((line) => {
+    const footer = line.closest(".nd-footer").getBoundingClientRect();
+    const content = line.querySelector(".nd-footer-line-content");
+    const part = content.lastElementChild.getBoundingClientRect();
+    const end = content.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(content).paddingRight);
+    return part.left + part.width / 2 - footer.left + (footer.right - end);
+  });
+  await page.evaluate((inline) => {
+    document.querySelector('[data-probe="footer"]').style.inlineSize = `${inline}px`;
+  }, width);
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, part] of ["its initials", "its picture"].entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    const avatar = line.locator(".nd-avatar");
+    await expect(line, `${part}: the line is not cut, so this asks nothing`).toHaveAttribute("data-nd-cut", "true");
+    const drawn = await line.screenshot();
+    const as = async (overflow) => {
+      await avatar.evaluate((one, value) => one.style.setProperty("overflow", value, "important"), overflow);
+      const shot = await line.screenshot();
+      await avatar.evaluate((one) => one.style.removeProperty("overflow"));
+      return shot;
+    };
+    const own = await as("hidden");
+    const none = await as("visible");
+    expect(none.equals(own), `${part}: the avatar's circle cuts nothing it shows, so this asks nothing`).toBe(false);
+    expect(drawn.equals(own), `${part}: a cut line takes away the cut of an avatar`).toBe(true);
+  }
+});
+
 for (const scale of [1.25, 1.75]) {
   test(`a line is cut exactly where its words end in an ellipsis, at a scale of ${scale}`, async ({ browser }) => {
     // MEASURED WHERE THE WORDS ARE DRAWN, NOT IN WHOLE PIXELS. A box's
