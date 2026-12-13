@@ -71,8 +71,9 @@
 // wider columns would have held it on one line. The widest option, laid out
 // on one line, is written on the list's root as `--nd-option-column`, and the
 // stylesheet takes the larger of it and the floor. It is measured again when
-// the options change, when the list's size or layout changes, when the list
-// changes size, and when a face finishes loading.
+// the options change, a name renamed where it stands among them, when the
+// list's size or layout changes, when the list changes size, and when a face
+// finishes loading.
 //
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
@@ -167,12 +168,17 @@ function buildList(root_) {
     choose(state);
   }, { signal });
 
+  // A NAME RENAMED WHERE IT STANDS IS HEARD TOO. Dioxus and React write a
+  // text that changed into the text the option already holds, which says
+  // nothing to a list heard only for its children, and its column stayed as
+  // wide as the old name while the new one wrapped in it.
   state.observer = new MutationObserver(() => {
     adopt(state, true);
     measureColumns(state);
   });
   state.observer.observe(list, {
     childList: true,
+    characterData: true,
     subtree: true,
     attributes: true,
     attributeFilter: ["data-nd-active", "hidden"],

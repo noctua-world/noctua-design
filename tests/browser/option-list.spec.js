@@ -388,6 +388,85 @@ test("in columns a face that arrives late is measured again, and no name wraps",
   expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
 });
 
+test("in columns a name a caller relabels in place is measured again, and no name wraps", async ({ page }) => {
+  // THE SAME OPTIONS, ONE OF THEM RENAMED WHERE IT STANDS, and no box changes
+  // size for it: the menu stands as wide as the drawer of a window this wide,
+  // its two rails taken off, and as tall as the drawer holds it. Only the
+  // options changing says the widest one did. A caller renames an option two
+  // ways: by its element's text, which puts a new text in it, and by the text
+  // it already holds, as Dioxus and React write a text that changed.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1460 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // A drawer's height: the list's own, held, so the names that wrap under a
+  // stale column grow nothing a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  let before = await column();
+  expect(before, "the list was not measured before it was renamed, so this asks nothing").toBeGreaterThan(0);
+
+  for (const [way, at, name] of [
+    ["its element's text", 1, "Open settings, and every page of settings the window holds"],
+    ["the text it holds", 2, "Open help, and every page of help the window holds, beside the one open"],
+  ]) {
+    await root.evaluate(
+      (one, [way, at, name]) => {
+        const label = one.querySelectorAll(".nd-option-item-label")[at];
+        if (way === "the text it holds") label.firstChild.data = name;
+        else label.textContent = name;
+      },
+      [way, at, name],
+    );
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const most = await root.evaluate(widest);
+    expect(most, `renamed by ${way}, the names are no wider, so this asks nothing`).toBeGreaterThan(before + 1);
+    expect(await column(), `a name renamed by ${way} is not measured`).toBeCloseTo(most, 1);
+    const facts = await root.evaluate((one) => {
+      const items = one.querySelector(".nd-option-list-items");
+      const range = document.createRange();
+      return {
+        inline: items.getBoundingClientRect().width,
+        gap: Number.parseFloat(getComputedStyle(items).columnGap),
+        columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+        wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+          range.selectNodeContents(label);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+        }).length,
+      };
+    });
+    const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+    expect(facts.wrapped, `a name wraps in a column measured before it was renamed by ${way}`).toBe(0);
+    expect(facts.columns, `not as many columns as hold every name, renamed by ${way}`).toBe(Math.min(fit, 7));
+    before = most;
+  }
+});
+
 test("in columns a list enhanced while hidden is measured once it is shown, and no name wraps", async ({ page }) => {
   // A LIST THAT IS NOT DRAWN HAS NO WIDTH, and keeps none: a menu or a drawer
   // that is shut, a tab that is not chosen. Only its size changing says it is
