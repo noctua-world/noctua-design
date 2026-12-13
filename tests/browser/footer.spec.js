@@ -805,6 +805,37 @@ test("only the last part a cut line lays out gives way, and words after a part l
   }
 });
 
+test("white space round the last part is no words, and the part still gives way", async ({ page }) => {
+  // MARKUP WRITTEN BY HAND IS INDENTED. A template or a page of the caller's
+  // own puts a line break and an indent before and after each part, and a row
+  // lays out white space as nothing, so the last part is still the last thing
+  // the line draws. Read as words, that white space after it named no part,
+  // and a cut line ended its words with no ellipsis. A comment is no words
+  // either.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const said = "Saved the page to disk, with every picture and every page it opened";
+  const held = [
+    `\n  <span>${said}</span>\n`,
+    `\n\t<span>Branch main</span>\n\t<span>${said}</span>\n`,
+    `<span>${said}</span>\r\n  <!-- the time goes here -->\f\n`,
+  ];
+  await lines(page, 360, held.map((inside) => ["info", inside]));
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, inside] of held.entries()) {
+    const name = JSON.stringify(inside);
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    await expect(line, `${name}: the line is not cut at 360, so this asks nothing`).toHaveAttribute("data-nd-cut", "true");
+    const last = line.locator(".nd-footer-line-content > span").last();
+    await expect(last, `${name}: the last part is not named as the part that gives way`).toHaveAttribute(
+      "data-nd-gives-way",
+      "",
+    );
+    expect(await ellipsised(last), `${name}: the last part does not end its words in an ellipsis`).toBe(true);
+  }
+});
+
 for (const scale of [1.25, 1.75]) {
   test(`a line is cut exactly where its words end in an ellipsis, at a scale of ${scale}`, async ({ browser }) => {
     // MEASURED WHERE THE WORDS ARE DRAWN, NOT IN WHOLE PIXELS. A box's
