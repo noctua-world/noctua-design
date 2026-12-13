@@ -214,18 +214,25 @@ beside it, so a build directory grows without bound (the measurement is in the m
 Every cargo this tool starts goes through one door (`check::cargo_command`), which notes it; after
 the verdict each one that builds is asked again, in its own directory and build directory, with
 `--message-format=json` and nothing else changed, every unit cargo reports is placed in the
-directory it is — an uplifted binary or example by the unit whose output it is a link of — and
-what nothing places is a refusal rather than a guess. What the gate's builds use is written down
-under the build directory, and what `docs` builds apart, so the site's binary `check` does not run
-survives it. Then every profile's directory, each under cargo's own locks, loses every unit no
-record of this compiler names, every unit whose fingerprint names another compiler, every
-incremental directory of no unit kept, and the layout cargo wrote before units had directories of
-their own. `--spec-only` writes nothing down and sweeps nothing. `cargo xtask build --sweep` is the
-sweep alone, keeping what the last records name. A build this tool did not make — an editor's
-`cargo check` sharing the directory, a hand-run `cargo build` — is in no record and is removed, so
-such a tool is given a build directory of its own; and every cargo a step adds goes through the
-door, or the sweep removes its units and the next run builds them again. `examples/consumer-rust`
-builds into `examples/` inside the build directory, wherever `CARGO_TARGET_DIR` moves it, so the
+directory it is — an uplifted binary or example by the unit whose output it is a link or a copy
+of — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
+apart, as `cargo metadata` names them for each cargo: its units are in the build directory, which
+`build.build-dir` moves, and what it uplifts is in the target directory. What the gate's builds use
+is written down in the workspace's build directory, filed by verb and by workspace so two checkouts
+sharing one keep each other's units, and what `docs` builds apart, so the site's binary `check`
+does not run survives it. Then every profile of the build directories those builds used — a build
+directory's own, and a target's under it — each under cargo's own locks, loses every unit no record
+of this compiler names, every unit whose fingerprint names another compiler, every incremental
+directory of no unit kept, and the layout cargo wrote before units had directories of their own;
+and a record of a checkout no longer there keeps nothing and goes. `--spec-only` writes nothing
+down and sweeps nothing. `cargo xtask build --sweep` is the sweep alone, keeping what the last
+records name. A build this tool did not make in a directory it sweeps — an editor's `cargo check`
+sharing it, a hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no
+record — is removed, so such a tool is given a build directory of its own: anywhere, inside the
+target directory too (rust-analyzer's `cargo.targetDir = true`), which the sweep never enters.
+Every cargo a step adds goes through the door, or the sweep removes its units and the next run
+builds them again. `examples/consumer-rust` builds into `examples/` inside the target directory,
+wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it used, so the
 sweep reaches it.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
