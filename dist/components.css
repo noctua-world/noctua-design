@@ -10,6 +10,21 @@
    COPIED, NOT GENERATED. Edit the file named above. */
 
 
+/* WHAT A COMPONENT TAKES FROM THE BROWSER, ANY RULE OF THE PAGE'S GIVES BACK.
+ *
+ * A component takes away the margins a browser gives a paragraph, a heading or
+ * a list, so a page with no reset of its own draws it as the site does. A rule
+ * written outside any layer beats every rule inside one, whatever its weight,
+ * so a zero written outside one undid a page's own spacing wherever the page
+ * keeps it in a layer, as every utility of Tailwind's is: `mt-4` on a
+ * paragraph, `mb-6` on a heading. Those zeros are written in this layer, named
+ * here before any rule so it is the first, and every rule of the page's beats
+ * them: in a layer of its own, or in none. A layer is ordered by where it is
+ * first named, so a page that names its layers before it links this sheet puts
+ * them under this one. What a component spaces with a length of its own, and
+ * every zero 0.4.0 shipped, stays outside it. */
+@layer noctua-defaults;
+
 :root {
   --nd-header-h: var(--noctua-space-16);
   /* How much of a content surface survives, so the background pattern reads
@@ -654,7 +669,6 @@
 
 .nd-choice-hint {
   grid-area: 2 / 2;
-  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
@@ -664,10 +678,18 @@
    it lines up with the column of controls rather than with their labels. */
 .nd-choice-divider {
   inline-size: calc(var(--noctua-space-8) + var(--noctua-space-2));
-  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
   text-align: center;
+}
+
+/* The hint and the divider are paragraphs: the browser's spacing taken away,
+   in the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-choice-hint,
+  .nd-choice-divider {
+    margin: 0;
+  }
 }
 
 /* The conditional block: indented under the choice that reveals it, with a
@@ -721,16 +743,26 @@
 }
 
 .nd-fieldset-hint {
-  margin: 0 0 var(--noctua-space-3);
+  margin-block-end: var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
 
 .nd-fieldset-error {
-  margin: 0 0 var(--noctua-space-3);
+  margin-block-end: var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
   color: var(--nc-color-danger);
+}
+
+/* The rest of their margins: the browser's spacing taken away, in the layer
+   any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-fieldset-hint,
+  .nd-fieldset-error {
+    margin-block-start: 0;
+    margin-inline: 0;
+  }
 }
 
 .nd-choices {
@@ -1169,7 +1201,6 @@
 }
 
 .nd-select-note {
-  margin: 0;
   padding-block: var(--noctua-space-3);
   padding-inline: var(--noctua-space-4);
   font-size: var(--noctua-size-small);
@@ -1178,6 +1209,14 @@
 
 .nd-select-note[hidden] {
   display: none;
+}
+
+/* A paragraph: the browser's spacing taken away, in the layer any rule of the
+   page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-select-note {
+    margin: 0;
+  }
 }
 /* --- crates/noctua-design-styles/src/date-input.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -2440,12 +2479,19 @@ span.nd-search-input {
 
 .nd-visually-hidden {
   position: absolute;
-  margin: 0;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A name kept for a screen reader may be a paragraph: the browser's spacing
+   taken away, in the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-visually-hidden {
+    margin: 0;
+  }
 }
 /* --- crates/noctua-design-styles/src/heading.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -3926,7 +3972,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 .nd-tag-picker-empty {
-  margin: 0;
   padding: var(--noctua-space-2) var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
@@ -3939,9 +3984,17 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 /* The sentence, and the same one the live region says. Empty it takes no room:
    a `role="status"` over nothing announces nothing. */
 .nd-tag-picker-note {
-  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
+}
+
+/* The sentence and the note are paragraphs: the browser's spacing taken away,
+   in the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-tag-picker-empty,
+  .nd-tag-picker-note {
+    margin: 0;
+  }
 }
 
 .nd-tag-picker-note:empty {
@@ -4219,7 +4272,17 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   line-height: var(--noctua-leading-heading);
   letter-spacing: var(--noctua-tracking-tight);
   max-inline-size: var(--noctua-measure-lead);
-  margin: var(--noctua-space-heading) 0 0;
+  margin-block-start: var(--noctua-space-heading);
+}
+
+/* No room under it and none beside it: the browser's spacing taken away, in
+   the layer any rule of the page's beats (`base.css`). The room above it is
+   its own. */
+@layer noctua-defaults {
+  .nd-heading {
+    margin-block-end: 0;
+    margin-inline: 0;
+  }
 }
 
 .nd-heading[data-nd-balance="true"] { text-wrap: balance; }
@@ -4258,7 +4321,15 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 /* Tabular figures, so a column of numbers lines up. */
 .nd-text[data-nd-numeric="true"] { font-variant-numeric: tabular-nums; }
 
-.nd-paragraph { margin: 0; max-inline-size: var(--noctua-measure); }
+.nd-paragraph { max-inline-size: var(--noctua-measure); }
+
+/* A paragraph's margins: the browser's spacing taken away, in the layer any
+   rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-paragraph {
+    margin: 0;
+  }
+}
 .nd-paragraph[data-nd-size="small"] { font-size: var(--noctua-size-small); }
 .nd-paragraph[data-nd-size="lead"] {
   font-size: var(--noctua-size-lead);
@@ -4733,8 +4804,15 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   font-style: normal;
 }
 
+/* A list's margins: the browser's spacing taken away, in the layer any rule of
+   the page's beats (`base.css`). Its indent is its own. */
+@layer noctua-defaults {
+  .nd-list {
+    margin: 0;
+  }
+}
+
 .nd-list {
-  margin: 0;
   padding-inline-start: var(--noctua-space-6);
   display: flex;
   flex-direction: column;
@@ -5015,9 +5093,16 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-pagination-summary {
-  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
+}
+
+/* A paragraph: the browser's spacing taken away, in the layer any rule of the
+   page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-pagination-summary {
+    margin: 0;
+  }
 }
 
 .nd-pagination[data-nd-size="small"] .nd-pagination-link {
@@ -7281,7 +7366,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 .nd-search-group-label,
 .nd-search-recent-label {
-  margin: 0;
   padding: var(--noctua-space-3) var(--noctua-space-3) var(--noctua-space-1);
   font-size: var(--noctua-size-caption);
   letter-spacing: var(--noctua-tracking-caps);
@@ -7290,10 +7374,19 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-search-note {
-  margin: 0;
   padding: var(--noctua-space-3);
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);
+}
+
+/* The labels and the note are paragraphs: the browser's spacing taken away, in
+   the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-search-group-label,
+  .nd-search-recent-label,
+  .nd-search-note {
+    margin: 0;
+  }
 }
 /* Nothing to say takes no room. `:empty` rather than a `hidden` the script
    would have to remember to write. */
@@ -7580,9 +7673,16 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    words break where they can, and inside a word only where nothing else fits,
    and the chevron keeps its size. */
 .nd-disclosure-text {
-  margin: 0;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+/* A heading where the caller asks for one: the browser's spacing taken away,
+   in the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-disclosure-text {
+    margin: 0;
+  }
 }
 
 .nd-disclosure-marker {
@@ -12436,7 +12536,6 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-option-group-label {
-  margin: 0;
   padding-block: var(--noctua-space-2);
   /* Under the names, not under the bar: the leading inset is an option's own,
      its padding and the room its bar keeps. */
@@ -12456,9 +12555,14 @@ because a specimen of a `needs_name` component must not render a
   display: none;
 }
 
-/* The live region the sentence is said in, which is a paragraph. */
-.nd-option-list-note {
-  margin: 0;
+/* A group's label and the live region the sentence is said in are paragraphs:
+   the browser's spacing taken away, in the layer any rule of the page's beats
+   (`base.css`). */
+@layer noctua-defaults {
+  .nd-option-group-label,
+  .nd-option-list-note {
+    margin: 0;
+  }
 }
 
 /* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.

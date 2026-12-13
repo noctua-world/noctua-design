@@ -421,7 +421,6 @@
 }
 
 .nd-select-note {
-  margin: 0;
   padding-block: var(--noctua-space-3);
   padding-inline: var(--noctua-space-4);
   font-size: var(--noctua-size-small);
@@ -430,4 +429,12 @@
 
 .nd-select-note[hidden] {
   display: none;
+}
+
+/* A paragraph: the browser's spacing taken away, in the layer any rule of the
+   page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-select-note {
+    margin: 0;
+  }
 }

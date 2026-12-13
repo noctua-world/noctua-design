@@ -602,6 +602,13 @@ margin kept the browser's top one on such a page, and a checkbox's hint stood a 
 label. `margins.spec.js` measures each part with the site's reset taken away and again under a
 consumer's: on every page, on the conformance page, which loads no stylesheet of the site's, and
 for every part either half or a script can build, read off the generated sources, on its own.
+**And what a component only takes from the browser, every rule of the page's gives back.** Such a
+zero is written in `@layer noctua-defaults`, which `base.css` names before any rule, so the layer
+is the first: an author rule outside any layer beats every layer whatever its weight, so a zero
+written outside one undoes a page's `mt-4` or `space-y-4` wherever its utilities are layered, as
+Tailwind's are. A length a component spaces a block with stays outside the layer, and so does every
+zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and side: a zero written
+outside the layer since fails there, and moving one of those into it is a change of its own.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 

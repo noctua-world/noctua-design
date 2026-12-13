@@ -1,5 +1,20 @@
 
 
+/* WHAT A COMPONENT TAKES FROM THE BROWSER, ANY RULE OF THE PAGE'S GIVES BACK.
+ *
+ * A component takes away the margins a browser gives a paragraph, a heading or
+ * a list, so a page with no reset of its own draws it as the site does. A rule
+ * written outside any layer beats every rule inside one, whatever its weight,
+ * so a zero written outside one undid a page's own spacing wherever the page
+ * keeps it in a layer, as every utility of Tailwind's is: `mt-4` on a
+ * paragraph, `mb-6` on a heading. Those zeros are written in this layer, named
+ * here before any rule so it is the first, and every rule of the page's beats
+ * them: in a layer of its own, or in none. A layer is ordered by where it is
+ * first named, so a page that names its layers before it links this sheet puts
+ * them under this one. What a component spaces with a length of its own, and
+ * every zero 0.4.0 shipped, stays outside it. */
+@layer noctua-defaults;
+
 :root {
   --nd-header-h: var(--noctua-space-16);
   /* How much of a content surface survives, so the background pattern reads

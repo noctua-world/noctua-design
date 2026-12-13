@@ -24,10 +24,17 @@ span.nd-search-input {
 
 .nd-visually-hidden {
   position: absolute;
-  margin: 0;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A name kept for a screen reader may be a paragraph: the browser's spacing
+   taken away, in the layer any rule of the page's beats (`base.css`). */
+@layer noctua-defaults {
+  .nd-visually-hidden {
+    margin: 0;
+  }
 }

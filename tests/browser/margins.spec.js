@@ -13,6 +13,11 @@
 // spaces it, and with a reset of the kind a consumer's page may carry laid over
 // it. A part whose component sets its spacing is the same in both.
 //
+// AND THE PAGE'S OWN SPACING STILL WINS. What a component only takes from the
+// browser is a zero in the `noctua-defaults` layer, which every rule of the
+// page's beats, so a page that spaces a paragraph with a utility in a layer of
+// its own keeps that spacing. Each part is drawn under such a rule as well.
+//
 // TWO WAYS, because neither alone sees every part:
 //
 // 1. EVERY PAGE THE SITE BUILDS, and the page of conformance cases, which loads
@@ -338,4 +343,117 @@ test("every part either half renders spaces itself, on its own", async ({ page }
   expect(differ, "parts a page's reset spaces, as the browser spaces them | under a reset").toEqual(
     [],
   );
+});
+
+/**
+ * Blocks whose class a body works out at run time, which `parts()` cannot read
+ * off the sources: the components a page writes most, each on its own.
+ */
+const WRITTEN = [
+  ["p", ["nd-paragraph"]],
+  ["h2", ["nd-heading"]],
+  ["ul", ["nd-list"]],
+  ["ol", ["nd-list"]],
+  ["dl", ["nd-list"]],
+  ["blockquote", ["nd-blockquote"]],
+  ["h3", ["nd-disclosure-text"]],
+];
+
+/**
+ * The sides no rule of the page's in a layer moves, because the component
+ * zeroes them outside any layer, as 0.4.0 shipped them. A page's layered rule
+ * never reached these, so they are left as they were: moving one into
+ * `noctua-defaults` is a change of its own, with its own release note.
+ */
+const UNLAYERED = {
+  "blockquote.nd-blockquote": "top right bottom left",
+  "figure.nd-codeblock-figure": "top right bottom left",
+  "h1.nd-fieldset-heading": "top right bottom left",
+  "h2.nd-dialog-title": "top right bottom left",
+  "h2.nd-error-summary-title": "top right bottom left",
+  "h2.nd-popover-title": "top right bottom left",
+  "h2.nd-task-flow-heading": "top right bottom left",
+  "p.nd-carousel-counter": "top right bottom left",
+  "p.nd-color-picker-note": "top right bottom left",
+  "p.nd-date-picker-status": "top right bottom left",
+  "p.nd-dialog-mark": "top right bottom left",
+  "p.nd-dialog-note": "top right bottom left",
+  "p.nd-dialog-requester": "top right bottom left",
+  "p.nd-error-summary-description": "bottom",
+  "p.nd-field-error": "top right bottom left",
+  "p.nd-field-hint": "top right bottom left",
+  "p.nd-file-input-note": "top right bottom left",
+  "p.nd-input-counter": "top right bottom left",
+  "p.nd-key-capture-refusal": "top right bottom left",
+  "p.nd-label.nd-identifier": "top right bottom left",
+  "p.nd-lineage-empty": "top right bottom left",
+  "p.nd-otp-field-note": "top right bottom left",
+  "p.nd-table-summary": "top right bottom left",
+  "p.nd-task-flow-progress-text": "top right bottom left",
+  "p.nd-textarea-counter": "top right bottom left",
+  "p.nd-time-input-note": "top right bottom left",
+  "ul.nd-carousel-track": "top right bottom left",
+  "ul.nd-color-picker-code-list": "top right bottom left",
+  "ul.nd-color-picker-committed": "top right bottom left",
+  "ul.nd-color-picker-swatches": "top right bottom left",
+  "ul.nd-date-input-list": "top right bottom left",
+  "ul.nd-error-summary-list": "bottom",
+  "ul.nd-file-input-list": "top right bottom left",
+  "ul.nd-option-group-list": "top right bottom left",
+  "ul.nd-option-list-items": "top right bottom left",
+  "ul.nd-pagination-list": "top right bottom left",
+  "ul.nd-search-group-list": "top right bottom left",
+  "ul.nd-search-recent-list": "top right bottom left",
+  "ul.nd-search-results": "top right bottom left",
+  "ul.nd-select-group-list": "top right bottom left",
+  "ul.nd-select-list": "top right bottom left",
+  "ul.nd-table-columns-list": "top right bottom left",
+  "ul.nd-table-export-list": "top right bottom left",
+  "ul.nd-tag-picker-list": "top right bottom left",
+  "ul.nd-tag-picker-tags": "top right bottom left",
+  "ul.nd-tree-group": "top right bottom left",
+};
+
+test("a page's rule in a layer of its own spaces what a component took from the browser", async ({ page }) => {
+  // A PATCH RELEASE DOES NOT TAKE A PAGE'S SPACING AWAY. A component zeroes the
+  // margins a browser gives a paragraph, a heading or a list, and a page that
+  // spaces one with a rule of its own in a cascade layer, as every utility of
+  // Tailwind's is, must still win. An author rule outside any layer beats every
+  // layer whatever its weight, so a zero written outside one undid `mt-4` on a
+  // paragraph and `mb-6` on a heading. Each part is drawn on its own, with a
+  // rule in a layer the page declares after the system's sheets spacing every
+  // side, and a side that stays at zero is one the page lost.
+  await page.goto(CASES);
+  const zeros = await page.evaluate(
+    ([parts]) => {
+      const box = document.createElement("div");
+      document.body.append(box);
+      const sheet = document.createElement("style");
+      sheet.textContent =
+        "@layer nd-probe-page { [data-nd-probe-page] { margin: var(--noctua-space-6); } }";
+      document.head.append(sheet);
+      const found = [];
+      for (const [tag, classes] of parts) {
+        const element = document.createElement(tag);
+        element.className = classes.join(" ");
+        element.dataset.ndProbePage = "";
+        element.textContent = "Text";
+        box.append(element);
+        const style = getComputedStyle(element);
+        const lost = ["Top", "Right", "Bottom", "Left"].filter(
+          (side) => Number.parseFloat(style[`margin${side}`]) === 0,
+        );
+        if (lost.length > 0) found.push([`${tag}.${classes.join(".")}`, lost.join(" ").toLowerCase()]);
+        element.remove();
+      }
+      sheet.remove();
+      box.remove();
+      return found;
+    },
+    [[...[...PARTS.values()].map(({ tag, classes }) => [tag, classes]), ...WRITTEN]],
+  );
+  expect(
+    Object.fromEntries(zeros.sort(([one], [other]) => one.localeCompare(other))),
+    "the sides of each part a page's layered rule does not move, past the ones 0.4.0 shipped so",
+  ).toEqual(UNLAYERED);
 });

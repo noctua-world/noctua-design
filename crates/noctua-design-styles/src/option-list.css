@@ -173,7 +173,6 @@
 }
 
 .nd-option-group-label {
-  margin: 0;
   padding-block: var(--noctua-space-2);
   /* Under the names, not under the bar: the leading inset is an option's own,
      its padding and the room its bar keeps. */
@@ -193,9 +192,14 @@
   display: none;
 }
 
-/* The live region the sentence is said in, which is a paragraph. */
-.nd-option-list-note {
-  margin: 0;
+/* A group's label and the live region the sentence is said in are paragraphs:
+   the browser's spacing taken away, in the layer any rule of the page's beats
+   (`base.css`). */
+@layer noctua-defaults {
+  .nd-option-group-label,
+  .nd-option-list-note {
+    margin: 0;
+  }
 }
 
 /* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.

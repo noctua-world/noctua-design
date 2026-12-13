@@ -30,7 +30,10 @@
 //! **No reset ships.** A component sets the margins and the padding of every
 //! block it renders that a browser spaces by itself, a paragraph, a heading, a
 //! list or a figure, so a page with no reset of its own draws it as the site
-//! does (`tests/browser/margins.spec.js`). The sizes are written for
+//! does (`tests/browser/margins.spec.js`). A margin it only takes away is
+//! written in the `noctua-defaults` cascade layer, which `base.css` names
+//! first, so every rule of the page's beats it, in a layer of its own or in
+//! none. The sizes are written for
 //! `box-sizing: border-box`. The site's shell sets it on everything, and a
 //! component declares it only where it measured a need, so a page that leaves
 //! it unset draws some boxes larger by their padding and border.
