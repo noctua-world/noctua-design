@@ -945,6 +945,10 @@ const BLIND = [
   // with it gone the region's rule draws the same outline. `focus.spec.js`
   // writes such a rule of the page's own.
   ".nd-tab-panel:focus-visible",
+  // A log's ring, for the same reason: the region's ring written again at the
+  // weight 0.4.0's own rule for the log had, which the region's rule, at the
+  // weight of the state alone, draws in the same pixels.
+  ".nd-log-lines:focus-visible",
   // And the box a still panel draws that outline again with, over what it
   // holds. It takes the panel's own outline and draws it in the same pixels,
   // so it shows only where a placed box the panel holds stands at its edge,

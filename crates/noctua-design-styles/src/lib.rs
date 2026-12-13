@@ -23,7 +23,10 @@
 //! - the same ring drawn inside a region, a list of choices, a tab's panel, a
 //!   log, a grid and a tree, whatever their markup.
 //!
-//! All three are low specificity and a consumer's own rules beat them. They are
+//! All three are low specificity and a consumer's own rules beat them: the
+//! last asks for the roles in `:where()`, so it weighs what the state alone
+//! does, and a page's own `:focus-visible`, linked after, still places the
+//! ring of a region of no component's, as in 0.4.0. They are
 //! written down because they are the price of the components looking right, and
 //! a consumer should meet them here rather than discover them.
 //!

@@ -48,8 +48,15 @@
   overflow-anchor: none;
 }
 
-/* The ring is drawn inside the region, whose edges the box around it may cut.
-   `base.css` draws it, for every `role="log"`, and says why in the accent. */
+/* The ring is drawn inside the region, whose edges the box around it may cut,
+   and in the accent, as every region's is (`base.css` says why). It is the
+   log's own rule, a class and a state, as in 0.4.0, so a page's rule for
+   whatever has the focus does not outweigh it: `base.css` draws a region's
+   ring at the weight of the state alone. */
+.nd-log-lines:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
 
 .nd-log-line {
   margin: 0;

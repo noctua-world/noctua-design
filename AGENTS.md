@@ -712,8 +712,13 @@ them. **A region is marked inside itself.** A
 region, a list of choices, a tab's panel, a log, a grid and a tree are as wide as what holds them,
 so `base.css` draws their ring inside their box for each of those roles, square as they are, and
 in the accent, which stands at 3:1 against the page in both modes where `--nc-color-ring` does
-not on a light page. A component whose box scrolls with no role says the same in its own
-stylesheet (`Carousel`'s track). **An outline inside a box is painted under every placed box it
+not on a light page. **That rule weighs what the state alone weighs**, the roles asked in
+`:where()`: in 0.4.0 a region of no component took its ring from the rule for the focus alone, so
+a page's own `:focus-visible`, linked after the system's sheets, placed the ring of a list of
+choices or of a region of its own, and the roles asked in `:is()` outweighed it. A component's own
+rule for its region is a class and a state, as the log's and a tab panel's were in 0.4.0, and
+still decides its ring over such a page rule. A component whose box scrolls with no role says the
+same in its own stylesheet (`Carousel`'s track). **An outline inside a box is painted under every placed box it
 holds** (positioned, or lifted by a transform, an opacity or a z-index), so a fill such a box
 takes to the edge hides the ring there. A component whose region holds what a page puts in it,
 and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
@@ -756,7 +761,8 @@ well as over words, on a panel that scrolls scrolled to its end, and a table's o
 its header and once it has stuck; and it holds a panel at rest under a page's own header and
 placing nothing it holds, and a panel with the focus where the page placed it, with the page's
 own ring, or none where the page took it away, and with its own under a page's rule for whatever
-has the focus.
+has the focus; and a page's rule for whatever has the focus placing the ring of a list of choices
+and of a region of its own, and not a log's or a panel's.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the

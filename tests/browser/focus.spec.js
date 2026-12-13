@@ -952,6 +952,69 @@ test("a panel the page rounds or borders is marked once, on its own edge", async
   }, FOCUS);
 });
 
+// A PAGE'S RULE FOR WHATEVER HAS THE FOCUS STILL PLACES A REGION'S RING, as in
+// 0.4.0, where a region of no component took its ring from the system's rule
+// for the focus alone. The rule that draws a region's ring inside it is written
+// at that weight: asked of the roles in `:is()`, it outweighed a page's own
+// `:focus-visible`, linked after the system's sheets, on a list of choices and
+// on a region of the page's own, which drew the page's ring outside them in
+// 0.4.0 and the system's inside them after. A component's own rule for its
+// region, a class and a state, as the log's and a tab panel's were in 0.4.0,
+// still decides its ring over the page's rule.
+test("a page's rule for whatever has the focus places a region's ring, as in 0.4.0", async ({ page }) => {
+  const rule =
+    ":is(:focus-visible, [data-nd-seat-focus]) { outline-offset: var(--noctua-space-1); }\n" +
+    ":focus-visible { outline-offset: var(--noctua-space-1); }";
+  const cases = [
+    { name: "a list of choices", path: PAGE.optionList, selector: REGIONS[0].selector, page: true },
+    { name: "a page's own region", path: PAGE.intro, selector: "#nd-probe-region", setup: ownRegion, page: true },
+    { name: "a log", path: PAGE.log, selector: ".nd-log-lines", page: false },
+    { name: "a panel of tabs", path: PAGE.tabs, selector: ".nd-tab-panel[role='tabpanel']:not([hidden])", page: false },
+  ];
+  for (const one of cases) {
+    await page.goto(url(one.path));
+    await showParts(page);
+    await one.setup?.(page);
+    const target = page.locator(one.selector).first();
+    await expect(target, one.name).toBeVisible();
+    const width = await ringWidth(page);
+    const offset = () =>
+      target.evaluate((element, focus) => {
+        element.setAttribute(focus, "1");
+        const read = Number.parseFloat(getComputedStyle(element).outlineOffset);
+        element.removeAttribute(focus);
+        return read;
+      }, FOCUS);
+    expect(await offset(), `${one.name}: its ring is not drawn inside it, so this asks nothing`).toBeCloseTo(-width, 1);
+    await page.addStyleTag({ content: rule });
+    const length = await page.evaluate(() => {
+      const probe = document.createElement("i");
+      probe.style.cssText = "position:absolute;display:block;inline-size:var(--noctua-space-1)";
+      document.body.append(probe);
+      const size = probe.getBoundingClientRect().width;
+      probe.remove();
+      return size;
+    });
+    const placed = await offset();
+    if (one.page) {
+      expect(placed, `${one.name}: the page's rule for whatever has the focus does not place its ring`).toBeCloseTo(length, 1);
+      // And with the keyboard's own focus, which the page's bare
+      // `:focus-visible` is written for: a key pressed, then the focus moved.
+      await page.keyboard.press("Shift");
+      await target.focus();
+      const keyed = await target.evaluate((element) => ({
+        visible: element.matches(":focus-visible"),
+        offset: Number.parseFloat(getComputedStyle(element).outlineOffset),
+      }));
+      expect(keyed.visible, `${one.name}: the keyboard's focus is not drawn, so this asks nothing`).toBe(true);
+      expect(keyed.offset, `${one.name}: the page's rule does not place the keyboard's ring`).toBeCloseTo(length, 1);
+      await target.evaluate((element) => element.blur());
+    } else {
+      expect(placed, `${one.name}: a page's rule for whatever has the focus outweighs its own`).toBeCloseTo(-width, 1);
+    }
+  }
+});
+
 test("under forced colours a region's ring is still drawn inside it", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   for (const region of REGIONS) {

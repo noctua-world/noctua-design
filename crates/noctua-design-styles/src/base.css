@@ -124,8 +124,17 @@
  * a box that scrolls draws it outside (`Table`): a box drawn over what a box
  * scrolls scrolls with it, which is why a `TabPanel` a page makes scroll keeps
  * this outline. A page's own region that holds a placed box with a fill at its
- * edge gives that box room, or draws its ring over it the same way. */
-:is(
+ * edge gives that box room, or draws its ring over it the same way.
+ *
+ * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
+ * `:where()`. In 0.4.0 a region of no component took its ring from that rule
+ * alone, so a page's own rule for whatever has the focus, linked after these
+ * sheets, placed the ring of a list of choices or a region of its own. Asked
+ * in `:is()`, the roles made this rule heavier than the page's, which lost on
+ * every element with one of them. A component's own rule for its region, a
+ * class and a state (a log's, a tab panel's, a table's), still decides its
+ * ring over a page's rule for whatever has the focus, as it did in 0.4.0. */
+:where(
     [role="region"],
     [role="listbox"],
     [role="tabpanel"],
