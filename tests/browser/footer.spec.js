@@ -680,6 +680,46 @@ test("a name kept for a screen reader alone is no cut, in what a line holds or i
   }
 });
 
+test("a part with no box of its own is walked through, and is no edge", async ({ page }) => {
+  // A PART LAID OUT AS `display: contents` DRAWS NO BOX: what it holds is laid
+  // out where it stands, and its own rectangle is nothing, at the page's
+  // corner. A caller's wrapper is often one. Read as a box, as the last child
+  // that gives way or as a box inside one that cuts, its edges stood at that
+  // corner, and a line that fits said it was cut and showed its control with
+  // nothing more to show. So it is walked through, at any depth, and what it
+  // holds is held to the edges around it: the same parts on a line too narrow
+  // for them still cut it.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const held = [
+    '<span>Saved</span><span style="display: contents"><span>12:04</span></span>',
+    '<span>Saved</span><span style="display: contents">12:04</span>',
+    '<span>Saved</span><span><span style="display: contents; overflow: hidden">12:04</span></span>',
+  ];
+  await lines(page, 900, held.map((inside) => ["info", inside]));
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, inside] of held.entries()) {
+    await expect(page.locator(`[data-probe="line-${at}"]`), `${inside}: a line that fits says it is cut`).not.toHaveAttribute(
+      "data-nd-cut",
+    );
+  }
+  await page.evaluate(() => {
+    document.querySelector('[data-probe="footer"]').style.inlineSize = "var(--noctua-space-16)";
+  });
+  await frames(page);
+  for (const [at, inside] of held.entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    const over = await line.locator(".nd-footer-line-content").evaluate((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      return range.getBoundingClientRect().right - one.getBoundingClientRect().right;
+    });
+    expect(over, `${inside}: the narrow line holds it all, so this asks nothing`).toBeGreaterThan(1);
+    await expect(line, `${inside}: what the part holds is not walked into`).toHaveAttribute("data-nd-cut", "true");
+  }
+});
+
 test("a second line of words is a cut, and a control a pixel taller than the line is not", async ({ page }) => {
   // DOWN AS WELL AS ACROSS. Words that wrap under the first line in a box of
   // the caller's own are cut at the line's foot. A control is a box, and a box

@@ -24,7 +24,9 @@
 //    text. The boxes are the line's content and its notice, the part that
 //    gives way, and every box inside them whose overflow is `hidden` or
 //    `clip`: a caller that cuts its own words inside the line has cut the line
-//    as much as the line has.
+//    as much as the line has. A part laid out as `display: contents` is none
+//    of them, because it draws no box: what it holds is walked where it
+//    stands.
 // 2. IT MEASURES AGAIN whenever the answer can change: the line changes size,
 //    what it holds changes, it expands or collapses, a notice comes or goes,
 //    or a face finishes loading and the words take another width.
@@ -180,9 +182,21 @@ function overflows(part, style) {
       }
       if (node.nodeType !== Node.ELEMENT_NODE) continue;
       const own = getComputedStyle(node);
+      if (own.display === "none") continue;
+      // A PART WITH NO BOX OF ITS OWN IS NO EDGE. What `display: contents`
+      // holds is laid out where it stands, and its own rectangle is nothing,
+      // at the page's corner: read as a box that cuts, or as the part that
+      // gives way, it cut everything a line that fits holds. So it is walked
+      // through, and what it holds is held to the edges around it. The
+      // stylesheet gives it nothing to cut with either: a last child with no
+      // box gives nothing way, and what it holds is cut at the line's edge.
+      if (own.display === "contents") {
+        if (walk(node, edges)) return true;
+        continue;
+      }
       // Out of the flow is out of the line: a name kept for a screen reader
       // alone is a box one pixel square that is not drawn.
-      if (own.display === "none" || own.position === "absolute" || own.position === "fixed") continue;
+      if (own.position === "absolute" || own.position === "fixed") continue;
       for (const rect of node.getClientRects()) {
         if (across(rect, edges)) return true;
       }

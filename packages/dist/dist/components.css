@@ -12792,7 +12792,9 @@ because a specimen of a `needs_name` component must not render a
  *   * Otherwise the last child gives way before the others, and where it lays
  *     its words out as text, at any depth of inline elements, it ends them. A
  *     control or a glyph never gives way, and a last child laid out as a row
- *     or a grid of its own is cut with no ellipsis.
+ *     or a grid of its own is cut with no ellipsis. A last child laid out as
+ *     `display: contents` draws no box to give way with, so what it holds is
+ *     cut at the line's edge, as what comes before it is.
  *
  * Anything before the last child is cut as it always was. `clip` and not
  * `hidden`, so neither box is one that a focus or a search scrolls sideways.

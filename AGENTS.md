@@ -1016,7 +1016,9 @@ and puts the ellipsis where its words are laid out as text. Words alone, with no
 them, are one line of text and end in one. Otherwise the last child gives way before the others,
 and where it lays its words out as text, at any depth of inline elements, they end in one. A
 control or a glyph never gives way, a last child laid out as a row or a grid is cut with none, and
-what comes before the last child is cut as it always was. A notice's words end in one on a line
+what comes before the last child is cut as it always was. A last child laid out as
+`display: contents` draws no box, so it gives nothing way and the script walks through it: its
+rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut. A notice's words end in one on a line
 of any kind. Both boxes cut with `clip`, so neither is one a focus or a search scrolls sideways. A
 `modeline` is a row of controls, so what gives way there is the caller's to cut. **A line that
 fits cuts nothing.** A glyph draws past its advance, an italic f's hook, a J's tail, a mark above
