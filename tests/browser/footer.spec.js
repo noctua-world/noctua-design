@@ -466,8 +466,8 @@ test("a line that fits is laid out as it was: an info line holds what a modeline
 });
 
 /**
- * Turns probe line `at` into a line with a notice of `words`, after `glyph`, as
- * both bodies write one.
+ * Turns probe line `at` into a line with a notice of `words`, markup allowed,
+ * after `glyph`, as both bodies write one.
  */
 async function noticed(page, at, glyph, words) {
   await page.locator(`[data-probe="line-${at}"]`).evaluate(
@@ -477,7 +477,7 @@ async function noticed(page, at, glyph, words) {
       notice.innerHTML = drawn;
       const part = document.createElement("span");
       part.className = "nd-footer-line-said";
-      part.textContent = said;
+      part.innerHTML = said;
       notice.append(part);
       line.prepend(notice);
       line.setAttribute("data-nd-notice", "true");
@@ -645,6 +645,39 @@ test("words cut by a box of the caller's own inside the line cut the line", asyn
     "true",
   );
   await expect(page.locator('[data-probe="line-1"]')).not.toHaveAttribute("data-nd-cut");
+});
+
+test("a name kept for a screen reader alone is no cut, in what a line holds or in its notice", async ({ page }) => {
+  // OUT OF THE FLOW IS OUT OF THE LINE. A name a screen reader reads and no
+  // one sees is a box a pixel square, out of the flow, whose words reach past
+  // it by design and are never drawn. Walked into, it would mark a line that
+  // fits as cut, and its control would show with nothing more to show.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const hidden = '<span class="nd-visually-hidden">Saved to the drafts, which are kept for a week</span>';
+  const held = [`Saved. ${hidden}`, `<span>Branch main</span>${hidden}`, `<span>Branch main</span><span>Saved. ${hidden}</span>`];
+  await lines(page, 900, [...held, ""].map((inside) => ["info", inside]));
+  await noticed(page, held.length, glyph, `Saved. ${hidden}`);
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  const reach = await page.locator('[data-probe="footer"] .nd-visually-hidden').evaluateAll((all) =>
+    all.map((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      return range.getBoundingClientRect().width - one.getBoundingClientRect().width;
+    }),
+  );
+  expect(reach.length, "no name is kept for a screen reader, so this asks nothing").toBe(held.length + 1);
+  for (const over of reach) {
+    expect(over, "the hidden name's words do not reach past its box, so this asks nothing").toBeGreaterThan(1);
+  }
+  for (let at = 0; at <= held.length; at += 1) {
+    const name = at < held.length ? held[at] : "the notice";
+    await expect(page.locator(`[data-probe="line-${at}"]`), `${name}: a hidden name is counted as a cut`).not.toHaveAttribute(
+      "data-nd-cut",
+    );
+  }
 });
 
 test("a second line of words is a cut, and a control a pixel taller than the line is not", async ({ page }) => {
