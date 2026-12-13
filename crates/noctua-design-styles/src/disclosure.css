@@ -25,6 +25,7 @@
    words break where they can, and inside a word only where nothing else fits,
    and the chevron keeps its size. */
 .nd-disclosure-text {
+  margin: 0;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }

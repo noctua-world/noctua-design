@@ -260,6 +260,7 @@
 
 .nd-search-group-label,
 .nd-search-recent-label {
+  margin: 0;
   padding: var(--noctua-space-3) var(--noctua-space-3) var(--noctua-space-1);
   font-size: var(--noctua-size-caption);
   letter-spacing: var(--noctua-tracking-caps);
@@ -268,6 +269,7 @@
 }
 
 .nd-search-note {
+  margin: 0;
   padding: var(--noctua-space-3);
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);

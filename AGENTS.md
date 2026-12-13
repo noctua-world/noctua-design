@@ -594,6 +594,17 @@ installed into, so `--noctua-font-ui` and `--noctua-font-display` are handles th
 component names a face only where its content needs that one, as code needs the mono face, and
 always through `var(--noctua-font-*)` (invariant 3).
 
+**No component leans on the page's reset.** A paragraph, a heading, a list, a figure and a
+quotation come with margins of their own, and the site's shell takes them away on bare tags. A
+consumer's page need not, so **every part a component renders as a block the browser spaces sets
+its own margins and padding**, `margin: 0` where it wants none. A part that set only its bottom
+margin kept the browser's top one on such a page, and a checkbox's hint stood a line below its
+label. `margins.spec.js` measures each part with the site's reset taken away and again under a
+consumer's: on every page, on the conformance page, which loads no stylesheet of the site's, and
+for every part either half or a script can build, read off the generated sources, on its own.
+**`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
+everything, and a component declares it only where it measured a need.
+
 **Every duration is a pair.** `spec/tokens.toml` declares each duration with its reduced-motion
 collapse, and the emitter writes the value at `:root` and the collapse inside
 `@media (prefers-reduced-motion: reduce)`, so forgetting the preference is impossible rather than

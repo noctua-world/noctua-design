@@ -274,6 +274,21 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Checkbox",
+        "case-checkbox-7",
+        &[Node::Component {
+            name: "Checkbox",
+            props: &[
+                ("divider", Value::Data("or")),
+                ("exclusive", Value::Bool(true)),
+                ("label", Value::Data("None of these")),
+                ("name", Value::Data("diet")),
+                ("value", Value::Data("none")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
         "CodeBlock",
         "case-code-block-0",
         &[Node::Component {
@@ -782,6 +797,26 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "ErrorSummary",
+        "case-error-summary-3",
+        &[Node::Component {
+            name: "ErrorSummary",
+            props: &[
+                (
+                    "description",
+                    Value::Data("Correct them and send the form again."),
+                ),
+                ("name", Value::Data("signup")),
+                ("title", Value::Data("There are two problems")),
+            ],
+            children: &[Node::Component {
+                name: "ErrorSummaryItem",
+                props: &[("control", Value::Data("email"))],
+                children: &[Node::Text(Value::Data("Say where to write to you."))],
+            }],
+        }],
+    ),
+    (
         "Field",
         "case-field-0",
         &[Node::Component {
@@ -866,6 +901,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
             name: "Fieldset",
             props: &[
                 ("error", Value::Data("Choose a size.")),
+                ("legend", Value::Data("Size")),
+                ("name", Value::Data("size")),
+            ],
+            children: &[Node::Text(Value::Data("Answers go here."))],
+        }],
+    ),
+    (
+        "Fieldset",
+        "case-fieldset-3",
+        &[Node::Component {
+            name: "Fieldset",
+            props: &[
+                ("heading", Value::Bool(true)),
+                ("hint", Value::Data("One per order.")),
                 ("legend", Value::Data("Size")),
                 ("name", Value::Data("size")),
             ],
@@ -1282,6 +1331,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("label", Value::Data("Subject")),
                 ("name", Value::Data("subject")),
                 ("value", Value::Data("Publish")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Input",
+        "case-input-5",
+        &[Node::Component {
+            name: "Input",
+            props: &[
+                ("counter", Value::Bool(true)),
+                ("label", Value::Data("Subject")),
+                ("maxlength", Value::Data("40")),
+                ("name", Value::Data("subject")),
             ],
             children: &[],
         }],
@@ -2520,6 +2583,22 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("name", Value::Data("invoices")),
                 ("page", Value::Data("2")),
                 ("pages", Value::Data("9")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Pagination",
+        "case-pagination-2",
+        &[Node::Component {
+            name: "Pagination",
+            props: &[
+                ("href", Value::Data("?page={page}")),
+                ("label", Value::Data("Invoices")),
+                ("name", Value::Data("invoices")),
+                ("page", Value::Data("2")),
+                ("pages", Value::Data("9")),
+                ("summary", Value::Data("Results 11 to 20 of 90")),
             ],
             children: &[],
         }],
@@ -4161,6 +4240,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("name", Value::Data("notes")),
                 ("readonly", Value::Bool(true)),
                 ("value", Value::Data("Two lines")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Textarea",
+        "case-textarea-4",
+        &[Node::Component {
+            name: "Textarea",
+            props: &[
+                ("counter", Value::Bool(true)),
+                ("label", Value::Data("Notes")),
+                ("maxlength", Value::Data("200")),
+                ("name", Value::Data("notes")),
             ],
             children: &[],
         }],

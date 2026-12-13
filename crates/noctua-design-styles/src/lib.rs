@@ -17,18 +17,25 @@
 //!
 //! `base.css` reaches past this system's own components, and deliberately:
 //!
-//! - `box-sizing: border-box` on `*`, which every rule here is written in.
-//! - `margin: 0` on `h1`–`h4`, `p`, `ul` and `figure`, on top of which each
-//!   component sets its own spacing.
 //! - `[hidden] { display: none !important }`, the one `!important` here.
 //! - a `:focus-visible` ring, which is every component's focus ring, and the
 //!   same ring on `[data-nd-seat-focus]`, which is a second seat's.
+//! - the same ring drawn inside a region, a list of choices, a tab's panel, a
+//!   log, a grid and a tree, whatever their markup.
 //!
-//! All four are low specificity and a consumer's own rules beat them. They are
+//! All three are low specificity and a consumer's own rules beat them. They are
 //! written down because they are the price of the components looking right, and
 //! a consumer should meet them here rather than discover them.
 //!
-//! `base.css` also declares the eight `--nd-*` custom properties that shipped
+//! **No reset ships.** A component sets the margins and the padding of every
+//! block it renders that a browser spaces by itself, a paragraph, a heading, a
+//! list or a figure, so a page with no reset of its own draws it as the site
+//! does (`tests/browser/margins.spec.js`). The sizes are written for
+//! `box-sizing: border-box`. The site's shell sets it on everything, and a
+//! component declares it only where it measured a need, so a page that leaves
+//! it unset draws some boxes larger by their padding and border.
+//!
+//! `base.css` also declares the `--nd-*` custom properties that shipped
 //! rules read. That makes `--nd-*` a public name after being an internal one;
 //! moving them into `spec/tokens.toml` as `--noctua-*` is the tidier answer and
 //! it is a rename, not a move, so it is not done here.

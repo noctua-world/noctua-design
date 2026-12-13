@@ -17,7 +17,7 @@
   line-height: var(--noctua-leading-heading);
   letter-spacing: var(--noctua-tracking-tight);
   max-inline-size: var(--noctua-measure-lead);
-  margin-block-start: var(--noctua-space-heading);
+  margin: var(--noctua-space-heading) 0 0;
 }
 
 .nd-heading[data-nd-balance="true"] { text-wrap: balance; }
@@ -56,7 +56,7 @@
 /* Tabular figures, so a column of numbers lines up. */
 .nd-text[data-nd-numeric="true"] { font-variant-numeric: tabular-nums; }
 
-.nd-paragraph { max-inline-size: var(--noctua-measure); }
+.nd-paragraph { margin: 0; max-inline-size: var(--noctua-measure); }
 .nd-paragraph[data-nd-size="small"] { font-size: var(--noctua-size-small); }
 .nd-paragraph[data-nd-size="lead"] {
   font-size: var(--noctua-size-lead);

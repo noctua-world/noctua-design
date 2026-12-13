@@ -654,6 +654,7 @@
 
 .nd-choice-hint {
   grid-area: 2 / 2;
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
@@ -663,6 +664,7 @@
    it lines up with the column of controls rather than with their labels. */
 .nd-choice-divider {
   inline-size: calc(var(--noctua-space-8) + var(--noctua-space-2));
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
   text-align: center;
@@ -719,13 +721,13 @@
 }
 
 .nd-fieldset-hint {
-  margin-block-end: var(--noctua-space-3);
+  margin: 0 0 var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
 
 .nd-fieldset-error {
-  margin-block-end: var(--noctua-space-3);
+  margin: 0 0 var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
   color: var(--nc-color-danger);
@@ -1167,6 +1169,7 @@
 }
 
 .nd-select-note {
+  margin: 0;
   padding-block: var(--noctua-space-3);
   padding-inline: var(--noctua-space-4);
   font-size: var(--noctua-size-small);
@@ -2437,6 +2440,7 @@ span.nd-search-input {
 
 .nd-visually-hidden {
   position: absolute;
+  margin: 0;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
   overflow: hidden;
@@ -3922,6 +3926,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 .nd-tag-picker-empty {
+  margin: 0;
   padding: var(--noctua-space-2) var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
@@ -3934,6 +3939,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 /* The sentence, and the same one the live region says. Empty it takes no room:
    a `role="status"` over nothing announces nothing. */
 .nd-tag-picker-note {
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
@@ -4213,7 +4219,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   line-height: var(--noctua-leading-heading);
   letter-spacing: var(--noctua-tracking-tight);
   max-inline-size: var(--noctua-measure-lead);
-  margin-block-start: var(--noctua-space-heading);
+  margin: var(--noctua-space-heading) 0 0;
 }
 
 .nd-heading[data-nd-balance="true"] { text-wrap: balance; }
@@ -4252,7 +4258,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 /* Tabular figures, so a column of numbers lines up. */
 .nd-text[data-nd-numeric="true"] { font-variant-numeric: tabular-nums; }
 
-.nd-paragraph { max-inline-size: var(--noctua-measure); }
+.nd-paragraph { margin: 0; max-inline-size: var(--noctua-measure); }
 .nd-paragraph[data-nd-size="small"] { font-size: var(--noctua-size-small); }
 .nd-paragraph[data-nd-size="lead"] {
   font-size: var(--noctua-size-lead);
@@ -4720,6 +4726,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 .nd-list {
+  margin: 0;
   padding-inline-start: var(--noctua-space-6);
   display: flex;
   flex-direction: column;
@@ -5000,6 +5007,7 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-pagination-summary {
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
@@ -7265,6 +7273,7 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 .nd-search-group-label,
 .nd-search-recent-label {
+  margin: 0;
   padding: var(--noctua-space-3) var(--noctua-space-3) var(--noctua-space-1);
   font-size: var(--noctua-size-caption);
   letter-spacing: var(--noctua-tracking-caps);
@@ -7273,6 +7282,7 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-search-note {
+  margin: 0;
   padding: var(--noctua-space-3);
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);
@@ -7562,6 +7572,7 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    words break where they can, and inside a word only where nothing else fits,
    and the chevron keeps its size. */
 .nd-disclosure-text {
+  margin: 0;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -12417,6 +12428,7 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-option-group-label {
+  margin: 0;
   padding-block: var(--noctua-space-2);
   /* Under the names, not under the bar: the leading inset is an option's own,
      its padding and the room its bar keeps. */
@@ -12434,6 +12446,11 @@ because a specimen of a `needs_name` component must not render a
 /* A group with no option showing is a name over nothing, too. */
 .nd-option-group:not(:has(.nd-option-item:not([hidden]))) {
   display: none;
+}
+
+/* The live region the sentence is said in, which is a paragraph. */
+.nd-option-list-note {
+  margin: 0;
 }
 
 /* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.

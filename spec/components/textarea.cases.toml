@@ -25,3 +25,9 @@ note = "`readonly` rather than `disabled`, so the value is still submitted — t
 props = { name = "notes", label = "Notes", value = "Two lines", readonly = true }
 steps = ["focus:textarea", "type:more"]
 expect = { value = "Two lines" }
+
+[[case]]
+name = "its count of the room left is a sentence of its own"
+note = "A paragraph under the box, spaced by the field itself, so a page that resets nothing draws it as the site does."
+props = { name = "notes", label = "Notes", maxlength = "200", counter = true }
+expect = { present = ["textarea[maxlength='200']", "p.nd-textarea-counter"] }

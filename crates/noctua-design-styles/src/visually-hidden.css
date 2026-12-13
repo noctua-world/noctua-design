@@ -24,6 +24,7 @@ span.nd-search-input {
 
 .nd-visually-hidden {
   position: absolute;
+  margin: 0;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
   overflow: hidden;

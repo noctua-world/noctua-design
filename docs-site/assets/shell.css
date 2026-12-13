@@ -648,7 +648,7 @@ a {
 
 /* A HEADING'S TOP MARGIN IS PROSE RHYTHM, AND THE TOP OF A PANEL IS NOT PROSE.
  *
- * `.nd-heading` carries `margin-block-start: var(--noctua-space-heading)` — the
+ * `.nd-heading` carries a top margin of `var(--noctua-space-heading)` — the
  * gap between a heading and the text ABOVE it, which is right in an article and
  * meaningless where there is nothing above. This said `margin: 0` and lost:
  * both rules are one class, and the heading's is later in the file. 32px of

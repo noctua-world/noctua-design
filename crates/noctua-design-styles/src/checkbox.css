@@ -238,6 +238,7 @@
 
 .nd-choice-hint {
   grid-area: 2 / 2;
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
@@ -247,6 +248,7 @@
    it lines up with the column of controls rather than with their labels. */
 .nd-choice-divider {
   inline-size: calc(var(--noctua-space-8) + var(--noctua-space-2));
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
   text-align: center;
@@ -303,13 +305,13 @@
 }
 
 .nd-fieldset-hint {
-  margin-block-end: var(--noctua-space-3);
+  margin: 0 0 var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }
 
 .nd-fieldset-error {
-  margin-block-end: var(--noctua-space-3);
+  margin: 0 0 var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
   color: var(--nc-color-danger);

@@ -194,6 +194,7 @@
 }
 
 .nd-tag-picker-empty {
+  margin: 0;
   padding: var(--noctua-space-2) var(--noctua-space-3);
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
@@ -206,6 +207,7 @@
 /* The sentence, and the same one the live region says. Empty it takes no room:
    a `role="status"` over nothing announces nothing. */
 .nd-tag-picker-note {
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }

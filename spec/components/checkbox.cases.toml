@@ -48,3 +48,9 @@ name = "hiding the label keeps the name"
 note = "The same rule `Button.hide_label` follows: hidden text is still the accessible name, and a box nobody can name is a box nobody can answer. The attribute is on the LABEL rather than on the root, because it is the label that gets hidden — a case asserting it on the root passed for the wrong reason until it was written down."
 props = { name = "terms", value = "yes", label = "I agree", hide_label = true }
 expect = { visible = ["label[data-nd-hide-label=true]"], text = "I agree" }
+
+[[case]]
+name = "the word above a none-of-the-above answer is not read twice"
+note = "The divider is a paragraph before the answer, which a screen reader skips because the label says what it is. The choice spaces it itself."
+props = { name = "diet", value = "none", label = "None of these", divider = "or", exclusive = true }
+expect = { attrs = { class = "nd-choice-divider", "aria-hidden" = "true" }, text = "or" }

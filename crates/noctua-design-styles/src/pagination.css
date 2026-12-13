@@ -103,6 +103,7 @@
 }
 
 .nd-pagination-summary {
+  margin: 0;
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
 }

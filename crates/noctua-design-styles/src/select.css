@@ -421,6 +421,7 @@
 }
 
 .nd-select-note {
+  margin: 0;
   padding-block: var(--noctua-space-3);
   padding-inline: var(--noctua-space-4);
   font-size: var(--noctua-size-small);
