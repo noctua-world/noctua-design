@@ -414,24 +414,22 @@ const UNLAYERED = {
   "ul.nd-tree-group": "top right bottom left",
 };
 
-test("a page's rule in a layer of its own spaces what a component took from the browser", async ({ page }) => {
-  // A PATCH RELEASE DOES NOT TAKE A PAGE'S SPACING AWAY. A component zeroes the
-  // margins a browser gives a paragraph, a heading or a list, and a page that
-  // spaces one with a rule of its own in a cascade layer, as every utility of
-  // Tailwind's is, must still win. An author rule outside any layer beats every
-  // layer whatever its weight, so a zero written outside one undid `mt-4` on a
-  // paragraph and `mb-6` on a heading. Each part is drawn on its own, with a
-  // rule in a layer the page declares after the system's sheets spacing every
-  // side, and a side that stays at zero is one the page lost.
+/**
+ * The sides of each part that a rule in a layer of the page's, spacing every
+ * side, leaves at zero, keyed `tag.class`. The page names its layer after the
+ * system's sheets, as the READMEs ask, or, with `first`, before them.
+ */
+async function layeredZeros(page, first) {
   await page.goto(CASES);
   const zeros = await page.evaluate(
-    ([parts]) => {
+    ([parts, first]) => {
       const box = document.createElement("div");
       document.body.append(box);
       const sheet = document.createElement("style");
       sheet.textContent =
         "@layer nd-probe-page { [data-nd-probe-page] { margin: var(--noctua-space-6); } }";
-      document.head.append(sheet);
+      if (first) document.head.prepend(sheet);
+      else document.head.append(sheet);
       const found = [];
       for (const [tag, classes] of parts) {
         const element = document.createElement(tag);
@@ -450,10 +448,42 @@ test("a page's rule in a layer of its own spaces what a component took from the 
       box.remove();
       return found;
     },
-    [[...[...PARTS.values()].map(({ tag, classes }) => [tag, classes]), ...WRITTEN]],
+    [[...[...PARTS.values()].map(({ tag, classes }) => [tag, classes]), ...WRITTEN], first],
   );
+  return Object.fromEntries(zeros.sort(([one], [other]) => one.localeCompare(other)));
+}
+
+test("a page's rule in a layer of its own spaces what a component took from the browser", async ({ page }) => {
+  // A PATCH RELEASE DOES NOT TAKE A PAGE'S SPACING AWAY. A component zeroes the
+  // margins a browser gives a paragraph, a heading or a list, and a page that
+  // spaces one with a rule of its own in a cascade layer, as every utility of
+  // Tailwind's is, must still win. An author rule outside any layer beats every
+  // layer whatever its weight, so a zero written outside one undid `mt-4` on a
+  // paragraph and `mb-6` on a heading. Each part is drawn on its own, with a
+  // rule in a layer the page declares after the system's sheets spacing every
+  // side, and a side that stays at zero is one the page lost.
   expect(
-    Object.fromEntries(zeros.sort(([one], [other]) => one.localeCompare(other))),
+    await layeredZeros(page, false),
     "the sides of each part a page's layered rule does not move, past the ones 0.4.0 shipped so",
   ).toEqual(UNLAYERED);
+});
+
+test("a page's layers named before the system's sheets rank under its defaults, as the READMEs say", async ({ page }) => {
+  // THE ORDER IS THE PAGE'S TO KEEP, AND IT IS NEW IN 0.4.1. A layer ranks by
+  // where it is first named, and no sheet can rank below a layer a page has
+  // already named, so a page that names its layers before it links these
+  // sheets (an entry stylesheet importing Tailwind, linked before them) ranks
+  // `noctua-defaults` over them, and every zero in it beats the page's spacing.
+  // The READMEs ask for the order and say what happens without it; this holds
+  // what they say, so a change that makes the order matter less, or more, is
+  // seen here and they change with it.
+  const first = await layeredZeros(page, true);
+  for (const [part, sides] of Object.entries(UNLAYERED)) {
+    expect(first[part], `${part} loses what it lost with the page's layer named after`).toBe(sides);
+  }
+  const layered = Object.fromEntries(Object.entries(first).filter(([part]) => !(part in UNLAYERED)));
+  expect(layered, "the parts whose zeros are in the layer, beating a page's layer named before it").toMatchObject({
+    "p.nd-paragraph": "top right bottom left",
+    "ul.nd-list": "top right bottom left",
+  });
 });

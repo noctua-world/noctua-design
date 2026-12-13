@@ -614,6 +614,14 @@ part's own overflow and the page's beat it (see "The window's footer"), and so i
 focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it. The
 corners a control that draws no box of its own rounds its ring with are not: they are set with the
 focus, outside any layer, as in 0.4.0 (see "A ring follows the shape of what it marks").
+**The layer asks one thing of a page that 0.4.0 did not: its own layers are named after the
+system's sheets.** A layer ranks by where it is first named, and no sheet can rank below a layer
+the page has already named, so a page that names its layers first, as an entry stylesheet with
+`@import "tailwindcss"` linked before `components.css` does, ranks `noctua-defaults` over them, and
+the zeros, the cut and the place above win over its utilities. `margins.spec.js` holds both orders,
+and the three READMEs say it where a page links the sheets and where it imports Tailwind; no check
+of this repository can see a consumer's page, so a release that changes what is in the layer says
+so in its notes.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 

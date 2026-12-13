@@ -118,7 +118,8 @@ body { font-family: var(--noctua-font-ui); }
    that gives way, so a part that cuts itself keeps its own cut, and so is the
    place a tab's panel takes while it draws its ring, so a panel you place
    stays where you put it. A layer is ordered by where it is first named, so
-   name yours after these links.
+   name yours after these links, which 0.4.0 did not ask: it put nothing in a
+   layer.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
@@ -213,6 +214,15 @@ stylesheet:
 @import "tailwindcss";
 @import "./static/dist/tailwind/bridge.css";
 ```
+
+**Link the entry stylesheet after the system's sheets.** `@import "tailwindcss"`
+names Tailwind's cascade layers, and a layer ranks by where it is first named.
+Named before `components.css`, they rank under `noctua-defaults`, and what it
+holds beats a utility: `mt-4` on a component's paragraph or heading, an overflow
+utility on the part of a footer line that gives way, and a position utility on
+a tab's panel lose to it. A bundler that injects the entry stylesheet decides where it
+lands, so check that it lands after the links. 0.4.0 put nothing in a layer and
+asked for no such order.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
