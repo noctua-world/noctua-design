@@ -287,6 +287,32 @@
   );
 }
 
+/* AND THE RING STAYS WHOLE. The surface draws the ring, so the mask that fades
+   the code faded the ring's foot and the foot of its sides with it, and the
+   box the keyboard was on had no lower edge. While the code has the focus the
+   mask keeps the three edges it fades, as wide as the surface's hairline and
+   the ring: the ring and the surface's own edge are whole, and no code shows
+   there that the ring does not cover. */
+.nd-codeblock-figure[data-nd-collapsible="true"]
+  > .nd-codeblock[data-nd-collapsed="true"]:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus])) {
+  mask-image:
+    linear-gradient(to bottom, currentColor calc(100% - var(--noctua-space-6)), transparent),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  mask-position:
+    0 0,
+    0 100%,
+    0 0,
+    100% 0;
+  mask-size:
+    100% 100%,
+    100% calc(var(--noctua-border-hairline) + var(--noctua-focus-width)),
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%,
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%;
+  mask-repeat: no-repeat;
+}
+
 .nd-codeblock-expand {
   align-self: flex-start;
   margin-block-start: var(--noctua-space-2);

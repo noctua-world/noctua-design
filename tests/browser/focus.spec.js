@@ -128,6 +128,18 @@ const REGIONS = [
     selector: ".nd-codeblock-code[role='region']",
     corners: "its own",
   },
+  // CAPPED AND COLLAPSED, the surface fades what it holds out at its foot, and
+  // the ring is drawn on the surface: faded with the code, its foot was gone.
+  // The code runs on under the cap, so the ring is read on the surface's own
+  // box, inside its hairline.
+  {
+    name: "a block of code that is capped",
+    path: PAGE.codeBlock,
+    selector: ".nd-codeblock[data-nd-collapsed='true'] > .nd-codeblock-code[role='region']",
+    drawn: (target) => target.locator("xpath=.."),
+    padding: true,
+    corners: "its own",
+  },
   { name: "a log", path: PAGE.log, selector: ".nd-log-lines" },
   { name: "a panel of tabs", path: PAGE.tabs, selector: ".nd-tab-panel[role='tabpanel']:not([hidden])" },
   {
@@ -142,11 +154,23 @@ const REGIONS = [
 /**
  * The region, at rest and with the focus, as two screenshots of the box the
  * ring is drawn in and a margin round it, with where that box falls in them.
+ * With `padding`, the box is the one inside the border of `drawn`, which is
+ * where a ring drawn over what it holds stands.
  */
-async function bothWays(page, target, drawn = target) {
+async function bothWays(page, target, drawn = target, padding = false) {
   await page.mouse.move(0, 0);
   await drawn.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const box = await drawn.boundingBox();
+  if (padding) {
+    const [left, top, right, bottom] = await drawn.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return ["Left", "Top", "Right", "Bottom"].map((side) => Number.parseFloat(style[`border${side}Width`]) || 0);
+    });
+    box.x += left;
+    box.y += top;
+    box.width -= left + right;
+    box.height -= top + bottom;
+  }
   const margin = 6;
   const clip = {
     x: Math.max(0, Math.floor(box.x) - margin),
@@ -198,7 +222,7 @@ const near = (one, two) => one.every((value, channel) => Math.abs(value - two[ch
 async function inside(page, region, target, where) {
   const width = await ringWidth(page);
   const drawn = region.drawn?.(target) ?? target;
-  const shots = await bothWays(page, target, drawn);
+  const shots = await bothWays(page, target, drawn, region.padding);
   const { left, top, right, bottom } = shots.at;
   const depths = [0.5, width - 0.5];
   const along = [0.2, 0.35, 0.5, 0.65, 0.8];
