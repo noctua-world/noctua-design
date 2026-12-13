@@ -14,15 +14,15 @@
 // tab list, because the walk is the same walk and a third copy of Home, End and
 // an orientation is a third place to get them wrong.
 //
-// AND IT SAYS WHETHER A PANEL SCROLLS, as `data-nd-scrolls`. A panel's ring is
-// a box drawn over what the panel holds (`otp-field.css`), because an outline
-// inside it is painted under a block of code or a sticky header taken to its
-// edge. That box is placed against the panel, and a box placed inside a box
-// that scrolls scrolls with what it holds: on a panel that scrolls the ring
-// went with its content, its top first and then the whole of it. So the
-// stylesheet draws the box only on a panel read as still, `"false"`, and every
-// other panel, one that scrolls or one no script has read, keeps the outline
-// every region has (`base.css`), which stays on its box. A page can make a
+// AND IT SAYS WHETHER A PANEL SCROLLS, as `data-nd-scrolls`. A panel's outline
+// is drawn again by a box over what the panel holds (`otp-field.css`), because
+// an outline inside it is painted under a block of code or a sticky header
+// taken to its edge. That box is placed against the panel, and a box placed
+// inside a box that scrolls scrolls with what it holds: on a panel that
+// scrolls the ring went with its content, its top first and then the whole of
+// it. So the stylesheet draws the box only on a panel read as still,
+// `"false"`, and every other panel, one that scrolls or one no script has
+// read, keeps its outline alone, which stays on its box. A page can make a
 // panel scroll at any time, so a panel is read when it is shown, when the
 // keyboard gives it the focus or a seat does (`data-nd-seat-focus`), and when
 // it scrolls: each comes before its ring is drawn, or before it moves.

@@ -570,6 +570,129 @@ test("at rest a panel stays under a page's header and places nothing", async ({ 
   expect(scrolled.hit, "the panel is drawn over the page's header, and takes its clicks").toBe("the header");
 });
 
+// A PAGE'S OWN RULES FOR ITS PANEL WIN WHILE IT HAS THE FOCUS, as they did in
+// 0.4.0, whose one rule there was a ring at the weight of a class and a state.
+// Written heavier and outside any layer, the rule that places the ring's box
+// took a panel the page had placed out of its place, and a ring of the page's
+// own was put out. So what places the box is in the layer every rule outside
+// it beats, and the box draws the panel's own outline again, over what the
+// panel holds: a page's ring for its panel is the ring, and a page that takes
+// the ring away takes it away. Asked of the page's first set of tabs, stacked
+// in a box of the page's own, given the focus by the keyboard and by a seat.
+test("a page's own rules for a panel hold while it has the focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url(PAGE.tabs));
+  await showParts(page);
+  // The page's own class and its own rules, at the weight a page writes them.
+  const placed =
+    '.nd-example-stack:has(> [data-nd-tabs="overview-tabs"]) { position: relative; block-size: var(--noctua-space-64); }' +
+    ".nd-probe-own { position: absolute; inset: var(--noctua-space-16) 0 0 0; }";
+  const ring =
+    ".nd-probe-own:focus-visible { outline: var(--noctua-focus-width) solid var(--nc-color-danger); outline-offset: var(--noctua-space-2); }";
+  const none = ".nd-probe-own:focus-visible { outline: none; }";
+  const own = await page.addStyleTag({ content: placed + ring });
+  const tab = page.locator("#nd-tabs-overview-tabs-items");
+  const panel = page.locator("#nd-tabs-overview-tabs-items-panel");
+  await panel.evaluate((one) => one.classList.add("nd-probe-own"));
+  const width = await ringWidth(page);
+  const offset = await page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.cssText = "position:absolute;display:block;inline-size:var(--noctua-space-2)";
+    document.body.append(probe);
+    const length = probe.getBoundingClientRect().width;
+    probe.remove();
+    return length;
+  });
+  const read = () =>
+    panel.evaluate((one) => {
+      const at = one.getBoundingClientRect();
+      return { position: getComputedStyle(one).position, top: at.top, height: at.height };
+    });
+
+  await panel.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  const rest = await read();
+  expect(rest.position, "the page places no panel, so this asks nothing").toBe("absolute");
+  const box = await panel.boundingBox();
+  const margin = offset + 2 * width;
+  const clip = {
+    x: Math.floor(box.x - margin),
+    y: Math.floor(box.y - margin),
+    width: Math.ceil(box.width + 2 * margin),
+    height: Math.ceil(box.height + 2 * margin),
+  };
+  const shots = { rest: await page.screenshot({ clip }) };
+  const middle = { x: box.x + box.width / 2 - clip.x, y: box.y + box.height / 2 - clip.y };
+  const left = box.x - clip.x;
+  const top = box.y - clip.y;
+  const points = {
+    "inside its start": [left + 0.5, middle.y],
+    "inside its top": [middle.x, top + 0.5],
+    "where the page's ring stands, above its top": [middle.x, top - offset - width / 2],
+  };
+  const moved = async ([x, y]) => (await compared(page, shots, [x, y])).moved;
+  const focus = async () => {
+    await tab.focus();
+    await page.keyboard.press("Tab");
+    await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+    await expect(panel, "the panel is not read as still, so this asks nothing").toHaveAttribute("data-nd-scrolls", "false");
+  };
+
+  // THE KEYBOARD'S FOCUS, and the page's own ring.
+  await focus();
+  const focused = await read();
+  expect(focused.position, "the page's place for the panel, with the focus").toBe(rest.position);
+  expect(focused.top, "where the page put the panel, with the focus").toBeCloseTo(rest.top, 1);
+  expect(focused.height, "as tall as the page made the panel, with the focus").toBeCloseTo(rest.height, 1);
+  shots.seated = await page.screenshot({ clip });
+  expect(await moved(points["where the page's ring stands, above its top"]), "the page's own ring is not drawn").toBe(true);
+  expect(await moved(points["inside its start"]), "a ring the page did not ask for is drawn inside its start").toBe(false);
+  expect(await moved(points["inside its top"]), "a ring the page did not ask for is drawn inside its top").toBe(false);
+
+  // A PAGE THAT TAKES THE RING AWAY.
+  await panel.evaluate((one) => one.blur());
+  await own.evaluate((tag, css) => {
+    tag.textContent = css;
+  }, placed + none);
+  await page.mouse.move(0, 0);
+  shots.rest = await page.screenshot({ clip });
+  await focus();
+  shots.seated = await page.screenshot({ clip });
+  for (const [where, point] of Object.entries(points)) {
+    expect(await moved(point), `a page that takes the ring away still has one, ${where}`).toBe(false);
+  }
+
+  // A PAGE'S RULE FOR WHATEVER HAS THE FOCUS is not one for its panel, and
+  // 0.4.0's ring outweighed it.
+  await panel.evaluate((one) => one.blur());
+  await own.evaluate((tag, css) => {
+    tag.textContent = css;
+  }, `${placed}:focus-visible { outline: none; }`);
+  await page.mouse.move(0, 0);
+  shots.rest = await page.screenshot({ clip });
+  await focus();
+  shots.seated = await page.screenshot({ clip });
+  expect(await moved(points["inside its start"]), "a page's rule for every focused element takes the panel's ring").toBe(true);
+
+  // A SEAT'S FOCUS, which the page's ring is not written for, so the panel's
+  // own is drawn, and on the box the page placed.
+  await panel.evaluate((one) => one.blur());
+  await own.evaluate((tag, css) => {
+    tag.textContent = css;
+  }, placed + ring);
+  await page.mouse.move(0, 0);
+  shots.rest = await page.screenshot({ clip });
+  await panel.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
+  await expect(panel, "a seat's panel is not read as still, so this asks nothing").toHaveAttribute("data-nd-scrolls", "false");
+  const seated = await read();
+  expect(seated.position, "the page's place for the panel, with a seat's focus").toBe(rest.position);
+  expect(seated.top, "where the page put the panel, with a seat's focus").toBeCloseTo(rest.top, 1);
+  expect(seated.height, "as tall as the page made the panel, with a seat's focus").toBeCloseTo(rest.height, 1);
+  shots.seated = await page.screenshot({ clip });
+  expect(await moved(points["inside its start"]), "a seat's ring is not drawn on the panel the page placed").toBe(true);
+  await panel.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+});
+
 test("under forced colours a region's ring is still drawn inside it", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   for (const region of REGIONS) {

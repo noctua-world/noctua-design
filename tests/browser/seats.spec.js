@@ -940,6 +940,17 @@ const BLIND = [
   // no role, and there the ring of every focused element already stands where
   // this one does. `focus.spec.js` holds the region, at 480 pixels.
   ".nd-table-scroll:focus-visible",
+  // A tab's panel's ring, the region's ring written again at the weight 0.4.0
+  // gave it, so a page's rule for whatever has the focus does not outweigh it:
+  // with it gone the region's rule draws the same outline. `focus.spec.js`
+  // writes such a rule of the page's own.
+  ".nd-tab-panel:focus-visible",
+  // And the box a still panel draws that outline again with, over what it
+  // holds. It takes the panel's own outline and draws it in the same pixels,
+  // so it shows only where a placed box the panel holds stands at its edge,
+  // which no swept example has. `focus.spec.js` stands a block of code and a
+  // table's header that sticks there.
+  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:focus-visible::after',
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

@@ -16,7 +16,9 @@
  *
  * The cut a `FooterLine` makes across the line, on the part of a page's that
  * gives way, is written here too, so the part's own overflow and the page's
- * beat it (`footer.css`). */
+ * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
+ * draws its ring, so a panel the page places stays where the page put it
+ * (`otp-field.css`). */
 @layer noctua-defaults;
 
 :root {

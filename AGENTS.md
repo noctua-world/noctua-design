@@ -610,7 +610,8 @@ Tailwind's are. A length a component spaces a block with stays outside the layer
 zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and side: a zero written
 outside the layer since fails there, and moving one of those into it is a change of its own. The
 cut a `FooterLine` makes across the part of the page's that gives way is in the layer too, so the
-part's own overflow and the page's beat it (see "The window's footer").
+part's own overflow and the page's beat it (see "The window's footer"), and so is the place a
+focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
@@ -711,8 +712,17 @@ takes to the edge hides the ring there. A component whose region holds what a pa
 and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
 because a block of code or a table's sticky header taken to its edges hid the ring's sides, and
 is a stacking context of its own while it has the focus, so the ring is lifted over what it holds
-and never over the page. **It is a placed box only while it draws that ring**, which is placed
-against it, and at rest it is the box in the flow 0.4.0 drew: placed at rest, it was painted after
+and never over the page. **That box draws the panel's own outline again**, `outline: inherit`, so
+a page's ring for its panel is the ring and a page's `outline: none` takes it away, as in 0.4.0;
+drawn as a border of the system's own, it put a page's ring out, or drew a second one inside it.
+The panel's ring is written at 0.4.0's weight, a class and a state, so a page's rule for whatever
+has the focus does not outweigh it and a page's rule for its panel, linked after, does. **It is a
+placed box only while it draws that ring, and only where the page does not place it**: the
+`position` and the `isolation` it takes are in `@layer noctua-defaults`, because written outside
+any layer, heavier than a page's rule, they took a panel the page had stacked with
+`position: absolute` into the flow, smaller and lower, the moment it took the focus. A page that
+writes `position: static` for a focused panel has the box placed against whatever placed box holds
+the panel instead. The box is placed against it, and at rest it is the box in the flow 0.4.0 drew: placed at rest, it was painted after
 a header of the page's own placed before it with no z-index, so a panel scrolled under a header
 that sticks was drawn over it and took its clicks, and a box placed inside the panel was placed
 against the panel and not against what holds it. While it has the focus it is both, and a page's
@@ -731,7 +741,9 @@ rounded box as large as itself has a rounded ring, and reads each region's ring 
 in both modes and under forced colours, over a panel's block of code and its table's header as
 well as over words, on a panel that scrolls scrolled to its end, and a table's off its box, beside
 its header and once it has stuck; and it holds a panel at rest under a page's own header and
-placing nothing it holds.
+placing nothing it holds, and a panel with the focus where the page placed it, with the page's
+own ring, or none where the page took it away, and with its own under a page's rule for whatever
+has the focus.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the
@@ -773,9 +785,11 @@ lists the element at rest beside the element in the state (`.x, .x:hover`, the s
 its weight), the first still draws every declaration. A selector blind on its sample is given a
 longer one in `DEEPER` — the attached button group's focus rule, which lifts a button and shows
 on the third — or, where no element shows it at all, a line with its reason in `BLIND`, which the
-test holds exactly as it holds `UNSEEN`: ten selectors today, six of them the hover half of such
-a rule on a glass button or a glass switch, and two the focus rules of a tab's panel and a table's
-box that put back what the region's rule would draw, where no swept example shows the difference.
+test holds exactly as it holds `UNSEEN`: eleven selectors today, six of them the hover half of such
+a rule on a glass button or a glass switch, two the focus rules of a tab's panel and a table's box
+that put back what the region's rule would draw, and the box a still tab's panel draws its outline
+again with, which shows only over a placed box at the panel's edge: no swept example shows the
+difference.
 `seat_twin` alone holds those twins.
 **The page's clock is stopped before anything is photographed.** An example that keeps time — a
 toast counting its seconds down — differs from itself between the two pictures, so the spec takes

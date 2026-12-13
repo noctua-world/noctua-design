@@ -26,7 +26,9 @@
  *
  * The cut a `FooterLine` makes across the line, on the part of a page's that
  * gives way, is written here too, so the part's own overflow and the page's
- * beat it (`footer.css`). */
+ * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
+ * draws its ring, so a panel the page places stays where the page put it
+ * (`otp-field.css`). */
 @layer noctua-defaults;
 
 :root {
@@ -11675,33 +11677,50 @@ because a specimen of a `needs_name` component must not render a
  * as wide as the tabs, so a ring outside it is cut by whatever holds it, as a
  * window's drawer cuts it. And it holds what a page puts in it: an outline
  * inside it is painted under every placed box it holds, so a block of code or
- * a table's sticky header taken to its edge hid the ring's sides there. The
- * ring is a box over the panel instead, drawn last, as a border, which forced
- * colours keep, and square as the panel is. For as long as the panel has the
- * focus it is a stacking context of its own, so a box it holds that a z-index
- * lifts is lifted inside it and under the ring, never over the page.
- * `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together.
+ * a table's sticky header taken to its edge hid the ring's sides there. So the
+ * panel's outline is drawn again by a box over the panel, drawn last, which
+ * takes the outline the panel has: the system's ring, or the page's own, or
+ * none where the page took it away. For as long as the panel has the focus it
+ * is a stacking context of its own, so a box it holds that a z-index lifts is
+ * lifted inside it and under the ring, never over the page. `dist/tabs.js`
+ * makes a panel a stop and a `role="tabpanel"` together.
  *
- * PLACED ONLY WHILE THE RING IS DRAWN. The ring is placed against the panel,
- * so the panel is a placed box for as long as it draws it, and at rest it is
- * the box in the flow 0.4.0 drew. Placed at rest, it was painted with the
- * placed boxes, after a page's own header placed before it with no z-index:
- * a panel scrolled under a header that sticks was drawn over the header and
- * took its clicks, and a box placed inside the panel was placed against the
- * panel and not against what held it. While it has the focus it is both.
+ * THE RING IS WRITTEN AT 0.4.0'S WEIGHT, a class and a state, on every panel,
+ * which is the region's ring (`base.css`) written again for its weight alone:
+ * a page's rule on every element that has the focus does not outweigh it, and
+ * a page's own rule for its panel, linked after this sheet, does.
+ *
+ * PLACED ONLY WHILE THE RING IS DRAWN, AND ONLY WHERE THE PAGE DOES NOT PLACE
+ * IT. The box is placed against the panel, so the panel is a placed box for
+ * as long as it draws it, and at rest it is the box in the flow 0.4.0 drew.
+ * Placed at rest, it was painted with the placed boxes, after a page's own
+ * header placed before it with no z-index: a panel scrolled under a header
+ * that sticks was drawn over the header and took its clicks, and a box placed
+ * inside the panel was placed against the panel and not against what held
+ * it. While it has the focus it is both. And what places it is written in the
+ * layer every rule outside it beats: written outside any layer, it took a
+ * panel the page had placed, stacked with its siblings in a box, out of its
+ * place and into the flow the moment the panel took the focus. A panel the
+ * page places is already a box the ring can be placed against.
  *
  * ONLY ON A PANEL THAT DOES NOT SCROLL. The box is placed against the panel,
  * and a box placed inside a box that scrolls scrolls with what it holds: on a
  * panel a page gave a height and an overflow, the ring went with the content,
  * its top first and then the whole of it. So the box is drawn only where
  * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`, and
- * any other panel keeps the outline the region's rule draws (`base.css`),
- * which stays on its box: there a placed box with a fill at the panel's edge
- * is drawn over the ring, as it is over every region's. */
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
-  position: relative;
-  outline: none;
-  isolation: isolate;
+ * any other panel keeps its outline alone, which stays on its box: there a
+ * placed box with a fill at the panel's edge is drawn over the ring, as it is
+ * over every region's. */
+.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+@layer noctua-defaults {
+  .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
+    position: relative;
+    isolation: isolate;
+  }
 }
 
 .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus])::after {
@@ -11709,7 +11728,8 @@ because a specimen of a `needs_name` component must not render a
   position: absolute;
   inset: 0;
   z-index: var(--noctua-layer-sticky);
-  border: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline: inherit;
+  outline-offset: inherit;
   pointer-events: none;
 }
 

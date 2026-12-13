@@ -115,8 +115,10 @@ body { font-family: var(--noctua-font-ui); }
    away from the browser, a paragraph's or a heading's, are in a cascade layer
    of their own, `noctua-defaults`, so any rule of yours beats them, in a layer
    or in none, and so is the cut a footer line makes across the part of yours
-   that gives way, so a part that cuts itself keeps its own cut. A layer is
-   ordered by where it is first named, so name yours after these links.
+   that gives way, so a part that cuts itself keeps its own cut, and so is the
+   place a tab's panel takes while it draws its ring, so a panel you place
+   stays where you put it. A layer is ordered by where it is first named, so
+   name yours after these links.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
