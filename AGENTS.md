@@ -761,7 +761,11 @@ has the focus does not outweigh it and a page's rule for its panel, linked after
 is drawn only where it is the one way the ring shows**, `data-nd-covered="true"`, which
 `dist/tabs.js` writes when the keyboard or a seat gives a still panel the focus: where a box the
 panel holds is painted over the band the ring is drawn in, and placing the panel moves nothing it
-holds, neither a box placed against something outside it nor one fixed to the window. The box is
+holds, neither a box placed against something outside it nor one fixed to the window. **It reads a
+few hundred of the boxes a panel holds and no more** (`READ` in
+`crates/noctua-design-runtime/src/tabs.js`), because a focus is the keyboard's way into the
+panel: read whole, a table of two thousand rows held the Tab from the strip for a tenth of a
+second, so a panel holding more keeps 0.4.0's outline and place. The box is
 placed against the panel, and a placed box is painted with the placed boxes in the order of the
 page: placed whenever it had the focus, a panel scrolled under a header of the page's own that
 sticks with no z-index was drawn over the header and took its clicks. Every other panel is the box

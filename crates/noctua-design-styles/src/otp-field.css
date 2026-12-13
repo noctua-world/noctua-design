@@ -295,7 +295,10 @@ because a specimen of a `needs_name` component must not render a
  * ring. A covered panel with the focus is painted with the placed boxes, as the
  * box it holds that covers its edge already was. `dist/tabs.js` draws no box
  * where placing the panel would move what it holds: a box placed against
- * something outside the panel, or fixed to the window. And it writes
+ * something outside the panel, or fixed to the window. Nor where the panel
+ * holds more boxes than it reads at a focus, since one it did not read may be
+ * such a box: read whole, a large table held the keyboard's way into its
+ * panel for a tenth of a second. And it writes
  * `data-nd-in-flow` only where the page left the panel in the flow, read with
  * this sheet's place for it taken away, so a panel the page places, in a layer
  * of its own or in none, stays where the page put it, and the box is placed

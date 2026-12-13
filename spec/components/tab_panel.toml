@@ -34,7 +34,9 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # control the panel holds reaches the control. A box placed inside a box that
 # scrolls scrolls with it, so a panel a page makes scroll, or one no script has
 # read, keeps the outline on its box alone, and so does every panel nothing
-# covers.
+# covers. The script reads a few hundred of the boxes a panel holds and no
+# more, because a focus is the keyboard's way in, so a panel holding more keeps
+# the outline too.
 #
 # THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
 # takes the panel's corners, and it stands out over the panel's border as far

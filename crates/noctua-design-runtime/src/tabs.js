@@ -53,6 +53,14 @@
 // 0.4.0's place in the paint and its outline, which nothing it holds covers.
 // Read again at the next focus, not while it lasts.
 //
+// AND IT READS SO MANY OF THE BOXES A PANEL HOLDS AND NO MORE, `READ`, because
+// a focus is the keyboard's way into the panel, the Tab from the strip, and a
+// seat's. Read whole at each focus, a table of two thousand rows held that Tab
+// for a tenth of a second and one of ten thousand for half a second, where
+// 0.4.0 read nothing. A panel holding more keeps 0.4.0's place in the paint and
+// its outline, as one nothing covers does, since a box left unread may be one
+// that placing the panel would move.
+//
 // AND WHETHER THE PAGE LEFT IT IN THE FLOW, as `data-nd-in-flow`, read at the
 // same moment with the stylesheet's own place for it taken away. The stylesheet
 // places only such a panel, so one the page places, in a layer of its own or
@@ -102,20 +110,33 @@ function lifted(style, parent) {
 }
 
 /**
+ * How many of the boxes a still panel holds a focus reads, at most. Read, a
+ * box costs a focus six microseconds in WebKitGTK and nine in Chromium, so
+ * this many is three or four milliseconds, under a quarter of a frame.
+ */
+const READ = 500;
+
+/**
  * Whether `element` or anything it holds is drawn larger than a pixel. A box
  * no larger, as a line written for a screen reader alone is, shows nothing
- * wherever it is placed.
+ * wherever it is placed. Every box it reads after `element` is one `spend`
+ * must allow, and one it refuses ends the reading.
  */
-function shows(element) {
+function shows(element, spend) {
   const large = (one) => [...one.getClientRects()].some((rect) => rect.width > 1 && rect.height > 1);
-  return large(element) || [...element.querySelectorAll("*")].some(large);
+  if (large(element)) return true;
+  for (const one of element.getElementsByTagName("*")) {
+    if (!spend() || large(one)) return true;
+  }
+  return false;
 }
 
 /**
  * Whether `panel` holds a box painted over the band its ring is drawn in, as
  * deep into it as `depth`, and whether placing the panel would move a box it
  * holds that shows. What a lifted box holds is painted with it, so it is read
- * as lifted too.
+ * as lifted too. Null where the panel holds more than `READ` boxes, which says
+ * neither.
  */
 function holds(panel, depth) {
   const edge = panel.getBoundingClientRect();
@@ -131,23 +152,25 @@ function holds(panel, depth) {
       rect.top < edge.top + depth ||
       rect.bottom > edge.bottom - depth);
   let covered = false;
+  let left = READ;
+  const spend = () => (left -= 1) >= 0;
   const walk = (parent, late) => {
     for (const child of parent.children) {
+      if (!spend()) return true;
       const style = getComputedStyle(child);
       if (style.display === "none") continue;
-      const rects = [...child.getClientRects()];
       const outside =
         style.position === "fixed" ||
         (style.position === "absolute" && child instanceof HTMLElement && !panel.contains(child.offsetParent));
-      if (outside && shows(child)) return true;
+      if (outside && shows(child, spend)) return true;
       const painted = late || lifted(style, parent);
-      if (painted && rects.some(over)) covered = true;
+      if (painted && [...child.getClientRects()].some(over)) covered = true;
       if (walk(child, painted)) return true;
     }
     return false;
   };
   const moves = walk(panel, false);
-  return { covered, moves };
+  return left < 0 ? null : { covered, moves };
 }
 
 /**
@@ -185,8 +208,8 @@ function readPanel(panel) {
   // the panel as the outline is wide or as its offset takes it, the deeper.
   panel.removeAttribute(COVERED);
   const depth = Math.max(Number.parseFloat(style.outlineWidth) || 0, -(Number.parseFloat(style.outlineOffset) || 0));
-  const { covered, moves } = holds(panel, depth);
-  const drawn = covered && !moves;
+  const read = holds(panel, depth);
+  const drawn = Boolean(read?.covered && !read.moves);
   const flows = drawn && style.position === "static";
   if (flows !== panel.hasAttribute(IN_FLOW)) panel.toggleAttribute(IN_FLOW, flows);
   panel.setAttribute(COVERED, String(drawn));

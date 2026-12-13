@@ -496,3 +496,121 @@ test("the script says whether what a still panel holds covers its ring, and whet
   await expect(panel, "a released panel still says whether its ring is covered").not.toHaveAttribute("data-nd-covered");
   await expect(panel, "a released panel still says whether it is in the flow").not.toHaveAttribute("data-nd-in-flow");
 });
+
+test("a still panel's focus reads as much of it whatever it holds, in less than a frame", async ({ page }) => {
+  // THE FOCUS IS THE KEYBOARD'S WAY INTO A PANEL, the Tab from the strip, and
+  // a seat's, so what the script reads there has a ceiling. Read whole at each
+  // such focus, a table of two thousand rows held the Tab for a tenth of a
+  // second and one of ten thousand for half a second, where 0.4.0 read
+  // nothing. So the script reads so many of the boxes a panel holds and no
+  // more, and a panel holding more keeps 0.4.0's outline and its place in the
+  // flow, as one nothing covers does: a box it did not read may be one that
+  // placing the panel would move.
+  const set = await strip(page);
+  const tab = set.locator('[role="tab"][aria-selected="true"]');
+  const panel = page.locator(`#${await tab.getAttribute("aria-controls")}`);
+  // A placed fill at its edge, which covers the ring of a panel read whole,
+  // then a table of `rows` rows, or as many boxes of no size inside a box
+  // placed for a screen reader alone, every one of which is read to learn
+  // whether that box shows. Words after them, so the panel is as wide as a
+  // line of them and the fill runs across it.
+  const holding = (rows, kind) =>
+    panel.evaluate(
+      (one, [count, what]) => {
+        one.blur();
+        one.removeAttribute("data-nd-seat-focus");
+        one.removeAttribute("data-nd-covered");
+        const row = "<tr><td>A row</td><td>Its second cell</td><td>Its third</td></tr>";
+        const held =
+          what === "table"
+            ? `<table><tbody>${row.repeat(count)}</tbody></table>`
+            : `<div class="nd-visually-hidden">${"<span></span>".repeat(count * 4)}</div>`;
+        one.innerHTML =
+          '<div style="position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)"></div>' +
+          `${held}<p>Words in a panel, from its start to its end, after what it holds.</p>`;
+        return one.querySelectorAll("*").length;
+      },
+      [rows, kind],
+    );
+  // One focus: how many styles were read from its arrival to the script's
+  // answer, how long that took, and the answer.
+  const focus = async (via) => {
+    if (via === "keyboard") {
+      await tab.focus();
+      await panel.evaluate((one) => {
+        const original = window.getComputedStyle;
+        const probe = { reads: 0, took: null, covered: null };
+        window.ndFocusProbe = probe;
+        let start = 0;
+        // Before the target's listeners, and after the script's, which was
+        // added to the panel first.
+        const arrive = (event) => {
+          if (event.target !== one) return;
+          window.removeEventListener("focus", arrive, true);
+          start = performance.now();
+          window.getComputedStyle = function (...args) {
+            probe.reads += 1;
+            return original.apply(this, args);
+          };
+        };
+        window.addEventListener("focus", arrive, true);
+        one.addEventListener(
+          "focus",
+          () => {
+            probe.took = performance.now() - start;
+            window.getComputedStyle = original;
+            probe.covered = one.getAttribute("data-nd-covered");
+          },
+          { once: true },
+        );
+      });
+      await page.keyboard.press("Tab");
+      await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+      return page.evaluate(() => window.ndFocusProbe);
+    }
+    // A seat's focus is written and never dispatched, and the script hears it
+    // in the microtask after the write, before the one that follows it.
+    return panel.evaluate(async (one) => {
+      const original = window.getComputedStyle;
+      let reads = 0;
+      window.getComputedStyle = function (...args) {
+        reads += 1;
+        return original.apply(this, args);
+      };
+      const start = performance.now();
+      one.setAttribute("data-nd-seat-focus", "2");
+      await Promise.resolve();
+      const took = performance.now() - start;
+      window.getComputedStyle = original;
+      return { reads, took, covered: one.getAttribute("data-nd-covered") };
+    });
+  };
+
+  for (const [via, kind] of [
+    ["keyboard", "table"],
+    ["seat", "table"],
+    ["keyboard", "hidden"],
+    ["seat", "hidden"],
+  ]) {
+    await holding(4, kind);
+    const few = await focus(via);
+    expect(few.covered, `${via}, ${kind}: a placed fill at the edge of a small panel is not read, so this asks nothing`).toBe(
+      "true",
+    );
+    const read = [];
+    for (const rows of [3000, 12000]) {
+      const boxes = await holding(rows, kind);
+      const one = await focus(via);
+      const where = `${via}, ${kind} of ${boxes} boxes`;
+      expect(one.took, `${where}: the focus took more than a frame`).toBeLessThan(1000 / 60);
+      expect(one.covered, `${where}: the script was not heard before the next microtask, so this asks nothing`).not.toBeNull();
+      expect(one.covered, `${where}: a panel holding more than is read is drawn as covered`).toBe("false");
+      await expect(panel, `${where}: a panel holding more than is read is left in the flow`).not.toHaveAttribute(
+        "data-nd-in-flow",
+      );
+      expect(await panel.evaluate((el) => getComputedStyle(el).position), `${where}: placed`).toBe("static");
+      read.push(one.reads);
+    }
+    expect(read[1], `${via}, ${kind}: four times the boxes, and more is read at the focus`).toBe(read[0]);
+  }
+});
