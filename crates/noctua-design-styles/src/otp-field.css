@@ -264,13 +264,22 @@ because a specimen of a `needs_name` component must not render a
  * colours keep, and square as the panel is. For as long as the panel has the
  * focus it is a stacking context of its own, so a box it holds that a z-index
  * lifts is lifted inside it and under the ring, never over the page.
- * `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together. */
-.nd-tab-panel[role="tabpanel"]:is(:focus-visible, [data-nd-seat-focus]) {
+ * `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together.
+ *
+ * ONLY ON A PANEL THAT DOES NOT SCROLL. The box is placed against the panel,
+ * and a box placed inside a box that scrolls scrolls with what it holds: on a
+ * panel a page gave a height and an overflow, the ring went with the content,
+ * its top first and then the whole of it. So the box is drawn only where
+ * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`, and
+ * any other panel keeps the outline the region's rule draws (`base.css`),
+ * which stays on its box: there a placed box with a fill at the panel's edge
+ * is drawn over the ring, as it is over every region's. */
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
   outline: none;
   isolation: isolate;
 }
 
-.nd-tab-panel[role="tabpanel"]:is(:focus-visible, [data-nd-seat-focus])::after {
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus])::after {
   content: "";
   position: absolute;
   inset: 0;

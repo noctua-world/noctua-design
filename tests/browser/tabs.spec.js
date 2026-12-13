@@ -238,3 +238,61 @@ test("the chosen tab is marked by more than a colour", async ({ page }) => {
   // The colour is the second signal rather than the only one.
   expect(marked.on.edge === marked.off.edge && marked.on.inline === marked.off.inline).toBe(false);
 });
+
+test("the script says whether a panel scrolls, before its ring is drawn", async ({ page }) => {
+  // A PANEL THAT SCROLLS KEEPS THE OUTLINE (`otp-field.css`). A ring drawn as
+  // a box over what a panel holds is placed against what the panel scrolls,
+  // and scrolls away with it, so the stylesheet draws one only on a panel the
+  // script has read as still, `data-nd-scrolls="false"`. A page can make a
+  // panel scroll at any time, so it is read when the panel is shown, when the
+  // keyboard or a seat gives it the focus, and when it scrolls, which a panel
+  // made to scroll while it has the focus does before anything moves.
+  const set = await strip(page);
+  const id = await set.locator('[role="tab"][aria-selected="true"]').getAttribute("aria-controls");
+  const panel = page.locator(`#${id}`);
+  await expect(panel, "a still panel shown").toHaveAttribute("data-nd-scrolls", "false");
+
+  await panel.evaluate((one) => {
+    one.style.blockSize = "var(--noctua-space-16)";
+    one.style.overflow = "auto";
+  });
+  await expect(panel, "the panel was read before anything asked, so this asks nothing").toHaveAttribute(
+    "data-nd-scrolls",
+    "false",
+  );
+  await panel.focus();
+  await expect(panel, "a panel that scrolls, given the keyboard's focus").toHaveAttribute("data-nd-scrolls", "true");
+
+  await panel.evaluate((one) => {
+    one.blur();
+    one.style.overflow = "";
+    one.setAttribute("data-nd-seat-focus", "2");
+  });
+  await expect(panel, "a still panel, given a seat's focus").toHaveAttribute("data-nd-scrolls", "false");
+
+  await panel.evaluate((one) => {
+    one.style.overflow = "auto";
+    const words = document.createElement("p");
+    words.textContent = "Words that run on past the panel's height. ".repeat(24);
+    one.append(words);
+  });
+  await expect(panel, "the panel was read before it scrolled, so this asks nothing").toHaveAttribute(
+    "data-nd-scrolls",
+    "false",
+  );
+  await panel.evaluate((one) => {
+    one.scrollTop = one.scrollHeight;
+  });
+  await expect(panel, "a panel made to scroll while it has the focus, once it scrolls").toHaveAttribute(
+    "data-nd-scrolls",
+    "true",
+  );
+
+  // Taken back off, the strip leaves nothing of it behind.
+  await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { releaseTabs } = await import(new URL("tabs.js", tag.src).href);
+    releaseTabs(document);
+  });
+  await expect(panel, "a released panel still says whether it scrolls").not.toHaveAttribute("data-nd-scrolls");
+});

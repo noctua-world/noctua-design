@@ -15,7 +15,8 @@
 //    what holds them, so a ring outside them is a frame that whatever holds
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
 //    the box, at the corner, seen against what is under it, and nowhere outside,
-//    over what a panel holds as well as over words. A table is the one region
+//    over what a panel holds as well as over words, and on a panel that
+//    scrolls once it has scrolled to its end. A table is the one region
 //    marked outside itself, because what it holds sticks to the edges of the
 //    box that scrolls, and its ring is read off the box, all round, beside the
 //    row of headings and once it has stuck.
@@ -117,9 +118,9 @@ async function ownRegion(page) {
 }
 
 /**
- * A tab's panel as `dist/tabs.js` leaves one, holding `what`, a copy of the
- * first part of the page `selector` names, and words after it. Each is taken
- * to the panel's edges, as a page puts them there.
+ * A tab's panel as `dist/tabs.js` leaves one that does not scroll, holding
+ * `what`, a copy of the first part of the page `selector` names, and words
+ * after it. Each is taken to the panel's edges, as a page puts them there.
  */
 async function panelOf(page, selector) {
   await page.evaluate((what) => {
@@ -128,6 +129,7 @@ async function panelOf(page, selector) {
     panel.className = "nd-tab-panel";
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", "Probe");
+    panel.dataset.ndScrolls = "false";
     panel.tabIndex = 0;
     const part = document.querySelector(what).cloneNode(true);
     for (const named of [part, ...part.querySelectorAll("[id]")]) named.removeAttribute("id");
@@ -137,6 +139,23 @@ async function panelOf(page, selector) {
     panel.append(part, words);
     document.querySelector(".nd-main").prepend(panel);
   }, selector);
+}
+
+/**
+ * The panel of tabs the page shows, made a box that scrolls, as a page makes
+ * one by giving it a height and an overflow, holding more than that height,
+ * and scrolled to its end. `dist/tabs.js` reads it as the page left it.
+ */
+async function scrolled(page) {
+  await page.locator(".nd-tab-panel[role='tabpanel']:not([hidden])").first().evaluate((panel) => {
+    panel.style.blockSize = "var(--noctua-space-32)";
+    panel.style.overflow = "auto";
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words that run on past the panel's height, from its start to its end. ".repeat(24);
+    panel.append(words);
+    panel.scrollTop = panel.scrollHeight;
+  });
 }
 
 /** Where down a box, as a share of its height, the middle of `part` stands. */
@@ -175,6 +194,17 @@ const REGIONS = [
   },
   { name: "a log", path: PAGE.log, selector: ".nd-log-lines" },
   { name: "a panel of tabs", path: PAGE.tabs, selector: ".nd-tab-panel[role='tabpanel']:not([hidden])" },
+  // A PANEL THAT SCROLLS KEEPS ITS RING ON ITS BOX. A ring drawn as a box over
+  // what a panel holds is placed against what the panel scrolls, and scrolled
+  // with it: once the panel was scrolled its top was gone, and at its end the
+  // whole of it. Such a panel is marked by the outline every region has, which
+  // stays on its box, and it is read scrolled to its end.
+  {
+    name: "a panel of tabs that scrolls, scrolled to its end",
+    path: PAGE.tabs,
+    selector: ".nd-tab-panel[role='tabpanel']:not([hidden])",
+    setup: scrolled,
+  },
   // A PANEL HOLDS WHAT A PAGE PUTS IN IT, and an outline inside it is painted
   // under every placed box it holds: a block of code taken to its edges hid the
   // ring's sides for the code's whole height, and a table's header that
@@ -371,6 +401,7 @@ test("a panel's ring is drawn under what the page stands over the panel", async 
     panel.className = "nd-tab-panel";
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-label", "Probe");
+    panel.dataset.ndScrolls = "false";
     panel.tabIndex = 0;
     const words = document.createElement("p");
     words.style.margin = "0";

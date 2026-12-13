@@ -22,6 +22,13 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # A Dioxus component cannot look inside its own children, so a `Tabs` taking
 # both could not have separated them at render either. `CodeBlock` hit the same
 # wall over line numbers, and `Lineage` over its graph.
+#
+# ITS RING IS DRAWN OVER WHAT IT HOLDS, WHERE IT DOES NOT SCROLL. `dist/tabs.js`
+# makes a panel a stop, and writes `data-nd-scrolls` on it, `true` or `false`,
+# as it is shown, takes the focus or scrolls. A still panel's ring is a box
+# over what it holds, which a block of code taken to its edge cannot cover. A
+# box placed inside a box that scrolls scrolls with it, so a panel a page makes
+# scroll, or one no script has read, keeps the outline on its box.
 
 [prop.name]
 type = "text"

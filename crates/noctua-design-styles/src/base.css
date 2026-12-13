@@ -111,11 +111,12 @@
  * region has the focus the ring lies over the outermost ring's width of what it
  * holds, words included. So a component whose region holds what a page puts in
  * it, and does not scroll, draws its ring as a box of its own over what it
- * holds (`TabPanel`, and a `CodeBlock`'s surface), and one whose own placed
- * boxes stand at the edges of a box that scrolls draws it outside (`Table`): a
- * box drawn over what a box scrolls scrolls with it. A page's own region that
- * holds a placed box with a fill at its edge gives that box room, or draws its
- * ring over it the same way. */
+ * holds (a `TabPanel` that `dist/tabs.js` has read as still, and a
+ * `CodeBlock`'s surface), and one whose own placed boxes stand at the edges of
+ * a box that scrolls draws it outside (`Table`): a box drawn over what a box
+ * scrolls scrolls with it, which is why a `TabPanel` a page makes scroll keeps
+ * this outline. A page's own region that holds a placed box with a fill at its
+ * edge gives that box room, or draws its ring over it the same way. */
 :is(
     [role="region"],
     [role="listbox"],
