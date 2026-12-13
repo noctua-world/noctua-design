@@ -1141,8 +1141,9 @@ script. The script reads a line with `data-nd-measuring` on it, which narrows th
 cut does, and measures it where the ellipsis would be drawn whether it cuts yet or not, so its
 answer does not move once it does, and is the same whichever width the line came from. A line that
 fits, and every line where no script runs, draws them as 0.4.0 did, every part whole and cut
-at the line's own edge; words alone end in one with no script, because the line cut them at that
-edge before. On this site the cut example's runs are one last part, `nd-example-runs`, inline on a
+at the line's own edge, and so it draws words alone: their ellipsis is drawn at the content
+edge, a padding's width before the edge the line cuts them at, so drawn on every line it cut
+words that reached into the padding, which 0.4.0 drew whole. On this site the cut example's runs are one last part, `nd-example-runs`, inline on a
 line of one line (`shell.css`).
 
 **The caller turns every state, and the footer's one script only measures.** `expanded` and

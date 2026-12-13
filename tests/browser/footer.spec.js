@@ -605,6 +605,76 @@ test("a line is cut at a width whichever way it came there", async ({ page }) =>
   expect(endedFromWide, "the cut words end in no ellipsis").toBe(true);
 });
 
+test("words alone are cut where 0.4.0 cut them with no script, and end in an ellipsis on a line the script cuts", async ({
+  page,
+}) => {
+  // WITH NO SCRIPT, WORDS ALONE ARE DRAWN AS 0.4.0 DREW THEM. The line cuts
+  // them at its padding edge, and an ellipsis is drawn at its content edge, a
+  // padding's width before it: drawn on every line, it cut words that reached
+  // into that padding and showed whole in 0.4.0, "before it." becoming
+  // "befor…". So the words end in one only on a line the script marks cut,
+  // as a part that gives way does, and the script reads the line as it will
+  // cut it, so a line whose words reach into the padding is cut at that width
+  // whichever width it came from.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const words = "Closes the focused page and returns the focus to the page before it.";
+  await lines(page, 900, [["info", words]]);
+  const line = page.locator('[data-probe="line-0"]');
+  const content = line.locator(".nd-footer-line-content");
+  await line.scrollIntoViewIfNeeded();
+  // The footer's width at which the words end half way into the content's end
+  // padding, and one at which they run past the line.
+  const band = await content.evaluate((one) => {
+    const range = document.createRange();
+    range.selectNodeContents(one);
+    const style = getComputedStyle(one);
+    const end = Number.parseFloat(style.paddingRight);
+    const inner = one.getBoundingClientRect().right - end;
+    const footer = one.closest(".nd-footer").getBoundingClientRect().width;
+    return { width: footer + (range.getBoundingClientRect().right - inner) - end / 2, end };
+  });
+  expect(band.end, "the line has no end padding, so this asks nothing").toBeGreaterThan(1);
+  const at = async (inline) => {
+    await page.evaluate((width) => {
+      document.querySelector('[data-probe="footer"]').style.inlineSize = `${width}px`;
+    }, inline);
+    await frames(page);
+  };
+  /** How far past the content's padding edge the words reach. */
+  const past = () =>
+    content.evaluate((one) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      return range.getBoundingClientRect().right - one.getBoundingClientRect().right;
+    });
+  for (const [width, name] of [
+    [band.width, "into the line's end padding"],
+    [band.width / 2, "past the line"],
+  ]) {
+    await at(width);
+    const reach = await past();
+    if (name === "past the line") expect(reach, `${name}: the words fit, so this asks nothing`).toBeGreaterThan(0);
+    else {
+      expect(reach, `${name}: the words do not reach the padding, so this asks nothing`).toBeGreaterThan(-band.end);
+      expect(reach, `${name}: the words run past the line, so this asks nothing`).toBeLessThan(0);
+    }
+    expect(await ellipsised(content), `with no script, words alone ${name} end in an ellipsis`).toBe(false);
+  }
+
+  await at(band.width);
+  await script(page, "enhanceFooterLines");
+  await expect(line, "words into the line's end padding, with the script").toHaveAttribute("data-nd-cut", "true");
+  expect(await ellipsised(content), "words alone on a line the script cuts end in no ellipsis").toBe(true);
+  await at(900);
+  await expect(line, "the line at 900 is cut, so this asks nothing").not.toHaveAttribute("data-nd-cut");
+  await at(band.width);
+  await expect(line, "come to from a wider width, words into the padding are read as whole").toHaveAttribute(
+    "data-nd-cut",
+    "true",
+  );
+});
+
 test("a line is measured again as its words are rewritten in place, and as a part's class, style or `hidden` change", async ({
   page,
 }) => {

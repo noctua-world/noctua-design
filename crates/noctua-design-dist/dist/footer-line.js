@@ -67,13 +67,16 @@
 // off a line that fits. The named part is narrowed to the room left only
 // there too, because narrowed and not cut, the words of one that draws a box
 // of its own, a key's chip, ran out past its border on a line with no script.
-// So for as long as this file reads a line, the line carries
-// `data-nd-measuring`, and the stylesheet narrows the named part as it does a
-// cut line's; and a child of the content or of the notice that ends its words
-// in an ellipsis is measured across the line as it cuts once it does, whether
-// it cuts yet or not. The line is cut where the ellipsis would be drawn, and
-// the answer is the same before and after the stylesheet follows it, whether
-// the line was cut before or not.
+// And words alone end in an ellipsis only there, because the ellipsis is drawn
+// a padding's width before the edge the line cuts them at, and drawn on every
+// line it cut words 0.4.0 drew whole. So for as long as this file reads a
+// line, the line carries `data-nd-measuring`, and the stylesheet narrows the
+// named part, and ends words alone, as it does on a cut line; and a child of
+// the content or of the notice that ends its words in an ellipsis is measured
+// across the line as it cuts once it does, whether it cuts yet or not. The
+// line is cut where the ellipsis would be drawn, and the answer is the same
+// before and after the stylesheet follows it, whether the line was cut before
+// or not.
 //
 // WHAT IT NEVER DOES:
 //

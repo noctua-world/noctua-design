@@ -12837,8 +12837,7 @@ because a specimen of a `needs_name` component must not render a
  * are laid out as text:
  *
  *   * Words alone, with no element around them, are one line of text, and
- *     the line ends them. The line cut them at its own edge before, so this
- *     cuts nothing it did not.
+ *     the line ends them.
  *   * Otherwise the last part the line lays out gives way before the others,
  *     where it is an element, and where it lays its words out as text, at any
  *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
@@ -12873,6 +12872,13 @@ because a specimen of a `needs_name` component must not render a
  * every line with no script, is drawn as 0.4.0 drew it, every part whole and
  * cut at the line's own edge.
  *
+ * AND WORDS ALONE END IN AN ELLIPSIS ONLY THERE TOO. The line cuts them at its
+ * padding edge, as it did, and draws an ellipsis at its content edge, a
+ * padding's width before it: drawn on every line, it cut words that reached
+ * into the end padding, which 0.4.0 drew whole, "before it." becoming
+ * "befor…". On a line the script cuts, it is drawn where the script reads
+ * the cut, as a part that gives way ends its words.
+ *
  * WORDS ALONE START AT THE LINE'S START, as they did. In 0.4.0 they were a
  * part as wide as themselves at the start of the row, whatever the page aligns
  * its text to. Laid out as a line of text, they take the alignment they
@@ -12882,6 +12888,10 @@ because a specimen of a `needs_name` component must not render a
   display: block;
   align-content: safe center;
   text-align: start;
+}
+
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-content:not(:has(> *)) {
   text-overflow: ellipsis;
 }
 

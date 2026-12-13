@@ -34,11 +34,13 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # words are cut, and end in an ellipsis, only on a line `dist/footer-line.js`
 # has marked cut, and then across the line only. A line that fits, and every
 # line with no script, draws them as 0.4.0 did, cut at the line's own edge.
-# Words alone end in one with no script, because the line cut them at that
-# edge before, and start at the line's start whatever the page aligns its
-# text to, as they did. A part that gives way and cuts itself keeps its own cut: an
-# `Avatar` cut across only lost its circle in Chromium, so the line's cut is
-# the one every other rule beats.
+# Words alone end in one only there too: the ellipsis is drawn a padding's
+# width before the edge the line cuts them at, so drawn on every line it cut
+# words that reached into the padding, which 0.4.0 drew whole. They start at
+# the line's start whatever the page aligns its text to, as they did. A part
+# that gives way and cuts itself keeps its own cut: an `Avatar` cut across
+# only lost its circle in Chromium, so the line's cut is the one every other
+# rule beats.
 #
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
@@ -107,7 +109,7 @@ doc = "A notice, such as *The setting was saved.* It takes a line of one line fr
 
 [prop.children]
 type = "children"
-doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, cut words alone end in an ellipsis. So do the words of a last element laid out as text, where `dist/footer-line.js` runs. Words after an element end in none."
+doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, where `dist/footer-line.js` runs, cut words alone end in an ellipsis, and so do the words of a last element laid out as text. Words after an element end in none."
 
 [state.noticed]
 attribute = "data-nd-notice"
