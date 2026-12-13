@@ -693,6 +693,163 @@ test("a page's own rules for a panel hold while it has the focus", async ({ page
   await panel.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
 });
 
+// A PANEL THE PAGE ROUNDS OR BORDERS IS MARKED ONCE, ON ITS OWN EDGE, as 0.4.0
+// marked it. The box that draws a still panel's outline again over what it
+// holds is placed against the panel, which stands it inside the panel's border,
+// and it had corners of its own: round a panel the page rounded, a square ring
+// stood out past every rounded corner, and inside a panel the page bordered a
+// second ring ran along the border, beside the panel's own over it. So the box
+// takes the panel's corners and stands out over its border. Asked of the page's
+// first panel as the script leaves it, with the system's ring and the page's
+// own, by the keyboard and by a seat, at the points where the second ring
+// stood; and of a panel that holds a placed box at its side, under a ring the
+// page draws inside its border, which only the box draws over what it holds.
+test("a panel the page rounds or borders is marked once, on its own edge", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url(PAGE.tabs));
+  await showParts(page);
+  const tab = page.locator("#nd-tabs-overview-tabs-items");
+  const panel = page.locator("#nd-tabs-overview-tabs-items-panel");
+  await panel.evaluate((one) => one.classList.add("nd-probe-own"));
+  const own = await page.addStyleTag({ content: "/* the page's own rules */" });
+  const width = await ringWidth(page);
+  const [radius, border, offset] = await page.evaluate((values) => {
+    return values.map((value) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = `position:absolute;display:block;inline-size:${value}`;
+      document.body.append(probe);
+      const length = probe.getBoundingClientRect().width;
+      probe.remove();
+      return length;
+    });
+  }, ["var(--noctua-space-4)", "var(--noctua-space-1)", "var(--noctua-space-2)"]);
+  // Where the second ring stood is apart from where the one ring stands, and a
+  // corner is round well past the ring's width.
+  expect(radius, "the page's corner is not round past the ring, so this asks nothing").toBeGreaterThan(4 * width);
+  expect(border, "the border is no wider than the ring, so this asks nothing").toBeGreaterThan(width);
+  expect(offset, "the page's ring stands no further out than the border is wide, so this asks nothing").toBeGreaterThan(
+    border + width,
+  );
+  // Tall enough that each side runs straight between its corners.
+  const tall = ".nd-probe-own { min-block-size: var(--noctua-space-24); }";
+  const rounded = ".nd-probe-own { border-radius: var(--noctua-space-4); }";
+  const bordered = ".nd-probe-own { border: var(--noctua-space-1) solid var(--nc-color-border-strong); }";
+  const ring = (at) =>
+    `.nd-probe-own:focus-visible { outline: var(--noctua-focus-width) solid var(--nc-color-danger); outline-offset: ${at}; }`;
+  // A box the panel holds at its start, placed, with a fill across the panel.
+  const fill = async (on) =>
+    panel.evaluate((one, wanted) => {
+      one.querySelector("#nd-probe-fill")?.remove();
+      if (!wanted) return;
+      const box = document.createElement("div");
+      box.id = "nd-probe-fill";
+      box.style.cssText =
+        "position:relative;block-size:var(--noctua-space-8);background:var(--nc-color-surface-subtle)";
+      one.prepend(box);
+    }, on);
+
+  // Each point is a depth into the panel from its own edge, a negative one
+  // outside it, at the middle of its start or its top, or into its corner.
+  const look = async ({ css, via, placed = false, drawn, clean }) => {
+    await panel.evaluate((one, attribute) => {
+      one.blur();
+      one.removeAttribute(attribute);
+    }, FOCUS);
+    await own.evaluate((tag, text) => {
+      tag.textContent = text;
+    }, tall + css);
+    await fill(placed);
+    await panel.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const box = await panel.boundingBox();
+    const margin = Math.ceil(offset + 2 * width + 2);
+    const clip = {
+      x: Math.floor(box.x - margin),
+      y: Math.floor(box.y - margin),
+      width: Math.ceil(box.width + 2 * margin),
+      height: Math.ceil(box.height + 2 * margin),
+    };
+    const shots = { rest: await page.screenshot({ clip }) };
+    if (via === "keyboard") {
+      await tab.focus();
+      await page.keyboard.press("Tab");
+      await expect(panel, "the keyboard does not reach the panel, so this asks nothing").toBeFocused();
+    } else {
+      await panel.evaluate((one, attribute) => one.setAttribute(attribute, "2"), FOCUS);
+    }
+    await expect(panel, "the panel is not read as still, so this asks nothing").toHaveAttribute("data-nd-scrolls", "false");
+    shots.seated = await page.screenshot({ clip });
+    const left = box.x - clip.x;
+    const top = box.y - clip.y;
+    const across = placed
+      ? await page.locator("#nd-probe-fill").evaluate((one) => {
+          const at = one.getBoundingClientRect();
+          return at.top + at.height / 2;
+        })
+      : box.y + box.height / 2;
+    const where = {
+      start: (depth) => [left + depth, across - clip.y],
+      top: (depth) => [left + box.width / 2, top + depth],
+      corner: (depth) => [left + depth, top + depth],
+    };
+    for (const [side, depth, what] of drawn) {
+      const seen = await compared(page, shots, where[side](depth));
+      expect(seen.moved, `${what}: no ring is drawn ${depth}px into its ${side}`).toBe(true);
+    }
+    for (const [side, depth, what] of clean) {
+      const seen = await compared(page, shots, where[side](depth));
+      expect(seen.moved, `${what}: a second ring is drawn ${depth}px into its ${side}`).toBe(false);
+    }
+  };
+
+  // THE SYSTEM'S RING ROUND A PANEL THE PAGE ROUNDS: its corners are the
+  // panel's, and the square box's corner is where none is drawn.
+  await look({
+    css: rounded,
+    via: "keyboard",
+    drawn: [["start", width / 2, "a rounded panel"], ["top", width / 2, "a rounded panel"]],
+    clean: [["corner", 0.5, "a rounded panel"], ["corner", width - 0.5, "a rounded panel"]],
+  });
+  // INSIDE A PANEL THE PAGE BORDERS, over the border and not beside it.
+  await look({
+    css: bordered,
+    via: "seat",
+    drawn: [["start", width / 2, "a bordered panel"], ["top", width / 2, "a bordered panel"]],
+    clean: [
+      ["start", border + 0.5, "a bordered panel"],
+      ["start", border + width - 0.5, "a bordered panel"],
+      ["top", border + 0.5, "a bordered panel"],
+    ],
+  });
+  // THE PAGE'S OWN RING ROUND A PANEL IT ROUNDS AND BORDERS, outside it.
+  const outside = -offset - width / 2;
+  const within = -(offset - border) - width / 2;
+  await look({
+    css: rounded + bordered + ring("var(--noctua-space-2)"),
+    via: "keyboard",
+    drawn: [["start", outside, "the page's ring"], ["top", outside, "the page's ring"]],
+    clean: [
+      ["start", within, "the page's ring"],
+      ["top", within, "the page's ring"],
+      ["corner", outside, "the page's ring"],
+      ["corner", within, "the page's ring"],
+    ],
+  });
+  // A RING THE PAGE DRAWS INSIDE THE BORDER lies over what the panel holds,
+  // so only the box draws it over the placed box at the panel's side.
+  await look({
+    css: bordered + ring("calc(-1 * (var(--noctua-space-1) + var(--noctua-focus-width)))"),
+    via: "keyboard",
+    placed: true,
+    drawn: [["start", border + width / 2, "over a placed box"]],
+    clean: [["start", 2 * border + width / 2, "over a placed box"]],
+  });
+  await panel.evaluate((one, attribute) => {
+    one.blur();
+    one.removeAttribute(attribute);
+  }, FOCUS);
+});
+
 test("under forced colours a region's ring is still drawn inside it", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   for (const region of REGIONS) {

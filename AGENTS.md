@@ -715,6 +715,12 @@ is a stacking context of its own while it has the focus, so the ring is lifted o
 and never over the page. **That box draws the panel's own outline again**, `outline: inherit`, so
 a page's ring for its panel is the ring and a page's `outline: none` takes it away, as in 0.4.0;
 drawn as a border of the system's own, it put a page's ring out, or drew a second one inside it.
+**And it stands where the panel's outline does**, so the two are one ring: it takes the panel's
+corners (`border-radius: inherit`), and it stands out over the panel's border by
+`--nd-tab-panel-ring-inset`, each side's border width, which `dist/tabs.js` writes on a panel
+with a border when it reads `data-nd-scrolls`. Square and placed inside the border, it drew a
+second ring, its corners standing out past a panel the page had rounded, and inside the border of
+one the page had bordered.
 The panel's ring is written at 0.4.0's weight, a class and a state, so a page's rule for whatever
 has the focus does not outweigh it and a page's rule for its panel, linked after, does. **It is a
 placed box only while it draws that ring, and only where the page does not place it**: the

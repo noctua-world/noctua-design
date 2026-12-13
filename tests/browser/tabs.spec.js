@@ -296,3 +296,52 @@ test("the script says whether a panel scrolls, before its ring is drawn", async 
   });
   await expect(panel, "a released panel still says whether it scrolls").not.toHaveAttribute("data-nd-scrolls");
 });
+
+test("the script says how far out over a panel's border its ring stands", async ({ page }) => {
+  // THE BOX THAT DRAWS A STILL PANEL'S RING IS PLACED AGAINST IT, which stands
+  // it inside the panel's border, where the panel's outline is not drawn: on a
+  // panel a page had bordered it drew a second ring beside the first. So the
+  // script writes how far out the box stands, each side's border width, as it
+  // reads whether the panel scrolls, and nothing on a panel with no border.
+  const set = await strip(page);
+  const id = await set.locator('[role="tab"][aria-selected="true"]').getAttribute("aria-controls");
+  const panel = page.locator(`#${id}`);
+  const inset = () => panel.evaluate((one) => one.style.getPropertyValue("--nd-tab-panel-ring-inset"));
+  expect(await inset(), "a panel with no border shown").toBe("");
+
+  // A border of a different width on each side, so the sides cannot change places.
+  const widths = await panel.evaluate((one) => {
+    one.style.borderStyle = "solid";
+    one.style.borderWidth =
+      "var(--noctua-border-hairline) var(--noctua-border-strong) var(--noctua-space-1) var(--noctua-space-2)";
+    const style = getComputedStyle(one);
+    return ["Top", "Right", "Bottom", "Left"].map((side) => Number.parseFloat(style[`border${side}Width`]));
+  });
+  expect(new Set(widths).size, "two sides of the border are as wide, so this asks nothing").toBe(4);
+  expect(await inset(), "the panel was read before it had a border, so this asks nothing").toBe("");
+  await panel.focus();
+  await expect
+    .poll(inset, "a panel with a border, given the keyboard's focus")
+    .toBe(widths.map((width) => `${-width}px`).join(" "));
+
+  await panel.evaluate((one) => {
+    one.blur();
+    one.style.borderStyle = "";
+    one.setAttribute("data-nd-seat-focus", "2");
+  });
+  await expect.poll(inset, "a panel whose border is gone, given a seat's focus").toBe("");
+
+  await panel.evaluate((one) => {
+    one.removeAttribute("data-nd-seat-focus");
+    one.style.borderStyle = "solid";
+  });
+  await panel.focus();
+  await expect.poll(inset, "the panel was not read with its border back, so this asks nothing").not.toBe("");
+  // Taken back off, the strip leaves nothing of it behind.
+  await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { releaseTabs } = await import(new URL("tabs.js", tag.src).href);
+    releaseTabs(document);
+  });
+  expect(await inset(), "a released panel still says how far out its ring stands").toBe("");
+});

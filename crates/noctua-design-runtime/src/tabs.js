@@ -26,11 +26,22 @@
 // panel scroll at any time, so a panel is read when it is shown, when the
 // keyboard gives it the focus or a seat does (`data-nd-seat-focus`), and when
 // it scrolls: each comes before its ring is drawn, or before it moves.
+//
+// AND HOW WIDE ITS BORDER IS, as `--nd-tab-panel-ring-inset`. The box is placed
+// against the panel, which stands it inside the panel's border, and the
+// panel's outline is drawn from the outside of its border: on a panel a page
+// had bordered, the box drew a second ring inside the border, beside the
+// panel's own. So a panel with a border is given how far out the box stands,
+// side by side, read at the same moments, and a panel with none is given
+// nothing, which the stylesheet reads as standing where it is placed.
 
 import { roving } from "./roving.js";
 
 /** The attribute that says whether a panel scrolls. */
 const SCROLLS = "data-nd-scrolls";
+
+/** How far out over a panel's border the box that draws its ring stands. */
+const RING_INSET = "--nd-tab-panel-ring-inset";
 
 /** The attribute a seat's focus arrives as (`seats.js`). */
 const SEAT_FOCUS = "data-nd-seat-focus";
@@ -38,13 +49,22 @@ const SEAT_FOCUS = "data-nd-seat-focus";
 /**
  * Writes whether `panel` is a box that scrolls: one whose overflow is neither
  * `visible` nor `clip` on either axis, which a script, a focus or a search can
- * scroll even where a reader cannot. Only when the answer changed.
+ * scroll even where a reader cannot. And how far out the box that draws its
+ * ring stands, the width of its border on each side, on a panel that has one.
+ * Each only when the answer changed.
  */
-function readScrolls(panel) {
+function readPanel(panel) {
   const style = getComputedStyle(panel);
   const still = [style.overflowX, style.overflowY].every((overflow) => overflow === "visible" || overflow === "clip");
   const value = String(!still);
   if (panel.getAttribute(SCROLLS) !== value) panel.setAttribute(SCROLLS, value);
+  // A computed border width is a length in pixels, and none where the border
+  // has no style.
+  const widths = ["Top", "Right", "Bottom", "Left"].map((side) => Number.parseFloat(style[`border${side}Width`]) || 0);
+  const inset = widths.some((width) => width > 0) ? widths.map((width) => `${-width}px`).join(" ") : "";
+  if (panel.style.getPropertyValue(RING_INSET) === inset) return;
+  if (inset) panel.style.setProperty(RING_INSET, inset);
+  else panel.style.removeProperty(RING_INSET);
 }
 
 // WHAT THE MARKUP CLAIMS AND WHAT THIS ADDS.
@@ -81,6 +101,7 @@ export function releaseTabs(root = document) {
       const panel = document.getElementById(tab.getAttribute("aria-controls"));
       panel?.removeAttribute("role");
       panel?.removeAttribute(SCROLLS);
+      panel?.style.removeProperty(RING_INSET);
     }
     delete strip.dataset.ndEnhanced;
   }
@@ -113,7 +134,7 @@ export function enhanceTabs(root = document) {
         // A panel whose content has no stop of its own is one a keyboard could
         // not reach at all, so the panel itself is the stop.
         panel.tabIndex = 0;
-        readScrolls(panel);
+        readPanel(panel);
       });
     };
 
@@ -123,14 +144,14 @@ export function enhanceTabs(root = document) {
     // focus does first.
     const seated = new MutationObserver((records) => {
       for (const record of records) {
-        if (record.target.hasAttribute(SEAT_FOCUS)) readScrolls(record.target);
+        if (record.target.hasAttribute(SEAT_FOCUS)) readPanel(record.target);
       }
     });
     signal.addEventListener("abort", () => seated.disconnect());
     for (const panel of panels) {
       if (!panel) continue;
-      panel.addEventListener("focus", () => readScrolls(panel), { signal });
-      panel.addEventListener("scroll", () => readScrolls(panel), { signal, passive: true });
+      panel.addEventListener("focus", () => readPanel(panel), { signal });
+      panel.addEventListener("scroll", () => readPanel(panel), { signal, passive: true });
       seated.observe(panel, { attributes: true, attributeFilter: [SEAT_FOCUS] });
     }
 

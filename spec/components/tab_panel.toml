@@ -31,6 +31,14 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # panel a page makes scroll, or one no script has read, keeps the outline on
 # its box alone.
 #
+# THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
+# takes the panel's corners, and it stands out over the panel's border as far
+# as the script reads the border to be wide: on a panel with a border it writes
+# that as `--nd-tab-panel-ring-inset`, when it writes `data-nd-scrolls`.
+# Square and inside the border, it drew a second ring: its corners stood out
+# past a panel the page had rounded, and it ran inside the border of a panel
+# the page had bordered, beside the panel's own.
+#
 # THE RING IS THE PANEL'S OUTLINE, AT 0.4.0'S WEIGHT. The box takes the outline
 # the panel has, so a page's own ring for its panel is the ring, and a page that
 # writes `outline: none` for it has none, as in 0.4.0. A page's rule for

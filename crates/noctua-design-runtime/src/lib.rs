@@ -33,7 +33,7 @@
 //! | `log.js` | `enhanceLogs()` — keeping a `Log`'s newest line in view, stopping when the reader scrolls away or holds a selection, and the event that says which |
 //! | `footer-line.js` | `enhanceFooterLines()` — saying, as `data-nd-cut`, that a `FooterLine` holds more than it shows, so the control that expands it shows, and naming, as `data-nd-gives-way`, the part of an info line that gives way |
 //! | `task-flow.js` | `enhanceTaskFlows()` — the draft, the finish and the go a `TaskFlow` says, and the focus on the new task's heading |
-//! | `tabs.js` | `enhanceTabs()` — the panel that shows and the ones that stop being on the page, and `data-nd-scrolls` on each, which says whether its ring can be drawn over what it holds |
+//! | `tabs.js` | `enhanceTabs()` — the panel that shows and the ones that stop being on the page, and `data-nd-scrolls` on each, which says whether its ring can be drawn over what it holds, with `--nd-tab-panel-ring-inset` on one with a border, which stands that ring over the border |
 //! | `date-input.js` | `enhanceDateInputs()` — the three boxes: stepping, paste, the locale's own order |
 //! | `choice.js` | `enhanceChoices()` — a switch turns on, an item in a group becomes the chosen one, and a `change` says so |
 //! | `search.js`, `search-match.js` | `enhanceSearches()` — the listbox, the hotkey, the recent queries, and the ranking behind them |

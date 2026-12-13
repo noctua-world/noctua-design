@@ -11670,6 +11670,11 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-tab-panel {
+  /* How far out over the panel's border the box that draws its ring stands,
+     side by side, as `dist/tabs.js` writes it on a panel with a border.
+     Declared on every panel, so one inside another never takes the outer
+     one's. */
+  --nd-tab-panel-ring-inset: 0;
   padding-block-start: var(--noctua-space-4);
 }
 
@@ -11684,6 +11689,13 @@ because a specimen of a `needs_name` component must not render a
  * is a stacking context of its own, so a box it holds that a z-index lifts is
  * lifted inside it and under the ring, never over the page. `dist/tabs.js`
  * makes a panel a stop and a `role="tabpanel"` together.
+ *
+ * THE BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
+ * takes the panel's corners: square, it drew a second ring whose corners stood
+ * out past a panel the page had rounded. And a box placed against the panel
+ * stands inside its border, where the outline does not, so it stands out over
+ * the border as far as `dist/tabs.js` reads the border to be wide: inside it, a
+ * second ring ran along a panel the page had bordered.
  *
  * THE RING IS WRITTEN AT 0.4.0'S WEIGHT, a class and a state, on every panel,
  * which is the region's ring (`base.css`) written again for its weight alone:
@@ -11716,6 +11728,13 @@ because a specimen of a `needs_name` component must not render a
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
+/* The box's corners are the panel's, written where the focus is not asked
+   for, as every corner is (`gates::focus_corners`): with no focus no box is
+   drawn, so they round nothing until the ring. */
+.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]::after {
+  border-radius: inherit;
+}
+
 @layer noctua-defaults {
   .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
     position: relative;
@@ -11726,7 +11745,7 @@ because a specimen of a `needs_name` component must not render a
 .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus])::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: var(--nd-tab-panel-ring-inset);
   z-index: var(--noctua-layer-sticky);
   outline: inherit;
   outline-offset: inherit;
