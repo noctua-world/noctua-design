@@ -192,14 +192,14 @@
   margin-block-start: 0;
 }
 
-/* A link's corners are a control's, and they round nothing drawn: the ring is
-   the one thing they shape, so the focus changes no corner. They are written
-   in the layer any rule of the page's beats (`base.css`), so a page's own
-   corners for a link it fills still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-a { border-radius: var(--noctua-radius-control); }
-}
 .nd-a { color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
+/* A link draws no box, so it has no corners at rest, and a page's fill on it
+   is square, as in 0.4.0. With the focus it takes a control's, so its ring is
+   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
+   why). */
+:where(.nd-a):is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
+}
 .nd-a[data-nd-tone="inherit"] { color: inherit; }
 /* The external affordance is a mark, not only a color: color alone is
    invisible to a reader who cannot distinguish it.

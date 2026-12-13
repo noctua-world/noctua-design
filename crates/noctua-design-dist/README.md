@@ -40,8 +40,7 @@ is the list, generated, in the one order that works:
 
 **Two things fail silently if you skip them.** The order is load-bearing —
 `components.css` comes last so your own stylesheet, linked after it, still wins.
-(The margins a component only takes away from the browser, and the corners a
-control that draws no box of its own keeps for its focus ring, are in a cascade
+(The margins a component only takes away from the browser are in a cascade
 layer of their own, `noctua-defaults`, which any rule of yours beats, in a layer
 or in none; name your own layers after these links.) And `bootstrap.html` has to run inline in `<head>`: it stamps the theme
 attributes before the first paint, and without it the page has **no palette at

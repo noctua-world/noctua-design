@@ -4,14 +4,19 @@
 // outline takes the corners of the box it is drawn round, so two promises
 // follow and both are asked here, in a real engine:
 //
-// 1. THE FOCUS CHANGES NO CORNER. `base.css` set the control radius on whatever
-//    had the focus. A consumer that made its page area a keyboard stop got a
-//    rounded frame drawn round the whole page, and a segment of a joined group
-//    was rounded where its neighbours meet it while it had the focus. Every
-//    element that can take the focus, on every page, is asked whether its
-//    corners, or those of anything around it, change when it does. And one
-//    that draws no box of its own, round a rounded box it holds as large as
-//    itself, is asked whether its ring is rounded too.
+// 1. THE FOCUS CHANGES NO CORNER BUT THE ONES 0.4.0 SET WITH IT. `base.css`
+//    set the control radius on whatever had the focus. A consumer that made
+//    its page area a keyboard stop got a rounded frame drawn round the whole
+//    page, and a segment of a joined group was rounded where its neighbours
+//    meet it while it had the focus. Every element that can take the focus, on
+//    every page, is asked whether its corners, or those of anything around it,
+//    change when it does. A control that draws no box of its own is the one
+//    exception, and it is 0.4.0's: it has no corners at rest and a control's
+//    with the focus, in the rules `CORNERS_FOCUSED` names, so a page's fill on
+//    it and a glass dot's pane are square at rest, and its ring is rounded
+//    under a page's layered reset, as in 0.4.0. And one that draws no box of
+//    its own, round a rounded box it holds as large as itself, is asked whether
+//    its ring is rounded too.
 // 2. A REGION IS MARKED INSIDE ITSELF, SQUARE, AND A CONTROL KEEPS ITS ROUNDED
 //    RING. A region, a list of choices and a box that scrolls are as wide as
 //    what holds them, so a ring outside them is a frame that whatever holds
@@ -42,102 +47,151 @@ const FOCUS = "data-nd-seat-focus";
 /** What can take the focus, the way the site's own sweeps find it. */
 const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]";
 
-walk("the focus changes no corner, and a ring takes the corners of what it marks", {}, async ({ page, path }) => {
-  await page.goto(url(path));
-  await showParts(page);
-  const changed = await page.evaluate(
-    ([selector, focus]) => {
-      const corners = (element) => {
-        const style = getComputedStyle(element);
-        return [
-          style.borderTopLeftRadius,
-          style.borderTopRightRadius,
-          style.borderBottomRightRadius,
-          style.borderBottomLeftRadius,
-        ].join(" ");
-      };
-      const named = (element) =>
-        element.tagName.toLowerCase() +
-        [...element.classList]
-          .filter((name) => name.startsWith("nd-"))
-          .map((name) => `.${name}`)
-          .join("");
-      const found = [];
-      for (const element of document.querySelectorAll(selector)) {
-        // What a focus rule can reach: the element, what it holds, what holds
-        // it (`:focus-within` and `:has()`), and its siblings (`~` and `+`).
-        const near = [element, ...element.querySelectorAll("*")];
-        for (let up = element.parentElement; up; up = up.parentElement) near.push(up);
-        near.push(...[...(element.parentElement?.children ?? [])].filter((it) => it !== element));
-        const before = near.map(corners);
-        element.setAttribute(focus, "1");
-        const after = near.map(corners);
-        element.removeAttribute(focus);
-        near.forEach((it, index) => {
-          if (before[index] === after[index]) return;
-          const whose = it === element ? "its own" : `${named(it)}'s`;
-          found.push(`${named(element)}: ${whose} corners, ${before[index]} to ${after[index]}`);
-        });
-      }
-      return [...new Set(found)];
-    },
-    [FOCUSABLE, FOCUS],
-  );
-  expect(changed, "corners the focus changes").toEqual([]);
+/**
+ * The rules that give a stop drawing no box of its own a control's corners
+ * with the focus, and none at rest, as 0.4.0 gave them: each marked in its
+ * sheet for `gates::focus_corners`. Rounded at rest, these corners rounded a
+ * page's fill on the stop and the pane a glass dot draws; written in a layer so
+ * a page's own could win, they lost to a page's layered reset, as Tailwind's
+ * preflight is, and the ring of a switch or a dot was square under it.
+ */
+const CORNERS_FOCUSED = [
+  ".nd-a",
+  ".nd-ai-label-control",
+  ".nd-carousel-dot",
+  ".nd-disclosure-summary",
+  ".nd-error-summary-link",
+  ".nd-footer-line-toggle",
+  ".nd-lineage-piece",
+  ".nd-lineage-tie",
+  ".nd-number-input-step",
+  ".nd-slider-track",
+  ".nd-switch",
+  ".nd-table-group-button",
+  ".nd-table-sort",
+  ".nd-tree-body",
+  ".nd-tree-item",
+];
 
-  // AND A RING ROUND A BOX THAT DRAWS NOTHING FOLLOWS THE ROUNDED BOX IT HOLDS.
-  // An outline takes the corners of the box it is drawn round, so a stop that
-  // draws no box of its own, round a rounded box as large as itself, declares
-  // a control's corners at rest: square, its ring stood off the corners of the
-  // box a reader sees, as a `Lineage` piece's did round its card.
-  const square = await page.evaluate(
-    ([selector, focus]) => {
-      const draws = (style) =>
-        style.backgroundImage !== "none" ||
-        !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) ||
-        style.boxShadow !== "none" ||
-        ["Top", "Right", "Bottom", "Left"].some(
-          (side) => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none",
-        );
-      const rounded = (style) =>
-        [
-          style.borderTopLeftRadius,
-          style.borderTopRightRadius,
-          style.borderBottomRightRadius,
-          style.borderBottomLeftRadius,
-        ].some((corner) => Number.parseFloat(corner) > 0);
-      const same = (one, two) =>
-        ["left", "top", "right", "bottom"].every((side) => Math.abs(one[side] - two[side]) <= 1);
-      const found = [];
-      for (const element of document.querySelectorAll(selector)) {
-        const box = element.getBoundingClientRect();
-        if (box.width === 0 || box.height === 0 || draws(getComputedStyle(element))) continue;
-        element.setAttribute(focus, "1");
-        const style = getComputedStyle(element);
-        const ringed =
-          style.outlineStyle !== "none" && Number.parseFloat(style.outlineOffset) >= 0 && !draws(style);
-        const own = rounded(style);
-        element.removeAttribute(focus);
-        if (!ringed || own) continue;
-        const held = [...element.querySelectorAll("*")].find((inside) => {
-          const drawn = getComputedStyle(inside);
-          return draws(drawn) && rounded(drawn) && same(inside.getBoundingClientRect(), box);
-        });
-        if (!held) continue;
-        const name = (one) =>
-          one.tagName.toLowerCase() +
-          [...one.classList]
-            .filter((it) => it.startsWith("nd-"))
-            .map((it) => `.${it}`)
-            .join("");
-        found.push(`${name(element)}, round ${name(held)}`);
-      }
-      return [...new Set(found)];
+walk(
+  "the focus changes no corner but 0.4.0's, and a ring takes the corners of what it marks",
+  {
+    // Each rule is met somewhere rounding a stop with the focus alone: one no
+    // page shows asks nothing, and one that stopped is a change of its own.
+    tally: (pages) => {
+      expect(
+        [...new Set(pages.flatMap((one) => one.rounded))].sort(),
+        "the rules that round a stop with the focus alone, as 0.4.0's did, each met",
+      ).toEqual([...CORNERS_FOCUSED].sort());
     },
-    [FOCUSABLE, FOCUS],
-  );
-  expect(square, "square rings round a rounded box they hold").toEqual([]);
-});
+  },
+  async ({ page, path }) => {
+    await page.goto(url(path));
+    await showParts(page);
+    const { changed, rounded } = await page.evaluate(
+      ([selector, focus, focused]) => {
+        const corners = (element) => {
+          const style = getComputedStyle(element);
+          return [
+            style.borderTopLeftRadius,
+            style.borderTopRightRadius,
+            style.borderBottomRightRadius,
+            style.borderBottomLeftRadius,
+          ].join(" ");
+        };
+        const named = (element) =>
+          element.tagName.toLowerCase() +
+          [...element.classList]
+            .filter((name) => name.startsWith("nd-"))
+            .map((name) => `.${name}`)
+            .join("");
+        const found = [];
+        const met = new Set();
+        const none = "0px 0px 0px 0px"; // allow-literal: a computed corner of no radius, four times
+        for (const element of document.querySelectorAll(selector)) {
+          // What a focus rule can reach: the element, what it holds, what holds
+          // it (`:focus-within` and `:has()`), and its siblings (`~` and `+`).
+          const near = [element, ...element.querySelectorAll("*")];
+          for (let up = element.parentElement; up; up = up.parentElement) near.push(up);
+          near.push(...[...(element.parentElement?.children ?? [])].filter((it) => it !== element));
+          const before = near.map(corners);
+          element.setAttribute(focus, "1");
+          const after = near.map(corners);
+          element.removeAttribute(focus);
+          // 0.4.0's: its own corners, none at rest and all four with the focus.
+          const rules = focused.filter((rule) => element.matches(rule));
+          near.forEach((it, index) => {
+            if (before[index] === after[index]) return;
+            const whose = it === element ? "its own" : `${named(it)}'s`;
+            const zeroes = after[index].split(" ").filter((corner) => Number.parseFloat(corner) === 0).length;
+            if (it === element && rules.length > 0 && before[index] === none && zeroes === 0) {
+              for (const rule of rules) met.add(rule);
+              return;
+            }
+            found.push(`${named(element)}: ${whose} corners, ${before[index]} to ${after[index]}`);
+          });
+        }
+        return { changed: [...new Set(found)], rounded: [...met] };
+      },
+      [FOCUSABLE, FOCUS, CORNERS_FOCUSED],
+    );
+    expect(changed, "corners the focus changes").toEqual([]);
+
+    // AND A RING ROUND A BOX THAT DRAWS NOTHING FOLLOWS THE ROUNDED BOX IT HOLDS.
+    // An outline takes the corners of the box it is drawn round, so a stop that
+    // draws no box of its own, round a rounded box as large as itself, takes a
+    // control's corners with the focus: square, its ring stood off the corners
+    // of the box a reader sees, as a `Lineage` piece's did round its card.
+    const square = await page.evaluate(
+      ([selector, focus]) => {
+        const draws = (style) =>
+          style.backgroundImage !== "none" ||
+          !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) ||
+          style.boxShadow !== "none" ||
+          ["Top", "Right", "Bottom", "Left"].some(
+            (side) => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none",
+          );
+        const rounded = (style) =>
+          [
+            style.borderTopLeftRadius,
+            style.borderTopRightRadius,
+            style.borderBottomRightRadius,
+            style.borderBottomLeftRadius,
+          ].some((corner) => Number.parseFloat(corner) > 0);
+        const same = (one, two) =>
+          ["left", "top", "right", "bottom"].every((side) => Math.abs(one[side] - two[side]) <= 1);
+        const found = [];
+        for (const element of document.querySelectorAll(selector)) {
+          const box = element.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0 || draws(getComputedStyle(element))) continue;
+          element.setAttribute(focus, "1");
+          const style = getComputedStyle(element);
+          const ringed =
+            style.outlineStyle !== "none" && Number.parseFloat(style.outlineOffset) >= 0 && !draws(style);
+          const own = rounded(style);
+          element.removeAttribute(focus);
+          if (!ringed || own) continue;
+          const held = [...element.querySelectorAll("*")].find((inside) => {
+            const drawn = getComputedStyle(inside);
+            return draws(drawn) && rounded(drawn) && same(inside.getBoundingClientRect(), box);
+          });
+          if (!held) continue;
+          const name = (one) =>
+            one.tagName.toLowerCase() +
+            [...one.classList]
+              .filter((it) => it.startsWith("nd-"))
+              .map((it) => `.${it}`)
+              .join("");
+          found.push(`${name(element)}, round ${name(held)}`);
+        }
+        return [...new Set(found)];
+      },
+      [FOCUSABLE, FOCUS],
+    );
+    expect(square, "square rings round a rounded box they hold").toEqual([]);
+    return { rounded };
+  },
+);
 
 /**
  * The rules that gave a stop drawing no box of its own its corners at rest in
@@ -168,32 +222,42 @@ const CORNERS_UNLAYERED = [
   ".nd-tree-toggle",
 ];
 
-// A PAGE'S OWN RULE FOR A STOP'S CORNERS STILL WINS AT REST, as in 0.4.0. A
-// stop that draws no box of its own declares a control's corners at rest, for
-// its ring alone, where 0.4.0 set them only with the focus. Written outside any
-// layer they beat every rule of the page's in one, whatever its weight, so a
-// link a page filled with `bg-yellow-200 rounded-none`, layered as Tailwind's
-// utilities are, was drawn with rounded corners. Every page is read with the
-// site's own sheet set aside and a rule in a layer the page names after the
-// system's sheets squaring every corner: a stop that draws no box and keeps a
-// corner is one a page lost, unless a rule 0.4.0 shipped so gives it that.
+// A PAGE'S LAYERED RESET SHAPES A STOP'S CORNERS AT REST, AND NOT THE RING
+// 0.4.0 ROUNDED WITH THE FOCUS. At rest a stop that draws no box of its own has
+// no corners of the system's but those 0.4.0 shipped outside any layer, so a
+// page's own rule for them wins, in a layer of its own or in none: written
+// outside any layer at rest, they rounded a link a page filled with
+// `bg-yellow-200 rounded-none`. With the focus, the stops `CORNERS_FOCUSED`
+// names take a control's corners outside any layer, as 0.4.0's rule for the
+// focus did, so a page's layered reset leaves their ring rounded: Tailwind's
+// preflight squares every button and input in `@layer base`, and the ring of a
+// switch, a carousel dot or a footer line's control was square under it while
+// those corners were written at rest in a layer of the system's. Every page is
+// read with the site's own sheet set aside and a rule in a layer the page names
+// after the system's sheets squaring every corner.
 walk(
-  "a page's rule in a layer of its own shapes the corners a stop keeps for its ring",
+  "a page's layered reset shapes a stop's corners at rest, and not the ring 0.4.0 rounded with the focus",
   {
     // The rules 0.4.0 shipped so are each met somewhere, still giving a stop
-    // its corners: one moved into the layer is a change of its own.
+    // its corners: one moved into the layer is a change of its own. And each
+    // rule that rounds a stop with the focus is met rounding one under the
+    // page's reset.
     tally: (pages) => {
       expect(
         [...new Set(pages.flatMap((one) => one.kept))].sort(),
         "the rules 0.4.0 shipped outside any layer, each still giving a stop its corners",
       ).toEqual([...CORNERS_UNLAYERED].sort());
+      expect(
+        [...new Set(pages.flatMap((one) => one.ringed))].sort(),
+        "the rules that round a stop with the focus, each met rounding one under a page's layered reset",
+      ).toEqual([...CORNERS_FOCUSED].sort());
     },
   },
   async ({ page, path }) => {
     await page.goto(url(path));
     await showParts(page);
     const seen = await page.evaluate(
-      ([selector, unlayered]) => {
+      ([selector, unlayered, focused, focus]) => {
         const site = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) =>
           new URL(link.href).pathname.endsWith("/assets/shell.css"),
         );
@@ -214,30 +278,46 @@ walk(
             .filter((name) => name.startsWith("nd-"))
             .map((name) => `.${name}`)
             .join("");
-        const found = { lost: [], kept: [], site: site.length };
+        const radii = (style) => [
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomRightRadius,
+          style.borderBottomLeftRadius,
+        ];
+        const found = { lost: [], kept: [], squared: [], ringed: [], site: site.length };
         for (const element of document.querySelectorAll(selector)) {
           const style = getComputedStyle(element);
           if (draws(style)) continue;
-          const round = [
-            style.borderTopLeftRadius,
-            style.borderTopRightRadius,
-            style.borderBottomRightRadius,
-            style.borderBottomLeftRadius,
-          ].some((corner) => Number.parseFloat(corner) > 0);
-          if (!round) continue;
-          const shipped = unlayered.filter((rule) => element.matches(rule));
-          if (shipped.length === 0) found.lost.push(named(element));
-          found.kept.push(...shipped);
+          const round = radii(style).some((corner) => Number.parseFloat(corner) > 0);
+          if (round) {
+            const shipped = unlayered.filter((rule) => element.matches(rule));
+            if (shipped.length === 0) found.lost.push(named(element));
+            found.kept.push(...shipped);
+          }
+          const rules = focused.filter((rule) => element.matches(rule));
+          if (rules.length === 0) continue;
+          element.setAttribute(focus, "1");
+          const ringed = radii(getComputedStyle(element)).every((corner) => Number.parseFloat(corner) > 0);
+          element.removeAttribute(focus);
+          if (ringed) found.ringed.push(...rules);
+          else found.squared.push(named(element));
         }
         sheet.remove();
         for (const link of site) link.disabled = false;
-        return { lost: [...new Set(found.lost)].sort(), kept: [...new Set(found.kept)], site: found.site };
+        return {
+          lost: [...new Set(found.lost)].sort(),
+          kept: [...new Set(found.kept)],
+          squared: [...new Set(found.squared)].sort(),
+          ringed: [...new Set(found.ringed)],
+          site: found.site,
+        };
       },
-      [FOCUSABLE, CORNERS_UNLAYERED],
+      [FOCUSABLE, CORNERS_UNLAYERED, CORNERS_FOCUSED, FOCUS],
     );
     expect(seen.site, "the site's own sheet is not set aside, so this asks nothing").toBe(1);
-    expect(seen.lost, "stops whose corners a page's layered rule does not reach").toEqual([]);
-    return { kept: seen.kept };
+    expect(seen.lost, "stops whose corners a page's layered rule does not reach at rest").toEqual([]);
+    expect(seen.squared, "stops whose ring a page's layered reset squares").toEqual([]);
+    return { kept: seen.kept, ringed: seen.ringed };
   },
 );
 
@@ -1116,8 +1196,12 @@ for (const mode of ["light", "dark", "forced"]) {
   }
 }
 
+// A button draws its box, and its corners are its own at rest. A switch's row,
+// a link and a disclosure's summary draw none, and have none at rest, so a
+// page's fill or rule on them is square, as in 0.4.0: they take a control's
+// corners with the focus.
 const CONTROLS = [
-  { name: "a button", path: PAGE.button, selector: '.nd-example-stage .nd-button[data-nd-shape="rounded"][data-nd-variant="solid"]' },
+  { name: "a button", path: PAGE.button, selector: '.nd-example-stage .nd-button[data-nd-shape="rounded"][data-nd-variant="solid"]', box: true },
   { name: "a switch", path: PAGE.switchControl, selector: ".nd-example-stage .nd-switch" },
   { name: "a link", path: PAGE.prose, selector: "a.nd-a" },
   { name: "a disclosure", path: "disclosure/", selector: ".nd-example-stage .nd-disclosure-summary" },
@@ -1149,8 +1233,12 @@ test("a control keeps its rounded ring, drawn round it", async ({ page }) => {
       element.removeAttribute(focus);
       return { rest, seated };
     }, FOCUS);
-    expect(style.rest.corner, `${control.name}: a control's corners, at rest`).toBe(radius);
-    expect(style.seated.corner, `${control.name}: the same corners with the focus`).toBe(radius);
+    if (control.box) {
+      expect(style.rest.corner, `${control.name}: a control's corners, at rest`).toBe(radius);
+    } else {
+      expect(style.rest.corner, `${control.name}: it draws no box, and has corners at rest`).toBe(0);
+    }
+    expect(style.seated.corner, `${control.name}: a control's corners with the focus`).toBe(radius);
     expect(style.seated.offset, `${control.name}: the ring stands off the control`).toBeGreaterThanOrEqual(0);
   }
 
@@ -1173,4 +1261,61 @@ test("a control keeps its rounded ring, drawn round it", async ({ page }) => {
   expect(contrast(above.is, above.was), "the ring is seen against the page").toBeGreaterThanOrEqual(3);
   const corner = await compared(page, shots, [left - offset - width / 2, band]);
   expect(corner.moved, "the ring's corner is rounded, not square").toBe(false);
+});
+
+// A GLASS DOT'S PANE IS SQUARE AT REST, AS 0.4.0 DREW IT. A carousel dot draws
+// no box of its own but the frosted pane a glass carousel gives it, in the
+// dot's own corners, which it takes only with the focus. Given a pill at rest
+// for its ring, the pane was a circle where 0.4.0 drew a square, with nothing
+// focused. Read in pixels, on a glass carousel's dot set on a ground the pane
+// is told from: the pane reaches the dot's corners, and with the focus it is
+// the pill the ring is.
+test("a glass dot's pane is square at rest, as in 0.4.0", async ({ page }) => {
+  await page.goto(url(PAGE.carousel));
+  await showParts(page);
+  await page.evaluate(() => {
+    const ground = document.createElement("div");
+    ground.id = "nd-probe-glass";
+    ground.style.cssText = "background:var(--nc-color-fg);padding:var(--noctua-space-4)";
+    const carousel = document.createElement("div");
+    carousel.className = "nd-carousel";
+    carousel.dataset.ndGlass = "true";
+    const dots = document.createElement("div");
+    dots.className = "nd-carousel-dots";
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "nd-carousel-dot";
+    dot.setAttribute("aria-label", "Probe");
+    dots.append(dot);
+    carousel.append(dots);
+    ground.append(carousel);
+    document.querySelector(".nd-main").prepend(ground);
+  });
+  const dot = page.locator("#nd-probe-glass .nd-carousel-dot");
+  await dot.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await page.mouse.move(0, 0);
+  const box = await dot.boundingBox();
+  const clip = {
+    x: Math.floor(box.x) - 2,
+    y: Math.floor(box.y) - 2,
+    width: Math.ceil(box.width) + 4,
+    height: Math.ceil(box.height) + 4,
+  };
+  const corners = [
+    ["its top start", [box.x + 1, box.y + 1]],
+    ["its top end", [box.x + box.width - 1, box.y + 1]],
+    ["its foot start", [box.x + 1, box.y + box.height - 1]],
+  ];
+  const shot = { rest: await page.screenshot({ clip }) };
+  await dot.evaluate((element, focus) => element.setAttribute(focus, "1"), FOCUS);
+  shot.seated = await page.screenshot({ clip });
+  await dot.evaluate((element, focus) => element.removeAttribute(focus), FOCUS);
+  const at = (which, [x, y]) => pixelAt(page, shot[which], Math.floor(x - clip.x), Math.floor(y - clip.y));
+  const pane = await at("rest", [box.x + box.width / 2, box.y + 1]);
+  const ground = await at("rest", [box.x + box.width / 2, box.y - 1]);
+  expect(near(pane, ground), "the pane is not told from its ground, so this asks nothing").toBe(false);
+  for (const [name, point] of corners) {
+    expect(near(await at("rest", point), pane), `the pane is rounded at ${name}, at rest`).toBe(true);
+    expect(near(await at("seated", point), pane), `the pane is square at ${name}, with the focus`).toBe(false);
+  }
 });

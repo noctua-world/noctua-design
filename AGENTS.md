@@ -611,9 +611,9 @@ zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and sid
 outside the layer since fails there, and moving one of those into it is a change of its own. The
 cut a `FooterLine` makes across the part of the page's that gives way is in the layer too, so the
 part's own overflow and the page's beat it (see "The window's footer"), and so is the place a
-focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it, and
-so are the corners a control that draws no box of its own declares at rest for its ring (see "A
-ring follows the shape of what it marks").
+focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it. The
+corners a control that draws no box of its own rounds its ring with are not: they are set with the
+focus, outside any layer, as in 0.4.0 (see "A ring follows the shape of what it marks").
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
@@ -696,19 +696,26 @@ asks it of a list's active option, a split's line and a rail's chosen tab, in pi
 under forced colours calls `forceColours` (`tests/browser/pages.js`) after each navigation, because
 the emulation can miss the page it loads (see "The platform's silent failures").
 
-**A ring follows the shape of what it marks, and the focus changes no corner.** An outline takes
-the corners of the box it is drawn round, so no rule that asks for the focus sets a radius
-(`gates::focus_corners` refuses one): the corners are the element's own, at rest. A control that
-draws no box of its own (a link, a switch's row, a bare icon button, a disclosure's summary, a
-`Lineage` piece, whose card is what a reader sees) declares a control's corners at rest, where they
-round nothing but the ring, and keeps a rounded ring. **Those corners are written in
-`@layer noctua-defaults`**: 0.4.0 set them only with the focus, so a page's own corners for such a
-control won at rest, and outside any layer they beat a page's layered `rounded-none` on a link it
-fills. The corners 0.4.0 already shipped outside any layer on such a control (a close button, a
-search field) stay there, which `CORNERS_UNLAYERED` in `focus.spec.js` holds by rule, and moving
-one into the layer is a change of its own. One that draws an edge of its own (a tab's
-line, a step's bar, a segment inside a joined group) keeps its own corners, and its ring follows
-them. **A region is marked inside itself.** A
+**A ring follows the shape of what it marks, and the focus changes no corner but 0.4.0's.** An
+outline takes the corners of the box it is drawn round, so a rule that asks for the focus sets no
+radius (`gates::focus_corners` refuses one): the corners are the element's own, at rest. One that
+draws an edge of its own (a tab's line, a step's bar, a segment inside a joined group) keeps its
+own corners, and its ring follows them. **A control that draws no box of its own is the exception,
+and it is 0.4.0's**: a link, a switch's row, a disclosure's summary, a stepper, a slider's input, a
+carousel dot, a tree's row, a footer line's control, a `Lineage` piece, whose card is what a reader
+sees, and the rest `CORNERS_FOCUSED` in `focus.spec.js` names have no corners at rest and take a
+control's with the focus, outside any layer, at the weight 0.4.0 gave them: the rule for the focus
+alone, `:where()` round the class, where 0.4.0 took them from `base.css`, and a class and a state
+where its own rule set them. The line that sets them carries `allow-literal:` for the gate, with its
+reason, and a marker anywhere else in the rule excuses nothing.
+Declared at rest, those corners rounded a page's fill on the control, the pane a glass dot draws
+and a pointer's fill under a footer line's control; written in `@layer noctua-defaults` so a page's
+own could win, they lost to a reset a page keeps in a layer, and Tailwind's preflight, which squares
+every button and input in `@layer base`, squared the ring of a switch, a dot or a stepper. Set with
+the focus, outside any layer, they round the ring under such a reset and nothing at rest. The
+corners 0.4.0 shipped at rest outside any layer on such a control (a close button, a search field)
+stay there, which `CORNERS_UNLAYERED` in `focus.spec.js` holds by rule, and moving one into the
+layer is a change of its own. **A region is marked inside itself.** A
 region, a list of choices, a tab's panel, a log, a grid and a tree are as wide as what holds them,
 so `base.css` draws their ring inside their box for each of those roles, square as they are, and
 in the accent, which stands at 3:1 against the page in both modes where `--nc-color-ring` does
@@ -754,8 +761,11 @@ ring of the code's own, and its fade keeps the ring's edges while the code has t
 `Table` is the one region marked outside itself**: its header and its frozen columns stick to the
 edges of the box that scrolls. A ring inside a region lies over the outermost ring's width of what
 the region holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can
-take the focus, on every page, whether a corner changes, and whether one that draws no box round a
-rounded box as large as itself has a rounded ring, and reads each region's ring in pixels,
+take the focus, on every page, whether a corner changes, which only 0.4.0's may, from none at rest
+to all four with the focus, and with a page's layered reset whether a corner of the system's stands
+at rest and whether the ring 0.4.0 rounded with the focus is square; whether one that draws no box
+round a rounded box as large as itself has a rounded ring; whether a glass dot's pane is square at
+rest; and it reads each region's ring in pixels,
 in both modes and under forced colours, over a panel's block of code and its table's header as
 well as over words, on a panel that scrolls scrolled to its end, and a table's off its box, beside
 its header and once it has stuck; and it holds a panel at rest under a page's own header and

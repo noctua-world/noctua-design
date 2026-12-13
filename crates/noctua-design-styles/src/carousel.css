@@ -171,17 +171,6 @@
   cursor: pointer;
 }
 
-/* ITS CORNERS ARE A PILL AT REST, as the controls beside it are, so the ring
-   is the dot's shape and the focus changes no corner. A glass dot's pane is
-   the one thing they round, and it is rounded as the controls' panes are.
-   They are written in the layer any rule of the page's beats (`base.css`), so
-   a page's own corners for a dot still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-carousel-dot {
-    border-radius: var(--noctua-radius-pill);
-  }
-}
-
 .nd-carousel-dot::before {
   content: "";
   inline-size: var(--noctua-space-2);
@@ -197,9 +186,13 @@
   inline-size: var(--noctua-space-4);
 }
 
+/* WITH THE FOCUS ITS CORNERS ARE A PILL, as the controls beside it are, so the
+   ring is the dot's shape, in this rule, as 0.4.0 wrote it (`base.css` says
+   why). At rest it has none, so a glass dot's pane is square, as in 0.4.0. */
 .nd-carousel-dot:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-carousel-counter {

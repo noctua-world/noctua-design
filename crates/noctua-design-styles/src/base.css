@@ -18,9 +18,9 @@
  * gives way, is written here too, so the part's own overflow and the page's
  * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
  * draws its ring, so a panel the page places stays where the page put it
- * (`otp-field.css`). So are the corners a control that draws no box of its own
- * declares at rest for its ring alone: 0.4.0 set them only with the focus, so a
- * page's own corners for a link it fills won at rest, and still do. */
+ * (`otp-field.css`). The corners a control that draws no box of its own rounds
+ * its ring with are not here: they are set with the focus, outside any layer,
+ * as 0.4.0 set them (below). */
 @layer noctua-defaults;
 
 :root {
@@ -87,16 +87,28 @@
   display: none !important;
 }
 
-/* THE RING FOLLOWS THE SHAPE OF WHAT IT MARKS, AND NEVER CHANGES IT.
+/* THE RING FOLLOWS THE SHAPE OF WHAT IT MARKS.
  *
  * An outline takes the corners of the box it is drawn around, so the corners
- * are the box's own: a control keeps the rounded ring its radius gives it, and
- * a control that draws no box of its own declares its corners at rest, where
- * nothing is drawn to change. This rule set a radius on whatever had the
- * focus, and a page that made a region a keyboard stop got a rounded frame
- * drawn round the whole page, with a focused segment of a joined group
- * rounded where its neighbours meet it. `gates::focus_corners` refuses a
- * radius in any rule that asks for the focus. */
+ * are the box's own: a control keeps the rounded ring its radius gives it. This
+ * rule set a radius on whatever had the focus, and a page that made a region a
+ * keyboard stop got a rounded frame drawn round the whole page, with a focused
+ * segment of a joined group rounded where its neighbours meet it. So it sets
+ * none, and `gates::focus_corners` refuses a radius in a rule that asks for the
+ * focus.
+ *
+ * ONE KIND OF CONTROL IS ROUNDED BY THE FOCUS, AS 0.4.0 ROUNDED IT. A control
+ * that draws no box of its own (a link, a switch's row, a disclosure's summary,
+ * a stepper, a carousel dot) has no corners at rest, and takes a control's with
+ * the focus, in a rule of its own sheet, on a line that carries the gate's
+ * marker, at the weight 0.4.0 gave them: this rule's, a state alone, where
+ * 0.4.0 took them from here, and a class and a state where its own rule set
+ * them. Rounded at rest, its corners rounded a page's fill on it and the pane a
+ * glass dot draws, and written in a layer so a page's could win, they lost to
+ * any reset a page keeps in a layer: Tailwind's preflight squares every button
+ * and input, so the ring of a switch or a dot was square under it. Outside any
+ * layer, and only with the focus, they round the ring under such a reset, and
+ * nothing at rest, as in 0.4.0. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);

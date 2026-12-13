@@ -529,23 +529,17 @@
   cursor: pointer;
 }
 
-/* A control's corners, where they round nothing drawn: the ring is the one
-   thing they shape, so the focus changes no corner. They are written in the
-   layer any rule of the page's beats (`base.css`), so a page's own corners for
-   the control still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-table-sort {
-    border-radius: var(--noctua-radius-control);
-  }
-}
-
 .nd-table-sort:is(:hover, [data-nd-seat-hover]) {
   color: var(--nc-color-fg);
 }
 
+/* The control draws no box, so it has no corners at rest, as in 0.4.0. With
+   the focus it takes a control's, so its ring is rounded, in this rule, as
+   0.4.0 wrote it (`base.css` says why). */
 .nd-table-sort:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The glyph is drawn rather than iconised: three states out of one box, and it
@@ -859,17 +853,12 @@
   cursor: pointer;
 }
 
-/* The same corners as the sort control, in the same layer, for the same
+/* The same corners as the sort control, with the focus, for the same
    reasons. */
-@layer noctua-defaults {
-  .nd-table-group-button {
-    border-radius: var(--noctua-radius-control);
-  }
-}
-
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-table-group-glyph {

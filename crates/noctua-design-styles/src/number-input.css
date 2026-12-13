@@ -33,14 +33,13 @@
   cursor: pointer;
 }
 
-/* A control's corners, where they round nothing drawn: the ring is the one
-   thing they shape. They are written in the layer any rule of the page's beats
-   (`base.css`), so a page's own corners for a stepper still win at rest, as in
-   0.4.0. A primary stepper's, which draws a fill, are 0.4.0's, outside it. */
-@layer noctua-defaults {
-  .nd-number-input-step {
-    border-radius: var(--noctua-radius-control);
-  }
+/* A stepper draws no box, so it has no corners at rest, and a page's fill on it
+   is square, as in 0.4.0. With the focus it takes a control's, so its ring is
+   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
+   why). A primary stepper, which draws a fill, keeps its own at rest, as in
+   0.4.0. */
+:where(.nd-number-input-step):is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* `:enabled`, because a stepper a `readonly` or `disabled` field refuses must
@@ -209,19 +208,13 @@ which makes both of them items of the figure's row{
   cursor: pointer;
 }
 
-/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
-   its own, so its corners shape the ring alone, and the focus changes none.
-   They are written in the layer any rule of the page's beats (`base.css`), so
-   a page's own corners for the input still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-slider-track {
-    border-radius: var(--noctua-radius-pill);
-  }
-}
-
+/* The input draws nothing of its own, so it has no corners at rest. With the
+   focus it is a pill, as the rail drawn inside it is, so its ring is, in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The rail, and the part of it behind the thumb. `--nd-slider-fill` is a

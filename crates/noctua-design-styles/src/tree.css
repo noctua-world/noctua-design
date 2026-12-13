@@ -62,27 +62,27 @@
 }
 
 /* The whole row is the target, which is what makes a tree walkable with a
-   thumb. The focus ring is on the `<li>` because that is what has focus. */
+   thumb. The focus ring is on the `<li>` because that is what has focus.
+
+   The `<li>` draws nothing of its own, so it has no corners at rest, and a
+   page's fill on it is square, as in 0.4.0. With the focus it takes the
+   corners of a chosen row, so its ring is rounded as that row's fill is, in
+   this rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-tree-item:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: calc(-1 * var(--noctua-focus-width));
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-tree-item {
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
-   so they shape the ring alone, and it is rounded as the chosen row's fill is
-   without the focus changing a corner. A link in a row takes the focus where
-   the tree is links, and its corners are the row's, for the same reason. They
-   are written in the layer any rule of the page's beats (`base.css`), so a
-   page's own corners for a row still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-tree-item,
-  .nd-tree-body {
-    border-radius: var(--noctua-radius-control);
-  }
+/* A link in a row takes the focus where the tree is links, and its corners
+   are the row's with the focus, for the same reason, at the weight 0.4.0's
+   rule for the focus gave them. */
+:where(.nd-tree-body):is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-tree-body {

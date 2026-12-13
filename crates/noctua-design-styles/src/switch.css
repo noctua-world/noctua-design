@@ -29,14 +29,12 @@
   cursor: pointer;
 }
 
-/* The row draws nothing of its own, so a control's corners here shape the ring
-   alone, and the focus changes no corner. They are written in the layer any
-   rule of the page's beats (`base.css`), so a page's own corners for the row
-   still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-switch {
-    border-radius: var(--noctua-radius-control);
-  }
+/* The row draws nothing of its own, so it has no corners at rest, and a page's
+   fill on it is square, as in 0.4.0. With the focus it takes a control's, so
+   its ring is rounded, at the weight 0.4.0's rule for the focus gave them
+   (`base.css` says why). */
+:where(.nd-switch):is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-switch-label {

@@ -316,15 +316,12 @@
 
 /* A PIECE TAKES THE FOCUS AND DRAWS NOTHING OF ITS OWN: its card is what a
  * reader sees, and the ring every focused element is given is drawn round the
- * piece, in the piece's corners. So it has a control's corners at rest, where
- * they round nothing but that ring (`base.css`), as 0.4.0 drew the ring round
- * a card's rounded corners. Square, its corners stood off the card's. They are
- * written in the layer any rule of the page's beats, so a page's own corners
- * for a piece still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-lineage-piece {
-    border-radius: var(--noctua-radius-control);
-  }
+ * piece, in the piece's corners. So with the focus it takes a control's
+ * corners, as 0.4.0 drew the ring round a card's rounded corners, at the weight
+ * 0.4.0's rule for the focus gave them (`base.css` says why). Square, its
+ * corners stood off the card's. */
+:where(.nd-lineage-piece):is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* --- The body: a real solid ------------------------------------------------- */
@@ -606,16 +603,7 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
 }
 
 /* A tie is out of sight until the keyboard reaches it, and then it stands in
-   the corner as a control does. Its corners are a control's from the start, so
-   the focus that brings it out changes no corner of it, written in the layer
-   any rule of the page's beats (`base.css`), so a page's own corners for a tie
-   still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-lineage-tie {
-    border-radius: var(--noctua-radius-control);
-  }
-}
-
+   the corner as a control does, with a control's corners, as 0.4.0 drew it. */
 .nd-lineage-tie:is(:focus-visible, [data-nd-seat-focus]) {
   position: fixed;
   inset-block-start: var(--noctua-space-4);
@@ -624,6 +612,7 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
   width: auto;
   height: auto;
   padding: var(--noctua-space-2) var(--noctua-space-3);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for a tie, set with the focus that brings it out of sight (base.css) */
   background-color: var(--nc-color-surface);
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   clip-path: none;

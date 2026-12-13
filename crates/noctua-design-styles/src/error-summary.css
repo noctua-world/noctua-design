@@ -59,17 +59,11 @@
   text-underline-offset: var(--noctua-space-1);
 }
 
-/* Its corners are a control's at rest, where they round nothing drawn, so the
-   ring is rounded and the focus changes no corner. They are written in the
-   layer any rule of the page's beats (`base.css`), so a page's own corners for
-   the link still win at rest, as in 0.4.0. */
-@layer noctua-defaults {
-  .nd-error-summary-link {
-    border-radius: var(--noctua-radius-control);
-  }
-}
-
+/* The link draws no box, so it has no corners at rest, as in 0.4.0. With the
+   focus it takes a control's, so its ring is rounded, in this rule, as 0.4.0
+   wrote it (`base.css` says why). */
 .nd-error-summary-link:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
