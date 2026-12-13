@@ -51,8 +51,11 @@
 /* UNDERLINED, AND IN THE DANGER TONE. Underlined because it is a link in a
    block of links and nothing else here is one; in the tone because the box
    already says what kind of list this is, and a black link inside a red box
-   reads as a footnote. Never the tone alone — the words are the complaint. */
+   reads as a footnote. Never the tone alone — the words are the complaint.
+   Its corners are a control's at rest, where they round nothing drawn, so the
+   ring is rounded and the focus changes no corner. */
 .nd-error-summary-link {
+  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-danger);
   font-weight: var(--noctua-weight-semibold);
   text-decoration: underline;
@@ -62,5 +65,4 @@
 .nd-error-summary-link:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }

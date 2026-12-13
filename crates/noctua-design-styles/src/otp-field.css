@@ -253,10 +253,9 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
-.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
-}
+/* A panel is a region as wide as the tabs, so it is marked inside its own box,
+   square as it is, and nothing that holds it cuts the ring. `base.css` draws
+   it: `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together. */
 
 /* A RAIL: ONE RAIL WIDE, AND A TAB IS ITS ICON (`NOCTUA.md §12.11`).
  *

@@ -268,6 +268,9 @@
   margin: 0;
   padding: 0;
   border: 0;
+  /* A control's corners, which its fill under a pointer and its ring share:
+     the focus changes no corner. */
+  border-radius: var(--noctua-radius-control);
   background: none;
   color: var(--nc-color-fg-muted);
   font: inherit;

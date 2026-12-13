@@ -153,7 +153,7 @@ impl TableLayout {
 ///
 /// # Accessibility
 ///
-/// Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`.
+/// Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring inside it.
 #[component]
 pub fn Table(
     /// The identifier for this table, and the root of every id in it. **Required**, because an id derived from an absent name is the same id on each copy of the component on a page.

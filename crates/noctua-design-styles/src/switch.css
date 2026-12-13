@@ -26,6 +26,9 @@
   text-align: start;
   background: none;
   border: 0;
+  /* The row draws nothing of its own, so a control's corners here shape the
+     ring alone, and the focus changes no corner. */
+  border-radius: var(--noctua-radius-control);
   cursor: pointer;
 }
 

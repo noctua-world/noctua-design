@@ -11,3 +11,17 @@ name = "a collapsed block says how many lines it shows rather than hiding the re
 note = "`--nd-code-max` is a custom property the component writes into a style attribute, which is why it is declared where `gates::unknown_token` can see it: a `var()` naming a property nothing declares is dropped with no error anywhere."
 props = { code = "let x = 1;", language = "rust", max_lines = "3" }
 expect = { present = ["[style*='--nd-code-max']"] }
+
+[[case]]
+name = "a named block's code is a region the keyboard reaches, held by the surface that draws its ring"
+note = "The surface draws the ring for the code it holds as a child, inside itself and over every line, so that is where the code is."
+props = { code = "let x = 1;", language = "rust", filename = "x.rs" }
+steps = ["focus:code"]
+expect = { focus = "code", present = [".nd-codeblock > .nd-codeblock-code[role='region'][tabindex='0'][aria-label='x.rs']"] }
+
+[[case]]
+name = "an unnamed block's code is a stop with no role, and its surface still draws the ring"
+note = "A region is named or it is not one. The ring follows the stop, not the role, so a block with no name is marked as one with a name is."
+props = { code = "plain words", language = "plain" }
+steps = ["focus:code"]
+expect = { focus = "code", present = [".nd-codeblock > .nd-codeblock-code[tabindex='0']:not([role])"] }

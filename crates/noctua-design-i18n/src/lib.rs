@@ -18150,7 +18150,7 @@ impl Locale {
                     "Use a code block for a block of code. For a fragment inside a sentence, use `Code`. The code arrives as a prop rather than as children, which is what lets the block number a line and colour a token. The script adds the copy control and the collapse."
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "Colour is never the only signal: a comment is italic, a keyword is bold, and a marked line carries a rule at its edge. The scrollable region is reachable by keyboard and named by `filename` or the language."
+                    "Colour is never the only signal: a comment is italic, a keyword is bold, and a marked line carries a rule at its edge. The scrollable region is reachable by keyboard and named by `filename` or the language. Its focus ring is drawn inside it."
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "The code. Text rather than children, because a component that cannot read its own content cannot number a line, mark one or colour a token."
@@ -19754,7 +19754,7 @@ impl Locale {
                     "Use a log for lines that arrive while a reader watches, such as what a program writes as it runs. It keeps the newest line in view until the reader scrolls away. For a list a reader filters and chooses from, use `OptionList`."
                 }
                 Key::ComponentLogA11yNotes => {
-                    "The lines are a `role=\"log\"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it. The resume control is a `<button>` outside it."
+                    "The lines are a `role=\"log\"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it, and its focus ring is drawn inside it. The resume control is a `<button>` outside it."
                 }
                 Key::ComponentLogPropNameDoc => {
                     "What this log is, as a script finds it. The region of lines takes the id `nd-log-` followed by this name. **Required**."
@@ -21225,7 +21225,7 @@ impl Locale {
                     "Use a table for data with two dimensions: rows that are records, columns that are fields. It is a `role=\"table\"` and leaves the arrow keys alone. It becomes a `role=\"grid\"` when a column is sortable, filterable or selectable."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`."
+                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring inside it."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "The identifier for this table, and the root of every id in it. **Required**, because an id derived from an absent name is the same id on each copy of the component on a page."
@@ -25983,7 +25983,7 @@ impl Locale {
                     "Use um bloco de código para um bloco de código. Para um fragmento dentro de uma frase, use `Code`. O código chega como prop e não como filhos, o que permite numerar uma linha e colorir um token. O script adiciona o copiar e o recolhimento."
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "A cor nunca é o único sinal: um comentário vai em itálico, uma palavra-chave em negrito, e uma linha marcada tem um traço na borda. A região rolável é alcançável por teclado e nomeada por `filename` ou pela linguagem."
+                    "A cor nunca é o único sinal: um comentário vai em itálico, uma palavra-chave em negrito, e uma linha marcada tem um traço na borda. A região rolável é alcançável por teclado e nomeada por `filename` ou pela linguagem. O anel de foco fica dentro dela."
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "O código. Texto e não filhos, porque um componente que não lê o próprio conteúdo não numera uma linha, não marca uma e não colore um token."
@@ -27593,7 +27593,7 @@ impl Locale {
                     "Use um registro para linhas que chegam enquanto a pessoa observa, como o que um programa escreve ao rodar. Ele mantém a mais nova à vista até a pessoa rolar para longe. Para uma lista filtrada e escolhida, use `OptionList`."
                 }
                 Key::ComponentLogA11yNotes => {
-                    "As linhas são um `role=\"log\"` nomeado por `label`, uma região dinâmica educada que lê cada linha adicionada. É uma parada de tabulação, então o teclado pode rolá-la. O controle de retomar é um `<button>` fora dela."
+                    "As linhas são um `role=\"log\"` nomeado por `label`, uma região dinâmica educada que lê cada linha adicionada. É uma parada de tabulação, então o teclado pode rolá-la, e o anel de foco fica dentro dela. O controle de retomar é um `<button>` fora dela."
                 }
                 Key::ComponentLogPropNameDoc => {
                     "O que é este registro, como um script o encontra. A região das linhas recebe o id `nd-log-` seguido deste nome. **Obrigatório**."
@@ -29066,7 +29066,7 @@ impl Locale {
                     "Use uma tabela para dados de duas dimensões: linhas que são registros, colunas que são campos. É um `role=\"table\"` e deixa as setas em paz. Vira um `role=\"grid\"` quando uma coluna é ordenável, filtrável ou selecionável."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel."
+                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel. Uma caixa que rola é uma parada com o anel dentro dela."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "O identificador desta tabela, e a raiz de todo id dentro dela. **Obrigatório**, porque um id derivado de um nome ausente é o mesmo id em cada cópia do componente na página."
@@ -33964,7 +33964,7 @@ impl Locale {
                     "⟦UUsee aa coodee bloock foor aa bloock oof coodee. Foor aa fraagmeent iinsiidee aa seenteencee, uusee `Coodee`. Thee coodee aarriivees aas aa proop raatheer thaan aas chiildreen, whiich iis whaat leets thee bloock nuumbeer aa liinee aand cooloouur aa tookeen. Thee scriipt aadds thee coopy coontrool aand thee coollaapsee.⟧"
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "⟦Cooloouur iis neeveer thee oonly siignaal: aa coommeent iis iitaaliic, aa keeywoord iis boold, aand aa maarkeed liinee caarriiees aa ruulee aat iits eedgee. Thee scroollaablee reegiioon iis reeaachaablee by keeybooaard aand naameed by `fiileenaamee` oor thee laanguuaagee.⟧"
+                    "⟦Cooloouur iis neeveer thee oonly siignaal: aa coommeent iis iitaaliic, aa keeywoord iis boold, aand aa maarkeed liinee caarriiees aa ruulee aat iits eedgee. Thee scroollaablee reegiioon iis reeaachaablee by keeybooaard aand naameed by `fiileenaamee` oor thee laanguuaagee. IIts foocuus riing iis draawn iinsiidee iit.⟧"
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "⟦Thee coodee. Teext raatheer thaan chiildreen, beecaauusee aa coompooneent thaat caannoot reeaad iits oown coonteent caannoot nuumbeer aa liinee, maark oonee oor cooloouur aa tookeen.⟧"
@@ -35594,7 +35594,7 @@ impl Locale {
                     "⟦UUsee aa loog foor liinees thaat aarriivee whiilee aa reeaadeer waatchees, suuch aas whaat aa proograam wriitees aas iit ruuns. IIt keeeeps thee neeweest liinee iin viieew uuntiil thee reeaadeer scroolls aawaay. Foor aa liist aa reeaadeer fiilteers aand choooosees froom, uusee `OOptiioonLiist`.⟧"
                 }
                 Key::ComponentLogA11yNotes => {
-                    "⟦Thee liinees aaree aa `roolee=\"loog\"` naameed by `laabeel`, aa pooliitee liivee reegiioon thaat reeaads eeaach liinee aaddeed. IIt iis aa taab stoop, soo thee keeybooaard caan scrooll iit. Thee reesuumee coontrool iis aa `<buuttoon>` oouutsiidee iit.⟧"
+                    "⟦Thee liinees aaree aa `roolee=\"loog\"` naameed by `laabeel`, aa pooliitee liivee reegiioon thaat reeaads eeaach liinee aaddeed. IIt iis aa taab stoop, soo thee keeybooaard caan scrooll iit, aand iits foocuus riing iis draawn iinsiidee iit. Thee reesuumee coontrool iis aa `<buuttoon>` oouutsiidee iit.⟧"
                 }
                 Key::ComponentLogPropNameDoc => {
                     "⟦Whaat thiis loog iis, aas aa scriipt fiinds iit. Thee reegiioon oof liinees taakees thee iid `nd-loog-` foollooweed by thiis naamee. **Reequuiireed**.⟧"
@@ -37087,7 +37087,7 @@ impl Locale {
                     "⟦UUsee aa taablee foor daataa wiith twoo diimeensiioons: roows thaat aaree reecoords, cooluumns thaat aaree fiieelds. IIt iis aa `roolee=\"taablee\"` aand leeaavees thee aarroow keeys aaloonee. IIt beecoomees aa `roolee=\"griid\"` wheen aa cooluumn iis soortaablee, fiilteeraablee oor seeleectaablee.⟧"
                 }
                 Key::ComponentTableA11yNotes => {
-                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`.⟧"
+                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`. AA boox thaat scroolls iis aa stoop wiith iits riing iinsiidee iit.⟧"
                 }
                 Key::ComponentTablePropNameDoc => {
                     "⟦Thee iideentiifiieer foor thiis taablee, aand thee roooot oof eeveery iid iin iit. **Reequuiireed**, beecaauusee aan iid deeriiveed froom aan aabseent naamee iis thee saamee iid oon eeaach coopy oof thee coompooneent oon aa paagee.⟧"

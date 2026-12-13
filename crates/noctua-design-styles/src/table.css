@@ -41,9 +41,12 @@
   border-radius: 0;
 }
 
+/* A box that scrolls is marked inside itself, square as it is: a ring outside
+   it is cut by whatever holds the table. In the accent, as every region's ring
+   is (`base.css` says why). */
 .nd-table-scroll:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
 .nd-table {
@@ -507,12 +510,15 @@
 
 /* A REAL BUTTON INSIDE THE HEADING, never a handler on the `<th>` — which is
    not focusable, announces nothing actionable, and answers no key. */
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape, so the focus changes no corner. */
 .nd-table-sort {
   display: inline-flex;
   gap: var(--noctua-space-1);
   align-items: center;
   padding: 0;
   border: 0;
+  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -528,7 +534,6 @@
 .nd-table-sort:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }
 
 /* The glyph is drawn rather than iconised: three states out of one box, and it
@@ -828,12 +833,14 @@
   background: var(--nc-color-surface-subtle);
 }
 
+/* The same corners as the sort control, for the same reason. */
 .nd-table-group-button {
   display: inline-flex;
   gap: var(--noctua-space-2);
   align-items: center;
   padding: 0;
   border: 0;
+  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -845,7 +852,6 @@
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }
 
 .nd-table-group-glyph {

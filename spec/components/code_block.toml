@@ -102,5 +102,5 @@ doc = "Frosts the block. Off by default, and rarely right, because code is read 
 notes = """
 Colour is never the only signal: a comment is italic, a keyword is bold, and a
 marked line carries a rule at its edge. The scrollable region is reachable by
-keyboard and named by `filename` or the language.
+keyboard and named by `filename` or the language. Its focus ring is drawn inside it.
 """

@@ -24,6 +24,8 @@
   {"component": "Checkbox", "id": "case-checkbox-6", "name": "hiding the label keeps the name", "steps": [], "expect": {"visible": ["label[data-nd-hide-label=true]"], "text": "I agree"}},
   {"component": "CodeBlock", "id": "case-code-block-0", "name": "the code is text in the markup, not something a script paints in", "steps": [], "expect": {"present": ["code"], "text": "Rustlet x = 1;"}},
   {"component": "CodeBlock", "id": "case-code-block-1", "name": "a collapsed block says how many lines it shows rather than hiding the rest silently", "steps": [], "expect": {"present": ["[style*='--nd-code-max']"]}},
+  {"component": "CodeBlock", "id": "case-code-block-2", "name": "a named block's code is a region the keyboard reaches, held by the surface that draws its ring", "steps": ["focus:code"], "expect": {"focus": "code", "present": [".nd-codeblock > .nd-codeblock-code[role='region'][tabindex='0'][aria-label='x.rs']"]}},
+  {"component": "CodeBlock", "id": "case-code-block-3", "name": "an unnamed block's code is a stop with no role, and its surface still draws the ring", "steps": ["focus:code"], "expect": {"focus": "code", "present": [".nd-codeblock > .nd-codeblock-code[tabindex='0']:not([role])"]}},
   {"component": "ColorPicker", "id": "case-color-picker-0", "name": "the value is a real input, so a chosen colour submits", "steps": [], "expect": {"present": ["input[name=accent]"]}},
   {"component": "ColorPicker", "id": "case-color-picker-1", "name": "the panel is not on the page until it is opened", "steps": [], "expect": {"present": ["[aria-expanded=false]"]}},
   {"component": "DateInput", "id": "case-date-input-0", "name": "it is a fieldset with a legend, and three named boxes", "steps": [], "expect": {"present": ["legend", "input"]}},

@@ -326,7 +326,10 @@ a {
   }
 }
 
+/* The site's own links draw no box, so a control's corners shape their ring
+   alone: the focus rule sets no corner (`base.css` says why). */
 .nd-nav-wordmark {
+  border-radius: var(--noctua-radius-control);
   font-size: var(--noctua-size-h3);
   font-weight: var(--noctua-weight-semibold);
   letter-spacing: var(--noctua-tracking-tight);
@@ -335,6 +338,7 @@ a {
 }
 
 .nd-wordmark {
+  border-radius: var(--noctua-radius-control);
   font-size: var(--noctua-size-h4);
   font-weight: var(--noctua-weight-semibold);
   letter-spacing: var(--noctua-tracking-tight);
@@ -926,6 +930,7 @@ a {
 .nd-nav-link {
   display: block;
   padding: var(--noctua-space-2) 0;
+  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-fg-muted);
   text-decoration: none;
 }
@@ -993,6 +998,7 @@ a {
 }
 
 .nd-link {
+  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-accent);
   text-underline-offset: var(--noctua-space-1);
 }
@@ -1896,11 +1902,14 @@ a {
 /* `/tables/` used to stack six whole references end to end. Folded, the page
    is its model and a list of its parts, and each part opens onto exactly what
    a page of its own would have shown. */
+/* Square, because it draws a rule across the page: a control's corners would
+   bend the rule's ends, and the ring follows the row the rule tops. */
 .nd-doc-part > .nd-disclosure-summary {
   padding-block: var(--noctua-space-3);
   inline-size: 100%;
   justify-content: space-between;
   border-block-start: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-radius: 0;
 }
 
 .nd-doc-part > .nd-disclosure-summary > .nd-disclosure-text {

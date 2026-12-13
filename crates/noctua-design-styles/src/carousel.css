@@ -75,10 +75,13 @@
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring. */
+   extra stop before every slide. The runtime decides; this draws the ring,
+   inside the track, square as the track is: it is a box that scrolls, and a
+   ring outside it is cut by whatever holds it. In the accent, as every
+   region's ring is (`base.css` says why). */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
 .nd-carousel-controls {
@@ -155,7 +158,11 @@
 
 /* A real button with a real target, never a decoration: 24px square is
    WCAG 2.5.8's minimum, and the dot drawn inside it is smaller than the thing
-   a finger has to hit. */
+   a finger has to hit.
+
+   ITS CORNERS ARE A PILL AT REST, as the controls beside it are, so the ring
+   is the dot's shape and the focus changes no corner. A glass dot's pane is
+   the one thing they round, and it is rounded as the controls' panes are. */
 .nd-carousel-dot {
   display: inline-flex;
   align-items: center;
@@ -165,6 +172,7 @@
   padding: 0;
   background: none;
   border: 0;
+  border-radius: var(--noctua-radius-pill);
   cursor: pointer;
 }
 
@@ -186,7 +194,6 @@
 .nd-carousel-dot:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
 }
 
 .nd-carousel-counter {

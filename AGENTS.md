@@ -673,6 +673,23 @@ asks it of a list's active option, a split's line and a rail's chosen tab, in pi
 under forced colours calls `forceColours` (`tests/browser/pages.js`) after each navigation, because
 the emulation can miss the page it loads (see "The platform's silent failures").
 
+**A ring follows the shape of what it marks, and the focus changes no corner.** An outline takes
+the corners of the box it is drawn round, so no rule that asks for the focus sets a radius
+(`gates::focus_corners` refuses one): the corners are the element's own, at rest. A control that
+draws no box of its own (a link, a switch's row, a bare icon button, a disclosure's summary)
+declares a control's corners at rest, where they round nothing but the ring, and keeps a rounded
+ring. One that draws an edge of its own (a tab's line, a step's bar, a segment inside a joined
+group) keeps its own corners, and its ring follows them. **A region is marked inside itself.** A
+region, a list of choices, a tab's panel, a log, a grid and a tree are as wide as what holds them,
+so `base.css` draws their ring inside their box for each of those roles, square as they are, and
+in the accent, which stands at 3:1 against the page in both modes where `--nc-color-ring` does
+not on a light page. A component whose box scrolls with no role says the same in its own
+stylesheet (`Carousel`'s track), and a `CodeBlock`'s surface draws the ring over the code it
+holds, because numbered lines are placed boxes and a marked line's fill lay over a ring of the
+code's own. `tests/browser/focus.spec.js` asks every element that can take the focus, on every
+page, whether a corner changes, and reads each region's ring in pixels, in both modes and under
+forced colours.
+
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the
 `:has([data-nd-seat-focus])` branch and a seat's focus stops reaching the ancestor; restructure

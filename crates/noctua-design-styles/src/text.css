@@ -124,7 +124,9 @@
   margin-block-start: 0;
 }
 
-.nd-a { color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
+/* A link's corners are a control's, and they round nothing drawn: the ring is
+   the one thing they shape, so the focus changes no corner. */
+.nd-a { border-radius: var(--noctua-radius-control); color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
 .nd-a[data-nd-tone="inherit"] { color: inherit; }
 /* The external affordance is a mark, not only a color: color alone is
    invisible to a reader who cannot distinguish it.

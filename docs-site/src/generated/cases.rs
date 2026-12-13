@@ -299,6 +299,31 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "CodeBlock",
+        "case-code-block-2",
+        &[Node::Component {
+            name: "CodeBlock",
+            props: &[
+                ("code", Value::Data("let x = 1;")),
+                ("filename", Value::Data("x.rs")),
+                ("language", Value::Data("rust")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "CodeBlock",
+        "case-code-block-3",
+        &[Node::Component {
+            name: "CodeBlock",
+            props: &[
+                ("code", Value::Data("plain words")),
+                ("language", Value::Data("plain")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
         "ColorPicker",
         "case-color-picker-0",
         &[Node::Component {

@@ -74,10 +74,39 @@
   display: none !important;
 }
 
+/* THE RING FOLLOWS THE SHAPE OF WHAT IT MARKS, AND NEVER CHANGES IT.
+ *
+ * An outline takes the corners of the box it is drawn around, so the corners
+ * are the box's own: a control keeps the rounded ring its radius gives it, and
+ * a control that draws no box of its own declares its corners at rest, where
+ * nothing is drawn to change. This rule set a radius on whatever had the
+ * focus, and a page that made a region a keyboard stop got a rounded frame
+ * drawn round the whole page, with a focused segment of a joined group
+ * rounded where its neighbours meet it. `gates::focus_corners` refuses a
+ * radius in any rule that asks for the focus. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+}
+
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a tab's
+ * panel, a log, a grid and a tree are as wide as the space they stand in, so a
+ * ring outside them is a frame round the page, and whatever holds them cuts it
+ * to its corners. Drawn inside, the ring is whole wherever the region stands,
+ * and square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on. A component
+ * whose box scrolls with no role says the same in its own stylesheet. */
+:is(
+    [role="region"],
+    [role="listbox"],
+    [role="tabpanel"],
+    [role="log"],
+    [role="grid"],
+    [role="treegrid"],
+    [role="tree"]
+  ):is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 /* --- crates/noctua-design-styles/src/icon-glyph.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -241,6 +270,9 @@
   text-align: start;
   background: none;
   border: 0;
+  /* The row draws nothing of its own, so a control's corners here shape the
+     ring alone, and the focus changes no corner. */
+  border-radius: var(--noctua-radius-control);
   cursor: pointer;
 }
 
@@ -3984,14 +4016,20 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 .nd-tree-item:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: calc(-1 * var(--noctua-focus-width));
-  border-radius: var(--noctua-radius-control);
 }
 
+/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
+   so they shape the ring alone, and it is rounded as the chosen row's fill is
+   without the focus changing a corner. */
 .nd-tree-item {
+  border-radius: var(--noctua-radius-control);
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
+/* A link in a row takes the focus where the tree is links, and its corners
+   are the row's, for the same reason. */
 .nd-tree-body {
+  border-radius: var(--noctua-radius-control);
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -4282,7 +4320,9 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   margin-block-start: 0;
 }
 
-.nd-a { color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
+/* A link's corners are a control's, and they round nothing drawn: the ring is
+   the one thing they shape, so the focus changes no corner. */
+.nd-a { border-radius: var(--noctua-radius-control); color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
 .nd-a[data-nd-tone="inherit"] { color: inherit; }
 /* The external affordance is a mark, not only a color: color alone is
    invisible to a reader who cannot distinguish it.
@@ -4493,6 +4533,27 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   overflow-x: auto;
   border-radius: 0;
   white-space: normal;
+}
+
+/* THE CODE TAKES THE FOCUS AND THE SURFACE DRAWS THE RING, inside itself.
+ *
+ * The code is a box that scrolls, a region where it is named and a box with no
+ * role where it is not, and a ring outside it is cut by the surface round it.
+ * A ring of its own drawn inside it is painted under its lines, which are
+ * placed boxes once they are numbered, so a marked line's fill lies over it.
+ * The ring is drawn last instead, over everything the surface holds and over
+ * the code's own, in the surface's own corners, and as a border, which forced
+ * colours keep. */
+.nd-codeblock::after {
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.nd-codeblock:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--noctua-focus-width) solid var(--nc-color-accent);
 }
 
 .nd-codeblock-line {
@@ -5531,22 +5592,24 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 /* --- What it does when pressed --- */
 
 /* The control adds no box of its own. The letters are the target, and they are
-   already the size the target has to be. */
+   already the size the target has to be.
+
+   IT REPEATS THE MARK'S RADIUS, at rest, so the ring follows the corners
+   underneath it rather than cutting a rectangle through them. Nothing of the
+   control's own is drawn, so the corners change nothing until the ring. */
 .nd-ai-label-control {
   display: inline-flex;
   padding: 0;
   border: 0;
+  border-radius: var(--noctua-radius-control);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 
-/* THE RING GOES ON THE CONTROL, which is the thing that takes focus, and it
-   repeats the mark's radius so the outline follows the corners underneath it
-   rather than cutting a rectangle through them. */
+/* THE RING GOES ON THE CONTROL, which is the thing that takes focus. */
 .nd-ai-label-control:is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control);
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
 }
@@ -5864,9 +5927,12 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   border-radius: 0;
 }
 
+/* A box that scrolls is marked inside itself, square as it is: a ring outside
+   it is cut by whatever holds the table. In the accent, as every region's ring
+   is (`base.css` says why). */
 .nd-table-scroll:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
 .nd-table {
@@ -6330,12 +6396,15 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 /* A REAL BUTTON INSIDE THE HEADING, never a handler on the `<th>` — which is
    not focusable, announces nothing actionable, and answers no key. */
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape, so the focus changes no corner. */
 .nd-table-sort {
   display: inline-flex;
   gap: var(--noctua-space-1);
   align-items: center;
   padding: 0;
   border: 0;
+  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -6351,7 +6420,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 .nd-table-sort:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }
 
 /* The glyph is drawn rather than iconised: three states out of one box, and it
@@ -6651,12 +6719,14 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   background: var(--nc-color-surface-subtle);
 }
 
+/* The same corners as the sort control, for the same reason. */
 .nd-table-group-button {
   display: inline-flex;
   gap: var(--noctua-space-2);
   align-items: center;
   padding: 0;
   border: 0;
+  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -6668,7 +6738,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }
 
 .nd-table-group-glyph {
@@ -7470,11 +7539,13 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 /* --- Disclosure, now a component ------------------------------------------ */
 
-/* The default triangle goes; the component draws a chevron, or an icon. */
+/* The default triangle goes; the component draws a chevron, or an icon. The
+   summary draws no box, so a control's corners shape its ring alone. */
 .nd-disclosure-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--noctua-space-tight);
+  border-radius: var(--noctua-radius-control);
   cursor: pointer;
   list-style: none;
 }
@@ -8291,6 +8362,13 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
   white-space: nowrap;
 }
 
+/* A tie is out of sight until the keyboard reaches it, and then it stands in
+   the corner as a control does. Its corners are a control's from the start, so
+   the focus that brings it out changes no corner of it. */
+.nd-lineage-tie {
+  border-radius: var(--noctua-radius-control);
+}
+
 .nd-lineage-tie:is(:focus-visible, [data-nd-seat-focus]) {
   position: fixed;
   inset-block-start: var(--noctua-space-4);
@@ -8299,7 +8377,6 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
   width: auto;
   height: auto;
   padding: var(--noctua-space-2) var(--noctua-space-3);
-  border-radius: var(--noctua-radius-control);
   background-color: var(--nc-color-surface);
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   clip-path: none;
@@ -9673,6 +9750,9 @@ are one box
   color: var(--nc-color-fg-muted);
   background: none;
   border: 0;
+  /* A control's corners, where they round nothing drawn: the ring is the one
+     thing they shape. */
+  border-radius: var(--noctua-radius-control);
   cursor: pointer;
 }
 
@@ -9833,10 +9913,13 @@ which makes both of them items of the figure's row{
   border-color: transparent;
 }
 
+/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
+   its own, so its corners shape the ring alone, and the focus changes none. */
 .nd-slider-track {
   inline-size: 100%;
   margin: 0;
   block-size: var(--noctua-space-6);
+  border-radius: var(--noctua-radius-pill);
   background: none;
   appearance: none;
   cursor: pointer;
@@ -9845,7 +9928,6 @@ which makes both of them items of the figure's row{
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
 }
 
 /* The rail, and the part of it behind the thumb. `--nd-slider-fill` is a
@@ -10262,10 +10344,13 @@ so
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring. */
+   extra stop before every slide. The runtime decides; this draws the ring,
+   inside the track, square as the track is: it is a box that scrolls, and a
+   ring outside it is cut by whatever holds it. In the accent, as every
+   region's ring is (`base.css` says why). */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
 .nd-carousel-controls {
@@ -10342,7 +10427,11 @@ so
 
 /* A real button with a real target, never a decoration: 24px square is
    WCAG 2.5.8's minimum, and the dot drawn inside it is smaller than the thing
-   a finger has to hit. */
+   a finger has to hit.
+
+   ITS CORNERS ARE A PILL AT REST, as the controls beside it are, so the ring
+   is the dot's shape and the focus changes no corner. A glass dot's pane is
+   the one thing they round, and it is rounded as the controls' panes are. */
 .nd-carousel-dot {
   display: inline-flex;
   align-items: center;
@@ -10352,6 +10441,7 @@ so
   padding: 0;
   background: none;
   border: 0;
+  border-radius: var(--noctua-radius-pill);
   cursor: pointer;
 }
 
@@ -10373,7 +10463,6 @@ so
 .nd-carousel-dot:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
 }
 
 .nd-carousel-counter {
@@ -10446,8 +10535,11 @@ so
 /* UNDERLINED, AND IN THE DANGER TONE. Underlined because it is a link in a
    block of links and nothing else here is one; in the tone because the box
    already says what kind of list this is, and a black link inside a red box
-   reads as a footnote. Never the tone alone — the words are the complaint. */
+   reads as a footnote. Never the tone alone — the words are the complaint.
+   Its corners are a control's at rest, where they round nothing drawn, so the
+   ring is rounded and the focus changes no corner. */
 .nd-error-summary-link {
+  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-danger);
   font-weight: var(--noctua-weight-semibold);
   text-decoration: underline;
@@ -10457,7 +10549,6 @@ so
 .nd-error-summary-link:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
 }
 /* --- crates/noctua-design-styles/src/divider.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -11352,10 +11443,9 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
-.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: var(--noctua-focus-offset);
-}
+/* A panel is a region as wide as the tabs, so it is marked inside its own box,
+   square as it is, and nothing that holds it cuts the ring. `base.css` draws
+   it: `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together. */
 
 /* A RAIL: ONE RAIL WIDE, AND A TAB IS ITS ICON (`NOCTUA.md §12.11`).
  *
@@ -12640,6 +12730,9 @@ because a specimen of a `needs_name` component must not render a
   margin: 0;
   padding: 0;
   border: 0;
+  /* A control's corners, which its fill under a pointer and its ring share:
+     the focus changes no corner. */
+  border-radius: var(--noctua-radius-control);
   background: none;
   color: var(--nc-color-fg-muted);
   font: inherit;
@@ -13663,11 +13756,8 @@ because a specimen of a `needs_name` component must not render a
   overflow-anchor: none;
 }
 
-/* The ring is drawn inside the region, whose edges the box around it may cut. */
-.nd-log-lines:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
-  outline-offset: calc(-1 * var(--noctua-focus-width));
-}
+/* The ring is drawn inside the region, whose edges the box around it may cut.
+   `base.css` draws it, for every `role="log"`, and says why in the accent. */
 
 .nd-log-line {
   margin: 0;

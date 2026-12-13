@@ -2,11 +2,13 @@
 
 /* --- Disclosure, now a component ------------------------------------------ */
 
-/* The default triangle goes; the component draws a chevron, or an icon. */
+/* The default triangle goes; the component draws a chevron, or an icon. The
+   summary draws no box, so a control's corners shape its ring alone. */
 .nd-disclosure-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--noctua-space-tight);
+  border-radius: var(--noctua-radius-control);
   cursor: pointer;
   list-style: none;
 }
