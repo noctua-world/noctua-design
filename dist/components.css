@@ -12991,10 +12991,17 @@ because a specimen of a `needs_name` component must not render a
  * (`data-nd-measuring`), where the ellipsis would be drawn, so its answer is
  * the same whether the line was cut before or not. A line that fits, and
  * every line with no script, is drawn as 0.4.0 drew it, every part whole and
- * cut at the line's own edge. */
+ * cut at the line's own edge.
+ *
+ * WORDS ALONE START AT THE LINE'S START, as they did. In 0.4.0 they were a
+ * part as wide as themselves at the start of the row, whatever the page aligns
+ * its text to. Laid out as a line of text, they take the alignment they
+ * inherit: in a page that centres its text, or sets it at the end, the words
+ * stood in the middle or at the end of the line. */
 .nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content:not(:has(> *)) {
   display: block;
   align-content: safe center;
+  text-align: start;
   text-overflow: ellipsis;
 }
 

@@ -523,6 +523,41 @@ test("with no script a line too narrow for what it holds is laid out as it was, 
   }
 });
 
+test("words alone start where they did, whatever the page aligns its text to", async ({ page }) => {
+  // WORDS ALONE ARE A LINE OF TEXT, so the line can end them in an ellipsis,
+  // and a line of text is set where the `text-align` it inherits puts it. In
+  // 0.4.0 they were a part as wide as themselves at the start of the row, so a
+  // page that centred its text, or set it at the end, drew them at the start
+  // all the same; laid out as text they stood in the middle or at the end of
+  // the line. A modeline, which the change did not touch, still sets them at
+  // the start, in either direction, with no script and with one.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  for (const direction of ["ltr", "rtl"]) {
+    for (const align of ["center", "end", "left", "right", "justify"]) {
+      const where = `${direction}, ${align}`;
+      await lines(page, 600, [
+        ["modeline", "Saved."],
+        ["info", "Saved."],
+      ]);
+      await page.evaluate(([dir, textAlign]) => {
+        const footer = document.querySelector('[data-probe="footer"]');
+        footer.dir = dir;
+        footer.style.textAlign = textAlign;
+      }, [direction, align]);
+      for (const run of ["with no script", "with the script"]) {
+        if (run === "with the script") await script(page, "enhanceFooterLines");
+        await frames(page);
+        const [{ modeline, info }] = await paired(page, 1);
+        expect(info.at.length, `${where}, ${run}: nothing is drawn, so this asks nothing`).toBeGreaterThan(0);
+        expect(info.at, `${where}, ${run}: words alone are set apart from where a modeline sets them`).toEqual(
+          modeline.at,
+        );
+      }
+    }
+  }
+});
+
 test("a line is cut at a width whichever way it came there", async ({ page }) => {
   // THE PART THAT GIVES WAY IS READ AS IT WILL CUT. It is narrowed to the
   // room left only on a line marked cut, so the script narrows it while it

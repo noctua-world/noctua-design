@@ -35,7 +35,8 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # has marked cut, and then across the line only. A line that fits, and every
 # line with no script, draws them as 0.4.0 did, cut at the line's own edge.
 # Words alone end in one with no script, because the line cut them at that
-# edge before. A part that gives way and cuts itself keeps its own cut: an
+# edge before, and start at the line's start whatever the page aligns its
+# text to, as they did. A part that gives way and cuts itself keeps its own cut: an
 # `Avatar` cut across only lost its circle in Chromium, so the line's cut is
 # the one every other rule beats.
 #

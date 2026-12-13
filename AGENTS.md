@@ -1084,7 +1084,9 @@ hangs out.
 **A cut says it is one, and the row stays the row it was.** An engine ends only a box of lines of
 text with an ellipsis, never a row of boxes, so a one-line `info` line keeps the row 0.4.0 laid out
 and puts the ellipsis where its words are laid out as text. Words alone, with no element around
-them, are one line of text and end in one. Otherwise the last part the line lays out gives way
+them, are one line of text and end in one, set at the line's start with `text-align: start`: a
+line of text takes the alignment it inherits, and in a page that centred its text they stood in
+the middle, where 0.4.0's part as wide as its words stood at the start. Otherwise the last part the line lays out gives way
 before the others, where it is an element, and where it lays its words out as text, at any depth
 of inline elements, they end in one. **Words after an element give nothing way**: they are a run
 of their own that no rule can narrow, and the element before them, picked by `:last-child`, which
