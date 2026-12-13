@@ -976,7 +976,11 @@ for the moment of one read, writes the widest option's width as `--nd-option-col
 list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
 name never wraps while fewer, wider columns would hold it, and with no script a column is the
 floor. It measures again as the options, the list's `size` or `layout`, its width or a face
-change.
+change. **A width written where a size is heard is not heard on**: the column it writes from a
+size it heard changes that size, and an engine says a change left unheard in that delivery on the
+window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
+it stops hearing the list until the next frame, which tells the size then. Written a frame later
+instead, the first frame a list is drawn in wrapped every name longer than the floor.
 
 ### Rails
 

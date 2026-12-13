@@ -63,6 +63,17 @@
 // stylesheet takes the larger of it and the floor. It is measured again when
 // the options change, when the list's size or layout changes, when the list
 // changes size, and when a face finishes loading.
+//
+// A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
+// while it was not drawn is measured when its size is first heard, and the
+// column written there makes it shorter in the same frame. An engine that
+// sees a size change inside the delivery it was heard in, and not delivered,
+// says so on the window ("ResizeObserver loop completed with undelivered
+// notifications") although the columns come out right, and a page that counts
+// its errors counts it. So where it writes there, the list stops being heard
+// for the rest of the frame and is heard again from the next, which tells its
+// size then as a new observation does. Written a frame later instead, the
+// first frame drew every name longer than the floor on two lines.
 
 /** Every enhanced list, by its root. */
 const lists = new Map();
@@ -165,8 +176,15 @@ function buildList(root_) {
   // THE LIST CHANGES SIZE when it is shown, and its options take another
   // width with its own `size` or `layout`. Told after layout, and only the
   // root's own attributes: the measure's attribute and the width it writes
-  // are this file's, and are not heard.
-  state.resized = new ResizeObserver(() => measureColumns(state));
+  // are this file's, and are not heard. Where a size heard here is answered
+  // with a width, the list is not heard again until the next frame (above).
+  state.resized = new ResizeObserver(() => {
+    if (!measureColumns(state)) return;
+    state.resized.unobserve(root_);
+    requestAnimationFrame(() => {
+      if (lists.get(root_) === state) state.resized.observe(root_);
+    });
+  });
   state.resized.observe(root_);
   state.watched = new MutationObserver(() => measureColumns(state));
   state.watched.observe(root_, { attributes: true, attributeFilter: ["data-nd-layout", "data-nd-size", "class"] });
@@ -178,7 +196,8 @@ function buildList(root_) {
 
 /**
  * Writes how wide a column has to be for its widest option to stay on one
- * line, on a list in `columns`, and takes it off a list in rows.
+ * line, on a list in `columns`, and takes it off a list in rows. Says whether
+ * it wrote anything.
  *
  * READ FROM THE LAYOUT, NOT ADDED UP. For the moment of one read the list is
  * one column as wide as its widest option (`option-list.css`), so the key, the
@@ -190,15 +209,18 @@ function buildList(root_) {
 function measureColumns(state) {
   const { root: root_, list } = state;
   if (root_.dataset.ndLayout !== "columns") {
-    if (root_.style.getPropertyValue(COLUMN)) root_.style.removeProperty(COLUMN);
-    return;
+    if (!root_.style.getPropertyValue(COLUMN)) return false;
+    root_.style.removeProperty(COLUMN);
+    return true;
   }
   root_.setAttribute(MEASURING, "");
   const width = list.getBoundingClientRect().width;
   root_.removeAttribute(MEASURING);
-  if (!width) return;
+  if (!width) return false;
   const value = `${Math.ceil(width * 64) / 64}px`;
-  if (root_.style.getPropertyValue(COLUMN) !== value) root_.style.setProperty(COLUMN, value);
+  if (root_.style.getPropertyValue(COLUMN) === value) return false;
+  root_.style.setProperty(COLUMN, value);
+  return true;
 }
 
 // A FACE THAT ARRIVES LATE draws every name at another width, and no box

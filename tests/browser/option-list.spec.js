@@ -395,6 +395,12 @@ test("in columns a list enhanced while hidden is measured once it is shown, and 
   // every face it draws in are as they were. The names and their faces are
   // drawn once before the list is hidden, so no face arrives late to measure it
   // again.
+  //
+  // AND IN THE FRAME IT IS FIRST DRAWN IN, WITH NOTHING SAID ON THE WINDOW. The
+  // column is written where its size is heard, and changes that size: written
+  // there and heard on, the engine said on the window that a size was left
+  // unheard, which every page that counts its errors counted, and written a
+  // frame later, the first frame drew every long name on two lines.
   await page.setViewportSize({ width: 1000, height: 900 });
   await open(page);
   const root = list(page, "leader");
@@ -436,10 +442,27 @@ test("in columns a list enhanced while hidden is measured once it is shown, and 
   await expect(root, "the list was not enhanced again while hidden").toHaveAttribute("data-nd-enhanced", "true");
   expect(await column(), "a hidden list was measured, so this asks nothing").toBe("");
 
+  // Frames go by with the list hidden, as they do before a reader opens what
+  // holds it, so nothing its enhancement put in train is left to run once it
+  // is shown.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await column(), "a hidden list was measured, so this asks nothing").toBe("");
   await page.evaluate(() => {
+    window.ndProbeErrors = [];
+    window.addEventListener("error", (event) => window.ndProbeErrors.push(event.message));
+  });
+  // The first frame the list is drawn in runs this callback first and hears
+  // its size after it, so what that frame drew with is read at the start of
+  // the next.
+  const first = await root.evaluate(async (one) => {
     document.getElementById("nd-probe-shut").hidden = false;
+    await new Promise((done) => requestAnimationFrame(done));
+    await new Promise((done) => requestAnimationFrame(done));
+    return one.style.getPropertyValue("--nd-option-column");
   });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await page.evaluate(() => window.ndProbeErrors), "showing the list said an error on the window").toEqual([]);
+  expect(first, "the first frame the list is drawn in draws it with no column").not.toBe("");
   expect(most, "every name fits the floor, so this asks nothing").toBeGreaterThan(
     await root.evaluate((one) => {
       const probe = document.createElement("div");
@@ -467,6 +490,23 @@ test("in columns a list enhanced while hidden is measured once it is shown, and 
   const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
   expect(facts.wrapped, "a name wraps in a column measured while the list was hidden").toBe(0);
   expect(facts.columns, "not as many columns as hold every name").toBe(Math.min(fit, 7));
+
+  // AND HEARD AGAIN AFTER IT WROTE. Hidden once more, given longer names it
+  // cannot measure while it is not drawn, and shown, it is measured again.
+  await root.evaluate(async (one, entries) => {
+    document.getElementById("nd-probe-shut").hidden = true;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (const [at, label] of [...one.querySelectorAll(".nd-option-item-label")].entries()) {
+      label.textContent = entries[at][1];
+    }
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    document.getElementById("nd-probe-shut").hidden = false;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, MENU["pt-BR"]);
+  const longer = await root.evaluate(widest);
+  expect(longer, "the names are no wider, so this asks nothing").toBeGreaterThan(most + 1);
+  expect(Number.parseFloat(await column()), "a list shown again after it wrote is not measured").toBeCloseTo(longer, 1);
+  expect(await page.evaluate(() => window.ndProbeErrors), "showing the list again said an error on the window").toEqual([]);
 });
 
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
