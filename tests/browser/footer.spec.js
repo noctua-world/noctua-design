@@ -605,6 +605,79 @@ test("a line is cut at a width whichever way it came there", async ({ page }) =>
   expect(endedFromWide, "the cut words end in no ellipsis").toBe(true);
 });
 
+test("a line is measured again as its words are rewritten in place, and as a part's class, style or `hidden` change", async ({
+  page,
+}) => {
+  // WHAT A LINE HOLDS CHANGES WITHOUT A NODE COMING OR GOING. Dioxus and React
+  // rewrite a status by setting the data of the text they already drew, and a
+  // caller shows a part by taking its `hidden` away, or draws it otherwise by
+  // its class or its style. None of these changes the size of a box the script
+  // watches, since the content is as wide as the line whatever it holds, so the
+  // script hears each of them, and `data-nd-cut` follows it there and back.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const long = "Closes the focused page and returns the focus to the page before it, then opens the help.";
+  const line = page.locator('[data-probe="line-0"]');
+  const cases = [
+    {
+      name: "words rewritten in place",
+      held: '<span>Saved</span><span data-probe="part">Short.</span>',
+      cut: (part, words) => {
+        part.firstChild.data = words;
+      },
+      whole: (part) => {
+        part.firstChild.data = "Short.";
+      },
+    },
+    {
+      name: "a part shown and hidden",
+      held: `<span>Saved</span><span data-probe="part" hidden>${long}</span>`,
+      cut: (part) => {
+        part.hidden = false;
+      },
+      whole: (part) => {
+        part.hidden = true;
+      },
+    },
+    {
+      name: "a part's class",
+      held: `<span>Saved</span><span data-probe="part" class="nd-visually-hidden">${long}</span>`,
+      cut: (part) => {
+        part.classList.remove("nd-visually-hidden");
+      },
+      whole: (part) => {
+        part.classList.add("nd-visually-hidden");
+      },
+    },
+    {
+      name: "a part's style",
+      held: `<span>Saved</span><span data-probe="part" style="display: none">${long}</span>`,
+      cut: (part) => {
+        part.style.display = "";
+      },
+      whole: (part) => {
+        part.style.display = "none";
+      },
+    },
+  ];
+  for (const one of cases) {
+    await lines(page, 600, [["info", one.held]]);
+    await script(page, "enhanceFooterLines");
+    await line.scrollIntoViewIfNeeded();
+    await expect(line, `${one.name}: the line holds what does not fit, so this asks nothing`).not.toHaveAttribute(
+      "data-nd-cut",
+    );
+    const part = line.locator('[data-probe="part"]');
+    await part.evaluate(one.cut, long);
+    await expect(line, `${one.name}: the line is not measured again once it does not fit`).toHaveAttribute(
+      "data-nd-cut",
+      "true",
+    );
+    await part.evaluate(one.whole);
+    await expect(line, `${one.name}: the line is not measured again once it fits`).not.toHaveAttribute("data-nd-cut");
+  }
+});
+
 /**
  * Turns probe line `at` into a line with a notice of `words`, markup allowed,
  * after `glyph`, as both bodies write one.
