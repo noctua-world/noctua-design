@@ -12460,8 +12460,9 @@ because a specimen of a `needs_name` component must not render a
 }
 
 /* ONE LINE, AND WHAT DOES NOT FIT IS CUT. The box has the line's height and
-   not its content's, and its children keep their own widths, so the last of
-   them is cut at the line's end and nothing wraps under it. */
+   not its content's, and its children keep their own widths, so what reaches
+   past the line's end is cut there and nothing wraps under it. On an `info`
+   line the last child gives way first (below). */
 .nd-footer-line-content {
   display: flex;
   flex: 1 1 auto;
@@ -12475,31 +12476,35 @@ because a specimen of a `needs_name` component must not render a
   white-space: nowrap;
 }
 
-/* ONE LINE OF STATUS IS ONE LINE OF TEXT, AND WHERE IT IS CUT IT SAYS SO.
+/* WHERE AN INFO LINE CUTS ITS WORDS, IT SAYS SO.
  *
- * An `info` line one line tall lays out what it holds as text and not as a
- * row of boxes, because an engine ends only a line of text with an ellipsis.
- * The words in it, at any depth of inline elements, are cut at the line's end
- * and end in one. A glyph, a control, or anything laid out as a box of its own
- * is never cut in half: it is hidden whole where it does not fit.
+ * An engine ends only a box of lines of text with an ellipsis, never a row of
+ * boxes. So the row stays the row it was, and the ellipsis goes where words
+ * are laid out as text:
  *
- * The parts keep the row's gap, as a margin, and the line stands in the middle
- * of the box as the row's items do. `safe`, so content taller than the line
- * shows its first line and not its middle. A modeline is a row of controls and
- * stays one: what gives way in it is the caller's to cut. */
-.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content {
+ *   * Words alone, with no element around them, are one line of text, and
+ *     the line ends them.
+ *   * Otherwise the last child gives way before the others, and where it lays
+ *     its words out as text, at any depth of inline elements, it ends them. A
+ *     control or a glyph never gives way, and a last child laid out as a row
+ *     or a grid of its own is cut with no ellipsis.
+ *
+ * Anything before the last child is cut as it always was. `clip` and not
+ * `hidden`, so neither box is one that a focus or a search scrolls sideways.
+ * `safe`, so words taller than the line show their first line. A modeline is
+ * a row of controls, and what gives way in it is the caller's to cut. */
+.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content:not(:has(> *)) {
   display: block;
   align-content: safe center;
-  overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content > * + * {
-  margin-inline-start: var(--noctua-space-2);
-}
-
-.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content :is(.nd-icon-glyph, .nd-button) {
-  vertical-align: middle;
+.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"])
+  > .nd-footer-line-content
+  > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  min-inline-size: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
 }
 
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
@@ -12560,7 +12565,7 @@ because a specimen of a `needs_name` component must not render a
 /* One line tall, the words that do not fit end in an ellipsis, on a line of
    any kind. */
 .nd-footer-line:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
 }
 

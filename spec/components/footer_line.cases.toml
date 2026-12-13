@@ -96,3 +96,28 @@ note = "The control stays hidden until a pointer or the focus reaches the line w
 props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
 children = "Saved."
 expect = { absent = ["data-nd-cut"] }
+
+[[case]]
+name = "words in the last part, after a glyph, say the line is cut"
+note = "The last part gives way first and ends its words in an ellipsis. A line that did not say so would hide the control at rest."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+expect = { attrs = { "data-nd-cut" = "true" } }
+
+[[case.child]]
+component = "Icon"
+props = { icon = "info", size = "small" }
+
+[[case.child]]
+component = "Text"
+text = "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else."
+
+[[case]]
+name = "a small control in a line is no cut"
+note = "A small `Button` can be taller than the line by its border, and hides nothing. A cut there would show the control at rest."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Saved."
+expect = { absent = ["data-nd-cut"] }
+
+[[case.child]]
+component = "Button"
+props = { label = "Undo", size = "small" }

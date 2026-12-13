@@ -1098,6 +1098,60 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "FooterLine",
+        "case-footer-line-13",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "Icon",
+                    props: &[
+                        ("icon", Value::Data("info")),
+                        ("size", Value::Text("small")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "Text",
+                    props: &[],
+                    children: &[Node::Text(Value::Data(
+                        "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else.",
+                    ))],
+                },
+            ],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-14",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[
+                Node::Text(Value::Data("Saved.")),
+                Node::Component {
+                    name: "Button",
+                    props: &[
+                        ("label", Value::Data("Undo")),
+                        ("size", Value::Text("small")),
+                    ],
+                    children: &[],
+                },
+            ],
+        }],
+    ),
+    (
         "Info",
         "case-info-0",
         &[Node::Component {

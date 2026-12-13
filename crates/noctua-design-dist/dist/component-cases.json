@@ -81,6 +81,8 @@
   {"component": "FooterLine", "id": "case-footer-line-10", "name": "a line that is not live is no status", "steps": [], "expect": {"hidden": ["[role]"]}},
   {"component": "FooterLine", "id": "case-footer-line-11", "name": "a line that holds more than it shows says it is cut", "steps": [], "expect": {"attrs": {"data-nd-cut": "true"}}},
   {"component": "FooterLine", "id": "case-footer-line-12", "name": "a line that shows all it holds is not cut", "steps": [], "expect": {"absent": ["data-nd-cut"]}},
+  {"component": "FooterLine", "id": "case-footer-line-13", "name": "words in the last part, after a glyph, say the line is cut", "steps": [], "expect": {"attrs": {"data-nd-cut": "true"}}},
+  {"component": "FooterLine", "id": "case-footer-line-14", "name": "a small control in a line is no cut", "steps": [], "expect": {"absent": ["data-nd-cut"]}},
   {"component": "Info", "id": "case-info-0", "name": "the marker is a real button that announces a shut note", "steps": [], "expect": {"visible": ["button[aria-expanded=false]"]}},
   {"component": "Info", "id": "case-info-1", "name": "pressing it opens the note", "steps": ["click:button"], "expect": {"visible": ["button[aria-expanded=true]"]}},
   {"component": "Info", "id": "case-info-2", "name": "Escape closes it and puts the focus back on the marker", "steps": ["click:button", "key:Escape"], "expect": {"focus": "button", "visible": ["button[aria-expanded=false]"]}},

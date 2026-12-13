@@ -10,6 +10,8 @@
 // engine's own accessibility tree: a notice, and never what a pointer or a
 // keyboard is on (`NOCTUA.md §12.6`).
 
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { LOCALES, PAGE, showParts, url } from "./pages.js";
@@ -181,12 +183,14 @@ test("a line cuts what does not fit, and an expanded one wraps and grows", async
     const facts = await cut.evaluate((one) => {
       const content = one.querySelector(".nd-footer-line-content");
       const last = content.lastElementChild.getBoundingClientRect();
+      // Where the last words are laid out against where the box ends: past
+      // it, so they are there and cut, not wrapped under the first.
+      const range = document.createRange();
+      range.selectNodeContents(content.lastElementChild);
+      const words = Math.max(...[...range.getClientRects()].map((rect) => rect.right));
       return {
         height: one.getBoundingClientRect().height,
-        hidden: content.scrollWidth - content.clientWidth,
-        // Where the last item ends against where the box does: past it, so the
-        // item is there and cut, not wrapped under the first.
-        past: last.right - content.getBoundingClientRect().right,
+        past: words - content.getBoundingClientRect().right,
         sameRow: Math.abs(last.top - content.firstElementChild.getBoundingClientRect().top) < last.height,
       };
     });
@@ -321,25 +325,26 @@ test("taken back off, a line says nothing of a cut, and put back on, it says so 
 
 /**
  * Whether `box` ends in an ellipsis where it is cut: the same box drawn as the
- * stylesheet draws it and again with the ellipsis taken away. A box cut with
- * no ellipsis draws the two alike.
+ * stylesheet draws it and again with every ellipsis in it taken away. A box
+ * cut with no ellipsis draws the two alike.
  */
 async function ellipsised(box) {
   const drawn = await box.screenshot();
-  await box.evaluate((one) => {
-    one.style.textOverflow = "clip";
-  });
+  const ends = (one, value) => {
+    for (const end of [one, ...one.querySelectorAll("*")]) {
+      if (value === "" || getComputedStyle(end).textOverflow === "ellipsis") end.style.textOverflow = value;
+    }
+  };
+  await box.evaluate(ends, "clip");
   const clipped = await box.screenshot();
-  await box.evaluate((one) => {
-    one.style.textOverflow = "";
-  });
+  await box.evaluate(ends, "");
   return !drawn.equals(clipped);
 }
 
 test("a cut line ends in an ellipsis, and so does a cut notice", async ({ page }) => {
-  // A CUT SAYS IT IS ONE (`NOCTUA.md §12.6`). One line tall, an info line is
-  // one line of text, so the engine ends its words with an ellipsis where it
-  // cuts them, and never draws half a glyph at the line's end.
+  // A CUT SAYS IT IS ONE (`NOCTUA.md §12.6`). One line tall, an info line ends
+  // the words of its last part with an ellipsis where it cuts them, and never
+  // draws half a glyph at the line's end.
   await page.setViewportSize({ width: 320, height: 800 });
   for (const locale of LOCALES) {
     await open(page, locale);
@@ -347,8 +352,10 @@ test("a cut line ends in an ellipsis, and so does a cut notice", async ({ page }
     await line.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     const content = line.locator(".nd-footer-line-content");
-    const hidden = await content.evaluate((one) => one.scrollWidth - one.clientWidth);
-    expect(hidden, `${locale}: nothing is cut at 320, so the example shows nothing`).toBeGreaterThan(0);
+    await expect(line, `${locale}: nothing is cut at 320, so the example shows nothing`).toHaveAttribute(
+      "data-nd-cut",
+      "true",
+    );
     expect(await ellipsised(content), `${locale}: the cut words end in no ellipsis`).toBe(true);
 
     // A NOTICE, on a line of one line, longer than the line.
@@ -366,6 +373,307 @@ test("a cut line ends in an ellipsis, and so does a cut notice", async ({ page }
       "true",
     );
   }
+});
+
+/**
+ * A footer of the caller's own, at the end of the page and `width` wide, whose
+ * lines are `lines`: `[kind, what the content holds]`. What a caller writes is
+ * what is asked about, so the markup is written here as both bodies emit it.
+ */
+async function lines(page, width, held) {
+  return page.evaluate(
+    ([inline, all]) => {
+      document.querySelector('[data-probe="footer"]')?.remove();
+      const footer = document.createElement("footer");
+      footer.className = "nd-footer";
+      footer.setAttribute("role", "group");
+      footer.setAttribute("aria-label", "Probe");
+      footer.dataset.ndVisibility = "always";
+      footer.dataset.probe = "footer";
+      footer.style.inlineSize = `${inline}px`;
+      footer.innerHTML = all
+        .map(
+          ([kind, inside], at) =>
+            `<div class="nd-footer-line" data-nd-kind="${kind}" data-probe="line-${at}">` +
+            `<div class="nd-footer-line-content">${inside}</div></div>`,
+        )
+        .join("");
+      document.querySelector(".nd-main").append(footer);
+    },
+    [width, held],
+  );
+}
+
+/** Runs `enhanceFooterLines` or `releaseFooterLines` on the probe footer. */
+async function script(page, verb) {
+  await page.evaluate(async (name) => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const lines = await import(new URL("footer-line.js", tag.src).href);
+    lines[name](document.querySelector('[data-probe="footer"]'));
+  }, verb);
+}
+
+const frames = (page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+test("a line that fits is laid out as it was: an info line holds what a modeline does", async ({ page }) => {
+  // A PATCH RELEASE KEEPS ITS MARKUP. The ellipsis came to the info line
+  // without making its content another box: a line that fits draws every part
+  // where a modeline, which the change did not touch, draws it. Two blocks
+  // side by side, a part pushed to the end, words then a part, a run laid out
+  // as a row after a short part, words alone, a glyph and its words.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const held = [
+    "<div>First</div><div>Second</div>",
+    '<span>Left</span><span style="margin-inline-start: auto">12:04</span>',
+    "Saved. <span>Next</span>",
+    `<span>Short</span><span class="nd-example-run">${glyph}<span>Opens the page</span></span>`,
+    "Saved.",
+    `${glyph}<span>Opens the page</span>`,
+  ];
+  await lines(page, 900, held.flatMap((inside) => [["modeline", inside], ["info", inside]]));
+  await script(page, "enhanceFooterLines");
+  const drawn = await page.evaluate((count) => {
+    const where = (line) => {
+      const origin = line.getBoundingClientRect();
+      const at = [];
+      const range = document.createRange();
+      const walk = (node) => {
+        for (const one of node.childNodes) {
+          if (one.nodeType === Node.TEXT_NODE) range.selectNodeContents(one);
+          const rects = one.nodeType === Node.TEXT_NODE ? range.getClientRects() : one.getClientRects?.() ?? [];
+          for (const rect of rects) {
+            at.push([rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map((n) => n.toFixed(2)));
+          }
+          if (one.nodeType === Node.ELEMENT_NODE) walk(one);
+        }
+      };
+      walk(line.querySelector(".nd-footer-line-content"));
+      return { at, cut: line.getAttribute("data-nd-cut") };
+    };
+    return Array.from({ length: count }, (_, at) => ({
+      modeline: where(document.querySelector(`[data-probe="line-${2 * at}"]`)),
+      info: where(document.querySelector(`[data-probe="line-${2 * at + 1}"]`)),
+    }));
+  }, held.length);
+  for (const [at, { modeline, info }] of drawn.entries()) {
+    expect(info.at.length, `${held[at]}: nothing is drawn, so this asks nothing`).toBeGreaterThan(0);
+    expect(info.at, `${held[at]}: an info line that fits lays it out apart from a modeline`).toEqual(modeline.at);
+    expect(info.cut, `${held[at]}: a line that fits says it is cut`).toBeNull();
+  }
+});
+
+for (const scale of [1.25, 1.75]) {
+  test(`a line is cut exactly where its words end in an ellipsis, at a scale of ${scale}`, async ({ browser }) => {
+    // MEASURED WHERE THE WORDS ARE DRAWN, NOT IN WHOLE PIXELS. A box's
+    // `scrollWidth` and `clientWidth` are each rounded on their own, and at a
+    // scale that is no whole number Chromium ends words in an ellipsis a
+    // fraction of a pixel before the two differ. So the line is narrowed a
+    // sixteenth of a pixel at a time across the width its words need, and at
+    // each width it says it is cut exactly when an ellipsis is drawn.
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await open(page);
+    const words = "Close the page and every page it opened, then open the help.";
+    await lines(page, 900, [["info", words], ["info", `<span>${words}</span>`]]);
+    await script(page, "enhanceFooterLines");
+    for (const at of [0, 1]) {
+      const line = page.locator(`[data-probe="line-${at}"]`);
+      const content = line.locator(".nd-footer-line-content");
+      await line.scrollIntoViewIfNeeded();
+      // The width the words need, and the footer's width that gives it them.
+      const fit = await content.evaluate((one) => {
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        const style = getComputedStyle(one);
+        const box = one.getBoundingClientRect();
+        const inner = box.width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+        const footer = one.closest(".nd-footer").getBoundingClientRect().width;
+        return footer - inner + range.getBoundingClientRect().width;
+      });
+      const seen = { cut: 0, whole: 0 };
+      for (let step = -8; step <= 8; step += 1) {
+        await page.evaluate((inline) => {
+          document.querySelector('[data-probe="footer"]').style.inlineSize = `${inline}px`;
+        }, fit + step / 16);
+        await frames(page);
+        const cut = (await line.getAttribute("data-nd-cut")) === "true";
+        const ended = await ellipsised(content);
+        seen[cut ? "cut" : "whole"] += 1;
+        expect(cut, `line ${at}, ${step}/16 of a pixel from fitting: cut is not where the ellipsis is`).toBe(ended);
+      }
+      expect(seen.cut, `line ${at}: the walk never reached a cut, so it asks nothing`).toBeGreaterThan(0);
+      expect(seen.whole, `line ${at}: the walk never reached a fit, so it asks nothing`).toBeGreaterThan(0);
+    }
+    await context.close();
+  });
+}
+
+test("words cut by a box of the caller's own inside the line cut the line", async ({ page }) => {
+  // A CALLER THAT CUTS ITS OWN WORDS HAS CUT THE LINE. Nothing reaches past
+  // the line's end, and the words inside the caller's box still do not all
+  // show. The same box holding words that fit is no cut.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const box = (words) =>
+    `<span style="display: inline-block; max-inline-size: var(--noctua-space-32); overflow: hidden; vertical-align: middle">${words}</span><span>end</span>`;
+  await lines(page, 900, [
+    ["info", box("The caller cuts these words in a box of its own")],
+    ["info", box("Fits")],
+  ]);
+  await script(page, "enhanceFooterLines");
+  const reach = await page.locator('[data-probe="line-0"] .nd-footer-line-content').evaluate((one) => {
+    const last = one.lastElementChild.getBoundingClientRect();
+    return one.getBoundingClientRect().right - last.right;
+  });
+  expect(reach, "the line itself is cut, so this asks nothing about the caller's box").toBeGreaterThan(0);
+  await expect(page.locator('[data-probe="line-0"]'), "words the caller's box cuts are not counted").toHaveAttribute(
+    "data-nd-cut",
+    "true",
+  );
+  await expect(page.locator('[data-probe="line-1"]')).not.toHaveAttribute("data-nd-cut");
+});
+
+test("a second line of words is a cut, and a control a pixel taller than the line is not", async ({ page }) => {
+  // DOWN AS WELL AS ACROSS. Words that wrap under the first line in a box of
+  // the caller's own are cut at the line's foot. A control is a box, and a box
+  // counts across the line only: a small `Button` that is taller than the line
+  // by its border, above and below, hides nothing.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const button = await page
+    .locator('.nd-footer-line[data-nd-kind="modeline"] .nd-button[data-nd-size="small"]')
+    .first()
+    .evaluate((one) => one.outerHTML);
+  await lines(page, 900, [
+    ["info", '<div style="white-space: normal; inline-size: var(--noctua-space-48)">Two lines of words that the line has no room for</div>'],
+    ["info", `<span>Short</span>${button}`],
+  ]);
+  const border = "2px"; // allow-literal: a small Button's border, one pixel above the line and one below it
+  await page
+    .locator('[data-probe="line-1"] .nd-button')
+    .evaluate((one, over) => one.style.setProperty("block-size", `calc(var(--noctua-shell-line) + ${over})`), border);
+  await script(page, "enhanceFooterLines");
+  const taller = await page.locator('[data-probe="line-1"]').evaluate((one) => {
+    const content = one.querySelector(".nd-footer-line-content").getBoundingClientRect();
+    const control = one.querySelector(".nd-button").getBoundingClientRect();
+    return control.height - content.height;
+  });
+  expect(taller, "the control is no taller than the line, so this asks nothing").toBeGreaterThan(1);
+  await expect(page.locator('[data-probe="line-0"]'), "a second line of words is not counted").toHaveAttribute(
+    "data-nd-cut",
+    "true",
+  );
+  await expect(page.locator('[data-probe="line-1"]'), "a control's border is counted as a cut").not.toHaveAttribute(
+    "data-nd-cut",
+  );
+});
+
+test("a face that arrives late is measured again", async ({ page }) => {
+  // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
+  // line is as wide as its footer whatever face it is drawn in. The face is
+  // held back until the line has been measured in the one before it.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.route("**/nd-probe-late.woff2", async (route) => {
+    await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page);
+  await lines(page, 600, [["info", "Close the page and every page it opened."]]);
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  await expect(line, "the words do not fit before the face arrives, so this asks nothing").not.toHaveAttribute(
+    "data-nd-cut",
+  );
+  await page.evaluate(() => {
+    const sheet = document.createElement("style");
+    sheet.textContent =
+      '@font-face { font-family: "NdProbeLate"; src: url("/nd-probe-late.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
+      "font-display: block; size-adjust: 300%; }\n" +
+      '[data-probe="line-0"] .nd-footer-line-content { font-family: "NdProbeLate", sans-serif; }'; // allow-literal: the face held back, then the fallback
+    document.head.append(sheet);
+  });
+  await frames(page);
+  await expect(line, "the line was cut before the face arrived").not.toHaveAttribute("data-nd-cut");
+  arrive();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(line, "a face that arrived late is not measured").toHaveAttribute("data-nd-cut", "true");
+});
+
+test("a line taken off the page is let go", async ({ page }) => {
+  // A ROUTER DROPS A PAGE WITHOUT RELEASING IT FIRST. The line is released as
+  // `releaseFooterLines` would release it, and nothing here keeps it alive:
+  // once its caller lets go of it, the engine takes it back.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await lines(page, 300, [["info", "Close the page and every page it opened, then open the help."]]);
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  await expect(line).toHaveAttribute("data-nd-cut", "true");
+  const left = await page.evaluate(async () => {
+    const one = document.querySelector('[data-probe="line-0"]');
+    window.ndProbeGone = new WeakRef(one);
+    document.querySelector('[data-probe="footer"]').remove();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return { cut: one.getAttribute("data-nd-cut"), enhanced: one.getAttribute("data-nd-enhanced") };
+  });
+  expect(left, "a line off the page is still held and measured").toEqual({ cut: null, enhanced: null });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("HeapProfiler.collectGarbage");
+  await frames(page);
+  await cdp.send("HeapProfiler.collectGarbage");
+  await cdp.detach();
+  expect(await page.evaluate(() => window.ndProbeGone.deref() === undefined), "a dropped line is kept alive").toBe(
+    true,
+  );
+});
+
+test("a prompt line's notice is measured, and what it holds is not", async ({ page }) => {
+  // A PROMPT LINE GROWS TO HOLD WHAT IS TYPED, so what it holds is never cut.
+  // Its notice is one line, and ends in an ellipsis on a line of any kind.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  const line = whole(page).locator('.nd-footer-line[data-nd-kind="prompt"]');
+  await line.scrollIntoViewIfNeeded();
+  await expect(line).not.toHaveAttribute("data-nd-cut");
+  await line.evaluate((one) => {
+    const notice = document.createElement("div");
+    notice.className = "nd-footer-line-notice";
+    const said = document.createElement("span");
+    said.className = "nd-footer-line-said";
+    said.textContent = "The setting was saved, and every page that shows it was opened again with the new value.";
+    notice.append(said);
+    one.prepend(notice);
+    one.setAttribute("data-nd-notice", "true");
+  });
+  await expect(line, "a prompt line's cut notice is not measured").toHaveAttribute("data-nd-cut", "true");
+  expect(await ellipsised(line.locator(".nd-footer-line-said")), "the cut notice ends in no ellipsis").toBe(true);
+});
+
+test("the focus on something past the cut does not scroll the line sideways", async ({ page }) => {
+  // A BOX THAT CUTS WITH `hidden` IS ONE A FOCUS SCROLLS, and it stays
+  // scrolled after the focus leaves, with the start of the line out of sight
+  // and nothing to say so. The line cuts with `clip`, which nothing scrolls.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  await lines(page, 300, [
+    ["info", '<span>Close the page and every page it opened, then <a href="#help">open the help</a></span>'],
+  ]);
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  await expect(line).toHaveAttribute("data-nd-cut", "true");
+  await line.locator("a").focus();
+  const scrolled = await line.evaluate((one) =>
+    [one, ...one.querySelectorAll("*")].reduce((sum, box) => sum + box.scrollLeft, 0),
+  );
+  expect(scrolled, "the focus scrolled the line sideways").toBe(0);
 });
 
 test("on a screen with no pointer that hovers, the control always shows", async ({ browser }) => {
@@ -465,11 +773,11 @@ test("a ring in a footer is drawn inside the control it is on", async ({ page })
 });
 
 test("on this site the control that expands a line expands it, and says so", async ({ page }) => {
-  // THE PAGE PLAYS THE CALLER. A line ships no script and its caller turns
-  // `expanded`, so `shell.js` writes what a caller rendering the line again
-  // would write. An example whose control does nothing when it is pressed is
-  // a page that offers what it does not deliver. Narrow, so the line has more
-  // in it than one line holds.
+  // THE PAGE PLAYS THE CALLER. A line's one script only measures, and its
+  // caller turns `expanded`, so `shell.js` writes what a caller rendering the
+  // line again would write. An example whose control does nothing when it is
+  // pressed is a page that offers what it does not deliver. Narrow, so the
+  // line has more in it than one line holds.
   await page.setViewportSize({ width: 320, height: 800 });
   await open(page);
   const line = whole(page).locator('.nd-footer-line[data-nd-kind="info"]');

@@ -1,6 +1,7 @@
 guidance = """
 Use a footer line for one line of a `Footer`. `kind` says which of the three it
-is, and the kind decides its shade and whether it stays one line tall.
+is, and the kind decides its shade and whether it stays one line tall. Put a
+status's words last, as text, so a cut ends them in an ellipsis.
 """
 
 [meta]
@@ -16,11 +17,12 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # their content is cut at the line's end. An `info` line that is `expanded`
 # wraps and grows, and a `prompt` line is as tall as the `Prompt` inside it.
 #
-# A CUT SAYS IT IS ONE. One line tall, an `info` line lays out what it holds as
-# one line of text, so its words end in an ellipsis where they are cut, and a
-# notice's words do on a line of any kind. A glyph or a box of its own is
-# hidden whole rather than cut in half. A `modeline` is a row of controls, and
-# what gives way in it is the caller's to cut.
+# A CUT SAYS IT IS ONE, AND THE ROW STAYS THE ROW IT WAS. An engine ends only a
+# box of lines of text with an ellipsis, so a one-line `info` line puts it where
+# its words are laid out as text: words alone, or the last child, which gives
+# way before the others. `children` says which markup ends in one. A notice's
+# words end in one on a line of any kind. A `modeline` is a row of controls,
+# and what gives way in it is the caller's to cut.
 #
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
@@ -33,7 +35,9 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # what the line holds, or its notice, does not all show, and measures again as
 # the line resizes, changes or loads a face. The control shows while it is
 # there, so a reader sees there is more without hovering. It turns nothing, and
-# with no script the control shows under a pointer and the focus alone.
+# with no script the control shows under a pointer and the focus alone. It
+# reads where the words are drawn, in fractions of a pixel, because a box's
+# whole-pixel widths are each rounded on their own.
 #
 # TWO PARTS, AND ONLY THE NOTICE IS ANNOUNCED. What a pointer or a keyboard is
 # on changes with every movement and is not a notice, so the line's content is
@@ -56,13 +60,13 @@ doc = "Which line this is: `modeline`, for controls, `info`, for status, or `pro
 [prop.expandable]
 type = "bool"
 default = "false"
-doc = "Whether the line ends in a control that expands it. The control shows while the line is cut, while a pointer is over it and while the focus is inside it. On a touch screen it always shows."
+doc = "Whether the line ends in a control that expands it. It shows under a pointer or the focus, and always on a touch screen. Where `dist/footer-line.js` runs, it also shows while the line is cut."
 
 [prop.expanded]
 type = "bool"
 default = "false"
 attribute = "data-nd-expanded"
-doc = "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis."
+doc = "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis where `children` says."
 
 [prop.expand_label]
 type = "text"
@@ -87,7 +91,7 @@ doc = "A notice, such as *The setting was saved.* It takes a line of one line fr
 
 [prop.children]
 type = "children"
-doc = "What the line holds. Every drawing in it is an `Icon`."
+doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, words alone, or the words of its last child laid out as text, end in an ellipsis where cut."
 
 [state.noticed]
 attribute = "data-nd-notice"
@@ -95,7 +99,7 @@ doc = "Set while `notice` holds one. On a line of one line the content is put aw
 
 [state.cut]
 attribute = "data-nd-cut"
-doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. The control that expands the line shows while it is set."
+doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. The control that expands the line shows while it is set."
 
 [a11y]
 notes = """

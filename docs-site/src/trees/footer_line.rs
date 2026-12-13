@@ -123,6 +123,8 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                         ("collapse_label", Value::Message(Key::ExampleFooterCollapse)),
                         ("action", Value::Text("example-footer-expand")),
                     ],
+                    // ITS WORDS ARE ITS LAST PART, the one an info line
+                    // ends in an ellipsis where it cuts it.
                     children: &[
                         Node::Component {
                             name: "Icon",
@@ -134,45 +136,8 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                         },
                         Node::Element {
                             tag: "span",
-                            attributes: &[("class", Value::Text("nd-example-run"))],
-                            children: &[
-                                Node::Component {
-                                    name: "Icon",
-                                    props: &[
-                                        ("icon", Value::Text("mouse-pointer")),
-                                        ("size", Value::Text("small")),
-                                    ],
-                                    children: &[],
-                                },
-                                Node::Element {
-                                    tag: "span",
-                                    attributes: &[],
-                                    children: &[Node::Text(Value::Message(
-                                        Key::ExampleFooterHover,
-                                    ))],
-                                },
-                            ],
-                        },
-                        Node::Element {
-                            tag: "span",
-                            attributes: &[("class", Value::Text("nd-example-run"))],
-                            children: &[
-                                Node::Component {
-                                    name: "Icon",
-                                    props: &[
-                                        ("icon", Value::Text("keyboard")),
-                                        ("size", Value::Text("small")),
-                                    ],
-                                    children: &[],
-                                },
-                                Node::Element {
-                                    tag: "span",
-                                    attributes: &[],
-                                    children: &[Node::Text(Value::Message(
-                                        Key::ExampleFooterSelection,
-                                    ))],
-                                },
-                            ],
+                            attributes: &[("class", Value::Text("nd-example-runs"))],
+                            children: &[HOVER, SELECTION],
                         },
                     ],
                 }],

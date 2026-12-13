@@ -1603,21 +1603,9 @@ a {
   margin-inline-start: auto;
 }
 
-/* A glyph and the sentence it marks. On a line of one line it is text, so its
-   words run on with the rest and are cut at the line's end with an ellipsis,
-   where a box of its own would be hidden whole. On an expanded line it is a
-   box again, never wider than the line, and the sentence wraps beside its
-   glyph. */
+/* A glyph and the sentence it marks. A box of its own, never wider than the
+   line, so on an expanded line the sentence wraps beside its glyph. */
 .nd-example-run {
-  display: inline;
-}
-
-.nd-example-run > .nd-icon-glyph {
-  margin-inline-end: var(--noctua-space-2);
-  vertical-align: middle;
-}
-
-.nd-footer-line[data-nd-expanded="true"] .nd-example-run {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1625,8 +1613,26 @@ a {
   max-inline-size: 100%;
 }
 
-.nd-footer-line[data-nd-expanded="true"] .nd-example-run > .nd-icon-glyph {
-  margin-inline-end: 0;
+/* SEVERAL RUNS AS ONE PART, the last of an info line, which is the part the
+   line ends in an ellipsis where it cuts it. On a line of one line its runs
+   are text, so their words run on and end in one at the line's end, where a
+   run laid out as a row would be cut with none. Expanded, the part is no box,
+   and each run is one of the line's own. */
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run {
+  display: inline;
+}
+
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run + .nd-example-run {
+  margin-inline-start: var(--noctua-space-2);
+}
+
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run > .nd-icon-glyph {
+  margin-inline-end: var(--noctua-space-2);
+  vertical-align: middle;
+}
+
+.nd-footer-line[data-nd-expanded="true"] .nd-example-runs {
+  display: contents;
 }
 
 /* A flow of tasks the page keeps (`enhanceTaskFlowHosts` in `shell.js`). It

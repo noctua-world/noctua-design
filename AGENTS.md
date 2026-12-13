@@ -957,12 +957,17 @@ line's end, and only an `expanded` line or a `prompt` line grows. Every ring ins
 drawn inside its control, because the lines touch and each paints over what the one above it
 hangs out.
 
-**A cut says it is one.** One line tall, an `info` line lays out what it holds as one line of
-text, because an engine ends only a line of text with an ellipsis: its words end in one where they
-are cut, at any depth of inline elements, and a glyph or a box of its own is hidden whole rather
-than cut in half. A notice's words end in one on a line of any kind. A `modeline` is a row of
-controls and stays one, so what gives way there is the caller's to cut. On this site an
-`nd-example-run` is inline on a line of one line for that reason (`shell.css`).
+**A cut says it is one, and the row stays the row it was.** An engine ends only a box of lines of
+text with an ellipsis, never a row of boxes, so a one-line `info` line keeps the row 0.4.0 laid out
+and puts the ellipsis where its words are laid out as text. Words alone, with no element around
+them, are one line of text and end in one. Otherwise the last child gives way before the others,
+and where it lays its words out as text, at any depth of inline elements, they end in one. A
+control or a glyph never gives way, a last child laid out as a row or a grid is cut with none, and
+what comes before the last child is cut as it always was. A notice's words end in one on a line
+of any kind. Both boxes cut with `clip`, so neither is one a focus or a search scrolls sideways. A
+`modeline` is a row of controls, so what gives way there is the caller's to cut. On this site the
+cut example's runs are one last part, `nd-example-runs`, inline on a line of one line
+(`shell.css`).
 
 **The caller turns every state, and the footer's one script only measures.** `expanded` and
 `shown` are props, and the control that expands a line reaches the caller through `action`. Its
@@ -971,10 +976,17 @@ attribute that says the state. On this site the page is the caller and turns a l
 marked `nd-example-expand`, which carries the control's two names (`shell.js`). That control is a
 bare `<button>` because it says `aria-expanded="false"`, which `Button` never writes. It is hidden
 only behind `@media (hover: hover)`, and a pointer on the line or the focus inside it shows it,
-so a touch screen and a keyboard both reach it. **And a cut line shows it**: `dist/footer-line.js`
-writes `data-nd-cut` while what the line holds, or its notice, does not all show, counting a box
-of the caller's own inside the line that cuts its words, and measures again as the line resizes,
-changes or loads a face. It turns nothing, and with no script the control shows as it did before.
+so a touch screen and a keyboard both reach it. **And a cut line shows it, where the page runs
+the script**: `dist/footer-line.js` writes `data-nd-cut` while what the line holds, or its notice,
+does not all show, counting a box of the caller's own inside the line that cuts its words, and
+measures again as the line resizes, changes or loads a face. A consumer imports
+`enhanceFooterLines` and `releaseFooterLines` from it, and with no script the control shows as it
+did before. **It reads where the words are drawn, in fractions of a pixel**, and never compares
+`scrollWidth` with `clientWidth`: each is rounded on its own, and WebKit at a scale of 1.25 counts
+a box that holds *Saved.* a pixel wider than it shows. Words count on both axes and a box across
+the line only, so a small `Button`, a pixel taller than the line above and below, is no cut. A
+`prompt` line's notice is measured and what it holds is not, because it grows. A line found off
+the page is let go, and the lines kept for a loaded face are held weakly.
 
 **A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
 every movement and is not a notice, so a line's content is never a live region. A notice is

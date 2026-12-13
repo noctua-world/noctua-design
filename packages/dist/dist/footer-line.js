@@ -17,8 +17,8 @@
 //
 // WHAT IT DOES:
 //
-// 1. IT SAYS WHETHER THE LINE IS CUT. While a box in the line that cuts what
-//    it holds has more in it than it shows, the line carries
+// 1. IT SAYS WHETHER THE LINE IS CUT. While anything the line holds, or its
+//    notice, reaches past where a box around it cuts, the line carries
 //    `data-nd-cut="true"`, and the stylesheet shows the control that expands
 //    it. The boxes are the line's content and its notice, and every box inside
 //    them whose overflow is `hidden` or `clip`: a caller that cuts its own
@@ -26,19 +26,41 @@
 // 2. IT MEASURES AGAIN whenever the answer can change: the line changes size,
 //    what it holds changes, it expands or collapses, a notice comes or goes,
 //    or a face finishes loading and the words take another width.
+// 3. IT LETS GO OF A LINE TAKEN OFF THE PAGE. A line measured while it is off
+//    the page is released as `releaseFooterLines` would release it, and the
+//    lines kept for a loaded face are held weakly, so a page a router drops
+//    without releasing it first is not kept alive here.
+//
+// WHAT IS MEASURED IS WHERE THINGS ARE DRAWN, NOT WHAT A BOX COUNTS. A box's
+// `scrollWidth` and `clientWidth` are whole pixels, each rounded on its own:
+// WebKit at a scale of 1.25 counts a box that holds *Saved.* one pixel wider
+// than it shows, and Chromium at 1.75 counts a box as full whose words it ends
+// in an ellipsis a quarter of a pixel early. So the words are read where the
+// layout put them, as rectangles in fractions of a pixel, and each is held to
+// where the boxes around it stop drawing:
+//
+//   * Words count on both axes. A line of words under the first is cut.
+//   * A box counts across the line only. A small `Button` is a pixel taller
+//     than the line above and below, and that is its border, not a cut.
+//   * Where a box ends its words in an ellipsis, they stop at its content
+//     edge, which is where the ellipsis is drawn. Everywhere else they stop at
+//     its padding edge, which is where a box cuts.
 //
 // WHAT IT NEVER DOES:
 //
 // 1. It never expands or collapses the line. `expanded` is the caller's, and a
 //    press on the control reaches the caller through `action`.
-// 2. It never cuts anything. The stylesheet cuts, and ends the words of an
-//    `info` line and of a notice in an ellipsis; this file reads what was cut.
-// 3. It never measures a `prompt` line, which grows and scrolls rather than
-//    cuts.
+// 2. It never cuts anything. The stylesheet cuts, and ends the words in an
+//    ellipsis where it can; this file reads what was cut.
+// 3. It never measures what a `prompt` line holds, which grows and scrolls
+//    rather than cuts. Its notice is measured, as on any line.
 //
 // WHAT IT DOES NOT SEE. A face swapped for one already loaded, with nothing in
 // the line changed and no size changed, loads nothing and resizes nothing, so
-// the line is measured again at its next change rather than at once.
+// the line is measured again at its next change rather than at once. And
+// within a sixty-fourth of a pixel of fitting the engines disagree: Chromium
+// draws no ellipsis there and WebKit may, so a line WebKit ends that close to
+// its edge is not counted as cut, and its control waits for a pointer.
 
 /** The attribute this file writes, and the only one. */
 const CUT = "data-nd-cut";
@@ -49,14 +71,31 @@ const CUT = "data-nd-cut";
  */
 const WATCHED = ["class", "style", "hidden", "data-nd-expanded", "data-nd-notice", "data-nd-kind"];
 
+/**
+ * How far past an edge a word may stand and still count as inside it: a
+ * sixty-fourth of a pixel, the finest step an engine lays text out in. A word
+ * that ends on the edge is not cut, whatever the scale rounds it to.
+ */
+const EPSILON = 1 / 64;
+
 /** Every enhanced line's teardown, so a subtree can be released. */
 const lines = new WeakMap();
 
-/** Every enhanced line's measure, for the one listener a loaded face tells. */
-const measures = new Set();
+/**
+ * Every enhanced line, for the one listener a loaded face tells. Held weakly,
+ * so a line that is gone from the page and from its caller is gone from here.
+ */
+const held = new Set();
+
+/** Each held line's measure. */
+const measures = new WeakMap();
 
 function measureAll() {
-  for (const measure of measures) measure();
+  for (const ref of held) {
+    const line = ref.deref();
+    if (line) measures.get(line)?.();
+    else held.delete(ref);
+  }
 }
 
 export function enhanceFooterLines(root = document) {
@@ -79,38 +118,91 @@ export function releaseFooterLines(root = document) {
   for (const line of root.querySelectorAll(".nd-footer-line")) {
     if (line.dataset.ndEnhanced !== "footer-line") continue;
     lines.get(line)?.();
-    lines.delete(line);
-    delete line.dataset.ndEnhanced;
   }
 }
 
-/** Whether `box` cuts what it holds and holds more than it shows. */
-function cuts(box) {
-  const style = getComputedStyle(box);
-  const clips = (overflow) => overflow === "hidden" || overflow === "clip";
-  return (
-    (clips(style.overflowX) && box.scrollWidth > box.clientWidth) ||
-    (clips(style.overflowY) && box.scrollHeight > box.clientHeight)
-  );
+const clips = (overflow) => overflow === "hidden" || overflow === "clip";
+
+const px = (value) => Number.parseFloat(value) || 0;
+
+/** Nowhere: the edges of a part that cuts nothing yet. */
+const EVERYWHERE = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+
+/**
+ * Where `box` stops drawing what it holds, inside `outer`, the edges of the
+ * boxes around it: its padding edge on each axis it cuts, and across the line
+ * its content edge where it ends its words in an ellipsis. An engine ends only
+ * a box of lines of text in one, never a row or a grid.
+ */
+function edgesOf(box, style, outer) {
+  const across = clips(style.overflowX);
+  const down = clips(style.overflowY);
+  if (!across && !down) return outer;
+  const at = box.getBoundingClientRect();
+  const ends = across && style.textOverflow === "ellipsis" && !/flex|grid/.test(style.display);
+  const inset = (side) => px(style[`border${side}Width`]) + (ends ? px(style[`padding${side}`]) : 0);
+  return {
+    left: across ? Math.max(outer.left, at.left + inset("Left")) : outer.left,
+    right: across ? Math.min(outer.right, at.right - inset("Right")) : outer.right,
+    top: down ? Math.max(outer.top, at.top + px(style.borderTopWidth)) : outer.top,
+    bottom: down ? Math.min(outer.bottom, at.bottom - px(style.borderBottomWidth)) : outer.bottom,
+  };
+}
+
+/** Whether anything `part` holds reaches past where it, or a box in it, cuts. */
+function overflows(part, style) {
+  const range = document.createRange();
+  const across = (rect, edges) => rect.right > edges.right + EPSILON || rect.left < edges.left - EPSILON;
+  const down = (rect, edges) => rect.bottom > edges.bottom + EPSILON || rect.top < edges.top - EPSILON;
+  const walk = (parent, edges) => {
+    for (const node of parent.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.data.trim()) continue;
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (across(rect, edges) || down(rect, edges)) return true;
+        }
+        continue;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      const own = getComputedStyle(node);
+      // Out of the flow is out of the line: a name kept for a screen reader
+      // alone is a box one pixel square that is not drawn.
+      if (own.display === "none" || own.position === "absolute" || own.position === "fixed") continue;
+      for (const rect of node.getClientRects()) {
+        if (across(rect, edges)) return true;
+      }
+      // A drawing's insides are no box, so the walk stays among the elements a
+      // stylesheet lays out.
+      if (node instanceof HTMLElement && walk(node, edgesOf(node, own, edges))) return true;
+    }
+    return false;
+  };
+  return walk(part, edgesOf(part, style, EVERYWHERE));
 }
 
 /** Whether anything the line holds, or its notice, does not all show. */
 function isCut(line) {
-  if (line.getAttribute("data-nd-kind") === "prompt") return false;
-  for (const part of line.querySelectorAll(":scope > .nd-footer-line-notice, :scope > .nd-footer-line-content")) {
-    if (cuts(part)) return true;
-    // A drawing's insides are no box, so the walk stays among the elements a
-    // stylesheet lays out.
-    for (const box of part.querySelectorAll("*")) {
-      if (box instanceof HTMLElement && cuts(box)) return true;
-    }
+  const prompt = line.getAttribute("data-nd-kind") === "prompt";
+  for (const part of line.children) {
+    const notice = part.classList.contains("nd-footer-line-notice");
+    if (!notice && (prompt || !part.classList.contains("nd-footer-line-content"))) continue;
+    const style = getComputedStyle(part);
+    if (style.display === "none") continue;
+    if (overflows(part, style)) return true;
   }
   return false;
 }
 
 function enhance(line) {
+  const ref = new WeakRef(line);
+
   /** Writes the attribute when the answer changed, and only then. */
   const measure = () => {
+    if (!line.isConnected) {
+      release();
+      return;
+    }
     const cut = isCut(line);
     if (cut === (line.getAttribute(CUT) === "true")) return;
     if (cut) line.setAttribute(CUT, "true");
@@ -119,7 +211,7 @@ function enhance(line) {
 
   // THE LINE CHANGES SIZE with the window, and a part inside it with the
   // control and the notice beside it. Told after layout, so what is read is
-  // what is drawn.
+  // what is drawn, and told once more when the line leaves the page.
   const resized = new ResizeObserver(measure);
   resized.observe(line);
   for (const part of line.children) resized.observe(part);
@@ -137,16 +229,22 @@ function enhance(line) {
 
   // A FACE THAT ARRIVES LATE draws the same words at another width, and no box
   // changes size for it: the line's width is the window's.
-  if (measures.size === 0) document.fonts?.addEventListener("loadingdone", measureAll);
-  measures.add(measure);
+  if (held.size === 0) document.fonts?.addEventListener("loadingdone", measureAll);
+  held.add(ref);
+  measures.set(line, measure);
+
+  function release() {
+    resized.disconnect();
+    changed.disconnect();
+    held.delete(ref);
+    measures.delete(line);
+    lines.delete(line);
+    if (held.size === 0) document.fonts?.removeEventListener("loadingdone", measureAll);
+    line.removeAttribute(CUT);
+    delete line.dataset.ndEnhanced;
+  }
 
   measure();
 
-  return () => {
-    resized.disconnect();
-    changed.disconnect();
-    measures.delete(measure);
-    if (measures.size === 0) document.fonts?.removeEventListener("loadingdone", measureAll);
-    line.removeAttribute(CUT);
-  };
+  return release;
 }
