@@ -8249,6 +8249,15 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   width: calc(var(--nd-span, 1) * var(--nd-cellx) - var(--nd-gutter));
 }
 
+/* A PIECE TAKES THE FOCUS AND DRAWS NOTHING OF ITS OWN: its card is what a
+ * reader sees, and the ring every focused element is given is drawn round the
+ * piece, in the piece's corners. So it has a control's corners at rest, where
+ * they round nothing but that ring (`base.css`), as 0.4.0 drew the ring round
+ * a card's rounded corners. Square, its corners stood off the card's. */
+.nd-lineage-piece {
+  border-radius: var(--noctua-radius-control);
+}
+
 /* --- The body: a real solid ------------------------------------------------- */
 
 /* AN EXTRUSION OF THE CARD'S OWN SILHOUETTE, not a stack of cards and not

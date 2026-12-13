@@ -694,10 +694,11 @@ the emulation can miss the page it loads (see "The platform's silent failures").
 **A ring follows the shape of what it marks, and the focus changes no corner.** An outline takes
 the corners of the box it is drawn round, so no rule that asks for the focus sets a radius
 (`gates::focus_corners` refuses one): the corners are the element's own, at rest. A control that
-draws no box of its own (a link, a switch's row, a bare icon button, a disclosure's summary)
-declares a control's corners at rest, where they round nothing but the ring, and keeps a rounded
-ring. One that draws an edge of its own (a tab's line, a step's bar, a segment inside a joined
-group) keeps its own corners, and its ring follows them. **A region is marked inside itself.** A
+draws no box of its own (a link, a switch's row, a bare icon button, a disclosure's summary, a
+`Lineage` piece, whose card is what a reader sees) declares a control's corners at rest, where they
+round nothing but the ring, and keeps a rounded ring. One that draws an edge of its own (a tab's
+line, a step's bar, a segment inside a joined group) keeps its own corners, and its ring follows
+them. **A region is marked inside itself.** A
 region, a list of choices, a tab's panel, a log, a grid and a tree are as wide as what holds them,
 so `base.css` draws their ring inside their box for each of those roles, square as they are, and
 in the accent, which stands at 3:1 against the page in both modes where `--nc-color-ring` does
@@ -723,7 +724,8 @@ ring of the code's own, and its fade keeps the ring's edges while the code has t
 `Table` is the one region marked outside itself**: its header and its frozen columns stick to the
 edges of the box that scrolls. A ring inside a region lies over the outermost ring's width of what
 the region holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can
-take the focus, on every page, whether a corner changes, and reads each region's ring in pixels,
+take the focus, on every page, whether a corner changes, and whether one that draws no box round a
+rounded box as large as itself has a rounded ring, and reads each region's ring in pixels,
 in both modes and under forced colours, over a panel's block of code and its table's header as
 well as over words, on a panel that scrolls scrolled to its end, and a table's off its box, beside
 its header and once it has stuck; and it holds a panel at rest under a page's own header and

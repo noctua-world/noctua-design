@@ -9,7 +9,9 @@
 //    rounded frame drawn round the whole page, and a segment of a joined group
 //    was rounded where its neighbours meet it while it had the focus. Every
 //    element that can take the focus, on every page, is asked whether its
-//    corners, or those of anything around it, change when it does.
+//    corners, or those of anything around it, change when it does. And one
+//    that draws no box of its own, round a rounded box it holds as large as
+//    itself, is asked whether its ring is rounded too.
 // 2. A REGION IS MARKED INSIDE ITSELF, SQUARE, AND A CONTROL KEEPS ITS ROUNDED
 //    RING. A region, a list of choices and a box that scrolls are as wide as
 //    what holds them, so a ring outside them is a frame that whatever holds
@@ -40,7 +42,7 @@ const FOCUS = "data-nd-seat-focus";
 /** What can take the focus, the way the site's own sweeps find it. */
 const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]";
 
-walk("the focus changes no corner", {}, async ({ page, path }) => {
+walk("the focus changes no corner, and a ring takes the corners of what it marks", {}, async ({ page, path }) => {
   await page.goto(url(path));
   await showParts(page);
   const changed = await page.evaluate(
@@ -82,6 +84,59 @@ walk("the focus changes no corner", {}, async ({ page, path }) => {
     [FOCUSABLE, FOCUS],
   );
   expect(changed, "corners the focus changes").toEqual([]);
+
+  // AND A RING ROUND A BOX THAT DRAWS NOTHING FOLLOWS THE ROUNDED BOX IT HOLDS.
+  // An outline takes the corners of the box it is drawn round, so a stop that
+  // draws no box of its own, round a rounded box as large as itself, declares
+  // a control's corners at rest: square, its ring stood off the corners of the
+  // box a reader sees, as a `Lineage` piece's did round its card.
+  const square = await page.evaluate(
+    ([selector, focus]) => {
+      const draws = (style) =>
+        style.backgroundImage !== "none" ||
+        !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) ||
+        style.boxShadow !== "none" ||
+        ["Top", "Right", "Bottom", "Left"].some(
+          (side) => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none",
+        );
+      const rounded = (style) =>
+        [
+          style.borderTopLeftRadius,
+          style.borderTopRightRadius,
+          style.borderBottomRightRadius,
+          style.borderBottomLeftRadius,
+        ].some((corner) => Number.parseFloat(corner) > 0);
+      const same = (one, two) =>
+        ["left", "top", "right", "bottom"].every((side) => Math.abs(one[side] - two[side]) <= 1);
+      const found = [];
+      for (const element of document.querySelectorAll(selector)) {
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0 || draws(getComputedStyle(element))) continue;
+        element.setAttribute(focus, "1");
+        const style = getComputedStyle(element);
+        const ringed =
+          style.outlineStyle !== "none" && Number.parseFloat(style.outlineOffset) >= 0 && !draws(style);
+        const own = rounded(style);
+        element.removeAttribute(focus);
+        if (!ringed || own) continue;
+        const held = [...element.querySelectorAll("*")].find((inside) => {
+          const drawn = getComputedStyle(inside);
+          return draws(drawn) && rounded(drawn) && same(inside.getBoundingClientRect(), box);
+        });
+        if (!held) continue;
+        const name = (one) =>
+          one.tagName.toLowerCase() +
+          [...one.classList]
+            .filter((it) => it.startsWith("nd-"))
+            .map((it) => `.${it}`)
+            .join("");
+        found.push(`${name(element)}, round ${name(held)}`);
+      }
+      return [...new Set(found)];
+    },
+    [FOCUSABLE, FOCUS],
+  );
+  expect(square, "square rings round a rounded box they hold").toEqual([]);
 });
 
 /** How wide the system says a ring is, read off a box that width. */
