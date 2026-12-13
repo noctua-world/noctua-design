@@ -523,28 +523,53 @@ test("with no script a line too narrow for what it holds is laid out as it was, 
   }
 });
 
-test("words alone start where they did, whatever the page aligns its text to", async ({ page }) => {
-  // WORDS ALONE ARE A LINE OF TEXT, so the line can end them in an ellipsis,
-  // and a line of text is set where the `text-align` it inherits puts it. In
-  // 0.4.0 they were a part as wide as themselves at the start of the row, so a
-  // page that centred its text, or set it at the end, drew them at the start
-  // all the same; laid out as text they stood in the middle or at the end of
-  // the line. A modeline, which the change did not touch, still sets them at
-  // the start, in either direction, with no script and with one.
+test("words alone are set where they were, whatever the page aligns its text or its row to", async ({ page }) => {
+  // WORDS ALONE ARE A LINE OF TEXT ONLY ON A CUT LINE, where the line ends
+  // them in an ellipsis. In 0.4.0 they were a part as wide as themselves in a
+  // row, so the page's own `justify-content` and `align-items` for the row
+  // placed them, and its `text-align` and `text-align-last` did not. Laid out
+  // as text on every line, they took the page's last-line alignment and
+  // dropped its alignment for the row, and words taller than the line stood
+  // at its top, where the row centred them. A modeline, which the change did
+  // not touch, still sets them as 0.4.0 did, in either direction, with no
+  // script and with one. Words taller than the line and no wider are cut down
+  // it with the script, and stand in its middle and at its start all the
+  // same, whatever the page aligns its text and its last line to.
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page);
+  const footer = '[data-probe="footer"]';
+  const rules = [
+    ...["center", "end", "left", "right", "justify"].map((align) => `${footer} { text-align: ${align} }`),
+    ...["center", "end", "justify"].map((align) => `${footer} { text-align-last: ${align} }`),
+    ...["center", "flex-end"].map((justify) => `${footer} .nd-footer-line-content { justify-content: ${justify} }`),
+    ...["flex-start", "flex-end"].map((align) => `${footer} .nd-footer-line-content { align-items: ${align} }`),
+  ];
+  // Taller than the line and no wider, so cut down it alone, and laid out as
+  // text where the page's alignment for its text would move it.
+  const tall = `${footer} .nd-footer-line-content { font-size: calc(var(--noctua-shell-line) * 1.5) }`;
+  const taller = [
+    tall,
+    ...["text-align: center", "text-align: end", "text-align-last: center"].map((align) => `${tall} ${footer} { ${align} }`),
+  ];
   for (const direction of ["ltr", "rtl"]) {
-    for (const align of ["center", "end", "left", "right", "justify"]) {
-      const where = `${direction}, ${align}`;
+    for (const rule of [...rules, ...taller]) {
+      const where = `${direction}, ${rule}`;
       await lines(page, 600, [
         ["modeline", "Saved."],
         ["info", "Saved."],
       ]);
-      await page.evaluate(([dir, textAlign]) => {
-        const footer = document.querySelector('[data-probe="footer"]');
-        footer.dir = dir;
-        footer.style.textAlign = textAlign;
-      }, [direction, align]);
+      // THE PAGE'S OWN SHEET, after the system's.
+      await page.evaluate(
+        ([dir, text]) => {
+          document.querySelector('[data-probe="footer"]').dir = dir;
+          document.querySelector('[data-probe="rule"]')?.remove();
+          const sheet = document.createElement("style");
+          sheet.dataset.probe = "rule";
+          sheet.textContent = text;
+          document.head.append(sheet);
+        },
+        [direction, rule],
+      );
       for (const run of ["with no script", "with the script"]) {
         if (run === "with the script") await script(page, "enhanceFooterLines");
         await frames(page);
@@ -553,9 +578,15 @@ test("words alone start where they did, whatever the page aligns its text to", a
         expect(info.at, `${where}, ${run}: words alone are set apart from where a modeline sets them`).toEqual(
           modeline.at,
         );
+        if (taller.includes(rule) && run === "with the script") {
+          expect(info.cut, `${where}: words taller than the line are not cut, so this asks nothing`).toBe("true");
+        } else if (run === "with the script") {
+          expect(info.cut, `${where}: words that fit are cut`).toBeNull();
+        }
       }
     }
   }
+  await page.evaluate(() => document.querySelector('[data-probe="rule"]')?.remove());
 });
 
 test("a line is cut at a width whichever way it came there", async ({ page }) => {

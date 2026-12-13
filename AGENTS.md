@@ -1111,9 +1111,8 @@ hangs out.
 **A cut says it is one, and the row stays the row it was.** An engine ends only a box of lines of
 text with an ellipsis, never a row of boxes, so a one-line `info` line keeps the row 0.4.0 laid out
 and puts the ellipsis where its words are laid out as text. Words alone, with no element around
-them, are one line of text and end in one, set at the line's start with `text-align: start`: a
-line of text takes the alignment it inherits, and in a page that centred its text they stood in
-the middle, where 0.4.0's part as wide as its words stood at the start. Otherwise the last part the line lays out gives way
+them, are laid out as one line of text on a cut line, and end in one there, at the line's start
+and the middle of its height. Otherwise the last part the line lays out gives way
 before the others, where it is an element, and where it lays its words out as text, at any depth
 of inline elements, they end in one. **Words after an element give nothing way**: they are a run
 of their own that no rule can narrow, and the element before them, picked by `:last-child`, which
@@ -1141,10 +1140,17 @@ script. The script reads a line with `data-nd-measuring` on it, which narrows th
 cut does, and measures it where the ellipsis would be drawn whether it cuts yet or not, so its
 answer does not move once it does, and is the same whichever width the line came from. A line that
 fits, and every line where no script runs, draws them as 0.4.0 did, every part whole and cut
-at the line's own edge, and so it draws words alone: their ellipsis is drawn at the content
-edge, a padding's width before the edge the line cuts them at, so drawn on every line it cut
-words that reached into the padding, which 0.4.0 drew whole. On this site the cut example's runs are one last part, `nd-example-runs`, inline on a
-line of one line (`shell.css`).
+at the line's own edge, and so it draws words alone: **a line of text only where the line is cut
+or read**, and everywhere else a part of 0.4.0's row as wide as its words. A line of text on every
+line drew 0.4.0's markup another way: its ellipsis, at the content edge, cut words that reached
+into the end padding, which 0.4.0 drew whole; it took the page's `text-align-last` and dropped the
+page's own `justify-content` and `align-items` for the row; and it drew words taller than the line
+from their top. Cut, they start at the line's start with `text-align: start` and
+`text-align-last: auto`, where the ellipsis can end them whatever the page aligns its text or its
+last line to, words taller than the line and no wider included, and stand at the middle of its height
+with `align-content: unsafe center`, as the row's parts do, because a block's plain `center` is a
+safe one in Chromium. On this site the cut example's runs are one last part,
+`nd-example-runs`, inline on a line of one line (`shell.css`).
 
 **The caller turns every state, and the footer's one script only measures.** `expanded` and
 `shown` are props, and the control that expands a line reaches the caller through `action`. Its

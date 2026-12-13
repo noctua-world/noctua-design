@@ -12836,8 +12836,8 @@ because a specimen of a `needs_name` component must not render a
  * boxes. So the row stays the row it was, and the ellipsis goes where words
  * are laid out as text:
  *
- *   * Words alone, with no element around them, are one line of text, and
- *     the line ends them.
+ *   * Words alone, with no element around them, are laid out as one line of
+ *     text on a line that is cut, and the line ends them (below).
  *   * Otherwise the last part the line lays out gives way before the others,
  *     where it is an element, and where it lays its words out as text, at any
  *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
@@ -12853,9 +12853,8 @@ because a specimen of a `needs_name` component must not render a
  *
  * Anything before the part that gives way is cut as it always was. `clip`
  * and not `hidden`, so neither box is one that a focus or a search scrolls
- * sideways. `safe`, so words taller than the line show their first line. A
- * modeline is a row of controls, and what gives way in it is the caller's to
- * cut.
+ * sideways. A modeline is a row of controls, and what gives way in it is the
+ * caller's to cut.
  *
  * THE PART GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
  * advance: an italic f's hook past the last letter, a J's tail before the
@@ -12872,26 +12871,30 @@ because a specimen of a `needs_name` component must not render a
  * every line with no script, is drawn as 0.4.0 drew it, every part whole and
  * cut at the line's own edge.
  *
- * AND WORDS ALONE END IN AN ELLIPSIS ONLY THERE TOO. The line cuts them at its
- * padding edge, as it did, and draws an ellipsis at its content edge, a
- * padding's width before it: drawn on every line, it cut words that reached
- * into the end padding, which 0.4.0 drew whole, "before it." becoming
- * "befor…". On a line the script cuts, it is drawn where the script reads
- * the cut, as a part that gives way ends its words.
+ * AND WORDS ALONE ARE A LINE OF TEXT ONLY THERE TOO. An ellipsis needs one,
+ * so on a line the script cuts, and while it reads one, the content is a
+ * block whose words end in an ellipsis where the script reads the cut, as a
+ * part that gives way ends its words. Everywhere else the content is 0.4.0's
+ * row, and the words are a part as wide as themselves in it. A block on every
+ * line drew 0.4.0's markup another way. Its ellipsis, at the content edge, a
+ * padding's width before the edge the line cuts at, cut words that reached
+ * into the end padding, "before it." becoming "befor…". It took the
+ * `text-align-last` the page set, and not the page's `justify-content` or
+ * `align-items` for the row. And it drew words taller than the line from
+ * their top.
  *
- * WORDS ALONE START AT THE LINE'S START, as they did. In 0.4.0 they were a
- * part as wide as themselves at the start of the row, whatever the page aligns
- * its text to. Laid out as a line of text, they take the alignment they
- * inherit: in a page that centres its text, or sets it at the end, the words
- * stood in the middle or at the end of the line. */
-.nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content:not(:has(> *)) {
-  display: block;
-  align-content: safe center;
-  text-align: start;
-}
-
+ * CUT, THE WORDS START AT THE LINE'S START, where the ellipsis can end them,
+ * whatever the page aligns its text to: its last line's alignment too, which
+ * words taller than the line and no wider would otherwise take. They stand in
+ * the middle of the line as the row's parts do, taller ones cut above and
+ * below: `unsafe`, because a block's `center` is a safe one in Chromium, and
+ * drew them from their top. */
 .nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
   > .nd-footer-line-content:not(:has(> *)) {
+  display: block;
+  align-content: unsafe center;
+  text-align: start;
+  text-align-last: auto;
   text-overflow: ellipsis;
 }
 

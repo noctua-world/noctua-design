@@ -34,13 +34,15 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # words are cut, and end in an ellipsis, only on a line `dist/footer-line.js`
 # has marked cut, and then across the line only. A line that fits, and every
 # line with no script, draws them as 0.4.0 did, cut at the line's own edge.
-# Words alone end in one only there too: the ellipsis is drawn a padding's
-# width before the edge the line cuts them at, so drawn on every line it cut
-# words that reached into the padding, which 0.4.0 drew whole. They start at
-# the line's start whatever the page aligns its text to, as they did. A part
-# that gives way and cuts itself keeps its own cut: an `Avatar` cut across
-# only lost its circle in Chromium, so the line's cut is the one every other
-# rule beats.
+# Words alone are laid out as a line of text, which an ellipsis needs, only
+# there too. Everywhere else they are a part of 0.4.0's row, so the page's own
+# alignment for the row holds: a line of text on every line cut words that
+# reached into the padding, where its ellipsis is drawn, took the page's
+# `text-align-last`, and drew words taller than the line from their top. Cut,
+# they start at the line's start and stand at the middle of its height, as
+# before. A part that gives way and cuts itself keeps its own cut: an `Avatar`
+# cut across only lost its circle in Chromium, so the line's cut is the one
+# every other rule beats.
 #
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
