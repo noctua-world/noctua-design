@@ -44,7 +44,7 @@ type = "enum"
 values = ["rows", "columns"]
 default = "rows"
 attribute = "data-nd-layout"
-doc = "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name."
+doc = "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. Where `dist/option-list.js` runs, a column is as wide as the widest option, so no name wraps while fewer columns would hold it."
 
 [prop.size]
 type = "enum"

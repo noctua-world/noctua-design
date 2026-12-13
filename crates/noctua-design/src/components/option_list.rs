@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 
-/// How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name.
+/// How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. Where `dist/option-list.js` runs, a column is as wide as the widest option, so no name wraps while fewer columns would hold it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum OptionListLayout {
     #[default]
@@ -70,7 +70,7 @@ pub fn OptionList(
     name: String,
     /// The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*.
     label: String,
-    /// How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name.
+    /// How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. Where `dist/option-list.js` runs, a column is as wide as the widest option, so no name wraps while fewer columns would hold it.
     #[props(default)]
     layout: OptionListLayout,
     /// The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum.

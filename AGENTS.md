@@ -918,7 +918,13 @@ itself**: an interface that is a view renders `OptionItem { active }`, and the s
 option that gained the attribute last as the active one. Where the keyboard is and what was chosen
 are drawn apart, a bar and a fill against a tick, and the fill is the neutral raised surface so the
 marked letters in the row stay legible on it. The empty sentence is shown by the stylesheet alone,
-from `:has()`, so a list a framework re-renders says it with no script noticing.
+from `:has()`, so a list a framework re-renders says it with no script noticing. **A column is
+as wide as its widest option**: in `columns`, `dist/option-list.js` lays the list out on one line
+for the moment of one read, writes the widest option's width as `--nd-option-column` on the
+list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
+name never wraps while fewer, wider columns would hold it, and with no script a column is the
+floor. It measures again as the options, the list's `size` or `layout`, its width or a face
+change.
 
 ### Rails
 

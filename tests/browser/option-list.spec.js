@@ -184,6 +184,120 @@ test("in columns the arrows across move to the option beside", async ({ page }) 
   expect(under.y).toBeGreaterThan(first.y);
 });
 
+// THE LEADER MENU OF `NOCTUA.md §12.9`, as an interface draws it: each entry a
+// key and the name of what it runs, in both languages. Its longest names are
+// longer than the floor a column has, and wrapped inside it in 0.4.0.
+const MENU = {
+  en: [
+    ["Space", "Show, focus or hide the sidebar"],
+    ["S", "Open settings"],
+    ["H", "Open help"],
+    ["D", "Open the dev pages"],
+    ["/", "Open the page's shortcuts"],
+    ["W", "Open the window's actions"],
+    ["Q", "Close a page"],
+  ],
+  "pt-BR": [
+    ["Space", "Mostrar, focar ou esconder a barra"],
+    ["S", "Abrir as configurações"],
+    ["H", "Abrir a ajuda"],
+    ["D", "Abrir as páginas de dev"],
+    ["/", "Abrir os atalhos da página"],
+    ["W", "Abrir as ações da janela"],
+    ["Q", "Fechar uma página"],
+  ],
+};
+
+/** The widest option of the list `one` holds, on one line, read from a copy no script holds. */
+function widest(one) {
+  const copy = one.cloneNode(true);
+  copy.removeAttribute("data-nd-option-list");
+  copy.style.position = "absolute";
+  copy.style.visibility = "hidden";
+  const copied = copy.querySelector(".nd-option-list-items");
+  copied.removeAttribute("id");
+  copied.style.columnWidth = "auto";
+  copied.style.inlineSize = "max-content";
+  one.parentElement.append(copy);
+  const width = copied.getBoundingClientRect().width;
+  copy.remove();
+  return width;
+}
+
+for (const width of [1000, 1460]) {
+  for (const locale of ["en", "pt-BR"]) {
+    test(`in columns no name wraps while fewer columns would hold it, ${locale} at ${width}`, async ({ page }) => {
+      // A COLUMN IS AS WIDE AS ITS WIDEST OPTION, and never under the floor.
+      // The menu stands as wide as the drawer of a window this wide, its two
+      // rails taken off, and is drawn at the list's own size.
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, locale);
+      const root = list(page, "leader");
+      const floor = await root.evaluate((one) => {
+        const probe = document.createElement("div");
+        probe.style.inlineSize = "var(--noctua-space-64)";
+        one.append(probe);
+        const size = probe.getBoundingClientRect().width;
+        probe.remove();
+        return size;
+      });
+      expect(floor, "the page declares no floor").toBeGreaterThan(0);
+      // The site's own menu: its widest option, or the floor where every
+      // option is narrower.
+      const before = await root.evaluate(widest);
+      const drawn = await box(page, "leader").evaluate((one) => Number.parseFloat(getComputedStyle(one).columnWidth));
+      expect(drawn, `${locale}: the site's menu is not as wide as its widest option`).toBeCloseTo(
+        Math.max(floor, before),
+        1,
+      );
+
+      await root.evaluate(
+        (one, [entries, inline]) => {
+          one.dataset.ndSize = "medium";
+          one.style.inlineSize = `${inline}px`;
+          const items = one.querySelector(".nd-option-list-items");
+          const model = items.querySelector(".nd-option-item");
+          items.replaceChildren(
+            ...entries.map(([key, name], at) => {
+              const item = model.cloneNode(true);
+              item.removeAttribute("id");
+              item.removeAttribute("data-nd-active");
+              item.dataset.ndValue = `entry-${at}`;
+              item.querySelector(".nd-option-item-shortcut").textContent = key;
+              item.querySelector(".nd-option-item-label").textContent = name;
+              return item;
+            }),
+          );
+        },
+        [MENU[locale], width - 49],
+      );
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+      const most = await root.evaluate(widest);
+      const facts = await root.evaluate((one) => {
+        const items = one.querySelector(".nd-option-list-items");
+        const style = getComputedStyle(items);
+        const range = document.createRange();
+        const lines = [...items.querySelectorAll(".nd-option-item-label")].map((label) => {
+          range.selectNodeContents(label);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        });
+        return {
+          inline: items.getBoundingClientRect().width,
+          gap: Number.parseFloat(style.columnGap),
+          columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          wrapped: lines.filter((count) => count > 1).length,
+        };
+      });
+      const column = Math.max(floor, most);
+      const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (column + facts.gap)));
+      expect(most, `${locale}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+      expect(facts.wrapped, `${locale} at ${width}: a name wraps in a column`).toBe(0);
+      expect(facts.columns, `${locale} at ${width}: not as many columns as hold every name`).toBe(Math.min(fit, 7));
+    });
+  }
+}
+
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const locale of ["en", "pt-BR", "qps"]) {

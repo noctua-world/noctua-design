@@ -64,6 +64,15 @@
 //    already active when the list is enhanced is left where the page put it.
 // 6. It never answers a key an input method is using, or a key with Shift or
 //    Alt held on a control that names the list.
+//
+// AND IT MEASURES ONE THING: HOW WIDE A COLUMN HAS TO BE. A list in `columns`
+// is as many columns as the width holds, and a column the stylesheet sizes
+// alone is a fixed floor, so a name longer than the floor wrapped while fewer,
+// wider columns would have held it on one line. The widest option, laid out
+// on one line, is written on the list's root as `--nd-option-column`, and the
+// stylesheet takes the larger of it and the floor. It is measured again when
+// the options change, when the list's size or layout changes, when the list
+// changes size, and when a face finishes loading.
 
 /** Every enhanced list, by its root. */
 const lists = new Map();
@@ -73,6 +82,12 @@ const LIST = "[data-nd-option-list]";
 
 /** How long a run of keystrokes counts as one word, in milliseconds. */
 const TYPING = 700;
+
+/** The width of a column, as this file writes it for the stylesheet. */
+const COLUMN = "--nd-option-column";
+
+/** The attribute the stylesheet lays the list out on one line by, while it is read. */
+const MEASURING = "data-nd-measuring";
 
 export function enhanceOptionLists(root = document) {
   for (const root_ of root.querySelectorAll(LIST)) {
@@ -95,6 +110,9 @@ export function releaseOptionLists(root = document) {
     if (!state) continue;
     state.binding.abort();
     state.observer.disconnect();
+    state.resized.disconnect();
+    state.watched.disconnect();
+    element.style.removeProperty(COLUMN);
     lists.delete(element);
   }
 }
@@ -116,6 +134,8 @@ function buildList(root_) {
     typed: "",
     typedAt: 0,
     observer: null,
+    resized: null,
+    watched: null,
   };
 
   // IT READS PRINTABLE KEYS, AND SAYS SO: `search.js` leaves `/` alone on
@@ -136,7 +156,10 @@ function buildList(root_) {
     choose(state);
   }, { signal });
 
-  state.observer = new MutationObserver(() => adopt(state, true));
+  state.observer = new MutationObserver(() => {
+    adopt(state, true);
+    measureColumns(state);
+  });
   state.observer.observe(list, {
     childList: true,
     subtree: true,
@@ -148,9 +171,51 @@ function buildList(root_) {
   // active is the active one from the start, and it is not brought into view:
   // a list enhanced as a page loads would otherwise scroll the page to itself.
   adopt(state, false);
+
+  // THE LIST CHANGES SIZE when it is shown, and its options take another
+  // width with its own `size` or `layout`. Told after layout, and only the
+  // root's own attributes: the measure's attribute and the width it writes
+  // are this file's, and are not heard.
+  state.resized = new ResizeObserver(() => measureColumns(state));
+  state.resized.observe(root_);
+  state.watched = new MutationObserver(() => measureColumns(state));
+  state.watched.observe(root_, { attributes: true, attributeFilter: ["data-nd-layout", "data-nd-size", "class"] });
+  measureColumns(state);
+
   root_.dataset.ndEnhanced = "true";
   return state;
 }
+
+/**
+ * Writes how wide a column has to be for its widest option to stay on one
+ * line, on a list in `columns`, and takes it off a list in rows.
+ *
+ * READ FROM THE LAYOUT, NOT ADDED UP. For the moment of one read the list is
+ * one column as wide as its widest option (`option-list.css`), so the key, the
+ * name, a detail, a tick, the padding and the bar's room are all counted by
+ * the engine that draws them. Rounded up to the engine's own step, a
+ * sixty-fourth of a pixel, so a column is never a fraction too narrow. A list
+ * that is not drawn has no width, and keeps the one it had.
+ */
+function measureColumns(state) {
+  const { root: root_, list } = state;
+  if (root_.dataset.ndLayout !== "columns") {
+    if (root_.style.getPropertyValue(COLUMN)) root_.style.removeProperty(COLUMN);
+    return;
+  }
+  root_.setAttribute(MEASURING, "");
+  const width = list.getBoundingClientRect().width;
+  root_.removeAttribute(MEASURING);
+  if (!width) return;
+  const value = `${Math.ceil(width * 64) / 64}px`;
+  if (root_.style.getPropertyValue(COLUMN) !== value) root_.style.setProperty(COLUMN, value);
+}
+
+// A FACE THAT ARRIVES LATE draws every name at another width, and no box
+// changes size for it: a list is as wide as what holds it.
+document.fonts?.addEventListener("loadingdone", () => {
+  for (const state of lists.values()) measureColumns(state);
+});
 
 /** Every option a reader can see, in the order they see them. */
 function options(state) {

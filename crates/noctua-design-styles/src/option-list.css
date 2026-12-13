@@ -46,13 +46,26 @@
 }
 
 /* COLUMNS ARE THE PLATFORM'S, NOT A GRID. A multi-column box fills down and
-   then across, which is the order the arrows walk and the order a screen
-   reader reads, so the Down arrow never moves the mark sideways. It makes as
-   many columns as the width holds and one where it holds one, with nothing to
-   decide at a breakpoint. */
+ * then across, which is the order the arrows walk and the order a screen
+ * reader reads, so the Down arrow never moves the mark sideways. It makes as
+ * many columns as the width holds and one where it holds one, with nothing to
+ * decide at a breakpoint.
+ *
+ * A COLUMN IS AS WIDE AS ITS WIDEST OPTION, and never under the floor. A name
+ * that wraps in a column while fewer, wider columns would hold it on one line
+ * reads as broken. `dist/option-list.js` measures the widest option on one
+ * line and writes it as `--nd-option-column`. With no script a column is the
+ * floor, as it always was. */
 .nd-option-list[data-nd-layout="columns"] > .nd-option-list-items {
-  column-width: var(--noctua-space-64);
+  column-width: max(var(--noctua-space-64), var(--nd-option-column));
   column-gap: var(--noctua-space-6);
+}
+
+/* While the script reads it, the list is one column as wide as its widest
+   option. Taken off in the same task, so it is never drawn. */
+.nd-option-list[data-nd-layout="columns"][data-nd-measuring] > .nd-option-list-items {
+  column-width: auto;
+  inline-size: max-content;
 }
 
 .nd-option-item {
