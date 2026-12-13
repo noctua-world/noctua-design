@@ -1117,6 +1117,28 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "FooterLine",
             props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("expanded", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+                ("live", Value::Bool(true)),
+                (
+                    "notice",
+                    Value::Data(
+                        "Saved. The change is kept, and this line says so until the next one arrives.",
+                    ),
+                ),
+            ],
+            children: &[Node::Text(Value::Data("Ready"))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-9",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
                 ("kind", Value::Text("info")),
                 ("notice", Value::Data("Saved.")),
             ],
@@ -1125,7 +1147,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-9",
+        "case-footer-line-10",
         &[Node::Component {
             name: "FooterLine",
             props: &[("kind", Value::Text("info")), ("notice", Value::Data(""))],
@@ -1134,7 +1156,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-10",
+        "case-footer-line-11",
         &[Node::Component {
             name: "FooterLine",
             props: &[("kind", Value::Text("info"))],
@@ -1143,7 +1165,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-11",
+        "case-footer-line-12",
         &[Node::Component {
             name: "FooterLine",
             props: &[
@@ -1159,7 +1181,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-12",
+        "case-footer-line-13",
         &[Node::Component {
             name: "FooterLine",
             props: &[
@@ -1173,7 +1195,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-13",
+        "case-footer-line-14",
         &[Node::Component {
             name: "FooterLine",
             props: &[
@@ -1203,7 +1225,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-14",
+        "case-footer-line-15",
         &[Node::Component {
             name: "FooterLine",
             props: &[

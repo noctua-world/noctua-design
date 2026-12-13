@@ -978,4 +978,42 @@ for (const width of [320, 1280]) {
       expect(parts.over, `${where}: the expanded line runs sideways`).toBeLessThanOrEqual(0);
     }
   });
+
+  test(`an expanded notice keeps its glyph on its first line, at ${width}`, async ({ page }) => {
+    // ON THE FIRST LINE, NOT IN THE MIDDLE OF THE WORDS. Expanded, a notice
+    // wraps, and a glyph centred against all of its lines stood beside the
+    // middle one. The glyph, the first line of the words and the control that
+    // expands the line share one centre, half a line below the line's top,
+    // however many lines follow. A caller's notice may be any length, so the
+    // one here is made long enough to wrap at every width.
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      const line = await token(page, "--noctua-shell-line");
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const at = await grown.evaluate(async (root) => {
+        const said = root.querySelector(".nd-footer-line-said");
+        said.textContent = Array(12).fill(said.textContent).join(" ");
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const range = document.createRange();
+        range.selectNodeContents(said);
+        const lines = [...range.getClientRects()];
+        const centre = (rect) => rect.top + rect.height / 2;
+        const top = root.getBoundingClientRect().top;
+        const glyph = root.querySelector(".nd-footer-line-notice > .nd-icon-glyph");
+        return {
+          lines: new Set(lines.map((rect) => Math.round(centre(rect)))).size,
+          glyph: centre(glyph.getBoundingClientRect()) - top,
+          first: centre(lines[0]) - top,
+          toggle: centre(root.querySelector(".nd-footer-line-toggle").getBoundingClientRect()) - top,
+        };
+      });
+      const where = `${locale} at ${width}px`;
+      expect(at.lines, `${where}: the notice took one line, so this asks nothing`).toBeGreaterThan(2);
+      expect(at.toggle, `${where}: the control left the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
+    }
+  });
 }

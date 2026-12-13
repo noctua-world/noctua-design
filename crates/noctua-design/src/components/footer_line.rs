@@ -63,7 +63,7 @@ pub fn FooterLine(
     /// Whether the line's notices are announced. On, `notice` is in a polite `role="status"` that is on the page while it is empty. What the line holds is never announced.
     #[props(default = false)]
     live: bool,
-    /// A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice.
+    /// A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph. In an expanded line it comes first, its glyph beside its first line. Empty is no notice.
     notice: Option<String>,
     /// Extra classes for the root element.
     #[props(default)]

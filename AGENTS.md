@@ -1029,7 +1029,10 @@ every movement and is not a notice, so a line's content is never a live region. 
 it later is announced. **A notice takes the line** (`NOCTUA.md §12.6`): on a line of one line the
 content is put away by `data-nd-notice` until the notice is gone, and an expanded line shows the
 notice first and the content under it, which then leaves out an info glyph of its own.
-`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree.
+`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree. **An expanded
+notice keeps its glyph on its first line.** Its words wrap, and a glyph centred against all of them
+stood beside the middle one. The glyph and the first line of the words are each centred in one
+line's height, as the expanding control is, so the three share a centre however many lines follow.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

@@ -244,6 +244,23 @@
   white-space: normal;
 }
 
+/* ON THE FIRST LINE, HOWEVER MANY FOLLOW. Expanded, the words wrap, and a
+   glyph centred against all of them stood beside the middle line, under the
+   control that expands the line. The glyph and the first line of the words are
+   each centred in one line's height, as that control is, so the three share a
+   centre and the lines after the first hang under the words. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
+  align-items: flex-start;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph {
+  margin-block: calc((var(--noctua-shell-line) - 1em) / 2); /* allow-literal: `1em` is the glyph's own height, which both bodies draw it at */
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-footer-line-said {
+  padding-block: calc((var(--noctua-shell-line) - 1lh) / 2);
+}
+
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
   grid-row: 2;
   grid-column: 1;
