@@ -210,15 +210,6 @@
   color: var(--nc-color-fg-muted);
 }
 
-/* The sentence and the note are paragraphs: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-tag-picker-empty,
-  .nd-tag-picker-note {
-    margin: 0;
-  }
-}
-
 .nd-tag-picker-note:empty {
   display: none;
 }

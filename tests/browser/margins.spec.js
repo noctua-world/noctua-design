@@ -1,22 +1,25 @@
 // What a component's blocks are spaced by, on a page that resets nothing.
 //
-// A component sets the margins of every part it renders as a block the browser
-// spaces ("No component leans on the page's reset", in `AGENTS.md`). A
-// paragraph, a heading, a list, a figure and a quotation each come with margins
-// of their own, and the site's shell takes most of them away with a reset of
-// its own. A consumer's page need not have one. There a hint under a checkbox
-// stood a line away from its label, a list's note pushed its options down, and
-// a heading kept a gap under it that the site's headings do not have. Nothing on
-// the site showed it, because the site resets.
+// A component sets the margins it spaces a part with, and the zeros 0.4.0
+// shipped, and leaves to the page what 0.4.0 left to it ("No component leans on
+// the page's reset", in `AGENTS.md`). A paragraph, a heading, a list, a figure
+// and a quotation each come with margins of their own, and the site's shell
+// takes most of them away with a reset of its own. A consumer's page need not
+// have one. A part a component spaces is the same there as under a reset, and
+// a part 0.4.0 left to the page, `LEFT_TO_THE_PAGE`, differs only on the sides
+// the browser spaces and the component does not.
 //
 // So each part is measured twice with the site's reset gone: as the browser
 // spaces it, and with a reset of the kind a consumer's page may carry laid over
-// it. A part whose component sets its spacing is the same in both.
+// it, and only the sides `LEFT_TO_THE_PAGE` names may differ.
 //
-// AND THE PAGE'S OWN SPACING STILL WINS. What a component only takes from the
-// browser is a zero in the `noctua-defaults` layer, which every rule of the
-// page's beats, so a page that spaces a paragraph with a utility in a layer of
-// its own keeps that spacing. Each part is drawn under such a rule as well.
+// AND THE PAGE'S OWN SPACING WINS, WHATEVER ORDER IT NAMES ITS LAYERS IN. A
+// zero a component writes outside any layer beats every rule of the page's in
+// a layer, and one it writes in a layer beats every rule in a layer the page
+// named before the system's sheets: either took `mt-4` on a paragraph away from
+// a page made for 0.4.0. Each part is drawn under a rule in a layer of the
+// page's spacing every side, named after the sheets and named before them, and
+// the sides that stay at zero are the ones 0.4.0 shipped so.
 //
 // TWO WAYS, because neither alone sees every part:
 //
@@ -156,6 +159,36 @@ const KNOWN = {
 };
 
 /**
+ * The parts 0.4.0 left to the page, by class, and the sides of each that the
+ * browser spaces and the component does not. A page with no reset of its own
+ * draws them with the browser's margins, as it did with 0.4.0. A zero for one
+ * of them takes a page's own spacing away in one cascade order or another
+ * (the layered tests below), so it is a change a caller must act on, which a
+ * patch does not ship. A heading's room above it is its own.
+ */
+const BLOCK = ["margin-top", "margin-bottom"];
+const LEFT_TO_THE_PAGE = {
+  "nd-paragraph": BLOCK,
+  "nd-heading": ["margin-bottom"],
+  "nd-list": BLOCK,
+  "nd-choice-hint": BLOCK,
+  "nd-choice-divider": BLOCK,
+  "nd-fieldset-hint": ["margin-top"],
+  "nd-fieldset-error": ["margin-top"],
+  "nd-disclosure-text": BLOCK,
+  "nd-option-group-label": BLOCK,
+  "nd-option-list-note": BLOCK,
+  "nd-pagination-summary": BLOCK,
+  "nd-search-group-label": BLOCK,
+  "nd-search-recent-label": BLOCK,
+  "nd-search-note": BLOCK,
+  "nd-select-note": BLOCK,
+  "nd-tag-picker-empty": BLOCK,
+  "nd-tag-picker-note": BLOCK,
+  "nd-visually-hidden": BLOCK,
+};
+
+/**
  * Takes the site's reset away: every rule of its shell that spaces bare tags.
  * Says which tags it took them off, so a reset that moved is not a reset left
  * in place.
@@ -179,7 +212,8 @@ async function withoutTheSitesReset(page) {
 
 /**
  * Each part under `scope` that a component's stylesheet names, measured as the
- * browser spaces it and again under `reset`, as the parts that differ.
+ * browser spaces it and again under `reset`, as the parts that differ on a
+ * side `LEFT_TO_THE_PAGE` does not leave to the page.
  *
  * A COMPONENT'S PART, AND NOT THE SITE'S. An example may lay out a sample of
  * its own with a class of a component on it, and the site's shell spaces that
@@ -188,7 +222,23 @@ async function withoutTheSitesReset(page) {
  */
 async function differences(page, scope, reset, tags) {
   return page.evaluate(
-    async ([scope, reset, tags]) => {
+    async ([scope, reset, tags, left]) => {
+      // Each side's margin and padding, and the sides that differ between two
+      // readings past the ones `left` leaves to the page.
+      const spacing = (element) => {
+        const style = getComputedStyle(element);
+        return Object.fromEntries(
+          ["margin", "padding"].flatMap((what) =>
+            ["Top", "Right", "Bottom", "Left"].map((side) => [`${what}-${side.toLowerCase()}`, style[`${what}${side}`]]),
+          ),
+        );
+      };
+      const moved = (element, before, after) => {
+        const allowed = new Set([...element.classList].flatMap((name) => left[name] ?? []));
+        return Object.keys(before)
+          .filter((side) => before[side] !== after[side] && !allowed.has(side))
+          .map((side) => `${side} ${before[side]} | ${after[side]}`);
+      };
       const href = [...document.styleSheets].find((sheet) =>
         sheet.href?.endsWith("/components.css"),
       ).href;
@@ -198,37 +248,32 @@ async function differences(page, scope, reset, tags) {
         if (!named.has(name)) named.set(name, new RegExp(`\\.${name}(?![\\w-])`).test(css));
         return named.get(name);
       };
-      const read = (element) => {
-        const style = getComputedStyle(element);
-        const sides = (what) =>
-          ["Top", "Right", "Bottom", "Left"].map((side) => style[`${what}${side}`]).join(" ");
-        return `margin ${sides("margin")}, padding ${sides("padding")}`;
-      };
       const measured = [...document.querySelectorAll(scope)].filter((element) => {
         if (!element.matches(tags)) return false;
         const classes = [...element.classList];
         return classes.length > 0 && classes.every(known);
       });
-      const before = measured.map(read);
+      const before = measured.map(spacing);
       const style = document.createElement("style");
       style.textContent = reset;
       document.head.append(style);
-      const after = measured.map(read);
+      const after = measured.map(spacing);
       style.remove();
       const key = (element) =>
         `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}`;
       const found = new Set();
       measured.forEach((element, at) => {
-        if (before[at] !== after[at]) found.add(`${key(element)}: ${before[at]} | ${after[at]}`);
+        const sides = moved(element, before[at], after[at]);
+        if (sides.length > 0) found.add(`${key(element)}: ${sides.join(", ")}`);
       });
       return { differ: [...found].sort(), seen: [...new Set(measured.map(key))] };
     },
-    [scope, reset, tags.join(", ")],
+    [scope, reset, tags.join(", "), LEFT_TO_THE_PAGE],
   );
 }
 
 walk(
-  "a component spaces its own blocks",
+  "a component spaces its own blocks, and leaves to the page what 0.4.0 left to it",
   {
     pages: PAGES,
     tally: (results) => {
@@ -253,13 +298,13 @@ walk(
     const { differ, seen } = await differences(page, ".nd-example-stage *", RESET, SPACED);
     expect(
       differ,
-      "parts a page's reset spaces, as the browser spaces them | under a reset",
+      "the sides of parts a page's reset spaces, as the browser spaces them | under a reset",
     ).toEqual([]);
     return seen.map((key) => key.split(".").slice(0, 2).join("."));
   },
 );
 
-test("both halves space their own blocks on a page that resets nothing", async ({ page }) => {
+test("both halves space their own blocks on a page that resets nothing, as 0.4.0 did", async ({ page }) => {
   await page.goto(CASES);
   // The React half mounts after the page loads, as `cases.spec.js` waits for it.
   await page.waitForFunction(() => document.documentElement.dataset.ndReact !== undefined);
@@ -287,7 +332,7 @@ test("both halves space their own blocks on a page that resets nothing", async (
     expect(seen.length, `no part of the ${half} half was measured`).toBeGreaterThan(0);
     expect(
       differ,
-      `the ${half} half: parts a page's reset spaces, as the browser spaces them | under a reset`,
+      `the ${half} half: the sides of parts a page's reset spaces, as the browser spaces them | under a reset`,
     ).toEqual([]);
     measured.push(seen.sort());
   }
@@ -304,18 +349,28 @@ test("the sources are read for every part they render", () => {
   }
 });
 
-test("every part either half renders spaces itself, on its own", async ({ page }) => {
+test("every part either half renders spaces itself, on its own, but what 0.4.0 left to the page", async ({ page }) => {
   await page.goto(CASES);
   const differ = await page.evaluate(
-    ([parts, reset]) => {
+    ([parts, reset, left]) => {
+      // Each side's margin and padding, and the sides that differ between two
+      // readings past the ones `left` leaves to the page.
+      const spacing = (element) => {
+        const style = getComputedStyle(element);
+        return Object.fromEntries(
+          ["margin", "padding"].flatMap((what) =>
+            ["Top", "Right", "Bottom", "Left"].map((side) => [`${what}-${side.toLowerCase()}`, style[`${what}${side}`]]),
+          ),
+        );
+      };
+      const moved = (element, before, after) => {
+        const allowed = new Set([...element.classList].flatMap((name) => left[name] ?? []));
+        return Object.keys(before)
+          .filter((side) => before[side] !== after[side] && !allowed.has(side))
+          .map((side) => `${side} ${before[side]} | ${after[side]}`);
+      };
       const box = document.createElement("div");
       document.body.append(box);
-      const read = (element) => {
-        const style = getComputedStyle(element);
-        const sides = (what) =>
-          ["Top", "Right", "Bottom", "Left"].map((side) => style[`${what}${side}`]).join(" ");
-        return `margin ${sides("margin")}, padding ${sides("padding")}`;
-      };
       const made = parts.map(([tag, classes]) => {
         const element = document.createElement(tag);
         element.className = classes.join(" ");
@@ -323,26 +378,27 @@ test("every part either half renders spaces itself, on its own", async ({ page }
         box.append(element);
         return element;
       });
-      const before = made.map(read);
+      const before = made.map(spacing);
       const style = document.createElement("style");
       style.textContent = reset;
       document.head.append(style);
-      const after = made.map(read);
+      const after = made.map(spacing);
       style.remove();
-      box.remove();
-      return parts
-        .map(([tag, classes], at) =>
-          before[at] === after[at]
-            ? null
-            : `${tag}.${classes.join(".")}: ${before[at]} | ${after[at]}`,
-        )
+      const found = parts
+        .map(([tag, classes], at) => {
+          const sides = moved(made[at], before[at], after[at]);
+          return sides.length === 0 ? null : `${tag}.${classes.join(".")}: ${sides.join(", ")}`;
+        })
         .filter(Boolean);
+      box.remove();
+      return found;
     },
-    [[...PARTS.values()].map(({ tag, classes }) => [tag, classes]), RESET],
+    [[...PARTS.values()].map(({ tag, classes }) => [tag, classes]), RESET, LEFT_TO_THE_PAGE],
   );
-  expect(differ, "parts a page's reset spaces, as the browser spaces them | under a reset").toEqual(
-    [],
-  );
+  expect(
+    differ,
+    "the sides of parts a page's reset spaces, as the browser spaces them | under a reset",
+  ).toEqual([]);
 });
 
 /**
@@ -362,8 +418,8 @@ const WRITTEN = [
 /**
  * The sides no rule of the page's in a layer moves, because the component
  * zeroes them outside any layer, as 0.4.0 shipped them. A page's layered rule
- * never reached these, so they are left as they were: moving one into
- * `noctua-defaults` is a change of its own, with its own release note.
+ * never reached these, so they are left as they were, and every other side is
+ * the page's: a zero written for one since is a change a caller must act on.
  */
 const UNLAYERED = {
   "blockquote.nd-blockquote": "top right bottom left",
@@ -417,7 +473,7 @@ const UNLAYERED = {
 /**
  * The sides of each part that a rule in a layer of the page's, spacing every
  * side, leaves at zero, keyed `tag.class`. The page names its layer after the
- * system's sheets, as the READMEs ask, or, with `first`, before them.
+ * system's sheets, or, with `first`, before them.
  */
 async function layeredZeros(page, first) {
   await page.goto(CASES);
@@ -453,37 +509,72 @@ async function layeredZeros(page, first) {
   return Object.fromEntries(zeros.sort(([one], [other]) => one.localeCompare(other)));
 }
 
-test("a page's rule in a layer of its own spaces what a component took from the browser", async ({ page }) => {
-  // A PATCH RELEASE DOES NOT TAKE A PAGE'S SPACING AWAY. A component zeroes the
-  // margins a browser gives a paragraph, a heading or a list, and a page that
-  // spaces one with a rule of its own in a cascade layer, as every utility of
-  // Tailwind's is, must still win. An author rule outside any layer beats every
+test("a page's rule in a layer of its own spaces a component's blocks as in 0.4.0, whatever order it names its layers in", async ({
+  page,
+}) => {
+  // A PATCH RELEASE DOES NOT TAKE A PAGE'S SPACING AWAY. A page that spaces a
+  // paragraph, a heading or a list with a rule of its own in a cascade layer,
+  // as every utility of Tailwind's is, kept that spacing with 0.4.0, whichever
+  // order it named its layers in. An author rule outside any layer beats every
   // layer whatever its weight, so a zero written outside one undid `mt-4` on a
-  // paragraph and `mb-6` on a heading. Each part is drawn on its own, with a
-  // rule in a layer the page declares after the system's sheets spacing every
-  // side, and a side that stays at zero is one the page lost.
-  expect(
-    await layeredZeros(page, false),
-    "the sides of each part a page's layered rule does not move, past the ones 0.4.0 shipped so",
-  ).toEqual(UNLAYERED);
+  // paragraph and `mb-6` on a heading. And a layer ranks by where it is first
+  // named, so a zero written in a layer the system's sheets name undid them on
+  // a page that names its own layers before it links those sheets, as an entry
+  // stylesheet importing Tailwind, linked before them, does. Each part is drawn
+  // on its own, with a rule in a layer the page names after the system's
+  // sheets, and again in one it names before them, spacing every side, and a
+  // side that stays at zero is one the page lost.
+  for (const first of [false, true]) {
+    expect(
+      await layeredZeros(page, first),
+      `the sides of each part a page's layered rule does not move, past the ones 0.4.0 shipped so, ` +
+        `with the page's layer named ${first ? "before" : "after"} the system's sheets`,
+    ).toEqual(UNLAYERED);
+  }
 });
 
-test("a page's layers named before the system's sheets rank under its defaults, as the READMEs say", async ({ page }) => {
-  // THE ORDER IS THE PAGE'S TO KEEP, AND IT IS NEW IN 0.4.1. A layer ranks by
-  // where it is first named, and no sheet can rank below a layer a page has
-  // already named, so a page that names its layers before it links these
-  // sheets (an entry stylesheet importing Tailwind, linked before them) ranks
-  // `noctua-defaults` over them, and every zero in it beats the page's spacing.
-  // The READMEs ask for the order and say what happens without it; this holds
-  // what they say, so a change that makes the order matter less, or more, is
-  // seen here and they change with it.
-  const first = await layeredZeros(page, true);
-  for (const [part, sides] of Object.entries(UNLAYERED)) {
-    expect(first[part], `${part} loses what it lost with the page's layer named after`).toBe(sides);
-  }
-  const layered = Object.fromEntries(Object.entries(first).filter(([part]) => !(part in UNLAYERED)));
-  expect(layered, "the parts whose zeros are in the layer, beating a page's layer named before it").toMatchObject({
-    "p.nd-paragraph": "top right bottom left",
-    "ul.nd-list": "top right bottom left",
+test("a page that imports Tailwind before the system's sheets keeps its utilities on a paragraph and a heading", async ({
+  page,
+}) => {
+  // THE CASE A CONSUMER MEETS: an entry stylesheet with `@import "tailwindcss"`
+  // linked before `components.css` names Tailwind's four layers first, and
+  // `mt-4` and `mb-6` on a component's paragraph and heading are utilities in
+  // the last of them. With 0.4.0 they spaced the two blocks; a zero in a layer
+  // the system's sheets name ranked over them and took both to nothing.
+  await page.goto(CASES);
+  const spaced = await page.evaluate(() => {
+    const named = document.createElement("style");
+    named.textContent = "@layer theme, base, components, utilities;";
+    document.head.prepend(named);
+    const utilities = document.createElement("style");
+    utilities.textContent =
+      "@layer utilities { .mt-4 { margin-top: var(--noctua-space-4); } .mb-6 { margin-bottom: var(--noctua-space-6); } }";
+    document.head.append(utilities);
+    const length = (value) => {
+      const probe = document.createElement("i");
+      probe.style.cssText = `position:absolute;display:block;inline-size:${value}`;
+      document.body.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    };
+    const paragraph = document.createElement("p");
+    paragraph.className = "nd-paragraph mt-4 mb-6";
+    paragraph.textContent = "A paragraph a page spaces.";
+    const heading = document.createElement("h2");
+    heading.className = "nd-heading mb-6";
+    heading.textContent = "A heading a page spaces";
+    document.body.append(paragraph, heading);
+    const read = (element) => {
+      const style = getComputedStyle(element);
+      return [Number.parseFloat(style.marginTop), Number.parseFloat(style.marginBottom)];
+    };
+    const found = { paragraph: read(paragraph), heading: read(heading)[1] };
+    paragraph.remove();
+    heading.remove();
+    return { found, four: length("var(--noctua-space-4)"), six: length("var(--noctua-space-6)") };
   });
+  expect(spaced.four, "the scale has no fourth step, so this asks nothing").toBeGreaterThan(0);
+  expect(spaced.found.paragraph, "`mt-4` and `mb-6` on a paragraph").toEqual([spaced.four, spaced.six]);
+  expect(spaced.found.heading, "`mb-6` on a heading").toBe(spaced.six);
 });

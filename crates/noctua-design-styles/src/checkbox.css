@@ -252,15 +252,6 @@
   text-align: center;
 }
 
-/* The hint and the divider are paragraphs: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-choice-hint,
-  .nd-choice-divider {
-    margin: 0;
-  }
-}
-
 /* The conditional block: indented under the choice that reveals it, with a
    rule down its edge, so it reads as belonging to the answer above it. */
 .nd-choice-reveal {
@@ -322,16 +313,6 @@
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
   color: var(--nc-color-danger);
-}
-
-/* The rest of their margins: the browser's spacing taken away, in the layer
-   any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-fieldset-hint,
-  .nd-fieldset-error {
-    margin-block-start: 0;
-    margin-inline: 0;
-  }
 }
 
 .nd-choices {

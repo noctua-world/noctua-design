@@ -380,14 +380,6 @@
   font-style: normal;
 }
 
-/* A list's margins: the browser's spacing taken away, in the layer any rule of
-   the page's beats (`base.css`). Its indent is its own. */
-@layer noctua-defaults {
-  .nd-list {
-    margin: 0;
-  }
-}
-
 .nd-list {
   padding-inline-start: var(--noctua-space-6);
   display: flex;

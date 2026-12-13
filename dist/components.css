@@ -10,27 +10,32 @@
    COPIED, NOT GENERATED. Edit the file named above. */
 
 
-/* WHAT A COMPONENT TAKES FROM THE BROWSER, ANY RULE OF THE PAGE'S GIVES BACK.
+/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
  *
- * A component takes away the margins a browser gives a paragraph, a heading or
- * a list, so a page with no reset of its own draws it as the site does. A rule
- * written outside any layer beats every rule inside one, whatever its weight,
- * so a zero written outside one undid a page's own spacing wherever the page
- * keeps it in a layer, as every utility of Tailwind's is: `mt-4` on a
- * paragraph, `mb-6` on a heading. Those zeros are written in this layer, named
- * here before any rule so it is the first, and every rule of the page's beats
- * them: in a layer of its own, or in none. A layer is ordered by where it is
- * first named, so a page that names its layers before it links this sheet puts
- * them under this one. What a component spaces with a length of its own, and
- * every zero 0.4.0 shipped, stays outside it.
+ * This layer holds one rule: the cut a `FooterLine` makes across the line, on
+ * the part of a page's that gives way, which `dist/footer-line.js` asks for
+ * (`footer.css`). Written in it, the part's own overflow and the page's beat
+ * it, in a layer of the page's own or in none. A layer is ordered by where it
+ * is first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there a page's
+ * layered overflow on that part loses to the cut. 0.4.0 had neither the script
+ * nor the layer, so a page made for 0.4.0 meets neither.
  *
- * The cut a `FooterLine` makes across the line, on the part of a page's that
- * gives way, is written here too, so the part's own overflow and the page's
- * beat it (`footer.css`). The place a `TabPanel` takes to draw its ring is not:
- * `dist/tabs.js` asks for it only where the page left the panel in the flow
- * (`otp-field.css`). The corners a control that draws no box of its own rounds
- * its ring with are not here: they are set with the focus, outside any layer,
- * as 0.4.0 set them (below). */
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The place a `TabPanel` takes to draw its ring is not here: `dist/tabs.js`
+ * asks for it only where the page left the panel in the flow
+ * (`otp-field.css`). Nor are the corners a control that draws no box of its
+ * own rounds its ring with: they are set with the focus, outside any layer, as
+ * 0.4.0 set them (below). */
 @layer noctua-defaults;
 
 :root {
@@ -740,15 +745,6 @@
   text-align: center;
 }
 
-/* The hint and the divider are paragraphs: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-choice-hint,
-  .nd-choice-divider {
-    margin: 0;
-  }
-}
-
 /* The conditional block: indented under the choice that reveals it, with a
    rule down its edge, so it reads as belonging to the answer above it. */
 .nd-choice-reveal {
@@ -810,16 +806,6 @@
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
   color: var(--nc-color-danger);
-}
-
-/* The rest of their margins: the browser's spacing taken away, in the layer
-   any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-fieldset-hint,
-  .nd-fieldset-error {
-    margin-block-start: 0;
-    margin-inline: 0;
-  }
 }
 
 .nd-choices {
@@ -1266,14 +1252,6 @@
 
 .nd-select-note[hidden] {
   display: none;
-}
-
-/* A paragraph: the browser's spacing taken away, in the layer any rule of the
-   page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-select-note {
-    margin: 0;
-  }
 }
 /* --- crates/noctua-design-styles/src/date-input.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -2541,14 +2519,6 @@ span.nd-search-input {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* A name kept for a screen reader may be a paragraph: the browser's spacing
-   taken away, in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-visually-hidden {
-    margin: 0;
-  }
 }
 /* --- crates/noctua-design-styles/src/heading.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -4045,15 +4015,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   color: var(--nc-color-fg-muted);
 }
 
-/* The sentence and the note are paragraphs: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-tag-picker-empty,
-  .nd-tag-picker-note {
-    margin: 0;
-  }
-}
-
 .nd-tag-picker-note:empty {
   display: none;
 }
@@ -4331,16 +4292,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   margin-block-start: var(--noctua-space-heading);
 }
 
-/* No room under it and none beside it: the browser's spacing taken away, in
-   the layer any rule of the page's beats (`base.css`). The room above it is
-   its own. */
-@layer noctua-defaults {
-  .nd-heading {
-    margin-block-end: 0;
-    margin-inline: 0;
-  }
-}
-
 .nd-heading[data-nd-balance="true"] { text-wrap: balance; }
 .nd-heading[data-nd-tone="muted"] { color: var(--nc-color-fg-muted); }
 .nd-heading[data-nd-tone="accent"] { color: var(--nc-color-accent); }
@@ -4378,14 +4329,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 .nd-text[data-nd-numeric="true"] { font-variant-numeric: tabular-nums; }
 
 .nd-paragraph { max-inline-size: var(--noctua-measure); }
-
-/* A paragraph's margins: the browser's spacing taken away, in the layer any
-   rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-paragraph {
-    margin: 0;
-  }
-}
 .nd-paragraph[data-nd-size="small"] { font-size: var(--noctua-size-small); }
 .nd-paragraph[data-nd-size="lead"] {
   font-size: var(--noctua-size-lead);
@@ -4934,14 +4877,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   font-style: normal;
 }
 
-/* A list's margins: the browser's spacing taken away, in the layer any rule of
-   the page's beats (`base.css`). Its indent is its own. */
-@layer noctua-defaults {
-  .nd-list {
-    margin: 0;
-  }
-}
-
 .nd-list {
   padding-inline-start: var(--noctua-space-6);
   display: flex;
@@ -5225,14 +5160,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 .nd-pagination-summary {
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
-}
-
-/* A paragraph: the browser's spacing taken away, in the layer any rule of the
-   page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-pagination-summary {
-    margin: 0;
-  }
 }
 
 .nd-pagination[data-nd-size="small"] .nd-pagination-link {
@@ -7515,16 +7442,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);
 }
-
-/* The labels and the note are paragraphs: the browser's spacing taken away, in
-   the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-search-group-label,
-  .nd-search-recent-label,
-  .nd-search-note {
-    margin: 0;
-  }
-}
 /* Nothing to say takes no room. `:empty` rather than a `hidden` the script
    would have to remember to write. */
 .nd-search-note:empty { display: none; }
@@ -7810,14 +7727,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 .nd-disclosure-text {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-
-/* A heading where the caller asks for one: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-disclosure-text {
-    margin: 0;
-  }
 }
 
 .nd-disclosure-marker {
@@ -12764,16 +12673,6 @@ because a specimen of a `needs_name` component must not render a
 /* A group with no option showing is a name over nothing, too. */
 .nd-option-group:not(:has(.nd-option-item:not([hidden]))) {
   display: none;
-}
-
-/* A group's label and the live region the sentence is said in are paragraphs:
-   the browser's spacing taken away, in the layer any rule of the page's beats
-   (`base.css`). */
-@layer noctua-defaults {
-  .nd-option-group-label,
-  .nd-option-list-note {
-    margin: 0;
-  }
 }
 
 /* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.

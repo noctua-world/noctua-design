@@ -27,14 +27,6 @@
   overflow-wrap: anywhere;
 }
 
-/* A heading where the caller asks for one: the browser's spacing taken away,
-   in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-disclosure-text {
-    margin: 0;
-  }
-}
-
 .nd-disclosure-marker {
   flex-shrink: 0;
 }

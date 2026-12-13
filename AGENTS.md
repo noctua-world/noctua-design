@@ -594,34 +594,39 @@ installed into, so `--noctua-font-ui` and `--noctua-font-display` are handles th
 component names a face only where its content needs that one, as code needs the mono face, and
 always through `var(--noctua-font-*)` (invariant 3).
 
-**No component leans on the page's reset.** A paragraph, a heading, a list, a figure and a
-quotation come with margins of their own, and the site's shell takes them away on bare tags. A
-consumer's page need not, so **every part a component renders as a block the browser spaces sets
-its own margins and padding**, `margin: 0` where it wants none. A part that set only its bottom
-margin kept the browser's top one on such a page, and a checkbox's hint stood a line below its
-label. `margins.spec.js` measures each part with the site's reset taken away and again under a
-consumer's: on every page, on the conformance page, which loads no stylesheet of the site's, and
-for every part either half or a script can build, read off the generated sources, on its own.
-**And what a component only takes from the browser, every rule of the page's gives back.** Such a
-zero is written in `@layer noctua-defaults`, which `base.css` names before any rule, so the layer
-is the first: an author rule outside any layer beats every layer whatever its weight, so a zero
-written outside one undoes a page's `mt-4` or `space-y-4` wherever its utilities are layered, as
-Tailwind's are. A length a component spaces a block with stays outside the layer, and so does every
-zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and side: a zero written
-outside the layer since fails there, and moving one of those into it is a change of its own. The
-cut a `FooterLine` makes across the part of the page's that gives way is in the layer too, so the
-part's own overflow and the page's beat it (see "The window's footer"). The place a focused
-`TabPanel` takes to draw its ring is not: `dist/tabs.js` asks for it only where the page left the
-panel in the flow (see "A ring follows the shape of what it marks"). The corners a control that draws no box of its own rounds its ring with are not: they are set with the
-focus, outside any layer, as in 0.4.0 (see "A ring follows the shape of what it marks").
-**The layer asks one thing of a page that 0.4.0 did not: its own layers are named after the
-system's sheets.** A layer ranks by where it is first named, and no sheet can rank below a layer
-the page has already named, so a page that names its layers first, as an entry stylesheet with
-`@import "tailwindcss"` linked before `components.css` does, ranks `noctua-defaults` over them, and
-the zeros, the cut and the place above win over its utilities. `margins.spec.js` holds both orders,
-and the three READMEs say it where a page links the sheets and where it imports Tailwind; no check
-of this repository can see a consumer's page, so a release that changes what is in the layer says
-so in its notes.
+**No component leans on the page's reset for what it spaces, and none takes away what a page
+spaces.** A paragraph, a heading, a list, a figure and a quotation come with margins of their
+own, and the site's shell takes them away on bare tags. A component sets the margins it spaces a
+part with, and the zeros 0.4.0 shipped, so such a part is drawn the same on a page with no reset.
+**What 0.4.0 left to the page stays the page's**: the margins a browser gives a component's
+paragraph, heading or list, a choice's hint or a list's note, which a page with no reset of its own
+draws with the browser's, as it did with 0.4.0. **A zero for one of those is a change a caller
+must act on.** Written outside any layer it beats every rule of a page's in a layer, whatever its
+weight, so it undoes `mt-4` or `space-y-4` wherever the page's utilities are layered, as
+Tailwind's are; written in a layer it ranks over every layer a page names before the system's
+sheets, as an entry stylesheet with `@import "tailwindcss"` linked before `components.css` names
+them. Either took from a page made for 0.4.0 the spacing it gave a paragraph or a heading, so it
+ships in a release marked breaking, with what a caller does (see "Publishing"), and never in a
+patch. `margins.spec.js` holds both halves: each part is measured with the site's reset taken away
+and again under a consumer's, on every page, on the conformance page, which loads no stylesheet of
+the site's, and for every part either half or a script can build, read off the generated sources,
+on its own, and only the sides `LEFT_TO_THE_PAGE` names by class may differ; and each part is drawn
+under a rule in a layer of the page's spacing every side, named after the system's sheets and
+named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
+`UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
+Tailwind's four layers named first.
+**`@layer noctua-defaults` holds one rule**: the cut a `FooterLine` makes across the part of the
+page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for. Written in the
+layer, the part's own overflow and the page's beat it (see "The window's footer"), in a layer the
+page names after the system's sheets or in none. `base.css` names the layer before any rule; a
+page that loads the script and names its own layers first ranks the layer over them, and its
+layered overflow on that part loses to the cut, which the three READMEs say where a page imports
+Tailwind. The place a focused `TabPanel` takes to draw its ring is not in the layer: `dist/tabs.js`
+asks for it only where the page left the panel in the flow (see "A ring follows the shape of what
+it marks"). Nor are the corners a control that draws no box of its own rounds its ring with: they
+are set with the focus, outside any layer, as in 0.4.0 (see the same section). No check of this
+repository can see a consumer's page, so a release that changes what is in the layer says so in
+its notes.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 

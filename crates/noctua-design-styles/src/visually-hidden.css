@@ -30,11 +30,3 @@ span.nd-search-input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* A name kept for a screen reader may be a paragraph: the browser's spacing
-   taken away, in the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-visually-hidden {
-    margin: 0;
-  }
-}

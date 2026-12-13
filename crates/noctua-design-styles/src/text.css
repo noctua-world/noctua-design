@@ -20,16 +20,6 @@
   margin-block-start: var(--noctua-space-heading);
 }
 
-/* No room under it and none beside it: the browser's spacing taken away, in
-   the layer any rule of the page's beats (`base.css`). The room above it is
-   its own. */
-@layer noctua-defaults {
-  .nd-heading {
-    margin-block-end: 0;
-    margin-inline: 0;
-  }
-}
-
 .nd-heading[data-nd-balance="true"] { text-wrap: balance; }
 .nd-heading[data-nd-tone="muted"] { color: var(--nc-color-fg-muted); }
 .nd-heading[data-nd-tone="accent"] { color: var(--nc-color-accent); }
@@ -67,14 +57,6 @@
 .nd-text[data-nd-numeric="true"] { font-variant-numeric: tabular-nums; }
 
 .nd-paragraph { max-inline-size: var(--noctua-measure); }
-
-/* A paragraph's margins: the browser's spacing taken away, in the layer any
-   rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-paragraph {
-    margin: 0;
-  }
-}
 .nd-paragraph[data-nd-size="small"] { font-size: var(--noctua-size-small); }
 .nd-paragraph[data-nd-size="lead"] {
   font-size: var(--noctua-size-lead);

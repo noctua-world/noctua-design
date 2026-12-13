@@ -272,16 +272,6 @@
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);
 }
-
-/* The labels and the note are paragraphs: the browser's spacing taken away, in
-   the layer any rule of the page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-search-group-label,
-  .nd-search-recent-label,
-  .nd-search-note {
-    margin: 0;
-  }
-}
 /* Nothing to say takes no room. `:empty` rather than a `hidden` the script
    would have to remember to write. */
 .nd-search-note:empty { display: none; }

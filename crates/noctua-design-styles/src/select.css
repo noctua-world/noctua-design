@@ -430,11 +430,3 @@
 .nd-select-note[hidden] {
   display: none;
 }
-
-/* A paragraph: the browser's spacing taken away, in the layer any rule of the
-   page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-select-note {
-    margin: 0;
-  }
-}

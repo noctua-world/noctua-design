@@ -34,16 +34,20 @@
 //! written down because they are the price of the components looking right, and
 //! a consumer should meet them here rather than discover them.
 //!
-//! **No reset ships.** A component sets the margins and the padding of every
-//! block it renders that a browser spaces by itself, a paragraph, a heading, a
-//! list or a figure, so a page with no reset of its own draws it as the site
-//! does (`tests/browser/margins.spec.js`). A margin it only takes away is
-//! written in the `noctua-defaults` cascade layer, which `base.css` names
-//! first, so every rule of the page's beats it, in a layer of its own or in
-//! none. A control that draws no box of its own has no corners at rest, and
-//! takes a control's with the focus, outside any layer, as in 0.4.0, so its
-//! ring is rounded under a page's layered reset. The sizes are written for
-//! `box-sizing: border-box`. The site's shell sets it on everything, and a
+//! **No reset ships.** A component sets the margins it spaces a block with,
+//! and the zeros 0.4.0 shipped. The margins a browser gives a paragraph, a
+//! heading or a list it leaves to the page, as 0.4.0 did: a zero written for
+//! them takes a page's own spacing away, every layered utility of the page's
+//! if it is written outside any layer, and the utilities in a layer the page
+//! names before the system's sheets if it is written in one
+//! (`tests/browser/margins.spec.js`). So a page with no reset of its own draws
+//! those blocks with the browser's margins. The `noctua-defaults` cascade layer
+//! `base.css` names first holds only the cut `dist/footer-line.js` asks for,
+//! which every rule of the page's beats, in a layer named after the system's
+//! sheets or in none. A control that draws no box of its own has no corners at
+//! rest, and takes a control's with the focus, outside any layer, as in 0.4.0,
+//! so its ring is rounded under a page's layered reset. The sizes are written
+//! for `box-sizing: border-box`. The site's shell sets it on everything, and a
 //! component declares it only where it measured a need, so a page that leaves
 //! it unset draws some boxes larger by their padding and border.
 //!

@@ -1,26 +1,31 @@
 
 
-/* WHAT A COMPONENT TAKES FROM THE BROWSER, ANY RULE OF THE PAGE'S GIVES BACK.
+/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
  *
- * A component takes away the margins a browser gives a paragraph, a heading or
- * a list, so a page with no reset of its own draws it as the site does. A rule
- * written outside any layer beats every rule inside one, whatever its weight,
- * so a zero written outside one undid a page's own spacing wherever the page
- * keeps it in a layer, as every utility of Tailwind's is: `mt-4` on a
- * paragraph, `mb-6` on a heading. Those zeros are written in this layer, named
- * here before any rule so it is the first, and every rule of the page's beats
- * them: in a layer of its own, or in none. A layer is ordered by where it is
- * first named, so a page that names its layers before it links this sheet puts
- * them under this one. What a component spaces with a length of its own, and
- * every zero 0.4.0 shipped, stays outside it.
+ * This layer holds one rule: the cut a `FooterLine` makes across the line, on
+ * the part of a page's that gives way, which `dist/footer-line.js` asks for
+ * (`footer.css`). Written in it, the part's own overflow and the page's beat
+ * it, in a layer of the page's own or in none. A layer is ordered by where it
+ * is first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there a page's
+ * layered overflow on that part loses to the cut. 0.4.0 had neither the script
+ * nor the layer, so a page made for 0.4.0 meets neither.
  *
- * The cut a `FooterLine` makes across the line, on the part of a page's that
- * gives way, is written here too, so the part's own overflow and the page's
- * beat it (`footer.css`). The place a `TabPanel` takes to draw its ring is not:
- * `dist/tabs.js` asks for it only where the page left the panel in the flow
- * (`otp-field.css`). The corners a control that draws no box of its own rounds
- * its ring with are not here: they are set with the focus, outside any layer,
- * as 0.4.0 set them (below). */
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The place a `TabPanel` takes to draw its ring is not here: `dist/tabs.js`
+ * asks for it only where the page left the panel in the flow
+ * (`otp-field.css`). Nor are the corners a control that draws no box of its
+ * own rounds its ring with: they are set with the focus, outside any layer, as
+ * 0.4.0 set them (below). */
 @layer noctua-defaults;
 
 :root {

@@ -107,14 +107,6 @@
   color: var(--nc-color-fg-muted);
 }
 
-/* A paragraph: the browser's spacing taken away, in the layer any rule of the
-   page's beats (`base.css`). */
-@layer noctua-defaults {
-  .nd-pagination-summary {
-    margin: 0;
-  }
-}
-
 .nd-pagination[data-nd-size="small"] .nd-pagination-link {
   min-inline-size: var(--noctua-space-8);
   min-block-size: var(--noctua-space-8);

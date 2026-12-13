@@ -31,9 +31,11 @@ that list, generated, in the one order that works:
 
 **Two things fail silently if you skip them.** The order is load-bearing —
 `components.css` last, so your own stylesheet linked after it still wins. (The
-margins a component only takes away from the browser are in a cascade layer of
-their own, `noctua-defaults`, which any rule of yours beats, in a layer or in
-none; name your own layers after these links, which 0.4.0 did not ask.) And
+one rule the system writes in a cascade layer, `noctua-defaults`, is the cut a
+footer line makes once `footer-line.js` runs, which a rule of yours on the part
+it cuts beats, in a layer named after these links or in none. The margins a
+browser gives a component's paragraph, heading or list are your page's, as in
+0.4.0.) And
 `bootstrap.html` has to run inline in `<head>`: it stamps the theme attributes
 before the first paint, and without it the page has **no palette at all**,
 because this system's default palette is scope-anchored. (Writing
@@ -73,14 +75,15 @@ stylesheet:
 @import "./static/dist/tailwind/bridge.css";
 ```
 
-**Link the entry stylesheet after the system's sheets.** `@import "tailwindcss"`
-names Tailwind's cascade layers, and a layer ranks by where it is first named.
-Named before `components.css`, they rank under `noctua-defaults`, and what it
-holds beats a utility: `mt-4` on a component's paragraph or heading, an overflow
-utility on the part of a footer line that gives way, and a position utility on
-a tab's panel lose to it. A bundler that injects the entry stylesheet decides where it
-lands, so check that it lands after the links. 0.4.0 put nothing in a layer and
-asked for no such order.
+**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
+`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
+where it is first named. Named before `components.css`, they rank under
+`noctua-defaults`, and the cut a footer line makes across the part of yours that
+gives way beats an overflow utility on that part. A bundler that injects the
+entry stylesheet decides where it lands. Nothing else of the system's is in a
+layer, so a page that does not load that script may link its sheets in either
+order, as with 0.4.0, and Tailwind's preflight, in its `base` layer, takes the
+browser's margins off a component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
