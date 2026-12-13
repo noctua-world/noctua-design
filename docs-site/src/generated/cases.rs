@@ -771,6 +771,33 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Drawer",
+        "case-drawer-10",
+        &[Node::Component {
+            name: "Drawer",
+            props: &[
+                ("ceiling", Value::Bool(true)),
+                ("label", Value::Data("Drawer")),
+                ("name", Value::Data("pages")),
+                ("share", Value::Data("20")),
+            ],
+            children: &[Node::Text(Value::Data("Commands"))],
+        }],
+    ),
+    (
+        "Drawer",
+        "case-drawer-11",
+        &[Node::Component {
+            name: "Drawer",
+            props: &[
+                ("label", Value::Data("Drawer")),
+                ("name", Value::Data("pages")),
+                ("share", Value::Data("20")),
+            ],
+            children: &[Node::Text(Value::Data("Commands"))],
+        }],
+    ),
+    (
         "ErrorSummary",
         "case-error-summary-0",
         &[Node::Component {

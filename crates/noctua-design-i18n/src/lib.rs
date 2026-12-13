@@ -1450,6 +1450,8 @@ pub enum Key {
     ExampleDrawerScroll,
     /// `example.drawer.share`
     ExampleDrawerShare,
+    /// `example.drawer.ceiling`
+    ExampleDrawerCeiling,
     /// `example.drawer-rail.controls`
     ExampleDrawerRailControls,
     /// `example.drawer-rail.tabs`
@@ -4484,6 +4486,8 @@ pub enum Key {
     ComponentDrawerPropSideDoc,
     /// `component.drawer.prop.share.doc`
     ComponentDrawerPropShareDoc,
+    /// `component.drawer.prop.ceiling.doc`
+    ComponentDrawerPropCeilingDoc,
     /// `component.drawer.prop.collapsed.doc`
     ComponentDrawerPropCollapsedDoc,
     /// `component.drawer.prop.children.doc`
@@ -7014,7 +7018,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3445] = [
+    pub const ALL: [Self; 3447] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7680,6 +7684,7 @@ impl Key {
         Self::ExampleDrawerSide,
         Self::ExampleDrawerScroll,
         Self::ExampleDrawerShare,
+        Self::ExampleDrawerCeiling,
         Self::ExampleDrawerRailControls,
         Self::ExampleDrawerRailTabs,
         Self::ExampleDrawerRailBoth,
@@ -9197,6 +9202,7 @@ impl Key {
         Self::ComponentDrawerPropLabelDoc,
         Self::ComponentDrawerPropSideDoc,
         Self::ComponentDrawerPropShareDoc,
+        Self::ComponentDrawerPropCeilingDoc,
         Self::ComponentDrawerPropCollapsedDoc,
         Self::ComponentDrawerPropChildrenDoc,
         Self::ComponentDrawerKeyTabName,
@@ -11131,6 +11137,7 @@ impl Key {
             Self::ExampleDrawerSide => "example.drawer.side",
             Self::ExampleDrawerScroll => "example.drawer.scroll",
             Self::ExampleDrawerShare => "example.drawer.share",
+            Self::ExampleDrawerCeiling => "example.drawer.ceiling",
             Self::ExampleDrawerRailControls => "example.drawer-rail.controls",
             Self::ExampleDrawerRailTabs => "example.drawer-rail.tabs",
             Self::ExampleDrawerRailBoth => "example.drawer-rail.both",
@@ -12894,6 +12901,7 @@ impl Key {
             Self::ComponentDrawerPropLabelDoc => "component.drawer.prop.label.doc",
             Self::ComponentDrawerPropSideDoc => "component.drawer.prop.side.doc",
             Self::ComponentDrawerPropShareDoc => "component.drawer.prop.share.doc",
+            Self::ComponentDrawerPropCeilingDoc => "component.drawer.prop.ceiling.doc",
             Self::ComponentDrawerPropCollapsedDoc => "component.drawer.prop.collapsed.doc",
             Self::ComponentDrawerPropChildrenDoc => "component.drawer.prop.children.doc",
             Self::ComponentDrawerKeyTabName => "component.drawer.key.tab.name",
@@ -15781,6 +15789,9 @@ impl Locale {
                 }
                 Key::ExampleDrawerShare => {
                     "`share` keeps a share of the room the footer leaves, whatever is in the drawer. In a block box it is of the whole box."
+                }
+                Key::ExampleDrawerCeiling => {
+                    "With `ceiling`, `share` is the most the drawer takes. It is as tall as what is in it, up to that share, and the rest goes back to the work."
                 }
                 Key::ExampleDrawerRailControls => {
                     "A rail is as wide as a footer's corner and as tall as the drawer. It holds a `Toolbar` drawn as a rail."
@@ -18910,6 +18921,9 @@ impl Locale {
                 }
                 Key::ComponentDrawerPropShareDoc => {
                     "A whole percentage from `1` to `100`, held to `--noctua-shell-drawer-max`. It is of the room a footer leaves, in a flex column whose work has `flex: 1 1 0`. In a block box it is of the box, and in a grid of its row. Without it, the content sizes it."
+                }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "Whether `share` is the most the drawer takes rather than what it takes. On, the drawer is as large as its content, up to its share, as it is up to the cap without `share`. A block box reads no ceiling of content, so there it is the share."
                 }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "Whether the drawer is shut. A collapsed drawer keeps what is in it and shows none of it. It is out of the tab order and hidden from assistive technology."
@@ -23597,6 +23611,9 @@ impl Locale {
                 Key::ExampleDrawerShare => {
                     "`share` reserva uma fração do espaço que o rodapé deixa, seja qual for o conteúdo. Numa caixa em bloco é da caixa inteira."
                 }
+                Key::ExampleDrawerCeiling => {
+                    "Com `ceiling`, `share` é o máximo que a gaveta toma. Ela fica da altura do que contém, até essa fração, e o resto volta para o trabalho."
+                }
                 Key::ExampleDrawerRailControls => {
                     "Um trilho tem a largura de um canto do rodapé e a altura da gaveta. Ele guarda uma `Toolbar` desenhada como trilho."
                 }
@@ -26751,6 +26768,9 @@ impl Locale {
                 }
                 Key::ComponentDrawerPropShareDoc => {
                     "Uma porcentagem inteira de `1` a `100`, limitada a `--noctua-shell-drawer-max`. É do espaço que o rodapé deixa, numa coluna flex cujo trabalho tem `flex: 1 1 0`. Numa caixa em bloco é da caixa, e numa grade da sua linha. Sem ela, vale o conteúdo."
+                }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "Se `share` é o máximo que a gaveta toma em vez do que ela toma. Ligado, a gaveta fica do tamanho do conteúdo, até a fração, como fica até o limite sem `share`. Uma caixa em bloco não lê teto de conteúdo, então lá ela fica na fração."
                 }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "Se a gaveta está fechada. Uma gaveta recolhida mantém o que está nela e não mostra nada. Fica fora da ordem de tabulação e escondida da tecnologia assistiva."
@@ -31484,6 +31504,9 @@ impl Locale {
                 Key::ExampleDrawerShare => {
                     "⟦`shaaree` keeeeps aa shaaree oof thee roooom thee fooooteer leeaavees, whaateeveer iis iin thee draaweer. IIn aa bloock boox iit iis oof thee whoolee boox.⟧"
                 }
+                Key::ExampleDrawerCeiling => {
+                    "⟦Wiith `ceeiiliing`, `shaaree` iis thee moost thee draaweer taakees. IIt iis aas taall aas whaat iis iin iit, uup too thaat shaaree, aand thee reest gooees baack too thee woork.⟧"
+                }
                 Key::ExampleDrawerRailControls => {
                     "⟦AA raaiil iis aas wiidee aas aa fooooteer's coorneer aand aas taall aas thee draaweer. IIt hoolds aa `Toooolbaar` draawn aas aa raaiil.⟧"
                 }
@@ -34742,6 +34765,9 @@ impl Locale {
                 }
                 Key::ComponentDrawerPropShareDoc => {
                     "⟦AA whoolee peerceentaagee froom `1` too `100`, heeld too `--nooctuuaa-sheell-draaweer-maax`. IIt iis oof thee roooom aa fooooteer leeaavees, iin aa fleex cooluumn whoosee woork haas `fleex: 1 1 0`. IIn aa bloock boox iit iis oof thee boox, aand iin aa griid oof iits roow. Wiithoouut iit, thee coonteent siizees iit.⟧"
+                }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "⟦Wheetheer `shaaree` iis thee moost thee draaweer taakees raatheer thaan whaat iit taakees. OOn, thee draaweer iis aas laargee aas iits coonteent, uup too iits shaaree, aas iit iis uup too thee caap wiithoouut `shaaree`. AA bloock boox reeaads noo ceeiiliing oof coonteent, soo theeree iit iis thee shaaree.⟧"
                 }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "⟦Wheetheer thee draaweer iis shuut. AA coollaapseed draaweer keeeeps whaat iis iin iit aand shoows noonee oof iit. IIt iis oouut oof thee taab oordeer aand hiiddeen froom aassiistiivee teechnooloogy.⟧"

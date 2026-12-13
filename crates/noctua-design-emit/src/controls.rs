@@ -4318,6 +4318,9 @@ const DRAWER_DIOXUS: &str = r#"    let root = format!("nd-drawer {class}");
             "data-nd-side": side.as_str(),
             "data-nd-collapsed": if collapsed { "true" } else { "false" },
             "data-nd-share": share,
+            // Only when on: a drawer that does not ask for a ceiling is the
+            // markup it was before there was one.
+            "data-nd-ceiling": ceiling.then_some("true"),
             div { class: "nd-drawer-panel", {children} }
         }
     }
@@ -4342,6 +4345,8 @@ const DRAWER_REACT: &str = r#"  const root = ["nd-drawer", className].filter(Boo
       "data-nd-side": side ?? "bottom",
       "data-nd-collapsed": String(collapsed ?? false),
       "data-nd-share": share_,
+      // See the Dioxus half: written only when on.
+      "data-nd-ceiling": ceiling ? "true" : undefined,
       ...rest,
     },
     // See the Dioxus half: the one thing in the track that slides.

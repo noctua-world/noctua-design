@@ -19,6 +19,8 @@ export interface DrawerProps {
   side?: DrawerSide;
   /** A whole percentage from `1` to `100`, held to `--noctua-shell-drawer-max`. It is of the room a footer leaves, in a flex column whose work has `flex: 1 1 0`. In a block box it is of the box, and in a grid of its row. Without it, the content sizes it. */
   share?: string;
+  /** Whether `share` is the most the drawer takes rather than what it takes. On, the drawer is as large as its content, up to its share, as it is up to the cap without `share`. A block box reads no ceiling of content, so there it is the share. */
+  ceiling?: boolean;
   /** Whether the drawer is shut. A collapsed drawer keeps what is in it and shows none of it. It is out of the tab order and hidden from assistive technology. */
   collapsed?: boolean;
   className?: string;

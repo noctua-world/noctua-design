@@ -187,6 +187,10 @@ and the rest of what is in it scrolls. A work that starts from its content
 (`flex: 1 1 auto`) can leave the drawer no room, and an open drawer then stands
 at its floor, `--noctua-target-min`.
 
+With `ceiling` as well, `share` is the most a drawer takes. In that flex column
+it is as tall as what is in it, up to the share, and the work takes the rest. A
+block box reads no such ceiling, so there the drawer stands at its share.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.

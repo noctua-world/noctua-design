@@ -2450,6 +2450,12 @@ const DRAWER: &[Example] = &[
         r#"Footer { … } above Drawer { share: "30", … }"#,
         Key::ExampleDrawerShare
     ),
+    // THE SAME SHARE AS A CEILING. Little in it, so the drawer is its content
+    // and the rest of the share goes back to the work.
+    example!(
+        r#"Footer { … } above Drawer { share: "30", ceiling: true, … }"#,
+        Key::ExampleDrawerCeiling
+    ),
 ];
 
 const DRAWER_RAIL: &[Example] = &[

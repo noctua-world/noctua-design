@@ -58,6 +58,8 @@
   {"component": "Drawer", "id": "case-drawer-7", "name": "a share is written as its whole percentage, for the stylesheet's rule", "steps": [], "expect": {"attrs": {"data-nd-share": "35"}}},
   {"component": "Drawer", "id": "case-drawer-8", "name": "a share that is no whole percentage writes nothing", "steps": [], "expect": {"absent": ["data-nd-share"]}},
   {"component": "Drawer", "id": "case-drawer-9", "name": "a share past a hundred writes nothing either", "steps": [], "expect": {"absent": ["data-nd-share"]}},
+  {"component": "Drawer", "id": "case-drawer-10", "name": "a share that is a ceiling says so beside the share", "steps": [], "expect": {"attrs": {"data-nd-ceiling": "true", "data-nd-share": "20"}}},
+  {"component": "Drawer", "id": "case-drawer-11", "name": "a drawer that asks for no ceiling writes none", "steps": [], "expect": {"attrs": {"data-nd-share": "20"}, "absent": ["data-nd-ceiling"]}},
   {"component": "ErrorSummary", "id": "case-error-summary-0", "name": "it is named, and its entries are links to the controls they name", "steps": [], "expect": {"attrs": {"data-nd-error-summary": "signup"}, "present": ["a[href='#email']"]}},
   {"component": "ErrorSummary", "id": "case-error-summary-1", "name": "the box is not a tab stop, and can still be focused", "steps": [], "expect": {"attrs": {"tabindex": "-1"}}},
   {"component": "ErrorSummary", "id": "case-error-summary-2", "name": "a summary with nothing in it marks itself empty, so nothing draws an empty box", "steps": [], "expect": {"attrs": {"data-nd-empty": "", "data-nd-focus": "true"}}},

@@ -4636,6 +4636,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentDrawerPropShareDoc,
             },
             DocProp {
+                name: "ceiling",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: Some("data-nd-ceiling"),
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentDrawerPropCeilingDoc,
+            },
+            DocProp {
                 name: "collapsed",
                 kind: "bool",
                 values: &[],

@@ -597,6 +597,134 @@ test("a drawer at a side given a share is that share of the row across, and shut
   expect((await box(one)).width, "a shut side drawer keeps its share").toBeLessThanOrEqual(0.5);
 });
 
+// A SHARE THAT IS A CEILING. An interface that keeps a share for a drawer it
+// resizes may open a short list in it, and the list was drawn at the whole
+// share with empty room under it, or with no share at the cap of the window,
+// past what the reader chose. With `ceiling` the share is the most it takes.
+test("a drawer whose share is a ceiling is as tall as its content, up to its share", async ({ page }) => {
+  await open(page);
+  const frame = windowOf(page, "drawer-ceiling");
+  const one = drawer(page, "drawer-ceiling");
+  await frame.scrollIntoViewIfNeeded();
+  const limit = await share(page);
+  const room = await roomOf(frame);
+  expect(room).toBeGreaterThan(100);
+  await expect(one).toHaveAttribute("data-nd-share", "30");
+  await expect(one).toHaveAttribute("data-nd-ceiling", "true");
+
+  // WITH LITTLE IN IT, IT IS ITS CONTENT, and the rest is the work's.
+  const content = await box(one.locator(".nd-example-pane").first());
+  const little = (await box(one)).height;
+  expect(little, "a drawer with little in it is not as tall as its content").toBeCloseTo(content.height, 0);
+  expect(little, "a drawer with little in it stands at its whole share").toBeLessThan(room * 0.3 - 4);
+  const kept = (await box(frame.locator(".nd-example-work"))).height;
+
+  // WITH MORE IN IT THAN ITS SHARE, the share holds and the content scrolls.
+  await fill(one);
+  await settled(one);
+  expect((await box(one)).height, "a full drawer is not held to its share").toBeCloseTo(room * 0.3, 0);
+  const scroll = await one
+    .locator(".nd-drawer-panel > :not(.nd-drawer-rail)")
+    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(scroll, "what does not fit does not scroll").toBeGreaterThan(1);
+
+  // A CEILING PAST THE CAP IS THE CAP, and one under the floor is the floor.
+  const give = async (value) => {
+    await one.evaluate((el, next) => el.setAttribute("data-nd-share", next), value);
+    await settled(one);
+    return (await box(one)).height;
+  };
+  expect(await give("75"), "a ceiling past the cap is not held to it").toBeCloseTo(room * limit, 0);
+  expect(await give("10"), "a ceiling of 10 is not a tenth of the room").toBeCloseTo(room * 0.1, 0);
+  const floor = await token(page, "--noctua-target-min");
+  expect(await give("1"), "a ceiling under the floor is not the floor").toBeCloseTo(floor, 0);
+
+  // WITHOUT IT, THE SHARE IS THE HEIGHT AGAIN, as it was before this mode.
+  await one.evaluate((el) => {
+    el.removeAttribute("data-nd-ceiling");
+    el.setAttribute("data-nd-share", "30");
+    el.querySelector(".nd-example-pane").replaceChildren(el.querySelector(".nd-example-pane > *"));
+  });
+  await settled(one);
+  expect((await box(one)).height, "a share with no ceiling is not that share").toBeCloseTo(room * 0.3, 0);
+  // What the short drawer did not take was the work's.
+  const given = (await box(frame.locator(".nd-example-work"))).height;
+  expect(kept - given, "the room a short drawer leaves is not the work's").toBeCloseTo(room * 0.3 - little, 0);
+
+  // SHUT, IT IS NOTHING, and open again it is its content.
+  await one.evaluate((el) => {
+    el.setAttribute("data-nd-ceiling", "true");
+    el.setAttribute("data-nd-collapsed", "true");
+  });
+  await settled(one);
+  expect((await box(one)).height, "a shut drawer with a ceiling keeps a height").toBeLessThanOrEqual(0.5);
+  await one.evaluate((el) => el.setAttribute("data-nd-collapsed", "false"));
+  await settled(one);
+  expect((await box(one)).height).toBeCloseTo(little, 0);
+});
+
+// AND IN A BOX THAT IS NO FLEX COLUMN, the share of the box and never more.
+// A content ceiling is read in a flex column, the window a drawer asks for. In
+// a block box the drawer asks for its share as a size, and neither Chromium
+// nor WebKit reads `max-content` as a ceiling on a height there, so a drawer
+// with no share stands at its cap and one whose share is a ceiling stands at
+// that share. What the ceiling never does there is let the drawer past it.
+test("in a box that is no flex column a ceiling is the share of the box, and never more", async ({ page }) => {
+  await open(page);
+  const frame = windowOf(page, "drawer-ceiling");
+  const one = drawer(page, "drawer-ceiling");
+  await frame.evaluate((el) => {
+    el.style.display = "block";
+    el.style.blockSize = "240px"; // allow-literal: the window the share was measured in
+  });
+  await frame.scrollIntoViewIfNeeded();
+  const edge = await inner(frame);
+  await settled(one);
+  expect((await box(one)).height, "a short drawer is past its share of the box").toBeLessThanOrEqual(
+    edge.height * 0.3 + 0.5,
+  );
+  await fill(one);
+  await settled(one);
+  expect((await box(one)).height, "a full drawer is not its share of the box").toBeCloseTo(edge.height * 0.3, 0);
+  const scroll = await one
+    .locator(".nd-drawer-panel > :not(.nd-drawer-rail)")
+    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(scroll, "what does not fit does not scroll").toBeGreaterThan(1);
+});
+
+test("a drawer at a side whose share is a ceiling is as wide as its content, up to its share", async ({ page }) => {
+  await open(page);
+  const frame = windowOf(page, "drawer-start");
+  const one = drawer(page, "drawer-start");
+  await frame.scrollIntoViewIfNeeded();
+  const edge = await inner(frame);
+  // With no share it is as wide as its content, which is narrower than 40%.
+  const { width: free, height } = await box(one);
+  expect(free).toBeLessThan(edge.width * 0.4 - 4);
+  const ask = async (ceiling) => {
+    await one.evaluate((el, on) => {
+      el.setAttribute("data-nd-share", "40");
+      if (on) el.setAttribute("data-nd-ceiling", "true");
+      else el.removeAttribute("data-nd-ceiling");
+    }, ceiling);
+    await settled(one);
+    return box(one);
+  };
+  // NARROWER THAN ITS SHARE, IT IS ITS CONTENT, and as tall as its side.
+  const narrow = await ask(true);
+  expect(narrow.width, "a narrow side drawer is not as wide as its content").toBeCloseTo(free, 0);
+  expect(narrow.height, "a side drawer with a ceiling left its side").toBeCloseTo(height, 0);
+  // The same share with no ceiling is that share, as it was.
+  expect((await ask(false)).width, "a side share with no ceiling is not that share").toBeCloseTo(edge.width * 0.4, 0);
+  // WIDER THAN ITS SHARE, the share holds.
+  await one.evaluate((el) => {
+    const words = el.querySelector(".nd-example-pane > *");
+    words.textContent = `${words.textContent} `.repeat(12);
+  });
+  expect((await ask(true)).width, "a wide side drawer is not held to its share").toBeCloseTo(edge.width * 0.4, 0);
+  expect((await inner(frame)).overflow, "the window scrolls sideways").toBeLessThanOrEqual(0);
+});
+
 test("a drawer stands at the side it names wherever it is written", async ({ page }) => {
   await open(page);
   const frame = windowOf(page, "drawer-start");

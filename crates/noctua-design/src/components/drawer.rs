@@ -53,6 +53,9 @@ pub fn Drawer(
     side: DrawerSide,
     /// A whole percentage from `1` to `100`, held to `--noctua-shell-drawer-max`. It is of the room a footer leaves, in a flex column whose work has `flex: 1 1 0`. In a block box it is of the box, and in a grid of its row. Without it, the content sizes it.
     share: Option<String>,
+    /// Whether `share` is the most the drawer takes rather than what it takes. On, the drawer is as large as its content, up to its share, as it is up to the cap without `share`. A block box reads no ceiling of content, so there it is the share.
+    #[props(default = false)]
+    ceiling: bool,
     /// Whether the drawer is shut. A collapsed drawer keeps what is in it and shows none of it. It is out of the tab order and hidden from assistive technology.
     #[props(default = false)]
     collapsed: bool,
@@ -87,6 +90,9 @@ pub fn Drawer(
             "data-nd-side": side.as_str(),
             "data-nd-collapsed": if collapsed { "true" } else { "false" },
             "data-nd-share": share,
+            // Only when on: a drawer that does not ask for a ceiling is the
+            // markup it was before there was one.
+            "data-nd-ceiling": ceiling.then_some("true"),
             div { class: "nd-drawer-panel", {children} }
         }
     }

@@ -1166,6 +1166,17 @@ drawer's height after its first frame. Both bodies write the attribute only for 
 from 1 to 100, as that number, because its presence is what takes the content's ceiling away. A
 test beside `sources()` holds the file to exactly those hundred rules.
 
+**`ceiling` makes the share the most a drawer takes, and is written only when it is on.** An
+interface that keeps a share for a drawer a reader resizes may open a short list in it. At the
+share the list stood over empty room, and with no share it grew to the cap, past the share the
+reader chose. `ceiling` is `data-nd-ceiling`, and with it the content is the ceiling again, under
+the share: in the flex column the rest goes back to the work, and at a side the drawer is as wide
+as its content, up to the share of its row. A block box reads no ceiling of content on a height,
+in Chromium or in WebKit, with `share` or without it: a drawer there with no share stands at the
+cap whatever is in it, and one with a ceiling at its share. The docs say so rather than promise
+it. A drawer that does not ask for a ceiling is the markup it was, and a share without one is the
+exact height it was. `tests/browser/drawer.spec.js` holds the three windows.
+
 **It slides by a grid track, and the hiding is the stylesheet's.** No engine moves a box between
 nothing and the size of its content, so the root is a grid of one track and `.nd-drawer-panel` is
 the one thing in it, with a floor of nothing on both axes. A drawer at its share slides by its
