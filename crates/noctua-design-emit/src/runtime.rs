@@ -14,7 +14,7 @@
 //! | `dist/split.js` | `enhanceSplits()` — the keys and the drag that move a `Split`'s line, and `nd-split-resize` |
 //! | `dist/key-capture.js` | `enhanceKeyCaptures()` — the shortcut a `KeyCapture` records, and `nd-key-capture-change` |
 //! | `dist/log.js` | `enhanceLogs()` — the end a `Log` follows, and `nd-log-follow` |
-//! | `dist/footer-line.js` | `enhanceFooterLines()` — `data-nd-cut` on a `FooterLine` that holds more than it shows |
+//! | `dist/footer-line.js` | `enhanceFooterLines()` — `data-nd-cut` on a `FooterLine` that holds more than it shows, and `data-nd-gives-way` on the part of it that gives way |
 //! | `dist/task-flow.js` | `enhanceTaskFlows()` — `nd-task-flow-draft`, `nd-task-flow-finish` and `nd-task-flow-go`, and the focus on a new task |
 //! | `dist/seats.js` | a host showing a second pointer or keyboard in the same window |
 //! | `dist/palettes/*.json` | the Noctua tab, one file per palette, fetched on demand |

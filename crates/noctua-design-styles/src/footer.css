@@ -108,7 +108,7 @@
 /* ONE LINE, AND WHAT DOES NOT FIT IS CUT. The box has the line's height and
    not its content's, and its children keep their own widths, so what reaches
    past the line's end is cut there and nothing wraps under it. On an `info`
-   line the last child gives way first (below). */
+   line the last part it lays out gives way first (below). */
 .nd-footer-line-content {
   display: flex;
   flex: 1 1 auto;
@@ -131,32 +131,39 @@
  *   * Words alone, with no element around them, are one line of text, and
  *     the line ends them. The line cut them at its own edge before, so this
  *     cuts nothing it did not.
- *   * Otherwise the last child gives way before the others, and where it lays
- *     its words out as text, at any depth of inline elements, it ends them. A
- *     control or a glyph never gives way, and a last child laid out as a row
- *     or a grid of its own is cut with no ellipsis. A last child laid out as
+ *   * Otherwise the last part the line lays out gives way before the others,
+ *     where it is an element, and where it lays its words out as text, at any
+ *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
+ *     `data-nd-gives-way`. Words after an element are a run of their own that
+ *     no rule can narrow, and the element before them gave way in their
+ *     place, squeezed to nothing: so where words come last no part gives way,
+ *     and the line cuts them at its own edge as it always did. A part out of
+ *     the flow, a name kept for a screen reader alone, is no part of the row.
+ *     A control or a glyph never gives way, and a part laid out as a row or a
+ *     grid of its own is cut with no ellipsis. A part laid out as
  *     `display: contents` draws no box to give way with, so what it holds is
  *     cut at the line's edge, as what comes before it is.
  *
- * Anything before the last child is cut as it always was. `clip` and not
- * `hidden`, so neither box is one that a focus or a search scrolls sideways.
- * `safe`, so words taller than the line show their first line. A modeline is
- * a row of controls, and what gives way in it is the caller's to cut.
+ * Anything before the part that gives way is cut as it always was. `clip`
+ * and not `hidden`, so neither box is one that a focus or a search scrolls
+ * sideways. `safe`, so words taller than the line show their first line. A
+ * modeline is a row of controls, and what gives way in it is the caller's to
+ * cut.
  *
- * THE LAST CHILD GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
+ * THE PART GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
  * advance: an italic f's hook past the last letter, a J's tail before the
  * first, and the marks Devanagari, Thai, Arabic and Vietnamese stack above and
  * below a letter. A box cut at the edges of its own words cut those off a line
- * with nothing to cut. So the last child cuts only where `dist/footer-line.js`
- * has written `data-nd-cut`, and then only across the line: a mark above or
- * below its letter stays whole. It is narrowed to the room left there too,
- * and nowhere else: narrowed and not cut, the words of a last child that
- * draws a box of its own, a key's chip or a fragment of code's veil, ran out
- * past its border on a line with no script. The script reads the line with
- * the last child narrowed (`data-nd-measuring`), where the ellipsis would be
- * drawn, so its answer is the same whether the line was cut before or not. A
- * line that fits, and every line with no script, is drawn as 0.4.0 drew it,
- * the last child whole and cut at the line's own edge. */
+ * with nothing to cut. So the part cuts only where `dist/footer-line.js` has
+ * written `data-nd-cut`, and then only across the line: a mark above or below
+ * its letter stays whole. It is narrowed to the room left there too, and
+ * nowhere else: narrowed and not cut, the words of a part that draws a box of
+ * its own, a key's chip or a fragment of code's veil, ran out past its border
+ * on a line with no script. The script reads the line with the part narrowed
+ * (`data-nd-measuring`), where the ellipsis would be drawn, so its answer is
+ * the same whether the line was cut before or not. A line that fits, and
+ * every line with no script, is drawn as 0.4.0 drew it, every part whole and
+ * cut at the line's own edge. */
 .nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content:not(:has(> *)) {
   display: block;
   align-content: safe center;
@@ -165,7 +172,7 @@
 
 .nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
   > .nd-footer-line-content
-  > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
   min-inline-size: 0;
   text-overflow: ellipsis;
 }
@@ -180,7 +187,7 @@
 @layer noctua-defaults {
   .nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
     > .nd-footer-line-content
-    > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+    > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
     overflow-x: clip;
     overflow-y: visible;
   }

@@ -306,6 +306,9 @@ test("taken back off, a line says nothing of a cut, and put back on, it says so 
   const footer = whole(page);
   const line = footer.locator('.nd-footer-line[data-nd-kind="info"]');
   await expect(line).toHaveAttribute("data-nd-cut", "true");
+  // The part that gives way is named by the script, and by nothing after it.
+  const giving = line.locator(".nd-footer-line-content > [data-nd-gives-way]");
+  await expect(giving, "the script names no part that gives way").toHaveCount(1);
   const module = await page.evaluateHandle(async () => {
     const tag = document.querySelector('script[type="module"][src*="shell.js"]');
     return import(new URL("footer-line.js", tag.src).href);
@@ -313,6 +316,7 @@ test("taken back off, a line says nothing of a cut, and put back on, it says so 
   await footer.evaluate((root, lines) => lines.releaseFooterLines(root), module);
   await expect(line).not.toHaveAttribute("data-nd-cut");
   await expect(line).not.toHaveAttribute("data-nd-enhanced");
+  await expect(giving, "a released line still names the part that gives way").toHaveCount(0);
   // Nothing measures it any more: words that change are not read.
   await line.locator(".nd-footer-line-content > span").last().evaluate((one) => {
     one.textContent += " and more";
@@ -321,6 +325,7 @@ test("taken back off, a line says nothing of a cut, and put back on, it says so 
   await expect(line).not.toHaveAttribute("data-nd-cut");
   await footer.evaluate((root, lines) => lines.enhanceFooterLines(root), module);
   await expect(line).toHaveAttribute("data-nd-cut", "true");
+  await expect(giving).toHaveCount(1);
 });
 
 /**
@@ -723,6 +728,45 @@ test("a part that cuts itself keeps its own cut on a cut line", async ({ page })
     const none = await as("visible");
     expect(none.equals(own), `${part}: the avatar's circle cuts nothing it shows, so this asks nothing`).toBe(false);
     expect(drawn.equals(own), `${part}: a cut line takes away the cut of an avatar`).toBe(true);
+  }
+});
+
+test("only the last part a cut line lays out gives way, and words after a part leave it whole", async ({ page }) => {
+  // WORDS AFTER A PART ARE A RUN OF THEIR OWN, which no rule can narrow, so
+  // the part before them gave way in their place, squeezed to nothing: a
+  // label before a path, a file's name in the middle of a sentence. A cut line
+  // that ends in words after a part is cut at its own edge as 0.4.0 cut it,
+  // and lays out what a modeline holding the same lays out, which the change
+  // did not touch. A glyph never gives way, so words after one are the same.
+  // A part is what the line lays out: a name kept for a screen reader alone,
+  // or a part with no box, after the words is no part, and the words' own
+  // part gives way and ends them in an ellipsis.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const said = "Saved the page to disk, with every picture and every page it opened";
+  const whole = [
+    "<b>File:</b> /home/someone/projects/a/very/long/path/that/does/not/fit/in/the/line/at/all.rs",
+    'Saved <code class="nd-code-inline" data-nd-tone="default">configuration-file-name.toml</code> to the folder the window keeps its settings in',
+    `${glyph} ${said}`,
+  ];
+  const ending = [
+    `<span>${said}</span><span class="nd-visually-hidden">in the drafts</span>`,
+    `<span>${said}</span><span hidden>in the drafts</span>`,
+  ];
+  await lines(page, 420, [...whole.flatMap((inside) => [["modeline", inside], ["info", inside]]), ...ending.map((inside) => ["info", inside])]);
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  const drawn = await paired(page, whole.length);
+  for (const [at, { modeline, info }] of drawn.entries()) {
+    expect(info.cut, `${whole[at]}: the line is not cut at 420, so this asks nothing`).toBe("true");
+    expect(info.at, `${whole[at]}: a cut info line squeezes a part before its words`).toEqual(modeline.at);
+  }
+  for (const [at, inside] of ending.entries()) {
+    const line = page.locator(`[data-probe="line-${2 * whole.length + at}"]`);
+    await expect(line, `${inside}: the line is not cut at 420, so this asks nothing`).toHaveAttribute("data-nd-cut", "true");
+    const words = line.locator(".nd-footer-line-content > span").first();
+    expect(await ellipsised(words), `${inside}: the words' own part does not end them in an ellipsis`).toBe(true);
   }
 });
 

@@ -31,7 +31,7 @@
 //! | `split.js` | `enhanceSplits()` — the keys and the drag that move the line between a `Split`'s two panes, and the event that says where it is |
 //! | `key-capture.js` | `enhanceKeyCaptures()` — listening for a shortcut, recording it as a chord of physical keys, the labels the layout prints, and the event that says what was recorded |
 //! | `log.js` | `enhanceLogs()` — keeping a `Log`'s newest line in view, stopping when the reader scrolls away or holds a selection, and the event that says which |
-//! | `footer-line.js` | `enhanceFooterLines()` — saying, as `data-nd-cut`, that a `FooterLine` holds more than it shows, so the control that expands it shows |
+//! | `footer-line.js` | `enhanceFooterLines()` — saying, as `data-nd-cut`, that a `FooterLine` holds more than it shows, so the control that expands it shows, and naming, as `data-nd-gives-way`, the part of an info line that gives way |
 //! | `task-flow.js` | `enhanceTaskFlows()` — the draft, the finish and the go a `TaskFlow` says, and the focus on the new task's heading |
 //! | `tabs.js` | `enhanceTabs()` — the panel that shows and the ones that stop being on the page, and `data-nd-scrolls` on each, which says whether its ring can be drawn over what it holds |
 //! | `date-input.js` | `enhanceDateInputs()` — the three boxes: stepping, paste, the locale's own order |
@@ -154,8 +154,8 @@ pub const KEY_CAPTURE_SOURCE: &str = "crates/noctua-design-runtime/src/key-captu
 /// `log.js`: the end a `Log` follows, and where it stops.
 pub const LOG_SOURCE: &str = "crates/noctua-design-runtime/src/log.js";
 
-/// `footer-line.js`: whether a `FooterLine` is cut, measured again as it
-/// changes.
+/// `footer-line.js`: whether a `FooterLine` is cut, and which part of it
+/// gives way, measured again as it changes.
 pub const FOOTER_LINE_SOURCE: &str = "crates/noctua-design-runtime/src/footer-line.js";
 
 /// `task-flow.js`: what a `TaskFlow` says, and the focus a new task takes.

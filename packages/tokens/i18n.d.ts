@@ -2316,6 +2316,7 @@ export type MessageKey =
   | "component.footer-line.prop.children.doc"
   | "component.footer-line.state.noticed.doc"
   | "component.footer-line.state.cut.doc"
+  | "component.footer-line.state.gives_way.doc"
   | "component.heading.a11y-notes"
   | "component.heading.prop.level.doc"
   | "component.heading.prop.size.doc"

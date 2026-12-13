@@ -1,7 +1,7 @@
 guidance = """
 Use a footer line for one line of a `Footer`. `kind` says which of the three it
 is, and the kind decides its shade and whether it stays one line tall. Put a
-status's words last, as text, so a cut ends them in an ellipsis.
+status's words last, in a `Text` or a span, so a cut ends them in an ellipsis.
 """
 
 [meta]
@@ -19,19 +19,25 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 #
 # A CUT SAYS IT IS ONE, AND THE ROW STAYS THE ROW IT WAS. An engine ends only a
 # box of lines of text with an ellipsis, so a one-line `info` line puts it where
-# its words are laid out as text: words alone, or the last child, which gives
-# way before the others. `children` says which markup ends in one. A notice's
-# words end in one on a line of any kind. A `modeline` is a row of controls,
-# and what gives way in it is the caller's to cut.
+# its words are laid out as text: words alone, or the last part the line lays
+# out, where that is an element, which gives way before the others.
+# `dist/footer-line.js` names that part, `data-nd-gives-way`. Words after an
+# element are a run of their own that no rule can narrow, and the element
+# before them gave way in their place, squeezed to nothing: where words come
+# last, no part gives way, and the line cuts them at its own edge as 0.4.0 did.
+# `children` says which markup ends in one. A notice's words end in one on a
+# line of any kind. A `modeline` is a row of controls, and what gives way in it
+# is the caller's to cut.
 #
 # A LINE THAT FITS CUTS NOTHING. A glyph draws past its advance, an italic f's
-# hook or a mark above a letter, so the last child and a notice's words are
-# cut, and end in an ellipsis, only on a line `dist/footer-line.js` has marked
-# cut, and then across the line only. A line that fits, and every line with no
-# script, draws them as 0.4.0 did, cut at the line's own edge. Words alone end
-# in one with no script, because the line cut them at that edge before. A last
-# child that cuts itself keeps its own cut: an `Avatar` cut across only lost
-# its circle in Chromium, so the line's cut is the one every other rule beats.
+# hook or a mark above a letter, so the part that gives way and a notice's
+# words are cut, and end in an ellipsis, only on a line `dist/footer-line.js`
+# has marked cut, and then across the line only. A line that fits, and every
+# line with no script, draws them as 0.4.0 did, cut at the line's own edge.
+# Words alone end in one with no script, because the line cut them at that
+# edge before. A part that gives way and cuts itself keeps its own cut: an
+# `Avatar` cut across only lost its circle in Chromium, so the line's cut is
+# the one every other rule beats.
 #
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
@@ -100,7 +106,7 @@ doc = "A notice, such as *The setting was saved.* It takes a line of one line fr
 
 [prop.children]
 type = "children"
-doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, words alone end in an ellipsis where cut. So do the words of its last child laid out as text, where `dist/footer-line.js` runs."
+doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, cut words alone end in an ellipsis. So do the words of a last element laid out as text, where `dist/footer-line.js` runs. Words after an element end in none."
 
 [state.noticed]
 attribute = "data-nd-notice"
@@ -108,7 +114,11 @@ doc = "Set while `notice` holds one. On a line of one line the content is put aw
 
 [state.cut]
 attribute = "data-nd-cut"
-doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and its last child and notice are cut at its end."
+doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and the part that gives way and the notice are cut."
+
+[state.gives_way]
+attribute = "data-nd-gives-way"
+doc = "Set by `dist/footer-line.js` on the part of an `info` line that gives way: the last part the line lays out, where that is an element. Absent where words come last, so the line cuts them at its own end."
 
 [a11y]
 notes = """

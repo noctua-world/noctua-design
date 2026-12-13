@@ -4736,6 +4736,8 @@ pub enum Key {
     ComponentFooterLineStateNoticedDoc,
     /// `component.footer-line.state.cut.doc`
     ComponentFooterLineStateCutDoc,
+    /// `component.footer-line.state.gives_way.doc`
+    ComponentFooterLineStateGivesWayDoc,
     /// `component.heading.a11y-notes`
     ComponentHeadingA11yNotes,
     /// `component.heading.prop.level.doc`
@@ -7040,7 +7042,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3458] = [
+    pub const ALL: [Self; 3459] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -9349,6 +9351,7 @@ impl Key {
         Self::ComponentFooterLinePropChildrenDoc,
         Self::ComponentFooterLineStateNoticedDoc,
         Self::ComponentFooterLineStateCutDoc,
+        Self::ComponentFooterLineStateGivesWayDoc,
         Self::ComponentHeadingA11yNotes,
         Self::ComponentHeadingPropLevelDoc,
         Self::ComponentHeadingPropSizeDoc,
@@ -13101,6 +13104,9 @@ impl Key {
             Self::ComponentFooterLinePropChildrenDoc => "component.footer-line.prop.children.doc",
             Self::ComponentFooterLineStateNoticedDoc => "component.footer-line.state.noticed.doc",
             Self::ComponentFooterLineStateCutDoc => "component.footer-line.state.cut.doc",
+            Self::ComponentFooterLineStateGivesWayDoc => {
+                "component.footer-line.state.gives_way.doc"
+            }
             Self::ComponentHeadingA11yNotes => "component.heading.a11y-notes",
             Self::ComponentHeadingPropLevelDoc => "component.heading.prop.level.doc",
             Self::ComponentHeadingPropSizeDoc => "component.heading.prop.size.doc",
@@ -19277,7 +19283,7 @@ impl Locale {
                     "The controls in the corner. Each is a `Button` with `hide_label`, so each has a name and shows only its icon."
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "Use a footer line for one line of a `Footer`. `kind` says which of the three it is, and the kind decides its shade and whether it stays one line tall. Put a status's words last, as text, so a cut ends them in an ellipsis."
+                    "Use a footer line for one line of a `Footer`. `kind` says which of the three it is, and the kind decides its shade and whether it stays one line tall. Put a status's words last, in a `Text` or a span, so a cut ends them in an ellipsis."
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the notice is a `role=\"status\"`, and the content and the control stay outside it."
@@ -19307,13 +19313,16 @@ impl Locale {
                     "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph. In an expanded line it comes first, its glyph beside its first line. Empty is no notice."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, words alone end in an ellipsis where cut. So do the words of its last child laid out as text, where `dist/footer-line.js` runs."
+                    "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, cut words alone end in an ellipsis. So do the words of a last element laid out as text, where `dist/footer-line.js` runs. Words after an element end in none."
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
                 }
                 Key::ComponentFooterLineStateCutDoc => {
-                    "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and its last child and notice are cut at its end."
+                    "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and the part that gives way and the notice are cut."
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "Set by `dist/footer-line.js` on the part of an `info` line that gives way: the last part the line lays out, where that is an element. Absent where words come last, so the line cuts them at its own end."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "The level must not skip. An `<h2>` followed by an `<h4>` leaves a gap in the outline a screen reader navigates by. Choose the level from the document and the size from the design."
@@ -27145,7 +27154,7 @@ impl Locale {
                     "Os controles no canto. Cada um é um `Button` com `hide_label`, então cada um tem nome e mostra só o ícone."
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "Use uma linha de rodapé para uma linha de um `Footer`. `kind` diz qual das três ela é, e o tipo decide o tom dela e se ela fica com uma linha de altura. Ponha as palavras de um estado por último, como texto, e um corte as termina em reticências."
+                    "Use uma linha de rodapé para uma linha de um `Footer`. `kind` diz qual das três ela é, e o tipo decide o tom dela e se ela fica com uma linha de altura. Ponha as palavras de um estado no fim, num `Text` ou span, e um corte as termina em reticências."
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "O controle que expande é um `<button>` de verdade com `aria-expanded`, escrito como `true` ou `false`. Ele tem pelo menos 24 pixels de lado, como pede a WCAG 2.5.8. Com `live`, o aviso é um `role=\"status\"`, e o conteúdo e o controle ficam fora dele."
@@ -27175,13 +27184,16 @@ impl Locale {
                     "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação. Numa linha expandida ele vem primeiro, com o glifo ao lado da primeira linha dele. Vazio não é aviso."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "O que a linha contém. Todo desenho nela é um `Icon`. Numa linha `info` de uma linha, palavras sozinhas terminam em reticências onde são cortadas. Onde `dist/footer-line.js` roda, as do último filho dispostas como texto também."
+                    "O que a linha contém. Todo desenho nela é um `Icon`. Numa linha `info` de uma linha, palavras sozinhas cortadas terminam em reticências. Onde `dist/footer-line.js` roda, as de um último elemento disposto como texto também. Após um elemento, não."
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Escrito enquanto `notice` tem um aviso. Numa linha de uma linha o conteúdo é guardado até o aviso sair."
                 }
                 Key::ComponentFooterLineStateCutDoc => {
-                    "Escrito por `dist/footer-line.js` enquanto o que a linha contém, ou o aviso dela, não aparece inteiro. Numa linha `prompt` só o aviso é medido. Com ele, o controle que expande a linha aparece, e o último filho e o aviso são cortados no fim dela."
+                    "Escrito por `dist/footer-line.js` enquanto o que a linha contém, ou o aviso dela, não aparece inteiro. Numa linha `prompt` só o aviso é medido. Com ele, o controle que expande a linha aparece, e a parte que cede e o aviso são cortados."
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "Escrito por `dist/footer-line.js` na parte de uma linha `info` que cede: a última parte que a linha dispõe, se ela for um elemento. Ausente quando as palavras vêm por último, e então a linha as corta no próprio fim."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "O nível não pode pular. Um `<h2>` seguido de um `<h4>` deixa um buraco no sumário pelo qual um leitor de tela navega. Escolha o nível pelo documento e o tamanho pelo desenho."
@@ -35165,7 +35177,7 @@ impl Locale {
                     "⟦Thee coontrools iin thee coorneer. EEaach iis aa `Buuttoon` wiith `hiidee_laabeel`, soo eeaach haas aa naamee aand shoows oonly iits iicoon.⟧"
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "⟦UUsee aa fooooteer liinee foor oonee liinee oof aa `Fooooteer`. `kiind` saays whiich oof thee threeee iit iis, aand thee kiind deeciidees iits shaadee aand wheetheer iit staays oonee liinee taall. Puut aa staatuus's woords laast, aas teext, soo aa cuut eends theem iin aan eelliipsiis.⟧"
+                    "⟦UUsee aa fooooteer liinee foor oonee liinee oof aa `Fooooteer`. `kiind` saays whiich oof thee threeee iit iis, aand thee kiind deeciidees iits shaadee aand wheetheer iit staays oonee liinee taall. Puut aa staatuus's woords laast, iin aa `Teext` oor aa spaan, soo aa cuut eends theem iin aan eelliipsiis.⟧"
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "⟦Thee eexpaandiing coontrool iis aa reeaal `<buuttoon>` wiith `aariiaa-eexpaandeed`, wriitteen aas `truuee` oor `faalsee`. IIt iis aat leeaast 24 piixeels squuaaree, aas WCAAG 2.5.8 aasks. Wiith `liivee`, thee nootiicee iis aa `roolee=\"staatuus\"`, aand thee coonteent aand thee coontrool staay oouutsiidee iit.⟧"
@@ -35195,13 +35207,16 @@ impl Locale {
                     "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph. IIn aan eexpaandeed liinee iit coomees fiirst, iits glyph beesiidee iits fiirst liinee. EEmpty iis noo nootiicee.⟧"
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`. OOn aa oonee-liinee `iinfoo` liinee, woords aaloonee eend iin aan eelliipsiis wheeree cuut. Soo doo thee woords oof iits laast chiild laaiid oouut aas teext, wheeree `diist/fooooteer-liinee.js` ruuns.⟧"
+                    "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`. OOn aa oonee-liinee `iinfoo` liinee, cuut woords aaloonee eend iin aan eelliipsiis. Soo doo thee woords oof aa laast eeleemeent laaiid oouut aas teext, wheeree `diist/fooooteer-liinee.js` ruuns. Woords aafteer aan eeleemeent eend iin noonee.⟧"
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "⟦Seet whiilee `nootiicee` hoolds oonee. OOn aa liinee oof oonee liinee thee coonteent iis puut aawaay uuntiil thee nootiicee iis goonee.⟧"
                 }
                 Key::ComponentFooterLineStateCutDoc => {
-                    "⟦Seet by `diist/fooooteer-liinee.js` whiilee whaat thee liinee hoolds, oor iits nootiicee, dooees noot aall shoow. OOn aa `proompt` liinee oonly thee nootiicee iis meeaasuureed. Whiilee iit iis seet, thee coontrool thaat eexpaands thee liinee shoows, aand iits laast chiild aand nootiicee aaree cuut aat iits eend.⟧"
+                    "⟦Seet by `diist/fooooteer-liinee.js` whiilee whaat thee liinee hoolds, oor iits nootiicee, dooees noot aall shoow. OOn aa `proompt` liinee oonly thee nootiicee iis meeaasuureed. Whiilee iit iis seet, thee coontrool thaat eexpaands thee liinee shoows, aand thee paart thaat giivees waay aand thee nootiicee aaree cuut.⟧"
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "⟦Seet by `diist/fooooteer-liinee.js` oon thee paart oof aan `iinfoo` liinee thaat giivees waay: thee laast paart thee liinee laays oouut, wheeree thaat iis aan eeleemeent. AAbseent wheeree woords coomee laast, soo thee liinee cuuts theem aat iits oown eend.⟧"
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "⟦Thee leeveel muust noot skiip. AAn `<h2>` foollooweed by aan `<h4>` leeaavees aa gaap iin thee oouutliinee aa screeeen reeaadeer naaviigaatees by. Choooosee thee leeveel froom thee doocuumeent aand thee siizee froom thee deesiign.⟧"

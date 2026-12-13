@@ -17,10 +17,20 @@
 //    as much as the line has. A part laid out as `display: contents` is none
 //    of them, because it draws no box: what it holds is walked where it
 //    stands.
-// 2. IT MEASURES AGAIN whenever the answer can change: the line changes size,
+// 2. IT NAMES THE PART OF AN INFO LINE THAT GIVES WAY, with
+//    `data-nd-gives-way`: the last part the line lays out, where that is an
+//    element. Words after an element are a run of their own that no rule can
+//    narrow, so the element before them gave way in their place and was
+//    squeezed to nothing, a label before a path or a file's name in a
+//    sentence. So where words come last, no part is named, and the line is
+//    cut at its own edge as 0.4.0 cut it. A part out of the flow, a name kept
+//    for a screen reader alone, and a part not drawn are no part of the row,
+//    and the part before them is the last. A part laid out as
+//    `display: contents` draws no box to give way with, and none is named.
+// 3. IT MEASURES AGAIN whenever the answer can change: the line changes size,
 //    what it holds changes, it expands or collapses, a notice comes or goes,
 //    or a face finishes loading and the words take another width.
-// 3. IT LETS GO OF A LINE TAKEN OFF THE PAGE. A line measured while it is off
+// 4. IT LETS GO OF A LINE TAKEN OFF THE PAGE. A line measured while it is off
 //    the page is released as `releaseFooterLines` would release it, and the
 //    lines kept for a loaded face are held weakly, so a page a router drops
 //    without releasing it first is not kept alive here.
@@ -41,14 +51,14 @@
 //     its padding edge, which is where a box cuts.
 //
 // AND THE PART THAT GIVES WAY IS MEASURED AS IT WILL CUT, BEFORE IT DOES. The
-// last child of an info line, and a notice's words, cut only on a line this
+// named part of an info line, and a notice's words, cut only on a line this
 // file has marked cut, because a box cut at the edges of its words cuts the
 // ink a glyph draws past them, an italic f's hook or a mark above a letter,
-// off a line that fits. The last child is narrowed to the room left only
+// off a line that fits. The named part is narrowed to the room left only
 // there too, because narrowed and not cut, the words of one that draws a box
 // of its own, a key's chip, ran out past its border on a line with no script.
 // So for as long as this file reads a line, the line carries
-// `data-nd-measuring`, and the stylesheet narrows the last child as it does a
+// `data-nd-measuring`, and the stylesheet narrows the named part as it does a
 // cut line's; and a child of the content or of the notice that ends its words
 // in an ellipsis is measured across the line as it cuts once it does, whether
 // it cuts yet or not. The line is cut where the ellipsis would be drawn, and
@@ -71,8 +81,15 @@
 // draws no ellipsis there and WebKit may, so a line WebKit ends that close to
 // its edge is not counted as cut, and its control waits for a pointer.
 
-/** The attribute this file writes, and the only one it leaves. */
+/** The attribute this file writes on a line, and the only one it leaves there. */
 const CUT = "data-nd-cut";
+
+/**
+ * The attribute this file writes on the part of an info line that gives way,
+ * and the only one it leaves on what the caller put in the line. Not watched:
+ * which part it is follows from what the line holds, which is.
+ */
+const GIVES = "data-nd-gives-way";
 
 /**
  * The attribute the stylesheet narrows the part that gives way by, as it does
@@ -189,9 +206,9 @@ function overflows(part, style) {
       // holds is laid out where it stands, and its own rectangle is nothing,
       // at the page's corner: read as a box that cuts, or as the part that
       // gives way, it cut everything a line that fits holds. So it is walked
-      // through, and what it holds is held to the edges around it. The
-      // stylesheet gives it nothing to cut with either: a last child with no
-      // box gives nothing way, and what it holds is cut at the line's edge.
+      // through, and what it holds is held to the edges around it. Nor is it
+      // named as the part that gives way (`givingPart`): last on the line, it
+      // gives nothing way, and what it holds is cut at the line's edge.
       if (own.display === "contents") {
         if (walk(node, edges)) return true;
         continue;
@@ -210,6 +227,30 @@ function overflows(part, style) {
     return false;
   };
   return walk(part, edgesOf(part, style, EVERYWHERE));
+}
+
+/** Text a line lays out: anything but white space, which a row lays out as nothing. */
+const words = (node) => /[^ \t\n\r\f]/.test(node.data);
+
+/**
+ * The part of an info line that gives way: the last part its content lays
+ * out, where that is an element with a box. Null where words come last, where
+ * the last part draws no box, and on any other kind of line.
+ */
+function givingPart(line) {
+  if (line.getAttribute("data-nd-kind") !== "info") return null;
+  const content = [...line.children].find((part) => part.classList.contains("nd-footer-line-content"));
+  for (let node = content?.lastChild; node; node = node.previousSibling) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (words(node)) return null;
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const own = getComputedStyle(node);
+    if (own.display === "none" || own.position === "absolute" || own.position === "fixed") continue;
+    return own.display === "contents" ? null : node;
+  }
+  return null;
 }
 
 /** Whether anything the line holds, or its notice, does not all show. */
@@ -233,12 +274,28 @@ function isCut(line) {
 function enhance(line) {
   const ref = new WeakRef(line);
 
-  /** Writes the attribute when the answer changed, and only then. */
+  /** The part this line named as the one that gives way, or null. */
+  let giving = null;
+
+  /** Names `part` as the one that gives way, and no other. */
+  const name = (part) => {
+    if (part === giving && (!part || part.hasAttribute(GIVES))) return;
+    giving?.removeAttribute(GIVES);
+    giving = part;
+    giving?.setAttribute(GIVES, "");
+  };
+
+  /**
+   * Writes the attributes when the answer changed, and only then. The part
+   * that gives way first, because the stylesheet narrows it while the line is
+   * read.
+   */
   const measure = () => {
     if (!line.isConnected) {
       release();
       return;
     }
+    name(givingPart(line));
     const cut = isCut(line);
     if (cut === (line.getAttribute(CUT) === "true")) return;
     if (cut) line.setAttribute(CUT, "true");
@@ -277,6 +334,7 @@ function enhance(line) {
     lines.delete(line);
     if (held.size === 0) document.fonts?.removeEventListener("loadingdone", measureAll);
     line.removeAttribute(CUT);
+    name(null);
     delete line.dataset.ndEnhanced;
   }
 

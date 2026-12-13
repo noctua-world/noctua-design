@@ -5858,6 +5858,11 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 attribute: "data-nd-cut",
                 doc: Key::ComponentFooterLineStateCutDoc,
             },
+            DocState {
+                name: "gives_way",
+                attribute: "data-nd-gives-way",
+                doc: Key::ComponentFooterLineStateGivesWayDoc,
+            },
         ],
         keyboard: &[],
         role: None,

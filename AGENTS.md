@@ -1032,27 +1032,34 @@ hangs out.
 **A cut says it is one, and the row stays the row it was.** An engine ends only a box of lines of
 text with an ellipsis, never a row of boxes, so a one-line `info` line keeps the row 0.4.0 laid out
 and puts the ellipsis where its words are laid out as text. Words alone, with no element around
-them, are one line of text and end in one. Otherwise the last child gives way before the others,
-and where it lays its words out as text, at any depth of inline elements, they end in one. A
-control or a glyph never gives way, a last child laid out as a row or a grid is cut with none, and
-what comes before the last child is cut as it always was. A last child laid out as
-`display: contents` draws no box, so it gives nothing way and the script walks through it: its
+them, are one line of text and end in one. Otherwise the last part the line lays out gives way
+before the others, where it is an element, and where it lays its words out as text, at any depth
+of inline elements, they end in one. **Words after an element give nothing way**: they are a run
+of their own that no rule can narrow, and the element before them, picked by `:last-child`, which
+skips text, gave way in their place and was squeezed to nothing, a label before a path or a file's
+name in a sentence. So `dist/footer-line.js` names the part, `data-nd-gives-way`, only where
+nothing but white space comes after it, and where words come last it names none and the line is
+cut at its own edge as 0.4.0 cut it. A part out of the flow or not drawn, a name kept for a screen
+reader alone, is no part of the row, and the one before it is the last. A control or a glyph never
+gives way, a part laid out as a row or a grid is cut with none, and what comes before the part is
+cut as it always was. A last part laid out as `display: contents` draws no box, so it gives
+nothing way and the script walks through it: its
 rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut.
 A notice's words end in one on a line of any kind. Both boxes cut with `clip`, so neither is one a
 focus or a search scrolls sideways. **A part that cuts itself keeps its own cut**: cut across the
 line only, a box keeps no rounded corners in Chromium, and an `Avatar` last on a cut line drew its
-initials and its picture square. So the last child's cut is written in `@layer noctua-defaults`,
+initials and its picture square. So the part's cut is written in `@layer noctua-defaults`,
 and the part's own `overflow`, or the page's in a layer or in none, wins over it. A `modeline` is a row of controls, so what gives way there is
 the caller's to cut. **A line that fits cuts nothing.** A glyph draws past its advance, an italic
 f's hook, a J's tail, a mark above or below a letter, and a box cut at the edges of its own words
-cut that ink off a line with nothing to cut. So the last child and a notice's words cut only where
-`dist/footer-line.js` has written `data-nd-cut`, and across the line only. **The last child is
+cut that ink off a line with nothing to cut. So the part that gives way and a notice's words cut
+only where `dist/footer-line.js` has written `data-nd-cut`, and across the line only. **The part is
 narrowed to the room left only there too**: narrowed and not cut, the words of one that draws a
 box of its own, a `Kbd`'s chip or a `Code`'s veil, ran out past its border on a page with no
-script. The script reads a line with `data-nd-measuring` on it, which narrows the last child as a
+script. The script reads a line with `data-nd-measuring` on it, which narrows the part as a
 cut does, and measures it where the ellipsis would be drawn whether it cuts yet or not, so its
 answer does not move once it does, and is the same whichever width the line came from. A line that
-fits, and every line where no script runs, draws them as 0.4.0 did, the last child whole and cut
+fits, and every line where no script runs, draws them as 0.4.0 did, every part whole and cut
 at the line's own edge; words alone end in one with no script, because the line cut them at that
 edge before. On this site the cut example's runs are one last part, `nd-example-runs`, inline on a
 line of one line (`shell.css`).
