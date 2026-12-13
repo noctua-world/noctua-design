@@ -14,6 +14,7 @@ clap.workspace = true
 miette.workspace = true
 noctua-design-spec = { path = "../crates/noctua-design-spec" }
 noctua-design-emit = { path = "../crates/noctua-design-emit" }
+serde_json.workspace = true
 
 [lints]
 workspace = true

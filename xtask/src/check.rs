@@ -165,7 +165,13 @@ pub(crate) fn run(root: &Path, spec_path: &Path, spec_only: bool) -> Result<(), 
     lockfile(root, &mut failures);
     payload(root, &mut failures);
 
-    finish(&failures)
+    finish(&failures)?;
+    // **And the build directory kept to what this run's builds use**, after
+    // the verdict, so a run that failed removes nothing a fix would build
+    // again. Never after `--spec-only`, which returns above: it runs a part of
+    // the gate and would write down a part of its builds (`xtask/src/sweep.rs`).
+    crate::sweep::after_a_passing_check(root)
+        .map_err(|why| format!("check passed, and the build directory was not swept: {why}"))
 }
 
 /// Where the fuzzy core's corpus is vendored, from the repository root.
@@ -624,11 +630,30 @@ fn rust_needs_no_node(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Every cargo this tool starts: in `directory`, given `target` as its build
+/// directory where one is given.
+///
+/// **Noted, so the sweep after a passing check can ask each again for what it
+/// built** (`xtask/src/sweep.rs`). A cargo this tool starts any other way
+/// builds units the sweep removes, and builds them again at every run.
+pub(crate) fn cargo_command(directory: &Path, args: &[&str], target: Option<&Path>) -> Command {
+    crate::sweep::note(directory, args, target);
+    unnoted(directory, args, target)
+}
+
+/// The same cargo, not noted: the census's own, which asks a build again.
+pub(crate) fn unnoted(directory: &Path, args: &[&str], target: Option<&Path>) -> Command {
+    let mut command = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned()));
+    command.args(args).current_dir(directory);
+    if let Some(target) = target {
+        command.env("CARGO_TARGET_DIR", target);
+    }
+    command
+}
+
 /// Runs a cargo subcommand, returning its combined output on failure.
 fn cargo(root: &Path, args: &[&str]) -> Result<(), String> {
-    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned()))
-        .args(args)
-        .current_dir(root)
+    let output = cargo_command(root, args, None)
         .output()
         .map_err(|error| format!("could not run cargo {}: {error}", args.join(" ")))?;
 
@@ -648,7 +673,10 @@ fn outside_consumer(root: &Path) -> Result<(), String> {
         return Ok(());
     }
     ui::heading("the consumer outside this workspace");
-    let line = consumer(&example, &root.join("target/examples"))?;
+    let line = consumer(
+        &example,
+        &crate::sweep::target_directory(root)?.join("examples"),
+    )?;
     ui::ok(&line);
     ui::gap();
     Ok(())
@@ -658,12 +686,10 @@ fn outside_consumer(root: &Path) -> Result<(), String> {
 ///
 /// Its own target directory: the example is a separate workspace, and letting
 /// it write into this one's `target/` makes two builds fight over one lock for
-/// no benefit.
+/// no benefit. Inside the directory cargo names, wherever `CARGO_TARGET_DIR`
+/// moves it, so the sweep after a pass reaches its earlier generations.
 fn consumer(dir: &std::path::Path, target: &std::path::Path) -> Result<String, String> {
-    let output = std::process::Command::new("cargo")
-        .args(["run", "--quiet"])
-        .current_dir(dir)
-        .env("CARGO_TARGET_DIR", target)
+    let output = cargo_command(dir, &["run", "--quiet"], Some(target))
         .output()
         .map_err(|error| format!("could not run the example consumer: {error}"))?;
     if !output.status.success() {

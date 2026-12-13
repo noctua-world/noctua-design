@@ -354,9 +354,7 @@ fn plan(root: &Path, current: &str) -> Result<Vec<(String, usize)>, String> {
 ///
 /// If cargo cannot be run, or refuses to resolve the workspace.
 fn relock(root: &Path) -> Result<(), String> {
-    let out = std::process::Command::new("cargo")
-        .args(["update", "--workspace", "--offline"])
-        .current_dir(root)
+    let out = crate::check::cargo_command(root, &["update", "--workspace", "--offline"], None)
         .output()
         .map_err(|error| format!("could not run cargo update: {error}"))?;
     if out.status.success() {

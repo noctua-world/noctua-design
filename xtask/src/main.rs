@@ -17,6 +17,7 @@ mod gates;
 mod promises;
 mod references;
 mod release;
+mod sweep;
 mod ui;
 
 use std::path::{Path, PathBuf};
@@ -39,7 +40,16 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Compile spec/ into tokens, icons, props types and dist/.
-    Build,
+    Build {
+        /// Sweep the build directory of what this tool's builds do not use instead.
+        ///
+        /// Every unit no record of the last `check` or `docs` names, every
+        /// unit of another compiler, the incremental directories of none and
+        /// cargo's earlier layout, each profile's removed under cargo's own
+        /// lock. `check` does it after a pass; this is the same step alone.
+        #[arg(long)]
+        sweep: bool,
+    },
 
     /// The single gate: spec, source gates, drift, fmt, clippy, tests.
     ///
@@ -104,7 +114,8 @@ fn main() -> ExitCode {
     let spec = root.join("spec/tokens.toml");
 
     let outcome = match cli.command {
-        Command::Build => build::run(&root, &spec).map(|_| ()),
+        Command::Build { sweep: true } => sweep::run(&root),
+        Command::Build { sweep: false } => build::run(&root, &spec).map(|_| ()),
         Command::Check {
             merge_message: Some(path),
             ..
@@ -369,9 +380,7 @@ fn resolve(dist: &Path, target: &str) -> Option<(Vec<u8>, &'static str)> {
 fn docs(root: &Path, verify: bool) -> Result<(), String> {
     ui::heading("documentation site");
 
-    let output = std::process::Command::new(env!("CARGO"))
-        .args(["run", "--quiet", "--package", "docs-site"])
-        .current_dir(root)
+    let output = check::cargo_command(root, &["run", "--quiet", "--package", "docs-site"], None)
         .output()
         .map_err(|error| format!("could not run the site build: {error}"))?;
 
@@ -393,6 +402,11 @@ fn docs(root: &Path, verify: bool) -> Result<(), String> {
     // serve a directory's index. `cargo xtask dev` is the way to look at it,
     // and it is the same static directory any host would serve.
     ui::detail("`cargo xtask dev` to look at it, or serve docs-site/dist");
+    // **What the site's build uses, written down as `docs`'s**, so the sweep
+    // after a `check`, which runs no site binary, keeps it (`xtask/src/sweep.rs`).
+    sweep::after_the_docs(root).map_err(|why| {
+        format!("the site was built, and what its build uses was not written down: {why}")
+    })?;
 
     if verify {
         ui::gap();

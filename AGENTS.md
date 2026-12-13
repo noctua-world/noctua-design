@@ -191,6 +191,7 @@ drift check has nothing to say about a file nothing produces any more.
 
 ```bash
 cargo xtask build     # compile spec/ into tokens, icons, props types and dist/
+cargo xtask build --sweep   # the build directory, kept to what this tool's builds use
 cargo xtask check     # THE gate: spec, source gates, drift, fmt, clippy, tests, independence,
                       #   references, payload. ui::heading in xtask/src/check.rs is the live list
 cargo xtask check --merge-message -   # …or judge only a pull request's title and body (Publishing)
@@ -205,6 +206,27 @@ verb or it does not ship. `cargo xtask check` is exactly what CI runs — the sa
 reimplementation in YAML, which is how the two would drift apart — and `cargo xtask docs --verify`
 is exactly what its `browser` job runs, on Linux, split into parts by `NOCTUA_SHARD`. `just <verb>`
 is a one-word alias for each, and never the only path.
+
+**A passing `cargo xtask check` sweeps the build directory** (`xtask/src/sweep.rs`). Cargo removes
+nothing it built: a change to a feature, a profile, a dependency's version or the compiler gives a
+unit a directory of its own beside the one it had, and an incremental session is kept per unit
+beside it, so a build directory grows without bound (the measurement is in the module's header).
+Every cargo this tool starts goes through one door (`check::cargo_command`), which notes it; after
+the verdict each one that builds is asked again, in its own directory and build directory, with
+`--message-format=json` and nothing else changed, every unit cargo reports is placed in the
+directory it is — an uplifted binary or example by the unit whose output it is a link of — and
+what nothing places is a refusal rather than a guess. What the gate's builds use is written down
+under the build directory, and what `docs` builds apart, so the site's binary `check` does not run
+survives it. Then every profile's directory, each under cargo's own locks, loses every unit no
+record of this compiler names, every unit whose fingerprint names another compiler, every
+incremental directory of no unit kept, and the layout cargo wrote before units had directories of
+their own. `--spec-only` writes nothing down and sweeps nothing. `cargo xtask build --sweep` is the
+sweep alone, keeping what the last records name. A build this tool did not make — an editor's
+`cargo check` sharing the directory, a hand-run `cargo build` — is in no record and is removed, so
+such a tool is given a build directory of its own; and every cargo a step adds goes through the
+door, or the sweep removes its units and the next run builds them again. `examples/consumer-rust`
+builds into `examples/` inside the build directory, wherever `CARGO_TARGET_DIR` moves it, so the
+sweep reaches it.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
@@ -336,6 +358,7 @@ of these carries measured rules, not description:
 | reader-facing prose, or the Portuguese | `crates/noctua-design-spec/src/prose.rs` |
 | a source gate | `xtask/src/gates.rs` |
 | a path or a name cited in prose | `xtask/src/references.rs` |
+| a cargo a step starts, or what the build directory keeps | `xtask/src/sweep.rs` |
 | a frame, a scope, the rail, a fold | `docs-site/assets/shell.js` |
 | the router, or any enhancer that must release | `docs-site/assets/navigate.js` |
 | a component's own rules | `crates/noctua-design-styles/src/` — one file per family, and `sources()` is the cascade |

@@ -1299,6 +1299,7 @@ dependencies = [
  "miette",
  "noctua-design-emit",
  "noctua-design-spec",
+ "serde_json",
 ]
 
 [[package]]
