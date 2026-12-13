@@ -5,6 +5,8 @@
 // and keeps the focus, the two events, a caller moving the active option,
 // columns, and what the active row looks like with marked letters in it.
 
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { PAGE, showParts, url } from "./pages.js";
@@ -297,6 +299,94 @@ for (const width of [1000, 1460]) {
     });
   }
 }
+
+test("in columns a face that arrives late is measured again, and no name wraps", async ({ page }) => {
+  // THE SAME NAMES AT ANOTHER WIDTH, and no box changes size for it: the menu
+  // stands as wide as the drawer of a window this wide, its two rails taken
+  // off, and as tall as the drawer holds it, whatever face its names are drawn
+  // in. The face is held back until the list has been measured in the one
+  // before it, then let in.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.route("**/nd-probe-late-option.woff2", async (route) => {
+    await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page, "pt-BR");
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      // A mark of the test's own, which the copy `widest` measures keeps.
+      one.dataset.ndProbeLate = "";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU["pt-BR"], 1460 - 49],
+  );
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // A drawer's height: the list's own, held, so the names that wrap under a
+  // stale column grow nothing a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await page.evaluate(() => {
+    const sheet = document.createElement("style");
+    sheet.textContent =
+      '@font-face { font-family: "NdProbeLateOption"; src: url("/nd-probe-late-option.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
+      "font-display: block; size-adjust: 160%; }\n" +
+      '[data-nd-probe-late] .nd-option-item-label { font-family: "NdProbeLateOption", sans-serif; }'; // allow-literal: the face held back, then the fallback
+    document.head.append(sheet);
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  const before = await column();
+  expect(before, "the list was not measured before the face arrived, so this asks nothing").toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => document.fonts.check('16px "NdProbeLateOption"')), // allow-literal: a size to ask the engine about the face with, which draws nothing
+    "the face arrived before the list was measured, so this asks nothing",
+  ).toBe(false);
+  arrive();
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  const most = await root.evaluate(widest);
+  expect(most, "the face draws the names no wider, so this asks nothing").toBeGreaterThan(before + 1);
+  expect(await column(), "a face that arrived late is not measured").toBeCloseTo(most, 1);
+  const facts = await root.evaluate((one) => {
+    const items = one.querySelector(".nd-option-list-items");
+    const range = document.createRange();
+    return {
+      inline: items.getBoundingClientRect().width,
+      gap: Number.parseFloat(getComputedStyle(items).columnGap),
+      columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length,
+    };
+  });
+  const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+  expect(facts.wrapped, "a name wraps in a column measured in the face before").toBe(0);
+  expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
+});
 
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
