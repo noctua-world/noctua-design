@@ -10,9 +10,11 @@
 // 1. IT SAYS WHETHER THE LINE IS CUT. While anything the line holds, or its
 //    notice, reaches past where a box around it cuts, the line carries
 //    `data-nd-cut="true"`, and the stylesheet shows the control that expands
-//    it. The boxes are the line's content and its notice, and every box inside
-//    them whose overflow is `hidden` or `clip`: a caller that cuts its own
-//    words inside the line has cut the line as much as the line has.
+//    it and cuts the part that gives way, with an ellipsis where its words are
+//    text. The boxes are the line's content and its notice, the part that
+//    gives way, and every box inside them whose overflow is `hidden` or
+//    `clip`: a caller that cuts its own words inside the line has cut the line
+//    as much as the line has.
 // 2. IT MEASURES AGAIN whenever the answer can change: the line changes size,
 //    what it holds changes, it expands or collapses, a notice comes or goes,
 //    or a face finishes loading and the words take another width.
@@ -36,12 +38,22 @@
 //     edge, which is where the ellipsis is drawn. Everywhere else they stop at
 //     its padding edge, which is where a box cuts.
 //
+// AND THE PART THAT GIVES WAY IS MEASURED AS IT WILL CUT, BEFORE IT DOES. The
+// last child of an info line, and a notice's words, cut only on a line this
+// file has marked cut, because a box cut at the edges of its words cuts the
+// ink a glyph draws past them, an italic f's hook or a mark above a letter,
+// off a line that fits. So a child of the content or of the notice that ends
+// its words in an ellipsis is measured across the line as it cuts once it
+// does, whether it cuts yet or not: the line is cut where the ellipsis would
+// be drawn, and the answer is the same before and after the stylesheet
+// follows it.
+//
 // WHAT IT NEVER DOES:
 //
 // 1. It never expands or collapses the line. `expanded` is the caller's, and a
 //    press on the control reaches the caller through `action`.
 // 2. It never cuts anything. The stylesheet cuts, and ends the words in an
-//    ellipsis where it can; this file reads what was cut.
+//    ellipsis where it can; this file reads where it cuts, or will.
 // 3. It never measures what a `prompt` line holds, which grows and scrolls
 //    rather than cuts. Its notice is measured, as on any line.
 //
@@ -122,10 +134,12 @@ const EVERYWHERE = { left: -Infinity, right: Infinity, top: -Infinity, bottom: I
  * Where `box` stops drawing what it holds, inside `outer`, the edges of the
  * boxes around it: its padding edge on each axis it cuts, and across the line
  * its content edge where it ends its words in an ellipsis. An engine ends only
- * a box of lines of text in one, never a row or a grid.
+ * a box of lines of text in one, never a row or a grid. A box that `givesWay`
+ * is a part of the line the stylesheet cuts across once the line is cut, and
+ * is measured so whether it cuts yet or not.
  */
-function edgesOf(box, style, outer) {
-  const across = clips(style.overflowX);
+function edgesOf(box, style, outer, givesWay = false) {
+  const across = clips(style.overflowX) || (givesWay && style.textOverflow === "ellipsis");
   const down = clips(style.overflowY);
   if (!across && !down) return outer;
   const at = box.getBoundingClientRect();
@@ -163,8 +177,9 @@ function overflows(part, style) {
         if (across(rect, edges)) return true;
       }
       // A drawing's insides are no box, so the walk stays among the elements a
-      // stylesheet lays out.
-      if (node instanceof HTMLElement && walk(node, edgesOf(node, own, edges))) return true;
+      // stylesheet lays out. A child of the part itself may be the one that
+      // gives way.
+      if (node instanceof HTMLElement && walk(node, edgesOf(node, own, edges, parent === part))) return true;
     }
     return false;
   };

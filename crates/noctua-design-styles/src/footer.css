@@ -129,7 +129,8 @@
  * are laid out as text:
  *
  *   * Words alone, with no element around them, are one line of text, and
- *     the line ends them.
+ *     the line ends them. The line cut them at its own edge before, so this
+ *     cuts nothing it did not.
  *   * Otherwise the last child gives way before the others, and where it lays
  *     its words out as text, at any depth of inline elements, it ends them. A
  *     control or a glyph never gives way, and a last child laid out as a row
@@ -138,7 +139,17 @@
  * Anything before the last child is cut as it always was. `clip` and not
  * `hidden`, so neither box is one that a focus or a search scrolls sideways.
  * `safe`, so words taller than the line show their first line. A modeline is
- * a row of controls, and what gives way in it is the caller's to cut. */
+ * a row of controls, and what gives way in it is the caller's to cut.
+ *
+ * THE LAST CHILD CUTS ONLY A LINE THAT IS CUT. A glyph draws past its advance:
+ * an italic f's hook past the last letter, a J's tail before the first, and
+ * the marks Devanagari, Thai, Arabic and Vietnamese stack above and below a
+ * letter. A box cut at the edges of its own words cut those off a line with
+ * nothing to cut. So the last child cuts only where `dist/footer-line.js` has
+ * written `data-nd-cut`, which it measures where the ellipsis would be drawn,
+ * and then only across the line: a mark above or below its letter stays
+ * whole. A line that fits, and every line with no script, is drawn as 0.4.0
+ * drew it, cut at the line's own edge. */
 .nd-footer-line[data-nd-kind="info"]:not([data-nd-expanded="true"]) > .nd-footer-line-content:not(:has(> *)) {
   display: block;
   align-content: safe center;
@@ -149,8 +160,14 @@
   > .nd-footer-line-content
   > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
   min-inline-size: 0;
-  overflow: clip;
   text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
+  > .nd-footer-line-content
+  > :last-child:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
@@ -209,10 +226,15 @@
 }
 
 /* One line tall, the words that do not fit end in an ellipsis, on a line of
-   any kind. */
+   any kind, and they too are cut only on a line found cut, and only across
+   it: a notice that fits keeps every mark its letters draw (above). */
 .nd-footer-line:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
-  overflow: clip;
   text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-cut="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {

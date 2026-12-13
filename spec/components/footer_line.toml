@@ -24,6 +24,13 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # words end in one on a line of any kind. A `modeline` is a row of controls,
 # and what gives way in it is the caller's to cut.
 #
+# A LINE THAT FITS CUTS NOTHING. A glyph draws past its advance, an italic f's
+# hook or a mark above a letter, so the last child and a notice's words are
+# cut, and end in an ellipsis, only on a line `dist/footer-line.js` has marked
+# cut, and then across the line only. A line that fits, and every line with no
+# script, draws them as 0.4.0 did, cut at the line's own edge. Words alone end
+# in one with no script, because the line cut them at that edge before.
+#
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
 # `aria-expanded` only when it is true.
@@ -91,7 +98,7 @@ doc = "A notice, such as *The setting was saved.* It takes a line of one line fr
 
 [prop.children]
 type = "children"
-doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, words alone, or the words of its last child laid out as text, end in an ellipsis where cut."
+doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, words alone end in an ellipsis where cut. So do the words of its last child laid out as text, where `dist/footer-line.js` runs."
 
 [state.noticed]
 attribute = "data-nd-notice"
@@ -99,7 +106,7 @@ doc = "Set while `notice` holds one. On a line of one line the content is put aw
 
 [state.cut]
 attribute = "data-nd-cut"
-doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. The control that expands the line shows while it is set."
+doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and its last child and notice are cut at its end."
 
 [a11y]
 notes = """

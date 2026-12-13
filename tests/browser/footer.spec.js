@@ -465,6 +465,117 @@ test("a line that fits is laid out as it was: an info line holds what a modeline
   }
 });
 
+/**
+ * Turns probe line `at` into a line with a notice of `words`, after `glyph`, as
+ * both bodies write one.
+ */
+async function noticed(page, at, glyph, words) {
+  await page.locator(`[data-probe="line-${at}"]`).evaluate(
+    (line, [drawn, said]) => {
+      const notice = document.createElement("div");
+      notice.className = "nd-footer-line-notice";
+      notice.innerHTML = drawn;
+      const part = document.createElement("span");
+      part.className = "nd-footer-line-said";
+      part.textContent = said;
+      notice.append(part);
+      line.prepend(notice);
+      line.setAttribute("data-nd-notice", "true");
+    },
+    [glyph, words],
+  );
+}
+
+for (const scale of [1, 1.75]) {
+  test(`a line that fits draws its words whole, ink past them included, at a scale of ${scale}`, async ({ browser }) => {
+    // A LINE THAT FITS CUTS NOTHING. A glyph draws past its advance: an italic
+    // f's hook past the last letter, a J's tail before the first, the marks
+    // Devanagari, Thai, Arabic and Vietnamese stack above and below a letter.
+    // A part that gives way cut at the edges of its own words cut those off a
+    // line with nothing to cut, where 0.4.0 drew them whole. So each line is
+    // drawn as the stylesheet draws it, with no script and with one, and again
+    // with nothing in it cut, and the three are the same. Cut at the edges of
+    // its words once more, each must differ, or it asks nothing.
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await open(page);
+    const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+    const held = [
+      "<span>Saved</span><span><em>the draft of the staff</em></span>",
+      '<span>Copied</span><span style="font-style: italic">to the clipboard by myself</span>',
+      `${glyph}<span>Janela de ajuda</span>`,
+      `${glyph}<span lang="hi">क्ष्म्य हृ ड़ॢ</span>`,
+      `${glyph}<span lang="th">ปั้น ญู้ ฐู ฎุ ฏิ์</span>`,
+    ];
+    const notices = ["Janela de ajuda", "क्ष्म्य हृ ड़ॢ", "بِسْمِ ٱللَّٰهِ", "ỖỠẬẪẴ Ấp Ủ Ổ Ợ Ẵ"];
+    await lines(page, 900, [...held, ...notices.map(() => "")].map((inside) => ["info", inside]));
+    for (const [at, words] of notices.entries()) await noticed(page, held.length + at, glyph, words);
+    await frames(page);
+    await page.evaluate(() => document.fonts.ready);
+    await frames(page);
+    const count = held.length + notices.length;
+    const before = [];
+    for (let at = 0; at < count; at += 1) before.push(await page.locator(`[data-probe="line-${at}"]`).screenshot());
+    await script(page, "enhanceFooterLines");
+    await frames(page);
+    for (let at = 0; at < count; at += 1) {
+      const name = at < held.length ? held[at] : `the notice ${notices[at - held.length]}`;
+      const line = page.locator(`[data-probe="line-${at}"]`);
+      const part = line.locator(
+        at < held.length ? ".nd-footer-line-content > :last-child" : ".nd-footer-line-said",
+      );
+      await expect(line, `${name}: a line that fits says it is cut`).not.toHaveAttribute("data-nd-cut");
+      const drawn = await line.screenshot();
+      const as = async (overflow) => {
+        await part.evaluate((one, value) => one.style.setProperty("overflow", value, "important"), overflow);
+        const shot = await line.screenshot();
+        await part.evaluate((one) => one.style.removeProperty("overflow"));
+        return shot;
+      };
+      const whole = await as("visible");
+      const edged = await as("clip");
+      expect(edged.equals(whole), `${name}: draws nothing past its own box, so this asks nothing`).toBe(false);
+      expect(before[at].equals(whole), `${name}: with no script, a line that fits cuts its words' ink`).toBe(true);
+      expect(drawn.equals(whole), `${name}: a line that fits cuts its words' ink`).toBe(true);
+    }
+    await context.close();
+  });
+}
+
+test("a cut line cuts across it only, and a mark above or below a letter stays whole", async ({ page }) => {
+  // ACROSS THE LINE, AND NOT DOWN IT. The part that gives way on a cut line
+  // ends its words in an ellipsis at the line's end, and the marks a script
+  // stacks above and below a letter reach past the box of their line of text.
+  // Cut down the line as well, they were sliced off words that are not cut
+  // there. So each cut line is drawn as the stylesheet draws it and again cut
+  // down the line too, and the two must differ. Thai and Arabic, whose marks
+  // reach past their line in this engine; WebKit draws more scripts' past it.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const words = ["ปั้น ญู้ ฐู ฎุ ฏิ์", "بِسْمِ ٱللَّٰهِ"].map((said) => `${said} ${said} ${said}`);
+  await lines(page, 160, [
+    ...words.map((said) => ["info", `${glyph}<span>${said}</span>`]),
+    ...words.map(() => ["info", ""]),
+  ]);
+  for (const [at, said] of words.entries()) await noticed(page, words.length + at, glyph, said);
+  await frames(page);
+  await page.evaluate(() => document.fonts.ready);
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (let at = 0; at < 2 * words.length; at += 1) {
+    const name = `${at < words.length ? "the last part" : "the notice"} ${words[at % words.length]}`;
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    const part = line.locator(at < words.length ? ".nd-footer-line-content > :last-child" : ".nd-footer-line-said");
+    await expect(line, `${name}: the line is not cut at 160, so this asks nothing`).toHaveAttribute("data-nd-cut", "true");
+    const drawn = await line.screenshot();
+    await part.evaluate((one) => one.style.setProperty("overflow-y", "clip", "important"));
+    const down = await line.screenshot();
+    await part.evaluate((one) => one.style.removeProperty("overflow-y"));
+    expect(drawn.equals(down), `${name}: a cut line cuts the marks above and below its letters`).toBe(false);
+  }
+});
+
 for (const scale of [1.25, 1.75]) {
   test(`a line is cut exactly where its words end in an ellipsis, at a scale of ${scale}`, async ({ browser }) => {
     // MEASURED WHERE THE WORDS ARE DRAWN, NOT IN WHOLE PIXELS. A box's
