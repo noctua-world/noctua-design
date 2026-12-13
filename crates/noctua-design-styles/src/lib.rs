@@ -33,7 +33,8 @@
 //! does (`tests/browser/margins.spec.js`). A margin it only takes away is
 //! written in the `noctua-defaults` cascade layer, which `base.css` names
 //! first, so every rule of the page's beats it, in a layer of its own or in
-//! none. The sizes are written for
+//! none, and so are the corners a control that draws no box of its own keeps
+//! at rest for its focus ring. The sizes are written for
 //! `box-sizing: border-box`. The site's shell sets it on everything, and a
 //! component declares it only where it measured a need, so a page that leaves
 //! it unset draws some boxes larger by their padding and border.

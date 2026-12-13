@@ -611,7 +611,9 @@ zero 0.4.0 shipped, which `UNLAYERED` in `margins.spec.js` holds by part and sid
 outside the layer since fails there, and moving one of those into it is a change of its own. The
 cut a `FooterLine` makes across the part of the page's that gives way is in the layer too, so the
 part's own overflow and the page's beat it (see "The window's footer"), and so is the place a
-focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it.
+focused `TabPanel` takes to draw its ring, so a panel the page places stays where it put it, and
+so are the corners a control that draws no box of its own declares at rest for its ring (see "A
+ring follows the shape of what it marks").
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
@@ -699,7 +701,12 @@ the corners of the box it is drawn round, so no rule that asks for the focus set
 (`gates::focus_corners` refuses one): the corners are the element's own, at rest. A control that
 draws no box of its own (a link, a switch's row, a bare icon button, a disclosure's summary, a
 `Lineage` piece, whose card is what a reader sees) declares a control's corners at rest, where they
-round nothing but the ring, and keeps a rounded ring. One that draws an edge of its own (a tab's
+round nothing but the ring, and keeps a rounded ring. **Those corners are written in
+`@layer noctua-defaults`**: 0.4.0 set them only with the focus, so a page's own corners for such a
+control won at rest, and outside any layer they beat a page's layered `rounded-none` on a link it
+fills. The corners 0.4.0 already shipped outside any layer on such a control (a close button, a
+search field) stay there, which `CORNERS_UNLAYERED` in `focus.spec.js` holds by rule, and moving
+one into the layer is a change of its own. One that draws an edge of its own (a tab's
 line, a step's bar, a segment inside a joined group) keeps its own corners, and its ring follows
 them. **A region is marked inside itself.** A
 region, a list of choices, a tab's panel, a log, a grid and a tree are as wide as what holds them,

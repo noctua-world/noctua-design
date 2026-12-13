@@ -139,6 +139,108 @@ walk("the focus changes no corner, and a ring takes the corners of what it marks
   expect(square, "square rings round a rounded box they hold").toEqual([]);
 });
 
+/**
+ * The rules that gave a stop drawing no box of its own its corners at rest in
+ * 0.4.0, outside any layer. A page's layered rule never reached these, so they
+ * are left as they were: moving one into `noctua-defaults` is a change of its
+ * own, with its own release note.
+ */
+const CORNERS_UNLAYERED = [
+  ".nd-date-picker-control",
+  ".nd-dialog-close",
+  ".nd-info-marker",
+  ".nd-input-control",
+  ".nd-key-capture-clear",
+  ".nd-message-bar-dismiss",
+  ".nd-note-close",
+  '.nd-number-input[data-nd-stepping="primary"] .nd-number-input-step',
+  ".nd-popover-close",
+  ".nd-search-clear",
+  ".nd-search-forget",
+  ".nd-search-input",
+  ".nd-search-result-link",
+  ".nd-table-export-item",
+  ".nd-table-search-clear",
+  ".nd-table-search-open",
+  ".nd-tag-body",
+  ".nd-tag-picker-clear",
+  ".nd-toast-dismiss",
+  ".nd-tree-toggle",
+];
+
+// A PAGE'S OWN RULE FOR A STOP'S CORNERS STILL WINS AT REST, as in 0.4.0. A
+// stop that draws no box of its own declares a control's corners at rest, for
+// its ring alone, where 0.4.0 set them only with the focus. Written outside any
+// layer they beat every rule of the page's in one, whatever its weight, so a
+// link a page filled with `bg-yellow-200 rounded-none`, layered as Tailwind's
+// utilities are, was drawn with rounded corners. Every page is read with the
+// site's own sheet set aside and a rule in a layer the page names after the
+// system's sheets squaring every corner: a stop that draws no box and keeps a
+// corner is one a page lost, unless a rule 0.4.0 shipped so gives it that.
+walk(
+  "a page's rule in a layer of its own shapes the corners a stop keeps for its ring",
+  {
+    // The rules 0.4.0 shipped so are each met somewhere, still giving a stop
+    // its corners: one moved into the layer is a change of its own.
+    tally: (pages) => {
+      expect(
+        [...new Set(pages.flatMap((one) => one.kept))].sort(),
+        "the rules 0.4.0 shipped outside any layer, each still giving a stop its corners",
+      ).toEqual([...CORNERS_UNLAYERED].sort());
+    },
+  },
+  async ({ page, path }) => {
+    await page.goto(url(path));
+    await showParts(page);
+    const seen = await page.evaluate(
+      ([selector, unlayered]) => {
+        const site = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) =>
+          new URL(link.href).pathname.endsWith("/assets/shell.css"),
+        );
+        for (const link of site) link.disabled = true;
+        const sheet = document.createElement("style");
+        sheet.textContent = "@layer nd-probe-page { :where(*) { border-radius: 0; } }";
+        document.head.append(sheet);
+        const draws = (style) =>
+          style.backgroundImage !== "none" ||
+          !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor) ||
+          style.boxShadow !== "none" ||
+          ["Top", "Right", "Bottom", "Left"].some(
+            (side) => Number.parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none",
+          );
+        const named = (element) =>
+          element.tagName.toLowerCase() +
+          [...element.classList]
+            .filter((name) => name.startsWith("nd-"))
+            .map((name) => `.${name}`)
+            .join("");
+        const found = { lost: [], kept: [], site: site.length };
+        for (const element of document.querySelectorAll(selector)) {
+          const style = getComputedStyle(element);
+          if (draws(style)) continue;
+          const round = [
+            style.borderTopLeftRadius,
+            style.borderTopRightRadius,
+            style.borderBottomRightRadius,
+            style.borderBottomLeftRadius,
+          ].some((corner) => Number.parseFloat(corner) > 0);
+          if (!round) continue;
+          const shipped = unlayered.filter((rule) => element.matches(rule));
+          if (shipped.length === 0) found.lost.push(named(element));
+          found.kept.push(...shipped);
+        }
+        sheet.remove();
+        for (const link of site) link.disabled = false;
+        return { lost: [...new Set(found.lost)].sort(), kept: [...new Set(found.kept)], site: found.site };
+      },
+      [FOCUSABLE, CORNERS_UNLAYERED],
+    );
+    expect(seen.site, "the site's own sheet is not set aside, so this asks nothing").toBe(1);
+    expect(seen.lost, "stops whose corners a page's layered rule does not reach").toEqual([]);
+    return { kept: seen.kept };
+  },
+);
+
 /** How wide the system says a ring is, read off a box that width. */
 async function ringWidth(page) {
   return page.evaluate(() => {

@@ -267,20 +267,26 @@
 /* --- What it does when pressed --- */
 
 /* The control adds no box of its own. The letters are the target, and they are
-   already the size the target has to be.
-
-   IT REPEATS THE MARK'S RADIUS, at rest, so the ring follows the corners
-   underneath it rather than cutting a rectangle through them. Nothing of the
-   control's own is drawn, so the corners change nothing until the ring. */
+   already the size the target has to be. */
 .nd-ai-label-control {
   display: inline-flex;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* IT REPEATS THE MARK'S RADIUS, at rest, so the ring follows the corners
+   underneath it rather than cutting a rectangle through them. Nothing of the
+   control's own is drawn, so the corners change nothing until the ring. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for the control still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-ai-label-control {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* THE RING GOES ON THE CONTROL, which is the thing that takes focus. */

@@ -330,13 +330,20 @@
   margin: 0;
   padding: 0;
   border: 0;
-  /* A control's corners, which its fill under a pointer and its ring share:
-     the focus changes no corner. */
-  border-radius: var(--noctua-radius-control);
   background: none;
   color: var(--nc-color-fg-muted);
   font: inherit;
   cursor: pointer;
+}
+
+/* A control's corners, which its fill under a pointer and its ring share: the
+   focus changes no corner. They are written in the layer any rule of the
+   page's beats (`base.css`), so a page's own corners for the control still win
+   at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-footer-line-toggle {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* THE GLYPH POINTS THE WAY THE LINE WILL GO: up while it is one line tall,

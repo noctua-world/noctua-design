@@ -515,21 +515,28 @@
 
 /* A REAL BUTTON INSIDE THE HEADING, never a handler on the `<th>` — which is
    not focusable, announces nothing actionable, and answers no key. */
-/* A control's corners, where they round nothing drawn: the ring is the one
-   thing they shape, so the focus changes no corner. */
 .nd-table-sort {
   display: inline-flex;
   gap: var(--noctua-space-1);
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape, so the focus changes no corner. They are written in the
+   layer any rule of the page's beats (`base.css`), so a page's own corners for
+   the control still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-table-sort {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-table-sort:is(:hover, [data-nd-seat-hover]) {
@@ -838,20 +845,26 @@
   background: var(--nc-color-surface-subtle);
 }
 
-/* The same corners as the sort control, for the same reason. */
 .nd-table-group-button {
   display: inline-flex;
   gap: var(--noctua-space-2);
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* The same corners as the sort control, in the same layer, for the same
+   reasons. */
+@layer noctua-defaults {
+  .nd-table-group-button {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {

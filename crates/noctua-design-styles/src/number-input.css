@@ -30,10 +30,17 @@
   color: var(--nc-color-fg-muted);
   background: none;
   border: 0;
-  /* A control's corners, where they round nothing drawn: the ring is the one
-     thing they shape. */
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
+}
+
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape. They are written in the layer any rule of the page's beats
+   (`base.css`), so a page's own corners for a stepper still win at rest, as in
+   0.4.0. A primary stepper's, which draws a fill, are 0.4.0's, outside it. */
+@layer noctua-defaults {
+  .nd-number-input-step {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* `:enabled`, because a stepper a `readonly` or `disabled` field refuses must
@@ -193,16 +200,23 @@ which makes both of them items of the figure's row{
   border-color: transparent;
 }
 
-/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
-   its own, so its corners shape the ring alone, and the focus changes none. */
 .nd-slider-track {
   inline-size: 100%;
   margin: 0;
   block-size: var(--noctua-space-6);
-  border-radius: var(--noctua-radius-pill);
   background: none;
   appearance: none;
   cursor: pointer;
+}
+
+/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
+   its own, so its corners shape the ring alone, and the focus changes none.
+   They are written in the layer any rule of the page's beats (`base.css`), so
+   a page's own corners for the input still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-slider-track {
+    border-radius: var(--noctua-radius-pill);
+  }
 }
 
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {

@@ -18,7 +18,9 @@
  * gives way, is written here too, so the part's own overflow and the page's
  * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
  * draws its ring, so a panel the page places stays where the page put it
- * (`otp-field.css`). */
+ * (`otp-field.css`). So are the corners a control that draws no box of its own
+ * declares at rest for its ring alone: 0.4.0 set them only with the focus, so a
+ * page's own corners for a link it fills won at rest, and still do. */
 @layer noctua-defaults;
 
 :root {

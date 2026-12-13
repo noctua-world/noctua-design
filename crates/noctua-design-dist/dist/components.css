@@ -28,7 +28,9 @@
  * gives way, is written here too, so the part's own overflow and the page's
  * beat it (`footer.css`), and so is the place a `TabPanel` takes while it
  * draws its ring, so a panel the page places stays where the page put it
- * (`otp-field.css`). */
+ * (`otp-field.css`). So are the corners a control that draws no box of its own
+ * declares at rest for its ring alone: 0.4.0 set them only with the focus, so a
+ * page's own corners for a link it fills won at rest, and still do. */
 @layer noctua-defaults;
 
 :root {
@@ -306,10 +308,17 @@
   text-align: start;
   background: none;
   border: 0;
-  /* The row draws nothing of its own, so a control's corners here shape the
-     ring alone, and the focus changes no corner. */
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
+}
+
+/* The row draws nothing of its own, so a control's corners here shape the ring
+   alone, and the focus changes no corner. They are written in the layer any
+   rule of the page's beats (`base.css`), so a page's own corners for the row
+   still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-switch {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-switch-label {
@@ -4098,18 +4107,24 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
-   so they shape the ring alone, and it is rounded as the chosen row's fill is
-   without the focus changing a corner. */
 .nd-tree-item {
-  border-radius: var(--noctua-radius-control);
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* A link in a row takes the focus where the tree is links, and its corners
-   are the row's, for the same reason. */
+/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
+   so they shape the ring alone, and it is rounded as the chosen row's fill is
+   without the focus changing a corner. A link in a row takes the focus where
+   the tree is links, and its corners are the row's, for the same reason. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for a row still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-tree-item,
+  .nd-tree-body {
+    border-radius: var(--noctua-radius-control);
+  }
+}
+
 .nd-tree-body {
-  border-radius: var(--noctua-radius-control);
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -4469,8 +4484,13 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 /* A link's corners are a control's, and they round nothing drawn: the ring is
-   the one thing they shape, so the focus changes no corner. */
-.nd-a { border-radius: var(--noctua-radius-control); color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
+   the one thing they shape, so the focus changes no corner. They are written
+   in the layer any rule of the page's beats (`base.css`), so a page's own
+   corners for a link it fills still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-a { border-radius: var(--noctua-radius-control); }
+}
+.nd-a { color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
 .nd-a[data-nd-tone="inherit"] { color: inherit; }
 /* The external affordance is a mark, not only a color: color alone is
    invisible to a reader who cannot distinguish it.
@@ -5790,20 +5810,26 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 /* --- What it does when pressed --- */
 
 /* The control adds no box of its own. The letters are the target, and they are
-   already the size the target has to be.
-
-   IT REPEATS THE MARK'S RADIUS, at rest, so the ring follows the corners
-   underneath it rather than cutting a rectangle through them. Nothing of the
-   control's own is drawn, so the corners change nothing until the ring. */
+   already the size the target has to be. */
 .nd-ai-label-control {
   display: inline-flex;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* IT REPEATS THE MARK'S RADIUS, at rest, so the ring follows the corners
+   underneath it rather than cutting a rectangle through them. Nothing of the
+   control's own is drawn, so the corners change nothing until the ring. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for the control still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-ai-label-control {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* THE RING GOES ON THE CONTROL, which is the thing that takes focus. */
@@ -6599,21 +6625,28 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 /* A REAL BUTTON INSIDE THE HEADING, never a handler on the `<th>` — which is
    not focusable, announces nothing actionable, and answers no key. */
-/* A control's corners, where they round nothing drawn: the ring is the one
-   thing they shape, so the focus changes no corner. */
 .nd-table-sort {
   display: inline-flex;
   gap: var(--noctua-space-1);
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape, so the focus changes no corner. They are written in the
+   layer any rule of the page's beats (`base.css`), so a page's own corners for
+   the control still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-table-sort {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-table-sort:is(:hover, [data-nd-seat-hover]) {
@@ -6922,20 +6955,26 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   background: var(--nc-color-surface-subtle);
 }
 
-/* The same corners as the sort control, for the same reason. */
 .nd-table-group-button {
   display: inline-flex;
   gap: var(--noctua-space-2);
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--noctua-radius-control);
   background: none;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* The same corners as the sort control, in the same layer, for the same
+   reasons. */
+@layer noctua-defaults {
+  .nd-table-group-button {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
@@ -7752,15 +7791,22 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 /* --- Disclosure, now a component ------------------------------------------ */
 
-/* The default triangle goes; the component draws a chevron, or an icon. The
-   summary draws no box, so a control's corners shape its ring alone. */
+/* The default triangle goes; the component draws a chevron, or an icon. */
 .nd-disclosure-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--noctua-space-tight);
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
   list-style: none;
+}
+
+/* The summary draws no box, so a control's corners shape its ring alone. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for the summary still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-disclosure-summary {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-disclosure-summary::-webkit-details-marker {
@@ -8309,9 +8355,13 @@ dl.nd-list > .nd-list-item + .nd-list-term {
  * reader sees, and the ring every focused element is given is drawn round the
  * piece, in the piece's corners. So it has a control's corners at rest, where
  * they round nothing but that ring (`base.css`), as 0.4.0 drew the ring round
- * a card's rounded corners. Square, its corners stood off the card's. */
-.nd-lineage-piece {
-  border-radius: var(--noctua-radius-control);
+ * a card's rounded corners. Square, its corners stood off the card's. They are
+ * written in the layer any rule of the page's beats, so a page's own corners
+ * for a piece still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-lineage-piece {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* --- The body: a real solid ------------------------------------------------- */
@@ -8594,9 +8644,13 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
 
 /* A tie is out of sight until the keyboard reaches it, and then it stands in
    the corner as a control does. Its corners are a control's from the start, so
-   the focus that brings it out changes no corner of it. */
-.nd-lineage-tie {
-  border-radius: var(--noctua-radius-control);
+   the focus that brings it out changes no corner of it, written in the layer
+   any rule of the page's beats (`base.css`), so a page's own corners for a tie
+   still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-lineage-tie {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-lineage-tie:is(:focus-visible, [data-nd-seat-focus]) {
@@ -9980,10 +10034,17 @@ are one box
   color: var(--nc-color-fg-muted);
   background: none;
   border: 0;
-  /* A control's corners, where they round nothing drawn: the ring is the one
-     thing they shape. */
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
+}
+
+/* A control's corners, where they round nothing drawn: the ring is the one
+   thing they shape. They are written in the layer any rule of the page's beats
+   (`base.css`), so a page's own corners for a stepper still win at rest, as in
+   0.4.0. A primary stepper's, which draws a fill, are 0.4.0's, outside it. */
+@layer noctua-defaults {
+  .nd-number-input-step {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* `:enabled`, because a stepper a `readonly` or `disabled` field refuses must
@@ -10143,16 +10204,23 @@ which makes both of them items of the figure's row{
   border-color: transparent;
 }
 
-/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
-   its own, so its corners shape the ring alone, and the focus changes none. */
 .nd-slider-track {
   inline-size: 100%;
   margin: 0;
   block-size: var(--noctua-space-6);
-  border-radius: var(--noctua-radius-pill);
   background: none;
   appearance: none;
   cursor: pointer;
+}
+
+/* A pill at rest, as the rail drawn inside it is. The input draws nothing of
+   its own, so its corners shape the ring alone, and the focus changes none.
+   They are written in the layer any rule of the page's beats (`base.css`), so
+   a page's own corners for the input still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-slider-track {
+    border-radius: var(--noctua-radius-pill);
+  }
 }
 
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {
@@ -10657,11 +10725,7 @@ so
 
 /* A real button with a real target, never a decoration: 24px square is
    WCAG 2.5.8's minimum, and the dot drawn inside it is smaller than the thing
-   a finger has to hit.
-
-   ITS CORNERS ARE A PILL AT REST, as the controls beside it are, so the ring
-   is the dot's shape and the focus changes no corner. A glass dot's pane is
-   the one thing they round, and it is rounded as the controls' panes are. */
+   a finger has to hit. */
 .nd-carousel-dot {
   display: inline-flex;
   align-items: center;
@@ -10671,8 +10735,18 @@ so
   padding: 0;
   background: none;
   border: 0;
-  border-radius: var(--noctua-radius-pill);
   cursor: pointer;
+}
+
+/* ITS CORNERS ARE A PILL AT REST, as the controls beside it are, so the ring
+   is the dot's shape and the focus changes no corner. A glass dot's pane is
+   the one thing they round, and it is rounded as the controls' panes are.
+   They are written in the layer any rule of the page's beats (`base.css`), so
+   a page's own corners for a dot still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-carousel-dot {
+    border-radius: var(--noctua-radius-pill);
+  }
 }
 
 .nd-carousel-dot::before {
@@ -10765,15 +10839,22 @@ so
 /* UNDERLINED, AND IN THE DANGER TONE. Underlined because it is a link in a
    block of links and nothing else here is one; in the tone because the box
    already says what kind of list this is, and a black link inside a red box
-   reads as a footnote. Never the tone alone — the words are the complaint.
-   Its corners are a control's at rest, where they round nothing drawn, so the
-   ring is rounded and the focus changes no corner. */
+   reads as a footnote. Never the tone alone — the words are the complaint. */
 .nd-error-summary-link {
-  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-danger);
   font-weight: var(--noctua-weight-semibold);
   text-decoration: underline;
   text-underline-offset: var(--noctua-space-1);
+}
+
+/* Its corners are a control's at rest, where they round nothing drawn, so the
+   ring is rounded and the focus changes no corner. They are written in the
+   layer any rule of the page's beats (`base.css`), so a page's own corners for
+   the link still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-error-summary-link {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-error-summary-link:is(:focus-visible, [data-nd-seat-focus]) {
@@ -13107,13 +13188,20 @@ because a specimen of a `needs_name` component must not render a
   margin: 0;
   padding: 0;
   border: 0;
-  /* A control's corners, which its fill under a pointer and its ring share:
-     the focus changes no corner. */
-  border-radius: var(--noctua-radius-control);
   background: none;
   color: var(--nc-color-fg-muted);
   font: inherit;
   cursor: pointer;
+}
+
+/* A control's corners, which its fill under a pointer and its ring share: the
+   focus changes no corner. They are written in the layer any rule of the
+   page's beats (`base.css`), so a page's own corners for the control still win
+   at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-footer-line-toggle {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 /* THE GLYPH POINTS THE WAY THE LINE WILL GO: up while it is one line tall,

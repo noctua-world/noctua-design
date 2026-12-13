@@ -68,18 +68,24 @@
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
-   so they shape the ring alone, and it is rounded as the chosen row's fill is
-   without the focus changing a corner. */
 .nd-tree-item {
-  border-radius: var(--noctua-radius-control);
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* A link in a row takes the focus where the tree is links, and its corners
-   are the row's, for the same reason. */
+/* The corners of a chosen row, at rest. The `<li>` draws nothing of its own,
+   so they shape the ring alone, and it is rounded as the chosen row's fill is
+   without the focus changing a corner. A link in a row takes the focus where
+   the tree is links, and its corners are the row's, for the same reason. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for a row still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-tree-item,
+  .nd-tree-body {
+    border-radius: var(--noctua-radius-control);
+  }
+}
+
 .nd-tree-body {
-  border-radius: var(--noctua-radius-control);
   display: flex;
   flex: 1 1 auto;
   align-items: center;

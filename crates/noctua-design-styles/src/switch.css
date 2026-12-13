@@ -26,10 +26,17 @@
   text-align: start;
   background: none;
   border: 0;
-  /* The row draws nothing of its own, so a control's corners here shape the
-     ring alone, and the focus changes no corner. */
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
+}
+
+/* The row draws nothing of its own, so a control's corners here shape the ring
+   alone, and the focus changes no corner. They are written in the layer any
+   rule of the page's beats (`base.css`), so a page's own corners for the row
+   still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-switch {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-switch-label {

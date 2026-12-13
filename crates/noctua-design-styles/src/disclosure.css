@@ -2,15 +2,22 @@
 
 /* --- Disclosure, now a component ------------------------------------------ */
 
-/* The default triangle goes; the component draws a chevron, or an icon. The
-   summary draws no box, so a control's corners shape its ring alone. */
+/* The default triangle goes; the component draws a chevron, or an icon. */
 .nd-disclosure-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--noctua-space-tight);
-  border-radius: var(--noctua-radius-control);
   cursor: pointer;
   list-style: none;
+}
+
+/* The summary draws no box, so a control's corners shape its ring alone. They
+   are written in the layer any rule of the page's beats (`base.css`), so a
+   page's own corners for the summary still win at rest, as in 0.4.0. */
+@layer noctua-defaults {
+  .nd-disclosure-summary {
+    border-radius: var(--noctua-radius-control);
+  }
 }
 
 .nd-disclosure-summary::-webkit-details-marker {
