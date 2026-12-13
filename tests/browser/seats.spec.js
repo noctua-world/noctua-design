@@ -933,6 +933,19 @@ const BLIND = [
   // heavier and names another: while the control can be hovered at all, this
   // rule decides nothing.
   ".nd-select-clear:hover",
+  // A tab's panel is marked by a box it draws over what it holds, and the
+  // sweeps compare that rule (`::after`). This one takes away the outline the
+  // region's rule draws in the same pixels, under that box, and makes the
+  // panel a stacking context, which moves nothing where nothing of the page
+  // stands over it: `focus.spec.js` stands something there.
+  '.nd-tab-panel[role="tabpanel"]:focus-visible',
+  // A table's box is a stop of the component's only where it scrolls across,
+  // and then it is a region, which the region's rule marks inside: this rule
+  // stands the ring outside again. At the width the sweeps take no example
+  // scrolls across. The box they reach scrolls down, a stop Chrome makes with
+  // no role, and there the ring of every focused element already stands where
+  // this one does. `focus.spec.js` holds the region, at 480 pixels.
+  ".nd-table-scroll:focus-visible",
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

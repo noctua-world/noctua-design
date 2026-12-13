@@ -14,7 +14,11 @@
 //    RING. A region, a list of choices and a box that scrolls are as wide as
 //    what holds them, so a ring outside them is a frame that whatever holds
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
-//    the box, at the corner, seen against what is under it, and nowhere outside.
+//    the box, at the corner, seen against what is under it, and nowhere outside,
+//    over what a panel holds as well as over words. A table is the one region
+//    marked outside itself, because what it holds sticks to the edges of the
+//    box that scrolls, and its ring is read off the box, all round, beside the
+//    row of headings and once it has stuck.
 //
 // THE FOCUS IS A SEAT'S. `data-nd-seat-focus` is styled exactly as
 // `:focus-visible` is (`gates::seat_twin`, and `seats.spec.js` in pixels), and
@@ -112,6 +116,35 @@ async function ownRegion(page) {
   });
 }
 
+/**
+ * A tab's panel as `dist/tabs.js` leaves one, holding `what`, a copy of the
+ * first part of the page `selector` names, and words after it. Each is taken
+ * to the panel's edges, as a page puts them there.
+ */
+async function panelOf(page, selector) {
+  await page.evaluate((what) => {
+    const panel = document.createElement("div");
+    panel.id = "nd-probe-panel";
+    panel.className = "nd-tab-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-label", "Probe");
+    panel.tabIndex = 0;
+    const part = document.querySelector(what).cloneNode(true);
+    for (const named of [part, ...part.querySelectorAll("[id]")]) named.removeAttribute("id");
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words after it, from the start of the panel to its end. ".repeat(4);
+    panel.append(part, words);
+    document.querySelector(".nd-main").prepend(panel);
+  }, selector);
+}
+
+/** Where down a box, as a share of its height, the middle of `part` stands. */
+const middleOf = (part) => async (target) => {
+  const [box, row] = await Promise.all([target.boundingBox(), target.locator(part).first().boundingBox()]);
+  return [(row.y + row.height / 2 - box.y) / box.height];
+};
+
 const REGIONS = [
   {
     name: "a list of choices",
@@ -142,11 +175,24 @@ const REGIONS = [
   },
   { name: "a log", path: PAGE.log, selector: ".nd-log-lines" },
   { name: "a panel of tabs", path: PAGE.tabs, selector: ".nd-tab-panel[role='tabpanel']:not([hidden])" },
+  // A PANEL HOLDS WHAT A PAGE PUTS IN IT, and an outline inside it is painted
+  // under every placed box it holds: a block of code taken to its edges hid the
+  // ring's sides for the code's whole height, and a table's header that
+  // sticks, lifted by a z-index of its own, hid them beside the row of
+  // headings. The panel draws its ring over what it holds.
   {
-    name: "a table that scrolls",
+    name: "a panel of tabs holding a block of code",
+    path: PAGE.codeBlock,
+    selector: "#nd-probe-panel",
+    setup: (page) => panelOf(page, ".nd-frame-stage .nd-codeblock-figure:not([data-nd-collapsible])"),
+  },
+  {
+    name: "a panel of tabs holding a table whose header sticks",
     path: PAGE.tables,
-    selector: ".nd-table-scroll[role='region']",
-    width: 480, // allow-literal: a window narrow enough for a table to scroll
+    selector: "#nd-probe-panel",
+    width: 1280, // allow-literal: a window wide enough for a table to be drawn as one
+    setup: (page) => panelOf(page, '.nd-table-frame:has(.nd-table[data-nd-sticky-header="true"])'),
+    along: middleOf("thead .nd-table-header-cell"),
   },
   { name: "a page's own region", path: PAGE.intro, selector: "#nd-probe-region", setup: ownRegion },
 ];
@@ -225,7 +271,7 @@ async function inside(page, region, target, where) {
   const shots = await bothWays(page, target, drawn, region.padding);
   const { left, top, right, bottom } = shots.at;
   const depths = [0.5, width - 0.5];
-  const along = [0.2, 0.35, 0.5, 0.65, 0.8];
+  const along = [0.2, 0.35, 0.5, 0.65, 0.8, ...((await region.along?.(drawn)) ?? [])];
   const sides = {
     "its start": (t, d) => [left + d, top + (bottom - top) * t],
     "its end": (t, d) => [right - d, top + (bottom - top) * t],
@@ -307,6 +353,59 @@ for (const mode of ["light", "dark"]) {
   }
 }
 
+// AND NEVER OVER THE PAGE. A panel's ring is a box lifted over what the panel
+// holds, a table's sticky header among it, and for as long as the panel has the
+// focus the panel is a stacking context of its own, so the lift stays inside
+// it: what the page stands over the panel at the same height, as a sticky
+// header of the page's own does once it scrolls, is drawn over the ring too.
+// The panel and what stands over it are the page's own, at its foot, because
+// a stacking context round an example's stage would keep the lift in it
+// whatever the panel did, and the site's frosted header would blur the two
+// together at its top.
+test("a panel's ring is drawn under what the page stands over the panel", async ({ page }) => {
+  await page.goto(url(PAGE.tabs));
+  await showParts(page);
+  await page.evaluate(() => {
+    const panel = document.createElement("div");
+    panel.id = "nd-probe-panel";
+    panel.className = "nd-tab-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-label", "Probe");
+    panel.tabIndex = 0;
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words in a panel, from its start to its end. ".repeat(12);
+    panel.append(words);
+    document.body.append(panel);
+  });
+  const panel = page.locator("#nd-probe-panel");
+  await panel.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = await panel.boundingBox();
+  await page.evaluate(({ x, y }) => {
+    const over = document.createElement("div");
+    over.id = "nd-probe-over";
+    over.style.cssText =
+      "position:fixed;z-index:var(--noctua-layer-sticky);background:var(--nc-color-surface);" +
+      "inline-size:var(--noctua-space-12);block-size:var(--noctua-space-3)";
+    over.style.insetInlineStart = `calc(${x}px - var(--noctua-space-6))`;
+    over.style.insetBlockStart = `${y}px`;
+    document.body.prepend(over);
+  }, { x: box.x, y: box.y + box.height / 3 });
+  const over = await page.locator("#nd-probe-over").evaluate((element) => element.getBoundingClientRect().toJSON());
+  expect(over.bottom, "the page's box stands over the whole of the panel's side, so this asks nothing").toBeLessThan(
+    box.y + box.height * 0.8,
+  );
+  const shots = await bothWays(page, panel);
+  const { left, top, bottom } = shots.at;
+  const under = top + (over.top + over.height / 2 - box.y);
+  for (const depth of [0.5, 1.5]) {
+    const covered = await compared(page, shots, [left + depth, under]);
+    expect(covered.moved, `the ring is drawn over what the page stands over the panel, ${depth}px in`).toBe(false);
+  }
+  const free = await compared(page, shots, [left + 0.5, top + (bottom - top) * 0.9]);
+  expect(free.moved, "no ring is drawn where nothing stands over the panel, so this asks nothing").toBe(true);
+});
+
 test("under forced colours a region's ring is still drawn inside it", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   for (const region of REGIONS) {
@@ -314,6 +413,99 @@ test("under forced colours a region's ring is still drawn inside it", async ({ p
     await inside(page, region, target, `${region.name}, forced colours`);
   }
 });
+
+// A TABLE IS THE ONE REGION MARKED OUTSIDE ITSELF. Its row of headings sticks
+// to the top of the box that scrolls and its frozen columns to its start, each
+// on a fill of its own, and a ring inside the box was painted under them: its
+// sides were gone beside the row of headings, and its top once the row stuck.
+// A ring drawn over what the box holds would scroll away with it.
+const TABLES = [
+  {
+    name: "a table that scrolls",
+    path: PAGE.tables,
+    selector: ".nd-table-scroll[role='region']",
+    width: 480, // allow-literal: a window narrow enough for a table to scroll
+  },
+  {
+    name: "a table whose header sticks",
+    path: PAGE.tables,
+    selector: '.nd-table-scroll:has(> .nd-table[data-nd-sticky-header="true"])',
+    width: 1280, // allow-literal: a window wide enough for a table to be drawn as one
+    along: middleOf("thead .nd-table-header-cell"),
+  },
+  {
+    name: "a table whose header has stuck",
+    path: PAGE.tables,
+    selector: '.nd-table-scroll:has(> .nd-table[data-nd-sticky-header="true"])',
+    width: 1280, // allow-literal: a window wide enough for a table to be drawn as one
+    setup: (page) =>
+      page.evaluate(() => {
+        const box = document.querySelector('.nd-table-scroll:has(> .nd-table[data-nd-sticky-header="true"])');
+        box.scrollTop = box.scrollHeight;
+      }),
+    along: middleOf("thead .nd-table-header-cell"),
+  },
+];
+
+/**
+ * Asks the ring of a box marked outside itself where it is drawn, in pixels.
+ *
+ * OFF THE BOX, ALL ROUND IT, AS WIDE AS THE SYSTEM'S RING, at the offset the
+ * box asks for, which stands it off as a control's ring stands: along each
+ * side, from one end to the other and beside every row `along` names, the
+ * picture with the focus is the ring's colour, at 3:1 or more against what it
+ * is drawn on. SQUARE IN ITS CORNER, as the box is. And NOTHING IN THE BOX
+ * CHANGES, so nothing it holds is drawn over and nothing covers the ring.
+ */
+async function outside(page, region, target, where) {
+  const width = await ringWidth(page);
+  const offset = await target.evaluate((element, focus) => {
+    element.setAttribute(focus, "1");
+    const read = Number.parseFloat(getComputedStyle(element).outlineOffset);
+    element.removeAttribute(focus);
+    return read;
+  }, FOCUS);
+  expect(offset, `${where}: the ring is not stood off the box`).toBeGreaterThanOrEqual(0);
+  const shots = await bothWays(page, target);
+  const { left, top, right, bottom } = shots.at;
+  const depths = [offset + 0.5, offset + width - 0.5];
+  const along = [0.2, 0.35, 0.5, 0.65, 0.8, ...((await region.along?.(target)) ?? [])];
+  const sides = {
+    "its start": (t, d) => [left - d, top + (bottom - top) * t],
+    "its end": (t, d) => [right + d, top + (bottom - top) * t],
+    "its top": (t, d) => [left + (right - left) * t, top - d],
+    "its foot": (t, d) => [left + (right - left) * t, bottom + d],
+  };
+  const ring = (await compared(page, shots, sides["its top"](0.5, depths[0]))).is;
+  for (const [side, at] of Object.entries(sides)) {
+    for (const t of along) {
+      for (const depth of depths) {
+        const seen = await compared(page, shots, at(t, depth));
+        expect(near(seen.is, ring), `${where}: the ring is drawn off ${side}, ${depth}px out, at ${t}`).toBe(true);
+        expect(contrast(ring, seen.was), `${where}: the ring is seen against what is under it, at ${side}`).toBeGreaterThanOrEqual(3);
+      }
+      const within = at(t, -0.5);
+      const kept = await compared(page, shots, within);
+      expect(kept.moved, `${where}: the box changes inside ${side}, at ${t}`).toBe(false);
+    }
+  }
+  const corner = await compared(page, shots, [left - depths[0], top - depths[0]]);
+  expect(near(corner.is, ring), `${where}: the ring is square in its corner`).toBe(true);
+}
+
+for (const mode of ["light", "dark", "forced"]) {
+  for (const region of TABLES) {
+    test(`${region.name} is marked outside itself, in ${mode}`, async ({ page }) => {
+      if (mode === "forced") await page.emulateMedia({ forcedColors: "active" });
+      const target = await open(page, region, mode);
+      const { rest, seated } = await corners(region, target);
+      const square = ["0px", "0px", "0px", "0px"]; // allow-literal: a computed corner of no radius
+      expect(seated, `${region.name}: the focus changes a corner`).toEqual(rest);
+      expect(seated, `${region.name}: a table's box is not square`).toEqual(square);
+      await outside(page, region, target, `${region.name}, ${mode}`);
+    });
+  }
+}
 
 const CONTROLS = [
   { name: "a button", path: PAGE.button, selector: '.nd-example-stage .nd-button[data-nd-shape="rounded"][data-nd-variant="solid"]' },

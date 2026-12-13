@@ -21239,7 +21239,7 @@ impl Locale {
                     "Use a table for data with two dimensions: rows that are records, columns that are fields. It is a `role=\"table\"` and leaves the arrow keys alone. It becomes a `role=\"grid\"` when a column is sortable, filterable or selectable."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring inside it."
+                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring outside it."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "The identifier for this table, and the root of every id in it. **Required**, because an id derived from an absent name is the same id on each copy of the component on a page."
@@ -29086,7 +29086,7 @@ impl Locale {
                     "Use uma tabela para dados de duas dimensões: linhas que são registros, colunas que são campos. É um `role=\"table\"` e deixa as setas em paz. Vira um `role=\"grid\"` quando uma coluna é ordenável, filtrável ou selecionável."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel. Uma caixa que rola é uma parada com o anel dentro dela."
+                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel. Uma caixa que rola é uma parada com o anel fora dela."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "O identificador desta tabela, e a raiz de todo id dentro dela. **Obrigatório**, porque um id derivado de um nome ausente é o mesmo id em cada cópia do componente na página."
@@ -37113,7 +37113,7 @@ impl Locale {
                     "⟦UUsee aa taablee foor daataa wiith twoo diimeensiioons: roows thaat aaree reecoords, cooluumns thaat aaree fiieelds. IIt iis aa `roolee=\"taablee\"` aand leeaavees thee aarroow keeys aaloonee. IIt beecoomees aa `roolee=\"griid\"` wheen aa cooluumn iis soortaablee, fiilteeraablee oor seeleectaablee.⟧"
                 }
                 Key::ComponentTableA11yNotes => {
-                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`. AA boox thaat scroolls iis aa stoop wiith iits riing iinsiidee iit.⟧"
+                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`. AA boox thaat scroolls iis aa stoop wiith iits riing oouutsiidee iit.⟧"
                 }
                 Key::ComponentTablePropNameDoc => {
                     "⟦Thee iideentiifiieer foor thiis taablee, aand thee roooot oof eeveery iid iin iit. **Reequuiireed**, beecaauusee aan iid deeriiveed froom aan aabseent naamee iis thee saamee iid oon eeaach coopy oof thee coompooneent oon aa paagee.⟧"

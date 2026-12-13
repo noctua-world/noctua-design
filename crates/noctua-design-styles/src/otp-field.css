@@ -250,12 +250,34 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-tab-panel {
+  /* The box the ring below is drawn over. */
+  position: relative;
   padding-block-start: var(--noctua-space-4);
 }
 
-/* A panel is a region as wide as the tabs, so it is marked inside its own box,
-   square as it is, and nothing that holds it cuts the ring. `base.css` draws
-   it: `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together. */
+/* A PANEL IS MARKED INSIDE ITS OWN BOX, AND OVER WHAT IT HOLDS. It is a region
+ * as wide as the tabs, so a ring outside it is cut by whatever holds it, as a
+ * window's drawer cuts it. And it holds what a page puts in it: an outline
+ * inside it is painted under every placed box it holds, so a block of code or
+ * a table's sticky header taken to its edge hid the ring's sides there. The
+ * ring is a box over the panel instead, drawn last, as a border, which forced
+ * colours keep, and square as the panel is. For as long as the panel has the
+ * focus it is a stacking context of its own, so a box it holds that a z-index
+ * lifts is lifted inside it and under the ring, never over the page.
+ * `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together. */
+.nd-tab-panel[role="tabpanel"]:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: none;
+  isolation: isolate;
+}
+
+.nd-tab-panel[role="tabpanel"]:is(:focus-visible, [data-nd-seat-focus])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--noctua-layer-sticky);
+  border: var(--noctua-focus-width) solid var(--nc-color-accent);
+  pointer-events: none;
+}
 
 /* A RAIL: ONE RAIL WIDE, AND A TAB IS ITS ICON (`NOCTUA.md §12.11`).
  *

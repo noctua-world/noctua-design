@@ -41,12 +41,17 @@
   border-radius: 0;
 }
 
-/* A box that scrolls is marked inside itself, square as it is: a ring outside
-   it is cut by whatever holds the table. In the accent, as every region's ring
-   is (`base.css` says why). */
+/* THE ONE REGION MARKED OUTSIDE ITSELF. Its header sticks to the top of the box
+   that scrolls and its frozen columns to its start, each on a fill of its own,
+   and an outline inside the box is painted under them: the ring's sides were
+   gone beside the header row, and its top and start under them once stuck.
+   A ring drawn over what the box holds would scroll away with it. So the ring
+   stands off the box as a control's does, whole over anything the table
+   holds, square as the box is, and in the accent, as every region's ring is
+   (`base.css` says why). What holds a table gives it that much room. */
 .nd-table-scroll:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
-  outline-offset: calc(-1 * var(--noctua-focus-width));
+  outline-offset: var(--noctua-focus-offset);
 }
 
 .nd-table {

@@ -702,11 +702,21 @@ region, a list of choices, a tab's panel, a log, a grid and a tree are as wide a
 so `base.css` draws their ring inside their box for each of those roles, square as they are, and
 in the accent, which stands at 3:1 against the page in both modes where `--nc-color-ring` does
 not on a light page. A component whose box scrolls with no role says the same in its own
-stylesheet (`Carousel`'s track), and a `CodeBlock`'s surface draws the ring over the code it
-holds, because numbered lines are placed boxes and a marked line's fill lay over a ring of the
-code's own. `tests/browser/focus.spec.js` asks every element that can take the focus, on every
-page, whether a corner changes, and reads each region's ring in pixels, in both modes and under
-forced colours.
+stylesheet (`Carousel`'s track). **An outline inside a box is painted under every placed box it
+holds** (positioned, or lifted by a transform, an opacity or a z-index), so a fill such a box
+takes to the edge hides the ring there. A component whose region holds what a page puts in it,
+and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
+because a block of code or a table's sticky header taken to its edges hid the ring's sides, and
+is a stacking context of its own while it has the focus, so the ring is lifted over what it holds
+and never over the page. A `CodeBlock`'s surface does, because numbered lines are placed boxes
+and a marked line's fill lay over a ring of the code's own, and its fade keeps the ring's edges
+while the code has the focus. **A `Table` is the one region marked outside itself**: its header and its
+frozen columns stick to the edges of the box that scrolls, and a box drawn over what scrolls
+scrolls with it. A ring inside a region lies over the outermost ring's width of what the region
+holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can take the
+focus, on every page, whether a corner changes, and reads each region's ring in pixels, in both
+modes and under forced colours, over a panel's block of code and its table's header as well as
+over words, and a table's off its box, beside its header and once it has stuck.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the
@@ -748,8 +758,10 @@ lists the element at rest beside the element in the state (`.x, .x:hover`, the s
 its weight), the first still draws every declaration. A selector blind on its sample is given a
 longer one in `DEEPER` — the attached button group's focus rule, which lifts a button and shows
 on the third — or, where no element shows it at all, a line with its reason in `BLIND`, which the
-test holds exactly as it holds `UNSEEN`: eight selectors today, six of them the hover half of such
-a rule on a glass button or a glass switch. `seat_twin` alone holds those twins.
+test holds exactly as it holds `UNSEEN`: ten selectors today, six of them the hover half of such
+a rule on a glass button or a glass switch, and two the focus rules of a tab's panel and a table's
+box that put back what the region's rule would draw, where no swept example shows the difference.
+`seat_twin` alone holds those twins.
 **The page's clock is stopped before anything is photographed.** An example that keeps time — a
 toast counting its seconds down — differs from itself between the two pictures, so the spec takes
 back every timer and frame callback a page has waiting once it is prepared and refuses the rest;
