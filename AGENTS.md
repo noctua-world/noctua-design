@@ -1565,6 +1565,14 @@ first or second level heading and a heading's above a deeper one, a gap's under 
 nothing above the first block, and at least a paragraph's room around a break. The last example
 on `/prose/` is every construct of the subset, and `tests/browser/prose.spec.js` holds it to that.
 
+**A fragment of `Code` is its words, with no room beside them.** It was a chip, a fill with a step
+of the scale at each side, and the fill is the code's veil, there so a background pattern does not
+run behind a monospaced face. It stands at 1.06:1 against a light page and 1.04:1 against a dark
+one, so what a reader saw of the chip was its padding, a space before and after the fragment that
+the sentence does not have. A chip that shows is a box drawn round words, which `NOCTUA.md §9.7`
+does not draw, and the face already says the words are code. So the padding went and the veil
+stayed, and `tests/browser/code.spec.js` measures every fragment on every page against its words.
+
 ### Tones, bars, carousels, spectra
 
 **A tone is a name, not a list of four.** The vendored palette declares hundreds of semantic

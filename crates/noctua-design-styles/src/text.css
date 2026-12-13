@@ -146,8 +146,16 @@
   font-size: var(--noctua-size-small);
 }
 
+/* A FRAGMENT OF CODE IS ITS WORDS, WITH NO ROOM BESIDE THEM. It was a chip, a
+   fill with a step of the scale at each side. The fill is the code's veil, so a
+   background pattern does not run behind a monospaced face, and on the page it
+   stands at 1.06:1 in light and 1.04:1 in dark, which no reader sees. What was
+   left of the chip was its padding, read as a space before and after the
+   fragment that the sentence does not have. A chip that shows would be a box
+   drawn round words, which `NOCTUA.md §9.7` does not draw, and the face already
+   says the words are code. So the sentence spaces it as it spaces any word. */
 .nd-code-inline {
-  padding: 0 var(--noctua-space-1);
+  padding: 0;
   border-radius: var(--noctua-radius-control);
   background: color-mix(in oklab, var(--nc-color-surface-subtle) var(--nd-veil-code), transparent);
   /* A token name has no spaces in it, so nothing about it is breakable and at

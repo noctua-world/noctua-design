@@ -1490,14 +1490,11 @@ a {
  * instead of pushing the page sideways. */
 .nd-example-source .nd-code-inline {
   white-space: pre-wrap;
-  /* NO CHIP INSIDE THE BAND. `.nd-code-inline` is a pill: a tinted background
-     with `0 var(--noctua-space-1)` around it, which is right for a token name
-     sitting in a sentence. The `subtle` tone already drops the tint, so on the
-     band all that was left of the pill was its padding — and with `pre-wrap`
-     only the FIRST line gets it. Every call on the site opened four pixels
-     further in than its own second line, which reads as a stray space before
-     the first character. The band supplies the inset for every line at once. */
-  padding-inline: 0;
+  /* NO ROOM BESIDE THE WORDS, which `.nd-code-inline` no longer keeps either.
+     It had a step of the scale at each side, and with `pre-wrap` only the
+     FIRST line got it: every call on the site opened four pixels further in
+     than its own second line. The band supplies the inset for every line at
+     once, and `example.spec.js` measures the column. */
   /* A step down from `small`, which is what `Code` sets everywhere. This is a
      `<figcaption>` and `caption` is the size the scale has for one: the header
      is chrome naming the example, and it was competing with it. */

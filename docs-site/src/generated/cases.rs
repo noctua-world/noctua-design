@@ -289,6 +289,24 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Code",
+        "case-code-0",
+        &[Node::Component {
+            name: "Code",
+            props: &[],
+            children: &[Node::Text(Value::Data("--nc-color-accent"))],
+        }],
+    ),
+    (
+        "Code",
+        "case-code-1",
+        &[Node::Component {
+            name: "Code",
+            props: &[("tone", Value::Text("subtle"))],
+            children: &[Node::Text(Value::Data("flex: 1 1 0"))],
+        }],
+    ),
+    (
         "CodeBlock",
         "case-code-block-0",
         &[Node::Component {

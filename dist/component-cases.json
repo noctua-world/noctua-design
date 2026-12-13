@@ -23,6 +23,8 @@
   {"component": "Checkbox", "id": "case-checkbox-5", "name": "a box that is wrong says so where a screen reader hears it", "steps": [], "expect": {"visible": ["input[aria-invalid=true]"]}},
   {"component": "Checkbox", "id": "case-checkbox-6", "name": "hiding the label keeps the name", "steps": [], "expect": {"visible": ["label[data-nd-hide-label=true]"], "text": "I agree"}},
   {"component": "Checkbox", "id": "case-checkbox-7", "name": "the word above a none-of-the-above answer is not read twice", "steps": [], "expect": {"attrs": {"aria-hidden": "true", "class": "nd-choice-divider"}, "text": "or"}},
+  {"component": "Code", "id": "case-code-0", "name": "it is a code element whose words are all it holds", "steps": [], "expect": {"attrs": {"class": "nd-code-inline", "data-nd-tone": "default"}, "hidden": ["*"], "text": "--nc-color-accent"}},
+  {"component": "Code", "id": "case-code-1", "name": "the quieter tone is written beside it", "steps": [], "expect": {"attrs": {"data-nd-tone": "subtle"}, "text": "flex: 1 1 0"}},
   {"component": "CodeBlock", "id": "case-code-block-0", "name": "the code is text in the markup, not something a script paints in", "steps": [], "expect": {"present": ["code"], "text": "Rustlet x = 1;"}},
   {"component": "CodeBlock", "id": "case-code-block-1", "name": "a collapsed block says how many lines it shows rather than hiding the rest silently", "steps": [], "expect": {"present": ["[style*='--nd-code-max']"]}},
   {"component": "CodeBlock", "id": "case-code-block-2", "name": "a named block's code is a region the keyboard reaches, held by the surface that draws its ring", "steps": ["focus:code"], "expect": {"focus": "code", "present": [".nd-codeblock > .nd-codeblock-code[role='region'][tabindex='0'][aria-label='x.rs']"]}},
