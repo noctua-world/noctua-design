@@ -11,14 +11,6 @@
   list-style: none;
 }
 
-/* The summary draws no box, so it has no corners at rest, and a page's rule
-   across it is straight, as in 0.4.0. With the focus it takes a control's, so
-   its ring is rounded, at the weight 0.4.0's rule for the focus gave them
-   (`base.css` says why). */
-:where(.nd-disclosure-summary):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 .nd-disclosure-summary::-webkit-details-marker {
   display: none;
 }

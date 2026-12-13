@@ -326,10 +326,7 @@ a {
   }
 }
 
-/* The site's own links draw no box, so a control's corners shape their ring
-   alone: the focus rule sets no corner (`base.css` says why). */
 .nd-nav-wordmark {
-  border-radius: var(--noctua-radius-control);
   font-size: var(--noctua-size-h3);
   font-weight: var(--noctua-weight-semibold);
   letter-spacing: var(--noctua-tracking-tight);
@@ -338,7 +335,6 @@ a {
 }
 
 .nd-wordmark {
-  border-radius: var(--noctua-radius-control);
   font-size: var(--noctua-size-h4);
   font-weight: var(--noctua-weight-semibold);
   letter-spacing: var(--noctua-tracking-tight);
@@ -930,7 +926,6 @@ a {
 .nd-nav-link {
   display: block;
   padding: var(--noctua-space-2) 0;
-  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-fg-muted);
   text-decoration: none;
 }
@@ -998,7 +993,6 @@ a {
 }
 
 .nd-link {
-  border-radius: var(--noctua-radius-control);
   color: var(--nc-color-accent);
   text-underline-offset: var(--noctua-space-1);
 }

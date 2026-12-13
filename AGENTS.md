@@ -704,18 +704,21 @@ asks it of a list's active option, a split's line and a rail's chosen tab, in pi
 under forced colours calls `forceColours` (`tests/browser/pages.js`) after each navigation, because
 the emulation can miss the page it loads (see "The platform's silent failures").
 
-**A ring follows the shape of what it marks, and the focus changes no corner but 0.4.0's.** An
-outline takes the corners of the box it is drawn round, so a rule that asks for the focus sets no
-radius (`gates::focus_corners` refuses one): the corners are the element's own, at rest. One that
-draws an edge of its own (a tab's line, a step's bar, a segment inside a joined group) keeps its
-own corners, and its ring follows them. **A control that draws no box of its own is the exception,
-and it is 0.4.0's**: a link, a switch's row, a disclosure's summary, a stepper, a slider's input, a
-carousel dot, a tree's row, a footer line's control, a `Lineage` piece, whose card is what a reader
-sees, and the rest `CORNERS_FOCUSED` in `focus.spec.js` names have no corners at rest and take a
-control's with the focus, outside any layer, at the weight 0.4.0 gave them: the rule for the focus
-alone, `:where()` round the class, where 0.4.0 took them from `base.css`, and a class and a state
-where its own rule set them. The line that sets them carries `allow-literal:` for the gate, with its
-reason, and a marker anywhere else in the rule excuses nothing.
+**A ring follows the shape of what it marks, and the focus rounds what 0.4.0 rounded.** An
+outline takes the corners of the box it is drawn round. `base.css` gives whatever has the focus a
+control's corners, at the weight of the state alone, as 0.4.0 did, so a control that draws no box
+of its own has a rounded ring: a link, a bare button, a switch's row, a menu's item, a split's
+handle, a `Lineage` piece, whose card is what a reader sees, the rest `CORNERS_FOCUSED` in
+`focus.spec.js` names, and every link and button of a page's own. Written for fifteen of the
+system's controls alone, every other one, and every one of a page's, had a square ring where 0.4.0
+drew a rounded one, and a page had to give each its corners itself. **It leaves two things as they
+are**: a region, a list of choices, a tab's panel, a log, a grid and a tree, which rounded were a
+frame round the page, and a segment inside a joined group, which rounded stood apart from its
+neighbours where they meet. A component's own rule that sets corners, heavier or later, decides
+them, as 0.4.0's did, a carousel dot's pill or a tree row's corners among them. Any other rule that
+asks for the focus sets no radius (`gates::focus_corners` refuses one): the corners 0.4.0 set with
+the focus carry `allow-literal:` for the gate on the line that sets them, with its reason, and a
+marker anywhere else in the rule excuses nothing.
 Declared at rest, those corners rounded a page's fill on the control, the pane a glass dot draws
 and a pointer's fill under a footer line's control; written in `@layer noctua-defaults` so a page's
 own could win, they lost to a reset a page keeps in a layer, and Tailwind's preflight, which squares
@@ -769,8 +772,10 @@ ring of the code's own, and its fade keeps the ring's edges while the code has t
 `Table` is the one region marked outside itself**: its header and its frozen columns stick to the
 edges of the box that scrolls. A ring inside a region lies over the outermost ring's width of what
 the region holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can
-take the focus, on every page, whether a corner changes, which only 0.4.0's may, from none at rest
-to all four with the focus, and with a page's layered reset whether a corner of the system's stands
+take the focus, on every page, whether a corner changes, which only its own may, on all four
+corners and never on a region or a joined segment, and whether every stop the rule for the focus
+reaches at its weight is rounded by it; a page's own link and button whether they are rounded with
+the focus and its region whether it is not; and with a page's layered reset whether a corner of the system's stands
 at rest and whether the ring 0.4.0 rounded with the focus is square; whether one that draws no box
 round a rounded box as large as itself has a rounded ring; whether a glass dot's pane is square at
 rest; and it reads each region's ring in pixels,

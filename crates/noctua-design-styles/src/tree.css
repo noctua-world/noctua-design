@@ -78,13 +78,6 @@
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* A link in a row takes the focus where the tree is links, and its corners
-   are the row's with the focus, for the same reason, at the weight 0.4.0's
-   rule for the focus gave them. */
-:where(.nd-tree-body):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 .nd-tree-body {
   display: flex;
   flex: 1 1 auto;

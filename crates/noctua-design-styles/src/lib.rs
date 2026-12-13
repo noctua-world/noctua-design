@@ -20,13 +20,17 @@
 //! - `[hidden] { display: none !important }`, the one `!important` here.
 //! - a `:focus-visible` ring, which is every component's focus ring, and the
 //!   same ring on `[data-nd-seat-focus]`, which is a second seat's.
+//! - a control's corners on whatever has the focus, as in 0.4.0, so the ring
+//!   of a link or a button that draws no box is rounded, a page's own
+//!   included, but on a region and on a segment of a joined group.
 //! - the same ring drawn inside a region, a list of choices, a tab's panel, a
 //!   log, a grid and a tree, whatever their markup.
 //!
-//! All three are low specificity and a consumer's own rules beat them: the
-//! last asks for the roles in `:where()`, so it weighs what the state alone
-//! does, and a page's own `:focus-visible`, linked after, still places the
-//! ring of a region of no component's, as in 0.4.0. They are
+//! All four are low specificity and a consumer's own rules beat them: the
+//! corners and the ring inside a region ask for what they leave out and for
+//! the roles in `:where()`, so they weigh what the state alone does, and a
+//! page's own `:focus-visible`, linked after, still shapes and places the
+//! ring, as in 0.4.0. They are
 //! written down because they are the price of the components looking right, and
 //! a consumer should meet them here rather than discover them.
 //!

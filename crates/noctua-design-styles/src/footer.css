@@ -343,14 +343,6 @@
   cursor: pointer;
 }
 
-/* The control draws no box at rest, and its fill under a pointer is square, as
-   in 0.4.0. With the focus it takes a control's corners, so its ring is
-   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
-   why). */
-:where(.nd-footer-line-toggle):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 /* THE GLYPH POINTS THE WAY THE LINE WILL GO: up while it is one line tall,
    and down once it has grown. Both bodies draw one chevron, and this turns it
    from the attribute that says the state. */

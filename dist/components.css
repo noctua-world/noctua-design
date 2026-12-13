@@ -97,31 +97,46 @@
   display: none !important;
 }
 
-/* THE RING FOLLOWS THE SHAPE OF WHAT IT MARKS.
+/* THE RING IS EVERY FOCUSED ELEMENT'S, AND A CONTROL'S IS ROUNDED, AS 0.4.0
+ * DREW BOTH.
  *
- * An outline takes the corners of the box it is drawn around, so the corners
- * are the box's own: a control keeps the rounded ring its radius gives it. This
- * rule set a radius on whatever had the focus, and a page that made a region a
- * keyboard stop got a rounded frame drawn round the whole page, with a focused
- * segment of a joined group rounded where its neighbours meet it. So it sets
- * none, and `gates::focus_corners` refuses a radius in a rule that asks for the
- * focus.
+ * The rule for the focus draws the ring, and a second rule at its weight, a
+ * state alone, gives what has the focus a control's corners, which an outline
+ * takes. A link, a bare button, a stepper, a menu's item and a split's handle
+ * draw no box of their own, so those corners shape their ring and nothing
+ * else, on the system's controls and on a page's own: written for fifteen of
+ * the system's controls alone, every other one, and every link and button of a
+ * page's, had a square ring where 0.4.0 drew a rounded one. A rule of a
+ * component's own that sets its corners, heavier or later, decides them, as in
+ * 0.4.0; one written in a layer of the page's does not, as in 0.4.0, so a
+ * reset a page keeps in one, as Tailwind's preflight is, leaves the ring
+ * rounded.
  *
- * ONE KIND OF CONTROL IS ROUNDED BY THE FOCUS, AS 0.4.0 ROUNDED IT. A control
- * that draws no box of its own (a link, a switch's row, a disclosure's summary,
- * a stepper, a carousel dot) has no corners at rest, and takes a control's with
- * the focus, in a rule of its own sheet, on a line that carries the gate's
- * marker, at the weight 0.4.0 gave them: this rule's, a state alone, where
- * 0.4.0 took them from here, and a class and a state where its own rule set
- * them. Rounded at rest, its corners rounded a page's fill on it and the pane a
- * glass dot draws, and written in a layer so a page's could win, they lost to
- * any reset a page keeps in a layer: Tailwind's preflight squares every button
- * and input, so the ring of a switch or a dot was square under it. Outside any
- * layer, and only with the focus, they round the ring under such a reset, and
- * nothing at rest, as in 0.4.0. */
+ * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
+ * a log, a grid and a tree are as wide as what holds them, and rounded they
+ * were a frame round the page, so they keep their own corners and are marked
+ * inside themselves (below). And a segment inside a joined group shares its
+ * edges with its neighbours, so rounded it stood apart from them where they
+ * meet. `gates::focus_corners` lets a radius into a rule for the focus only on
+ * a line that says why. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
+}
+
+:is(:focus-visible, [data-nd-seat-focus]):where(
+    :not(
+      [role="region"],
+      [role="listbox"],
+      [role="tabpanel"],
+      [role="log"],
+      [role="grid"],
+      [role="treegrid"],
+      [role="tree"],
+      .nd-segmented:not([data-nd-appearance="spread"]) > .nd-segmented-item
+    )
+  ) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
 }
 
 /* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a tab's
@@ -330,14 +345,6 @@
   background: none;
   border: 0;
   cursor: pointer;
-}
-
-/* The row draws nothing of its own, so it has no corners at rest, and a page's
-   fill on it is square, as in 0.4.0. With the focus it takes a control's, so
-   its ring is rounded, at the weight 0.4.0's rule for the focus gave them
-   (`base.css` says why). */
-:where(.nd-switch):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-switch-label {
@@ -4136,13 +4143,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 
-/* A link in a row takes the focus where the tree is links, and its corners
-   are the row's with the focus, for the same reason, at the weight 0.4.0's
-   rule for the focus gave them. */
-:where(.nd-tree-body):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 .nd-tree-body {
   display: flex;
   flex: 1 1 auto;
@@ -4503,13 +4503,6 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 .nd-a { color: var(--nc-color-accent); text-underline-offset: var(--noctua-space-1); }
-/* A link draws no box, so it has no corners at rest, and a page's fill on it
-   is square, as in 0.4.0. With the focus it takes a control's, so its ring is
-   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
-   why). */
-:where(.nd-a):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
 .nd-a[data-nd-tone="inherit"] { color: inherit; }
 /* The external affordance is a mark, not only a color: color alone is
    invisible to a reader who cannot distinguish it.
@@ -7802,14 +7795,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   list-style: none;
 }
 
-/* The summary draws no box, so it has no corners at rest, and a page's rule
-   across it is straight, as in 0.4.0. With the focus it takes a control's, so
-   its ring is rounded, at the weight 0.4.0's rule for the focus gave them
-   (`base.css` says why). */
-:where(.nd-disclosure-summary):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 .nd-disclosure-summary::-webkit-details-marker {
   display: none;
 }
@@ -8350,16 +8335,6 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    * already documented once, which is why the width is now inline in the one
    * rule that uses it. */
   width: calc(var(--nd-span, 1) * var(--nd-cellx) - var(--nd-gutter));
-}
-
-/* A PIECE TAKES THE FOCUS AND DRAWS NOTHING OF ITS OWN: its card is what a
- * reader sees, and the ring every focused element is given is drawn round the
- * piece, in the piece's corners. So with the focus it takes a control's
- * corners, as 0.4.0 drew the ring round a card's rounded corners, at the weight
- * 0.4.0's rule for the focus gave them (`base.css` says why). Square, its
- * corners stood off the card's. */
-:where(.nd-lineage-piece):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* --- The body: a real solid ------------------------------------------------- */
@@ -10025,15 +10000,6 @@ are one box
   background: none;
   border: 0;
   cursor: pointer;
-}
-
-/* A stepper draws no box, so it has no corners at rest, and a page's fill on it
-   is square, as in 0.4.0. With the focus it takes a control's, so its ring is
-   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
-   why). A primary stepper, which draws a fill, keeps its own at rest, as in
-   0.4.0. */
-:where(.nd-number-input-step):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* `:enabled`, because a stepper a `readonly` or `disabled` field refuses must
@@ -13169,14 +13135,6 @@ because a specimen of a `needs_name` component must not render a
   color: var(--nc-color-fg-muted);
   font: inherit;
   cursor: pointer;
-}
-
-/* The control draws no box at rest, and its fill under a pointer is square, as
-   in 0.4.0. With the focus it takes a control's corners, so its ring is
-   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
-   why). */
-:where(.nd-footer-line-toggle):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* THE GLYPH POINTS THE WAY THE LINE WILL GO: up while it is one line tall,

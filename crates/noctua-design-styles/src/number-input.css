@@ -33,15 +33,6 @@
   cursor: pointer;
 }
 
-/* A stepper draws no box, so it has no corners at rest, and a page's fill on it
-   is square, as in 0.4.0. With the focus it takes a control's, so its ring is
-   rounded, at the weight 0.4.0's rule for the focus gave them (`base.css` says
-   why). A primary stepper, which draws a fill, keeps its own at rest, as in
-   0.4.0. */
-:where(.nd-number-input-step):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 /* `:enabled`, because a stepper a `readonly` or `disabled` field refuses must
    not light up under the pointer as though it were about to do something. */
 .nd-number-input-step:enabled:is(:hover, [data-nd-seat-hover]) {

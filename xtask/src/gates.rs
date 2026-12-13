@@ -1733,19 +1733,20 @@ fn component_sheet(file: &str, text: &str, findings: &mut Vec<Finding>) {
 /// Refuses a radius in a rule that asks for the focus.
 ///
 /// A RING TAKES THE CORNERS OF THE BOX IT IS DRAWN ROUND, so a radius written
-/// for the focus changes the box and not only the ring. `base.css` set the
-/// control radius on whatever had the focus: a page that made a region a
-/// keyboard stop had a rounded frame drawn round the whole page, and a focused
-/// segment of a joined group was rounded where its neighbours meet it. The
-/// corners are the element's own, declared at rest (`NOCTUA.md §9.7`, §9.8).
+/// for the focus changes the box and not only the ring. A new component's
+/// corners are its own, declared at rest (`NOCTUA.md §9.7`, §9.8).
 ///
-/// THE EXCEPTION IS 0.4.0'S, AND IT IS MARKED. A control that draws no box of
-/// its own (a link, a switch's row, a carousel dot) has no corners at rest and
-/// takes a control's with the focus, as 0.4.0 drew it: rounded at rest, its
-/// corners rounded a page's fill on it, and written in a layer they lost to a
-/// page's layered reset, which squared its ring. The line of such a rule that
-/// sets them carries [`ALLOW`] with its reason ([`corners_marked`]), so the
-/// exception stands in front of a reviewer.
+/// THE EXCEPTIONS ARE 0.4.0'S, AND THEY ARE MARKED. `base.css` gives whatever
+/// has the focus a control's corners, as 0.4.0 did, so a control that draws no
+/// box of its own, a link, a button, a menu's item, has a rounded ring, a
+/// page's own included; it leaves a region and a segment of a joined group as
+/// they are, since rounded they were a frame round the page and a segment
+/// apart from its neighbours. And a control's own rule may set the corners
+/// 0.4.0 set there, a carousel dot's pill. Rounded at rest, such corners
+/// rounded a page's fill on the control, and written in a layer they lost to a
+/// page's layered reset, which squared its ring. The line that sets them
+/// carries [`ALLOW`] with its reason ([`corners_marked`]), so the exception
+/// stands in front of a reviewer.
 fn focus_corners(file: &str, text: &str, findings: &mut Vec<Finding>) {
     if !is_seated(file) {
         return;

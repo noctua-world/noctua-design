@@ -314,16 +314,6 @@
   width: calc(var(--nd-span, 1) * var(--nd-cellx) - var(--nd-gutter));
 }
 
-/* A PIECE TAKES THE FOCUS AND DRAWS NOTHING OF ITS OWN: its card is what a
- * reader sees, and the ring every focused element is given is drawn round the
- * piece, in the piece's corners. So with the focus it takes a control's
- * corners, as 0.4.0 drew the ring round a card's rounded corners, at the weight
- * 0.4.0's rule for the focus gave them (`base.css` says why). Square, its
- * corners stood off the card's. */
-:where(.nd-lineage-piece):is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
-}
-
 /* --- The body: a real solid ------------------------------------------------- */
 
 /* AN EXTRUSION OF THE CARD'S OWN SILHOUETTE, not a stack of cards and not
