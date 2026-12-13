@@ -103,6 +103,56 @@
   gap: var(--noctua-space-paragraph);
 }
 
+/* WIDE: ROOM FOR WHAT IS WIDER THAN A LINE, and only when a caller asks.
+ *
+ * The measure is a line's, and a table, a block of code and a picture are not
+ * lines: held to it in a wide window, a table of many columns scrolled sideways
+ * in its own box beside empty room. With `data-nd-wide` the three are let out
+ * to the column, each by its own rules there, and every other block keeps the
+ * cap above. Only under a measure: under `none` every block has the column.
+ *
+ * - A table's frame takes the column, and its `width` decides what fills it:
+ *   `full` the whole of it, `auto` its columns. The scroller is a query
+ *   container (`table.css`), so its width cannot follow what it holds, and a
+ *   frame sized to its content would be its note and nothing else.
+ * - A picture fills the column, as it fills any box it is given, and its
+ *   caption keeps the measure, because a caption is a sentence.
+ * - A block of code is as wide as its longest line, from the measure up to the
+ *   column, so a short one stands where it stood and a long one scrolls only
+ *   past the column. Filling the column would draw a bar across a wide window
+ *   under three short lines. The floor is the measure a block of code has
+ *   without `wide`. Its caption is held to the measure in `code-block.css`.
+ *
+ * WHAT THE COLUMN IS ASKED FOR. A block of code that may pass the measure asks
+ * for its longest line as its narrowest, as it does outside a `Prose`: the cap
+ * was what kept that out of the column's own sizes. So a wide column needs a
+ * width of its own, as a block box or a stretched flex item gives it, and in a
+ * box that sizes itself to what it holds it grows to that line. */
+.nd-prose-block[data-nd-wide="true"]:is([data-nd-measure="default"], [data-nd-measure="lead"]) > :is(.nd-table-frame, .nd-image) {
+  max-inline-size: 100%;
+}
+
+.nd-prose-block[data-nd-wide="true"]:is([data-nd-measure="default"], [data-nd-measure="lead"]) > .nd-codeblock-figure {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="default"] > .nd-codeblock-figure {
+  min-inline-size: min(100%, var(--noctua-measure));
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="lead"] > .nd-codeblock-figure {
+  min-inline-size: min(100%, var(--noctua-measure-lead));
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="default"] > .nd-image > .nd-image-caption {
+  max-inline-size: var(--noctua-measure);
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="lead"] > .nd-image > .nd-image-caption {
+  max-inline-size: var(--noctua-measure-lead);
+}
+
 /* FLOW: A DOCUMENT'S RHYTHM, for prose a program wrote, such as a help page
    drawn from Markdown. The gap goes, because a gap cannot tell a heading's two
    sides apart, and every block takes a paragraph's room above it instead.

@@ -2756,6 +2756,15 @@ const PROSE: &[Example] = &[
         r"Prose { flow: true, … } — every construct of the Markdown subset",
         Key::ExampleProseNoteFlow
     ),
+    // ROOM FOR WHAT IS WIDER THAN A LINE: a table of more columns than the
+    // measure holds, a line of code longer than it, a short block that stays
+    // at it, and a picture with a sentence under it. The column stands in a
+    // box that takes the stage's width, because a wide column needs a width
+    // of its own and a stage gives its children theirs.
+    example!(
+        r"Prose { wide: true, flow: true, … }",
+        Key::ExampleProseNoteWide
+    ),
 ];
 const SEARCH: &[Example] = &[
     example!(

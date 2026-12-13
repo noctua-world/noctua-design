@@ -10560,6 +10560,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentProsePropFlowDoc,
             },
             DocProp {
+                name: "wide",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: Some("data-nd-wide"),
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentProsePropWideDoc,
+            },
+            DocProp {
                 name: "children",
                 kind: "children",
                 values: &[],

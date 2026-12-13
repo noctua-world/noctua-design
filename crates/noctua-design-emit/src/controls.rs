@@ -256,6 +256,7 @@ pub fn is_custom(component: &Component) -> bool {
             | "List"
             | "ListItem"
             | "Blockquote"
+            | "Prose"
             | "Del"
             | "Ins"
             | "Checkbox"
@@ -361,6 +362,7 @@ pub fn dioxus_body(sink: &mut String, component: &Component) {
         "List" => list_dioxus(out),
         "ListItem" => list_item_dioxus(out),
         "Blockquote" => blockquote_dioxus(out),
+        "Prose" => out.push_str(PROSE_DIOXUS),
         "Del" => edit_dioxus(out, "del", "nd-del"),
         "Ins" => edit_dioxus(out, "ins", "nd-ins"),
         "Checkbox" => choice_dioxus(out, CHECKBOX),
@@ -461,6 +463,7 @@ pub fn react_body(sink: &mut String, component: &Component) {
         "List" => list_react(out),
         "ListItem" => list_item_react(out),
         "Blockquote" => blockquote_react(out),
+        "Prose" => out.push_str(PROSE_REACT),
         "Del" => edit_react(out, "del", "nd-del"),
         "Ins" => edit_react(out, "ins", "nd-ins"),
         "Checkbox" => choice_react(out, CHECKBOX),
@@ -4267,6 +4270,50 @@ const PROMPT_REACT: &str = r#"  const root = ["nd-prompt", className].filter(Boo
           disabled: Boolean(disabled || readonly),
         })
       : null,
+  );
+"#;
+
+// --- Prose --------------------------------------------------------------------
+
+/// The reading column.
+///
+/// # Why it is written here
+///
+/// For one attribute. The derived body writes a bool as `"true"` or `"false"`
+/// on every element, and `wide` is written only when it is on, so a column that
+/// does not ask for it is the markup it was before there was one. Everything
+/// else is what the derived body wrote, in the order it wrote it, so a
+/// caller's own attribute still loses to the measure and the flow in React.
+const PROSE_DIOXUS: &str = r#"    let root = format!("nd-prose-block {class}");
+    let root = root.trim().to_owned();
+
+    rsx! {
+        div {
+            class: "{root}",
+            "data-nd-measure": measure.as_str(),
+            "data-nd-flow": if flow { "true" } else { "false" },
+            // Only when on: a column that does not ask for room for its wide
+            // blocks is the markup it was before there was any.
+            "data-nd-wide": wide.then_some("true"),
+            {children}
+        }
+    }
+"#;
+
+/// The same column, in React.
+const PROSE_REACT: &str = r#"  const root = ["nd-prose-block", className].filter(Boolean).join(" ");
+
+  return h(
+    "div",
+    {
+      className: root,
+      ...rest,
+      "data-nd-measure": String(measure ?? "default"),
+      "data-nd-flow": String(flow ?? false),
+      // See the Dioxus half: written only when on.
+      "data-nd-wide": wide ? "true" : undefined,
+    },
+    children,
   );
 "#;
 

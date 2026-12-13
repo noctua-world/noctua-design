@@ -44,6 +44,9 @@ pub fn Prose(
     /// Spaces the blocks inside as a document. A heading gets more room above it than below, the first block none, and a break keeps its own. Use it for prose a program wrote, such as a page drawn from Markdown.
     #[props(default = false)]
     flow: bool,
+    /// Lets a table, a block of code and a picture inside take the width of the column, while the text keeps the measure. A block of code is as wide as its longest line, from the measure up. Off by default.
+    #[props(default = false)]
+    wide: bool,
     /// Extra classes for the root element.
     #[props(default)]
     class: String,
@@ -58,6 +61,9 @@ pub fn Prose(
             class: "{root}",
             "data-nd-measure": measure.as_str(),
             "data-nd-flow": if flow { "true" } else { "false" },
+            // Only when on: a column that does not ask for room for its wide
+            // blocks is the markup it was before there was any.
+            "data-nd-wide": wide.then_some("true"),
             {children}
         }
     }

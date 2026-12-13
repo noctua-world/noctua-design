@@ -1784,6 +1784,26 @@ pub enum Key {
     ExampleProseFlowEnd,
     /// `example.prose.note-flow`
     ExampleProseNoteFlow,
+    /// `example.prose.wide-heading`
+    ExampleProseWideHeading,
+    /// `example.prose.wide-lead`
+    ExampleProseWideLead,
+    /// `example.prose.wide-caption`
+    ExampleProseWideCaption,
+    /// `example.prose.wide-col-action`
+    ExampleProseWideColAction,
+    /// `example.prose.wide-open`
+    ExampleProseWideOpen,
+    /// `example.prose.wide-help`
+    ExampleProseWideHelp,
+    /// `example.prose.wide-close`
+    ExampleProseWideClose,
+    /// `example.prose.wide-short`
+    ExampleProseWideShort,
+    /// `example.prose.wide-picture`
+    ExampleProseWidePicture,
+    /// `example.prose.note-wide`
+    ExampleProseNoteWide,
     /// `example.prose.measure`
     ExampleProseMeasure,
     /// `example.prose.none`
@@ -5626,6 +5646,8 @@ pub enum Key {
     ComponentProsePropMeasureDoc,
     /// `component.prose.prop.flow.doc`
     ComponentProsePropFlowDoc,
+    /// `component.prose.prop.wide.doc`
+    ComponentProsePropWideDoc,
     /// `component.prose.prop.children.doc`
     ComponentProsePropChildrenDoc,
     /// `component.radio.guidance`
@@ -7018,7 +7040,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3447] = [
+    pub const ALL: [Self; 3458] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7851,6 +7873,16 @@ impl Key {
         Self::ExampleProseFlowClosePage,
         Self::ExampleProseFlowEnd,
         Self::ExampleProseNoteFlow,
+        Self::ExampleProseWideHeading,
+        Self::ExampleProseWideLead,
+        Self::ExampleProseWideCaption,
+        Self::ExampleProseWideColAction,
+        Self::ExampleProseWideOpen,
+        Self::ExampleProseWideHelp,
+        Self::ExampleProseWideClose,
+        Self::ExampleProseWideShort,
+        Self::ExampleProseWidePicture,
+        Self::ExampleProseNoteWide,
         Self::ExampleProseMeasure,
         Self::ExampleProseNone,
         Self::ExampleQuote,
@@ -9772,6 +9804,7 @@ impl Key {
         Self::ComponentPromptKeyDownArrowUpArrowAction,
         Self::ComponentProsePropMeasureDoc,
         Self::ComponentProsePropFlowDoc,
+        Self::ComponentProsePropWideDoc,
         Self::ComponentProsePropChildrenDoc,
         Self::ComponentRadioGuidance,
         Self::ComponentRadioA11yNotes,
@@ -11304,6 +11337,16 @@ impl Key {
             Self::ExampleProseFlowClosePage => "example.prose.flow-close-page",
             Self::ExampleProseFlowEnd => "example.prose.flow-end",
             Self::ExampleProseNoteFlow => "example.prose.note-flow",
+            Self::ExampleProseWideHeading => "example.prose.wide-heading",
+            Self::ExampleProseWideLead => "example.prose.wide-lead",
+            Self::ExampleProseWideCaption => "example.prose.wide-caption",
+            Self::ExampleProseWideColAction => "example.prose.wide-col-action",
+            Self::ExampleProseWideOpen => "example.prose.wide-open",
+            Self::ExampleProseWideHelp => "example.prose.wide-help",
+            Self::ExampleProseWideClose => "example.prose.wide-close",
+            Self::ExampleProseWideShort => "example.prose.wide-short",
+            Self::ExampleProseWidePicture => "example.prose.wide-picture",
+            Self::ExampleProseNoteWide => "example.prose.note-wide",
             Self::ExampleProseMeasure => "example.prose.measure",
             Self::ExampleProseNone => "example.prose.none",
             Self::ExampleQuote => "example.quote",
@@ -13647,6 +13690,7 @@ impl Key {
             }
             Self::ComponentProsePropMeasureDoc => "component.prose.prop.measure.doc",
             Self::ComponentProsePropFlowDoc => "component.prose.prop.flow.doc",
+            Self::ComponentProsePropWideDoc => "component.prose.prop.wide.doc",
             Self::ComponentProsePropChildrenDoc => "component.prose.prop.children.doc",
             Self::ComponentRadioGuidance => "component.radio.guidance",
             Self::ComponentRadioA11yNotes => "component.radio.a11y-notes",
@@ -16106,6 +16150,24 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "Every construct of the closed Markdown subset, as components. A heading has more room above it than below, and the first block none."
+                }
+                Key::ExampleProseWideHeading => "The Leader on each system",
+                Key::ExampleProseWideLead => {
+                    "A table of many columns and a long line of code are wider than a line of text. In a wide column they take its width, and this paragraph keeps the measure."
+                }
+                Key::ExampleProseWideCaption => "The keys each system sends for the Leader",
+                Key::ExampleProseWideColAction => "Action",
+                Key::ExampleProseWideOpen => "Open the menu",
+                Key::ExampleProseWideHelp => "Open help",
+                Key::ExampleProseWideClose => "Close the page",
+                Key::ExampleProseWideShort => {
+                    "A short block of code stays at the measure, where the text is."
+                }
+                Key::ExampleProseWidePicture => {
+                    "The mark, as wide as the column. A caption is a sentence, so it keeps the measure of the text around the picture, however wide the picture is."
+                }
+                Key::ExampleProseNoteWide => {
+                    "With `wide`, a table, a block of code and a picture take the width of the column. The text keeps the measure."
                 }
                 Key::ExampleProseMeasure => {
                     "`Prose` caps the line length of everything inside it, so the paragraphs stay at a readable measure."
@@ -20494,6 +20556,9 @@ impl Locale {
                 Key::ComponentProsePropFlowDoc => {
                     "Spaces the blocks inside as a document. A heading gets more room above it than below, the first block none, and a break keeps its own. Use it for prose a program wrote, such as a page drawn from Markdown."
                 }
+                Key::ComponentProsePropWideDoc => {
+                    "Lets a table, a block of code and a picture inside take the width of the column, while the text keeps the measure. A block of code is as wide as its longest line, from the measure up. Off by default."
+                }
                 Key::ComponentProsePropChildrenDoc => "The content.",
                 Key::ComponentRadioGuidance => {
                     "Use a radio when users pick exactly one answer and every answer should stay on the page. For one option out of many, use `Select`. For switching a view, use `Segmented`."
@@ -23927,6 +23992,24 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "Toda construção do subconjunto fechado de Markdown, em componentes. Um título tem mais espaço acima que abaixo, e o primeiro bloco nenhum."
+                }
+                Key::ExampleProseWideHeading => "O Leader em cada sistema",
+                Key::ExampleProseWideLead => {
+                    "Uma tabela de muitas colunas e uma linha longa de código são mais largas que uma linha de texto. Numa coluna larga elas tomam a largura dela, e este parágrafo mantém a medida."
+                }
+                Key::ExampleProseWideCaption => "As teclas que cada sistema manda para o Leader",
+                Key::ExampleProseWideColAction => "Ação",
+                Key::ExampleProseWideOpen => "Abrir o menu",
+                Key::ExampleProseWideHelp => "Abrir a ajuda",
+                Key::ExampleProseWideClose => "Fechar a página",
+                Key::ExampleProseWideShort => {
+                    "Um bloco curto de código fica na medida, onde está o texto."
+                }
+                Key::ExampleProseWidePicture => {
+                    "A marca, da largura da coluna. Uma legenda é uma frase, então mantém a medida do texto em volta da figura, por mais larga que a figura seja."
+                }
+                Key::ExampleProseNoteWide => {
+                    "Com `wide`, uma tabela, um bloco de código e uma figura tomam a largura da coluna. O texto mantém a medida."
                 }
                 Key::ExampleProseMeasure => {
                     "`Prose` limita o comprimento da linha de tudo que está dentro, então os parágrafos ficam numa medida legível."
@@ -28349,6 +28432,9 @@ impl Locale {
                 Key::ComponentProsePropFlowDoc => {
                     "Espaça os blocos de dentro como um documento. Um título ganha mais espaço acima do que abaixo, o primeiro bloco nenhum, e uma quebra mantém o próprio. Use para prosa escrita por um programa, como uma página desenhada a partir de Markdown."
                 }
+                Key::ComponentProsePropWideDoc => {
+                    "Deixa uma tabela, um bloco de código e uma figura de dentro tomarem a largura da coluna, enquanto o texto mantém a medida. Um bloco de código tem a largura da sua linha mais longa, da medida para cima. Desligado por padrão."
+                }
                 Key::ComponentProsePropChildrenDoc => "O conteúdo.",
                 Key::ComponentRadioGuidance => {
                     "Use um radio quando a pessoa escolhe exatamente uma resposta e todas devem ficar visíveis na página. Para uma opção entre muitas, use `Select`. Para trocar de visualização, use `Segmented`."
@@ -31832,6 +31918,26 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "⟦EEveery coonstruuct oof thee clooseed Maarkdoown suubseet, aas coompooneents. AA heeaadiing haas mooree roooom aaboovee iit thaan beeloow, aand thee fiirst bloock noonee.⟧"
+                }
+                Key::ExampleProseWideHeading => "⟦Thee Leeaadeer oon eeaach systeem⟧",
+                Key::ExampleProseWideLead => {
+                    "⟦AA taablee oof maany cooluumns aand aa loong liinee oof coodee aaree wiideer thaan aa liinee oof teext. IIn aa wiidee cooluumn theey taakee iits wiidth, aand thiis paaraagraaph keeeeps thee meeaasuuree.⟧"
+                }
+                Key::ExampleProseWideCaption => {
+                    "⟦Thee keeys eeaach systeem seends foor thee Leeaadeer⟧"
+                }
+                Key::ExampleProseWideColAction => "⟦AActiioon⟧",
+                Key::ExampleProseWideOpen => "⟦OOpeen thee meenuu⟧",
+                Key::ExampleProseWideHelp => "⟦OOpeen heelp⟧",
+                Key::ExampleProseWideClose => "⟦Cloosee thee paagee⟧",
+                Key::ExampleProseWideShort => {
+                    "⟦AA shoort bloock oof coodee staays aat thee meeaasuuree, wheeree thee teext iis.⟧"
+                }
+                Key::ExampleProseWidePicture => {
+                    "⟦Thee maark, aas wiidee aas thee cooluumn. AA caaptiioon iis aa seenteencee, soo iit keeeeps thee meeaasuuree oof thee teext aaroouund thee piictuuree, hooweeveer wiidee thee piictuuree iis.⟧"
+                }
+                Key::ExampleProseNoteWide => {
+                    "⟦Wiith `wiidee`, aa taablee, aa bloock oof coodee aand aa piictuuree taakee thee wiidth oof thee cooluumn. Thee teext keeeeps thee meeaasuuree.⟧"
                 }
                 Key::ExampleProseMeasure => {
                     "⟦`Proosee` caaps thee liinee leength oof eeveerythiing iinsiidee iit, soo thee paaraagraaphs staay aat aa reeaadaablee meeaasuuree.⟧"
@@ -36359,6 +36465,9 @@ impl Locale {
                 }
                 Key::ComponentProsePropFlowDoc => {
                     "⟦Spaacees thee bloocks iinsiidee aas aa doocuumeent. AA heeaadiing geets mooree roooom aaboovee iit thaan beeloow, thee fiirst bloock noonee, aand aa breeaak keeeeps iits oown. UUsee iit foor proosee aa proograam wrootee, suuch aas aa paagee draawn froom Maarkdoown.⟧"
+                }
+                Key::ComponentProsePropWideDoc => {
+                    "⟦Leets aa taablee, aa bloock oof coodee aand aa piictuuree iinsiidee taakee thee wiidth oof thee cooluumn, whiilee thee teext keeeeps thee meeaasuuree. AA bloock oof coodee iis aas wiidee aas iits loongeest liinee, froom thee meeaasuuree uup. OOff by deefaauult.⟧"
                 }
                 Key::ComponentProsePropChildrenDoc => "⟦Thee coonteent.⟧",
                 Key::ComponentRadioGuidance => {

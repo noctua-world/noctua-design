@@ -2895,6 +2895,36 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Prose",
+        "case-prose-0",
+        &[Node::Component {
+            name: "Prose",
+            props: &[],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
+        }],
+    ),
+    (
+        "Prose",
+        "case-prose-1",
+        &[Node::Component {
+            name: "Prose",
+            props: &[("flow", Value::Bool(true)), ("wide", Value::Bool(true))],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
+        }],
+    ),
+    (
+        "Prose",
+        "case-prose-2",
+        &[Node::Component {
+            name: "Prose",
+            props: &[
+                ("measure", Value::Text("lead")),
+                ("wide", Value::Bool(false)),
+            ],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
+        }],
+    ),
+    (
         "Radio",
         "case-radio-0",
         &[Node::Component {

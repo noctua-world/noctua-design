@@ -1667,6 +1667,16 @@ a {
   min-inline-size: 0;
 }
 
+/* A reading column that lets its wide blocks take its width (`Prose`'s
+   `wide`). It takes the stage's width, as the page it stands in would give
+   it: standing in the stage alone it would be sized to what it holds, and a
+   block of code that may pass the measure holds its longest line. In the
+   React half the column stands in the slot, so the slot is what stretches. */
+.nd-example-column,
+[data-nd-react-slot]:has(> .nd-example-column) {
+  align-self: stretch;
+}
+
 /* A WINDOW, FOR WHAT IS MEASURED AGAINST ONE. A `Drawer` opens to a share of
    the box around it, and a `Split` divides the box it is given. A stage is as
    tall as its content, which is no size to take a share of, so these examples

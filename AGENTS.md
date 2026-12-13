@@ -1630,6 +1630,24 @@ first or second level heading and a heading's above a deeper one, a gap's under 
 nothing above the first block, and at least a paragraph's room around a break. The last example
 on `/prose/` is every construct of the subset, and `tests/browser/prose.spec.js` holds it to that.
 
+**`wide` lets what is wider than a line take the column, and is written only when it is on.** The
+measure is a line's, and a help page's table of many columns scrolled sideways in its own box
+beside empty room. `Prose { wide }` writes `data-nd-wide`, and under the `default` or `lead`
+measure the blocks directly inside it that are a `Table`, a `CodeBlock` or an `Image` leave the
+measure. A table's frame takes the column, and its `width` decides what fills it: its query
+container cannot be sized by what it holds. A picture fills the column and its caption keeps the
+measure. A block of code is as wide as its longest line, from the measure up to the column, so a
+short one stands where it stood. Every other block keeps the measure, a block of code inside a
+list item or a quotation among them, and under `none` nothing moves. **A wide column needs a
+width of its own.** A block of code that may pass the measure asks for its longest line as its
+narrowest, as it does outside a `Prose`, so in a box sized to what it holds the column grows to
+that line: the site stretches its example's `.nd-example-column`, and in the React half the slot
+around it, for that reason. The body is written in `controls.rs` for that one attribute, so a
+column that does not ask is the markup 0.4.0 wrote, which `spec/components/prose.cases.toml`
+holds in both halves.
+`tests/browser/prose.spec.js` holds every block at 1000 and 1460 pixels, under the lead measure,
+under `none`, with the attribute taken away, and in the React half where the Dioxus half puts it.
+
 **A fragment of `Code` is its words, with no room beside them.** It was a chip, a fill with a step
 of the scale at each side, and the fill is the code's veil, there so a background pattern does not
 run behind a monospaced face. It stands at 1.06:1 against a light page and 1.04:1 against a dark

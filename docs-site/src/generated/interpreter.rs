@@ -3158,12 +3158,14 @@ fn prose(
         .pick(props, "measure", &ProseMeasure::ALL, ProseMeasure::as_str)
         .unwrap_or_default();
     let flow_ = scope.flag(props, "flow").unwrap_or(false);
+    let wide_ = scope.flag(props, "wide").unwrap_or(false);
     let class_ = scope.find(props, "class").unwrap_or_default();
 
     rsx! {
         Prose {
             measure: measure_,
             flow: flow_,
+            wide: wide_,
             class: class_,
             {render(children, scope)}
         }
