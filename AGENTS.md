@@ -1018,18 +1018,22 @@ and where it lays its words out as text, at any depth of inline elements, they e
 control or a glyph never gives way, a last child laid out as a row or a grid is cut with none, and
 what comes before the last child is cut as it always was. A last child laid out as
 `display: contents` draws no box, so it gives nothing way and the script walks through it: its
-rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut. A notice's words end in one on a line
-of any kind. Both boxes cut with `clip`, so neither is one a focus or a search scrolls sideways. A
-`modeline` is a row of controls, so what gives way there is the caller's to cut. **A line that
-fits cuts nothing.** A glyph draws past its advance, an italic f's hook, a J's tail, a mark above
-or below a letter, and a box cut at the edges of its own words cut that ink off a line with
-nothing to cut. So the last child and a notice's words cut only where `dist/footer-line.js` has
-written `data-nd-cut`, and across the line only; the script measures them where the ellipsis
-would be drawn whether they cut yet or not, so its answer does not move once they do. A line that
-fits, and every line where no script runs, draws them as 0.4.0 did, cut at the line's own edge;
-words alone end in one with no script, because the line cut them at that edge before. On this
-site the cut example's runs are one last part, `nd-example-runs`, inline on a line of one line
-(`shell.css`).
+rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut.
+A notice's words end in one on a line of any kind. Both boxes cut with `clip`, so neither is one a
+focus or a search scrolls sideways. A `modeline` is a row of controls, so what gives way there is
+the caller's to cut. **A line that fits cuts nothing.** A glyph draws past its advance, an italic
+f's hook, a J's tail, a mark above or below a letter, and a box cut at the edges of its own words
+cut that ink off a line with nothing to cut. So the last child and a notice's words cut only where
+`dist/footer-line.js` has written `data-nd-cut`, and across the line only. **The last child is
+narrowed to the room left only there too**: narrowed and not cut, the words of one that draws a
+box of its own, a `Kbd`'s chip or a `Code`'s veil, ran out past its border on a page with no
+script. The script reads a line with `data-nd-measuring` on it, which narrows the last child as a
+cut does, and measures it where the ellipsis would be drawn whether it cuts yet or not, so its
+answer does not move once it does, and is the same whichever width the line came from. A line that
+fits, and every line where no script runs, draws them as 0.4.0 did, the last child whole and cut
+at the line's own edge; words alone end in one with no script, because the line cut them at that
+edge before. On this site the cut example's runs are one last part, `nd-example-runs`, inline on a
+line of one line (`shell.css`).
 
 **The caller turns every state, and the footer's one script only measures.** `expanded` and
 `shown` are props, and the control that expands a line reaches the caller through `action`. Its

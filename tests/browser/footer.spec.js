@@ -416,6 +416,37 @@ async function script(page, verb) {
 const frames = (page) =>
   page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
+/**
+ * Where every part and every run of words of the probe lines is drawn, from
+ * the line's own corner, for `count` pairs of a modeline then an info line
+ * holding the same, as `lines` writes them two by two.
+ */
+async function paired(page, count) {
+  return page.evaluate((pairs) => {
+    const where = (line) => {
+      const origin = line.getBoundingClientRect();
+      const at = [];
+      const range = document.createRange();
+      const walk = (node) => {
+        for (const one of node.childNodes) {
+          if (one.nodeType === Node.TEXT_NODE) range.selectNodeContents(one);
+          const rects = one.nodeType === Node.TEXT_NODE ? range.getClientRects() : one.getClientRects?.() ?? [];
+          for (const rect of rects) {
+            at.push([rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map((n) => n.toFixed(2)));
+          }
+          if (one.nodeType === Node.ELEMENT_NODE) walk(one);
+        }
+      };
+      walk(line.querySelector(".nd-footer-line-content"));
+      return { at, cut: line.getAttribute("data-nd-cut") };
+    };
+    return Array.from({ length: pairs }, (_, at) => ({
+      modeline: where(document.querySelector(`[data-probe="line-${2 * at}"]`)),
+      info: where(document.querySelector(`[data-probe="line-${2 * at + 1}"]`)),
+    }));
+  }, count);
+}
+
 test("a line that fits is laid out as it was: an info line holds what a modeline does", async ({ page }) => {
   // A PATCH RELEASE KEEPS ITS MARKUP. The ellipsis came to the info line
   // without making its content another box: a line that fits draws every part
@@ -435,34 +466,103 @@ test("a line that fits is laid out as it was: an info line holds what a modeline
   ];
   await lines(page, 900, held.flatMap((inside) => [["modeline", inside], ["info", inside]]));
   await script(page, "enhanceFooterLines");
-  const drawn = await page.evaluate((count) => {
-    const where = (line) => {
-      const origin = line.getBoundingClientRect();
-      const at = [];
-      const range = document.createRange();
-      const walk = (node) => {
-        for (const one of node.childNodes) {
-          if (one.nodeType === Node.TEXT_NODE) range.selectNodeContents(one);
-          const rects = one.nodeType === Node.TEXT_NODE ? range.getClientRects() : one.getClientRects?.() ?? [];
-          for (const rect of rects) {
-            at.push([rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map((n) => n.toFixed(2)));
-          }
-          if (one.nodeType === Node.ELEMENT_NODE) walk(one);
-        }
-      };
-      walk(line.querySelector(".nd-footer-line-content"));
-      return { at, cut: line.getAttribute("data-nd-cut") };
-    };
-    return Array.from({ length: count }, (_, at) => ({
-      modeline: where(document.querySelector(`[data-probe="line-${2 * at}"]`)),
-      info: where(document.querySelector(`[data-probe="line-${2 * at + 1}"]`)),
-    }));
-  }, held.length);
+  const drawn = await paired(page, held.length);
   for (const [at, { modeline, info }] of drawn.entries()) {
     expect(info.at.length, `${held[at]}: nothing is drawn, so this asks nothing`).toBeGreaterThan(0);
     expect(info.at, `${held[at]}: an info line that fits lays it out apart from a modeline`).toEqual(modeline.at);
     expect(info.cut, `${held[at]}: a line that fits says it is cut`).toBeNull();
   }
+});
+
+test("with no script a line too narrow for what it holds is laid out as it was, each part's words in its box", async ({
+  page,
+}) => {
+  // EVERY LINE WITH NO SCRIPT IS DRAWN AS 0.4.0 DREW IT, a line too narrow
+  // for what it holds included, and a patch release owes it to a page that
+  // takes the new stylesheet and no script. The part that gives way is
+  // narrowed to the room left only on a line marked cut. Narrowed on every
+  // line, it was cut nowhere until the script came, and the words of a part
+  // that draws a box of its own ran out past it: a key's chip had its border
+  // through a letter, and a fragment of code's veil stopped short of its
+  // words. 0.4.0 drew the part whole and cut it at the line's own edge, and a
+  // modeline, which the change did not touch, still does.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const held = [
+    '<span>Press</span><kbd class="nd-kbd">Alt+Super+Space, then Escape</kbd>',
+    '<span>Saved in</span><code class="nd-code-inline" data-nd-tone="default">~/.config/noctua/keybindings.json</code>',
+    "<span>Branch main</span><span>Saved to the drafts, which are kept for a week</span>",
+  ];
+  await lines(page, 330, held.flatMap((inside) => [["modeline", inside], ["info", inside]]));
+  await frames(page);
+  const drawn = await paired(page, held.length);
+  const parts = await page.locator('[data-probe="footer"] [data-nd-kind="info"] .nd-footer-line-content').evaluateAll(
+    (all) =>
+      all.map((content) => {
+        const part = content.lastElementChild;
+        const range = document.createRange();
+        range.selectNodeContents(part);
+        const style = getComputedStyle(part);
+        const box = part.getBoundingClientRect();
+        const end = (side) => Number.parseFloat(style[`border${side}Width`]) + Number.parseFloat(style[`padding${side}`]);
+        return {
+          over: range.getBoundingClientRect().right - content.getBoundingClientRect().right,
+          past: range.getBoundingClientRect().right - (box.right - end("Right")),
+        };
+      }),
+  );
+  for (const [at, { modeline, info }] of drawn.entries()) {
+    expect(parts[at].over, `${held[at]}: the line holds it all, so this asks nothing`).toBeGreaterThan(1);
+    expect(parts[at].past, `${held[at]}: the last part's words run out of its own box`).toBeLessThanOrEqual(1 / 64);
+    expect(info.at, `${held[at]}: an info line with no script lays it out apart from a modeline`).toEqual(modeline.at);
+  }
+});
+
+test("a line is cut at a width whichever way it came there", async ({ page }) => {
+  // THE PART THAT GIVES WAY IS READ AS IT WILL CUT. It is narrowed to the
+  // room left only on a line marked cut, so the script narrows it while it
+  // reads, and the line is read the same way cut or whole. Read as drawn, a
+  // line whose words reach into its own end padding and no further was whole
+  // when it came from a wider width, where the part was drawn whole, and cut
+  // when it came from a narrower one, where the part was narrowed: two answers
+  // for one width, and the one a reader saw hung on the width before.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const words = "Close the page and every page it opened, then open the help.";
+  await lines(page, 900, [["info", `<span>Saved</span><span>${words}</span>`]]);
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  const content = line.locator(".nd-footer-line-content");
+  await line.scrollIntoViewIfNeeded();
+  // The footer's width at which the words end half way into the content's end
+  // padding: past where the part ends once narrowed, and short of the cut.
+  const band = await content.evaluate((one) => {
+    const range = document.createRange();
+    range.selectNodeContents(one.lastElementChild);
+    const style = getComputedStyle(one);
+    const end = Number.parseFloat(style.paddingRight);
+    const inner = one.getBoundingClientRect().right - end;
+    const footer = one.closest(".nd-footer").getBoundingClientRect().width;
+    return { width: footer + (range.getBoundingClientRect().right - inner) - end / 2, end };
+  });
+  expect(band.end, "the line has no end padding, so this asks nothing").toBeGreaterThan(1);
+  const at = async (inline) => {
+    await page.evaluate((width) => {
+      document.querySelector('[data-probe="footer"]').style.inlineSize = `${width}px`;
+    }, inline);
+    await frames(page);
+  };
+  await expect(line, "the line at 900 is cut, so this asks nothing").not.toHaveAttribute("data-nd-cut");
+  await at(band.width);
+  const fromWide = await line.getAttribute("data-nd-cut");
+  const endedFromWide = await ellipsised(content);
+  await at(band.width / 2);
+  await expect(line, "the line at half the width is not cut, so this asks nothing").toHaveAttribute("data-nd-cut", "true");
+  await at(band.width);
+  const fromNarrow = await line.getAttribute("data-nd-cut");
+  expect(fromWide, "come to from a wider width, the line is read as it was drawn").toBe(fromNarrow);
+  expect(fromNarrow, "words past where the part cuts are not counted").toBe("true");
+  expect(endedFromWide, "the cut words end in no ellipsis").toBe(true);
 });
 
 /**

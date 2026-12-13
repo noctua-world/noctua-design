@@ -44,11 +44,16 @@
 // last child of an info line, and a notice's words, cut only on a line this
 // file has marked cut, because a box cut at the edges of its words cuts the
 // ink a glyph draws past them, an italic f's hook or a mark above a letter,
-// off a line that fits. So a child of the content or of the notice that ends
-// its words in an ellipsis is measured across the line as it cuts once it
-// does, whether it cuts yet or not: the line is cut where the ellipsis would
-// be drawn, and the answer is the same before and after the stylesheet
-// follows it.
+// off a line that fits. The last child is narrowed to the room left only
+// there too, because narrowed and not cut, the words of one that draws a box
+// of its own, a key's chip, ran out past its border on a line with no script.
+// So for as long as this file reads a line, the line carries
+// `data-nd-measuring`, and the stylesheet narrows the last child as it does a
+// cut line's; and a child of the content or of the notice that ends its words
+// in an ellipsis is measured across the line as it cuts once it does, whether
+// it cuts yet or not. The line is cut where the ellipsis would be drawn, and
+// the answer is the same before and after the stylesheet follows it, whether
+// the line was cut before or not.
 //
 // WHAT IT NEVER DOES:
 //
@@ -66,8 +71,15 @@
 // draws no ellipsis there and WebKit may, so a line WebKit ends that close to
 // its edge is not counted as cut, and its control waits for a pointer.
 
-/** The attribute this file writes, and the only one. */
+/** The attribute this file writes, and the only one it leaves. */
 const CUT = "data-nd-cut";
+
+/**
+ * The attribute the stylesheet narrows the part that gives way by, as it does
+ * on a cut line, for as long as this file reads the line. Taken off in the
+ * same task, so it is never drawn, and watched by nothing.
+ */
+const MEASURING = "data-nd-measuring";
 
 /**
  * The attributes whose change can change what fits. Not `data-nd-cut`, which
@@ -203,14 +215,19 @@ function overflows(part, style) {
 /** Whether anything the line holds, or its notice, does not all show. */
 function isCut(line) {
   const prompt = line.getAttribute("data-nd-kind") === "prompt";
-  for (const part of line.children) {
-    const notice = part.classList.contains("nd-footer-line-notice");
-    if (!notice && (prompt || !part.classList.contains("nd-footer-line-content"))) continue;
-    const style = getComputedStyle(part);
-    if (style.display === "none") continue;
-    if (overflows(part, style)) return true;
+  line.setAttribute(MEASURING, "");
+  try {
+    for (const part of line.children) {
+      const notice = part.classList.contains("nd-footer-line-notice");
+      if (!notice && (prompt || !part.classList.contains("nd-footer-line-content"))) continue;
+      const style = getComputedStyle(part);
+      if (style.display === "none") continue;
+      if (overflows(part, style)) return true;
+    }
+    return false;
+  } finally {
+    line.removeAttribute(MEASURING);
   }
-  return false;
 }
 
 function enhance(line) {
