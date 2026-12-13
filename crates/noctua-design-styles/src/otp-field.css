@@ -250,8 +250,6 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-tab-panel {
-  /* The box the ring below is drawn over. */
-  position: relative;
   padding-block-start: var(--noctua-space-4);
 }
 
@@ -266,6 +264,14 @@ because a specimen of a `needs_name` component must not render a
  * lifts is lifted inside it and under the ring, never over the page.
  * `dist/tabs.js` makes a panel a stop and a `role="tabpanel"` together.
  *
+ * PLACED ONLY WHILE THE RING IS DRAWN. The ring is placed against the panel,
+ * so the panel is a placed box for as long as it draws it, and at rest it is
+ * the box in the flow 0.4.0 drew. Placed at rest, it was painted with the
+ * placed boxes, after a page's own header placed before it with no z-index:
+ * a panel scrolled under a header that sticks was drawn over the header and
+ * took its clicks, and a box placed inside the panel was placed against the
+ * panel and not against what held it. While it has the focus it is both.
+ *
  * ONLY ON A PANEL THAT DOES NOT SCROLL. The box is placed against the panel,
  * and a box placed inside a box that scrolls scrolls with what it holds: on a
  * panel a page gave a height and an overflow, the ring went with the content,
@@ -275,6 +281,7 @@ because a specimen of a `needs_name` component must not render a
  * which stays on its box: there a placed box with a fill at the panel's edge
  * is drawn over the ring, as it is over every region's. */
 .nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"]:is(:focus-visible, [data-nd-seat-focus]) {
+  position: relative;
   outline: none;
   isolation: isolate;
 }

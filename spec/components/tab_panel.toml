@@ -29,6 +29,11 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # over what it holds, which a block of code taken to its edge cannot cover. A
 # box placed inside a box that scrolls scrolls with it, so a panel a page makes
 # scroll, or one no script has read, keeps the outline on its box.
+#
+# IT IS PLACED ONLY WHILE IT DRAWS THAT RING. The ring is placed against the
+# panel, and at rest the panel is the box in the flow 0.4.0 drew, so a page's
+# own header placed before it with no z-index stays over it, and a box placed
+# inside it is placed against what holds the panel.
 
 [prop.name]
 type = "text"

@@ -437,6 +437,84 @@ test("a panel's ring is drawn under what the page stands over the panel", async 
   expect(free.moved, "no ring is drawn where nothing stands over the panel, so this asks nothing").toBe(true);
 });
 
+// AT REST A PANEL IS THE BOX IN THE FLOW 0.4.0 DREW. Its ring is placed against
+// it, so it is a placed box only while it draws the ring. Placed at rest, it was
+// painted with the placed boxes, after a header of the page's own placed before
+// it with no z-index: a panel scrolled under a header that sticks was drawn
+// over the header and took its clicks. And a box placed inside it was placed
+// against the panel rather than against what holds it. Both are asked with
+// nothing focused, in a box of the page's own at its foot, placed as a page
+// places a header and what it holds, which then stands over the panel as 0.4.0
+// drew it.
+test("at rest a panel stays under a page's header and places nothing", async ({ page }) => {
+  await page.goto(url(PAGE.tabs));
+  await showParts(page);
+  await page.evaluate(() => {
+    const holder = document.createElement("div");
+    holder.id = "nd-probe-holder";
+    holder.style.position = "relative";
+    const head = document.createElement("div");
+    head.id = "nd-probe-head";
+    head.style.cssText =
+      "position:sticky;inset-block-start:var(--nd-header-h);block-size:var(--noctua-space-12);" +
+      "background:var(--nc-color-surface)";
+    head.textContent = "A header of the page's own";
+    const panel = document.createElement("div");
+    panel.id = "nd-probe-panel";
+    panel.className = "nd-tab-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-label", "Probe");
+    panel.dataset.ndScrolls = "false";
+    panel.tabIndex = 0;
+    const placed = document.createElement("span");
+    placed.id = "nd-probe-placed";
+    placed.style.cssText = "position:absolute;inset-block-start:0;inset-inline-start:0";
+    placed.textContent = "Placed";
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words in a panel, from its start to its end. ".repeat(40);
+    const after = document.createElement("div");
+    after.style.blockSize = "100vh";
+    panel.append(placed, words);
+    holder.append(head, panel, after);
+    document.body.append(holder);
+  });
+  const read = () =>
+    page.evaluate(() => {
+      const holder = document.querySelector("#nd-probe-holder").getBoundingClientRect();
+      const head = document.querySelector("#nd-probe-head");
+      const panel = document.querySelector("#nd-probe-panel").getBoundingClientRect();
+      const placed = document.querySelector("#nd-probe-placed").getBoundingClientRect();
+      const box = head.getBoundingClientRect();
+      const hit = document.elementFromPoint((box.left + box.right) / 2, box.top + (box.height * 3) / 4);
+      return {
+        head: box.toJSON(),
+        panel: panel.toJSON(),
+        hit: hit && (head.contains(hit) ? "the header" : hit.closest("#nd-probe-panel") ? "the panel" : hit.tagName),
+        panelFromHolder: panel.top - holder.top,
+        placedFromHolder: placed.top - holder.top,
+      };
+    });
+  const laid = await read();
+  expect(laid.panelFromHolder, "the panel begins where its holder does, so this asks nothing").toBeGreaterThan(1);
+  expect(laid.placedFromHolder, "the box the panel holds is placed against the panel").toBeCloseTo(0, 1);
+  // The panel's top halfway up the header, which sticks over it.
+  await page.evaluate(() => {
+    const head = document.querySelector("#nd-probe-head").getBoundingClientRect();
+    const panel = document.querySelector("#nd-probe-panel").getBoundingClientRect();
+    const stuck = Number.parseFloat(getComputedStyle(document.querySelector("#nd-probe-head")).insetBlockStart);
+    window.scrollBy(0, panel.top - (stuck + head.height / 2));
+  });
+  const scrolled = await read();
+  expect(scrolled.panel.top, "the panel is not under the header, so this asks nothing").toBeLessThan(
+    scrolled.head.bottom - 1,
+  );
+  expect(scrolled.panel.top, "the panel is not under the header, so this asks nothing").toBeGreaterThan(
+    scrolled.head.top,
+  );
+  expect(scrolled.hit, "the panel is drawn over the page's header, and takes its clicks").toBe("the header");
+});
+
 test("under forced colours a region's ring is still drawn inside it", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   for (const region of REGIONS) {

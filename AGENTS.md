@@ -708,9 +708,14 @@ takes to the edge hides the ring there. A component whose region holds what a pa
 and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
 because a block of code or a table's sticky header taken to its edges hid the ring's sides, and
 is a stacking context of its own while it has the focus, so the ring is lifted over what it holds
-and never over the page. **A box drawn over what a box scrolls scrolls with it**, so a `TabPanel`
-a page gives a height and an overflow keeps the outline: its box went with the content, its top
-first and then the whole of it. `dist/tabs.js` reads which a panel is, as `data-nd-scrolls`, when
+and never over the page. **It is a placed box only while it draws that ring**, which is placed
+against it, and at rest it is the box in the flow 0.4.0 drew: placed at rest, it was painted after
+a header of the page's own placed before it with no z-index, so a panel scrolled under a header
+that sticks was drawn over it and took its clicks, and a box placed inside the panel was placed
+against the panel and not against what holds it. While it has the focus it is both, and a page's
+box placed inside it is placed against it for that long. **A box drawn over what a box scrolls
+scrolls with it**, so a `TabPanel` a page gives a height and an overflow keeps the outline: its box
+went with the content, its top first and then the whole of it. `dist/tabs.js` reads which a panel is, as `data-nd-scrolls`, when
 it is shown, when the keyboard or a seat gives it the focus, and when it scrolls, and the box is
 drawn only on `"false"`, so a panel no script has read keeps the outline too. A `CodeBlock`'s
 surface draws a box, because numbered lines are placed boxes and a marked line's fill lay over a
@@ -721,7 +726,8 @@ the region holds while it has the focus. `tests/browser/focus.spec.js` asks ever
 take the focus, on every page, whether a corner changes, and reads each region's ring in pixels,
 in both modes and under forced colours, over a panel's block of code and its table's header as
 well as over words, on a panel that scrolls scrolled to its end, and a table's off its box, beside
-its header and once it has stuck.
+its header and once it has stuck; and it holds a panel at rest under a page's own header and
+placing nothing it holds.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the
