@@ -388,6 +388,87 @@ test("in columns a face that arrives late is measured again, and no name wraps",
   expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
 });
 
+test("in columns a list enhanced while hidden is measured once it is shown, and no name wraps", async ({ page }) => {
+  // A LIST THAT IS NOT DRAWN HAS NO WIDTH, and keeps none: a menu or a drawer
+  // that is shut, a tab that is not chosen. Only its size changing says it is
+  // drawn, and nothing else is heard then: its options, its attributes and
+  // every face it draws in are as they were. The names and their faces are
+  // drawn once before the list is hidden, so no face arrives late to measure it
+  // again.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const most = await root.evaluate(widest);
+
+  const column = () => root.evaluate((one) => one.style.getPropertyValue("--nd-option-column"));
+  await root.evaluate(async (one) => {
+    const shut = document.createElement("div");
+    shut.id = "nd-probe-shut";
+    shut.hidden = true;
+    one.before(shut);
+    shut.append(one);
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    enhanceOptionLists(document);
+  });
+  await expect(root, "the list was not enhanced again while hidden").toHaveAttribute("data-nd-enhanced", "true");
+  expect(await column(), "a hidden list was measured, so this asks nothing").toBe("");
+
+  await page.evaluate(() => {
+    document.getElementById("nd-probe-shut").hidden = false;
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(most, "every name fits the floor, so this asks nothing").toBeGreaterThan(
+    await root.evaluate((one) => {
+      const probe = document.createElement("div");
+      probe.style.inlineSize = "var(--noctua-space-64)";
+      one.append(probe);
+      const size = probe.getBoundingClientRect().width;
+      probe.remove();
+      return size;
+    }),
+  );
+  expect(Number.parseFloat(await column()), "a list shown after it was enhanced is not measured").toBeCloseTo(most, 1);
+  const facts = await root.evaluate((one) => {
+    const items = one.querySelector(".nd-option-list-items");
+    const range = document.createRange();
+    return {
+      inline: items.getBoundingClientRect().width,
+      gap: Number.parseFloat(getComputedStyle(items).columnGap),
+      columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length,
+    };
+  });
+  const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+  expect(facts.wrapped, "a name wraps in a column measured while the list was hidden").toBe(0);
+  expect(facts.columns, "not as many columns as hold every name").toBe(Math.min(fit, 7));
+});
+
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const locale of ["en", "pt-BR", "qps"]) {
