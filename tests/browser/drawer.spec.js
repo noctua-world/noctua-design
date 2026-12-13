@@ -725,6 +725,42 @@ test("a drawer at a side whose share is a ceiling is as wide as its content, up 
   expect((await inner(frame)).overflow, "the window scrolls sideways").toBeLessThanOrEqual(0);
 });
 
+// AND IT SLIDES SHUT FROM THAT WIDTH. Its width is its content's, `auto`, and
+// no engine moves a box between `auto` and nothing: told to be nothing shut,
+// as a share with no ceiling is, it went from its whole width to none on the
+// first frame, while the same drawer slid open. Read at a tenth of the way, in
+// time, both ways.
+test("a drawer at a side whose share is a ceiling slides shut from its width and back to it", async ({ page }) => {
+  await open(page);
+  const frame = windowOf(page, "drawer-start");
+  const one = drawer(page, "drawer-start");
+  await frame.scrollIntoViewIfNeeded();
+  await one.evaluate((el) => {
+    el.setAttribute("data-nd-share", "40");
+    el.setAttribute("data-nd-ceiling", "true");
+  });
+  await settled(one);
+  const full = (await box(one)).width;
+  expect(full).toBeGreaterThan(20);
+
+  const shutting = await turnPartway(one, "true");
+  expect(shutting.moving, "a side drawer with a ceiling shuts with no movement").toBeGreaterThan(0);
+  expect(shutting.width, "a side drawer with a ceiling shuts in one step").toBeGreaterThan(1);
+  expect(shutting.width, "a side drawer with a ceiling shuts in one step").toBeLessThan(full - 1);
+  await one.evaluate((el) => el.getAnimations().forEach((each) => each.play()));
+  await settled(one);
+  expect((await box(one)).width, "a shut side drawer with a ceiling keeps a width").toBeLessThanOrEqual(0.5);
+  expect(await one.evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+
+  const opening = await turnPartway(one, "false");
+  expect(opening.moving, "a side drawer with a ceiling opens with no movement").toBeGreaterThan(0);
+  expect(opening.width, "a side drawer with a ceiling opens in one step").toBeGreaterThan(1);
+  expect(opening.width, "a side drawer with a ceiling opens in one step").toBeLessThan(full - 1);
+  await one.evaluate((el) => el.getAnimations().forEach((each) => each.play()));
+  await settled(one);
+  expect((await box(one)).width).toBeCloseTo(full, 0);
+});
+
 test("a drawer stands at the side it names wherever it is written", async ({ page }) => {
   await open(page);
   const frame = windowOf(page, "drawer-start");

@@ -13366,8 +13366,14 @@ because a specimen of a `needs_name` component must not render a
   grid-template-columns: 0fr;
 }
 
-/* A share at a side is a size of its own, so shut it is told to be nothing. */
-.nd-drawer[data-nd-collapsed="true"][data-nd-share]:is([data-nd-side="start"], [data-nd-side="end"]) {
+/* A share at a side is a size of its own, so shut it is told to be nothing.
+   A share that is a ceiling is not: the drawer is as wide as its content, and
+   the track closes on that as it does with no share. Told to be nothing, it
+   went from `auto` to none on the first frame, which no engine slides. */
+.nd-drawer[data-nd-collapsed="true"][data-nd-share]:not([data-nd-ceiling="true"]):is(
+    [data-nd-side="start"],
+    [data-nd-side="end"]
+  ) {
   inline-size: 0;
 }
 
