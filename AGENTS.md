@@ -816,9 +816,10 @@ its weight), the first still draws every declaration. A selector blind on its sa
 longer one in `DEEPER` — the attached button group's focus rule, which lifts a button and shows
 on the third — or, where no element shows it at all, a line with its reason in `BLIND`, which the
 test holds exactly as it holds `UNSEEN`: twelve selectors today, six of them the hover half of such
-a rule on a glass button or a glass switch, two the focus rules of a log's lines and a table's box
-that put back what the region's rule would draw, and two a tab's panel's and a carousel's track's,
-which put back what the rule for the bare state draws: no swept example shows the difference.
+a rule on a glass button or a glass switch, one the focus rule of a log's lines, which puts back
+what the region's rule would draw, and three the focus rules of a table's box, a tab's panel and a
+carousel's track, which stand the ring off the box as the rule for the bare state draws it: no
+swept example shows the difference.
 `seat_twin` alone holds those twins.
 **The page's clock is stopped before anything is photographed.** An example that keeps time — a
 toast counting its seconds down — differs from itself between the two pictures, so the spec takes
