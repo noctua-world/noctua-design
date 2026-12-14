@@ -1016,7 +1016,7 @@ test("in columns a list released before the frame it is heard again in is not he
   expect(facts.resized, "a released list is heard as its size changes").toBe("");
 });
 
-test("in columns a released list is measured no more as its options, size, class, layout or `fit` change", async ({
+test("in columns a released list is measured no more as its options, size, class, layout or `fit` change, or a face loads", async ({
   page,
 }) => {
   // A RELEASED LIST IS LET GO BY EVERY OBSERVER A MEASURE HEARS IT BY. A list
@@ -1028,7 +1028,9 @@ test("in columns a released list is measured no more as its options, size, class
   // had taken back, and its column written back on the root, where nothing
   // takes it off again. So each change is made while the list is enhanced,
   // where it is measured, and made again once it is released, where nothing of
-  // a measure's may be written.
+  // a measure's may be written. And it is heard for the faces the page loads,
+  // by a listener on the page's set of faces, which outlives the list: one left
+  // there measured a released list at every face that loaded.
   await page.setViewportSize({ width: 1000, height: 900 });
   await open(page);
   const root = list(page, "leader");
@@ -1082,6 +1084,7 @@ test("in columns a released list is measured no more as its options, size, class
           one.dataset.ndFit = "true";
         },
       ],
+      ["a face that loads", () => document.fonts.dispatchEvent(new Event("loadingdone"))],
     ];
     const heard = async (when) => {
       const said = {};
@@ -1114,6 +1117,42 @@ test("in columns a released list is measured no more as its options, size, class
   }
   expect(facts.column, "a released list has its column written back").toBe("");
   expect(facts.style, "a style is left on a released list").toBeNull();
+});
+
+test("in columns a released list taken off the page is let go", async ({ page }) => {
+  // NOTHING OF THE SCRIPT'S HOLDS A RELEASED LIST. A consumer that draws again
+  // releases what it drew and enhances what it draws in its place, so whatever
+  // a released list leaves behind is left again at every draw: a listener for
+  // faces left on the page's set of faces held the list, its options and its
+  // state for the life of the page. Released and taken off the page, the list
+  // is taken back by the engine.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  await expect(list(page, "leader"), "the list does not ask to fit, so this asks nothing").toHaveAttribute(
+    "data-nd-fit",
+    "true",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const measured = await page.evaluate(async () => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const one = document.querySelector('[data-nd-option-list="leader"]');
+    const column = one.style.getPropertyValue("--nd-option-column");
+    const { releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    window.ndProbeGone = new WeakRef(one);
+    one.remove();
+    return column;
+  });
+  expect(measured, "the list was not measured, so this asks nothing").not.toBe("");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("HeapProfiler.collectGarbage");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await cdp.send("HeapProfiler.collectGarbage");
+  await cdp.detach();
+  expect(
+    await page.evaluate(() => window.ndProbeGone.deref() === undefined),
+    "a released list taken off the page is kept alive",
+  ).toBe(true);
 });
 
 test("in columns a list measured inside a transform or a zoom is measured in its own pixels, and no name wraps", async ({
