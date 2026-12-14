@@ -415,25 +415,40 @@ async function ringWidth(page) {
 }
 
 /**
- * A box the reader can reach as a consumer draws one: the page area of a
- * window, which a keyboard is sent to as a whole. It holds words to its edge,
- * as a page does, so the ring is seen over what the region holds.
+ * A box of the page's own the reader can reach, as a consumer draws one, with
+ * the role it is given and the id `nd-probe-<role>`: a region, the page area
+ * of a window, which a keyboard is sent to as a whole; or a grid or a tree
+ * that takes the focus whole, as one that points at its active cell or item
+ * does. The system's own grids and trees give the focus to a cell or an item,
+ * so a page's own is the one such box the focus reaches. It holds words to its
+ * edge, as a page does, in the rows, cells or items its role owns, so the ring
+ * is seen over what the box holds.
  */
-async function ownRegion(page) {
-  await page.evaluate(() => {
-    const region = document.createElement("div");
-    region.id = "nd-probe-region";
-    region.setAttribute("role", "region");
-    region.setAttribute("aria-label", "Probe");
-    region.tabIndex = 0;
-    region.style.cssText = "block-size:var(--noctua-space-48);overflow:auto";
+const ownBox = (role) => async (page) => {
+  await page.evaluate((role) => {
+    const box = document.createElement("div");
+    box.id = `nd-probe-${role}`;
+    box.setAttribute("role", role);
+    box.setAttribute("aria-label", "Probe");
+    box.tabIndex = 0;
+    box.style.cssText = "block-size:var(--noctua-space-48);overflow:auto";
+    const owned = { region: [], grid: ["row", "gridcell"], treegrid: ["row", "gridcell"], tree: ["treeitem"] };
+    let holder = box;
+    for (const part of owned[role]) {
+      const made = document.createElement("div");
+      made.setAttribute("role", part);
+      holder.append(made);
+      holder = made;
+    }
     const words = document.createElement("p");
     words.style.margin = "0";
     words.textContent = "A page of words that reaches the edge of the region that holds it. ".repeat(40);
-    region.append(words);
-    document.querySelector(".nd-main").prepend(region);
-  });
-}
+    holder.append(words);
+    document.querySelector(".nd-main").prepend(box);
+  }, role);
+};
+
+const ownRegion = ownBox("region");
 
 /**
  * The panel `#nd-probe-panel` a test has put on the page, given to
@@ -539,6 +554,12 @@ const REGIONS = [
   },
   { name: "a log", path: PAGE.log, selector: ".nd-log-lines" },
   { name: "a page's own region", path: PAGE.intro, selector: "#nd-probe-region", setup: ownRegion },
+  // A GRID OR A TREE THAT TAKES THE FOCUS WHOLE is as wide as what holds it,
+  // as a region is, so it keeps its own corners and is marked inside itself,
+  // where nothing that holds it cuts the ring.
+  { name: "a page's own grid", path: PAGE.intro, selector: "#nd-probe-grid", setup: ownBox("grid") },
+  { name: "a page's own tree grid", path: PAGE.intro, selector: "#nd-probe-treegrid", setup: ownBox("treegrid") },
+  { name: "a page's own tree", path: PAGE.intro, selector: "#nd-probe-tree", setup: ownBox("tree") },
 ];
 
 /**
