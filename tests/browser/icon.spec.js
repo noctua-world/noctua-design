@@ -31,8 +31,9 @@ async function iconPage(page) {
 const WEBKIT_ZOOM = 1.75;
 
 /**
- * Every drawn glyph on the page, measured, then measured again under WebKit's
- * rule, played in Chromium.
+ * Every drawn glyph on the page, measured as it stands, then with
+ * `--nd-page-zoom` alone on the root, then with the page saying its zoom
+ * (`data-nd-page-zoom` as well) under WebKit's rule, played in Chromium.
  *
  * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and nothing this
  * suite runs is WebKit. Chromium zooms them, under a device pixel ratio and
@@ -47,8 +48,11 @@ const WEBKIT_ZOOM = 1.75;
  * included, as WebKit counts them — and each of those is given 1/1.75 of its
  * own, which is what WebKit computes for it at that zoom, while everything
  * else on the page keeps its size. A glyph whose box, or the box around it,
- * moves under that is a glyph WebKit draws at another size than the text it
- * stands with.
+ * moves under that, in a page that says it is drawn at 1.75, is a glyph WebKit
+ * draws there at another size than the text it stands with.
+ *
+ * AND `--nd-page-zoom` ALONE MOVES NOTHING: a page that does not say its zoom
+ * with `data-nd-page-zoom` is 0.4.0's, whatever custom properties it sets.
  *
  * READ OFF THE SHEETS IN THE PAGE, not asked of the browser glyph by glyph.
  * The devtools protocol says which rules match one element per call, and the
@@ -128,11 +132,11 @@ async function underWebKitsZoom(page) {
     const owner = (el) => el.parentElement?.className?.baseVal ?? el.parentElement?.className ?? "";
 
     // AND BEFORE ANY ZOOM, THE BOX IS THE GLYPH'S OWN FONT SIZE, as 0.4.0 drew
-    // it. A rule that gives a glyph a font size and not `--nd-glyph-size` with
-    // it leaves the box at the size the glyph had without that rule, wherever
-    // that is the larger, and the zoom below cannot see that: the box is not
-    // the one that moves. The used size, not the drawn one, so a glyph in a
-    // turned scene is held to its own box rather than to its projection.
+    // it. A rule that gives a glyph a box of its own outside the zoom a page
+    // says leaves it at a size its font size no longer makes, and the zoom
+    // below cannot see that: the box is not the one that moves. The used size,
+    // not the drawn one, so a glyph in a turned scene is held to its own box
+    // rather than to its projection.
     const unsized = drawn
       .map(({ el }) => [el, getComputedStyle(el)])
       .filter(([, style]) =>
@@ -147,30 +151,44 @@ async function underWebKitsZoom(page) {
       );
 
     const before = drawn.map(({ el }) => around(el));
-    for (const { el, declared: shrinks } of drawn) {
-      if (!shrinks) continue;
-      const own = Number.parseFloat(getComputedStyle(el).fontSize);
-      el.style.setProperty("font-size", `${own / zoom}px`, "important");
-    }
-    const moved = [];
-    drawn.forEach(({ el }, index) => {
-      const now = around(el);
-      for (const [part, was] of Object.entries(before[index])) {
-        const is = now[part];
-        if (!was || !is) continue;
-        if (was.some((value, i) => Math.abs(value - is[i]) > 0.01)) {
-          moved.push(
-            `${el.getAttribute("data-nd-icon")} in "${owner(el)}": ` +
-              `its ${part} ${was.map(Math.round)} -> ${is.map(Math.round)}`,
-          );
-          break;
+    const movedSince = () => {
+      const moved = [];
+      drawn.forEach(({ el }, index) => {
+        const now = around(el);
+        for (const [part, was] of Object.entries(before[index])) {
+          const is = now[part];
+          if (!was || !is) continue;
+          if (was.some((value, i) => Math.abs(value - is[i]) > 0.01)) {
+            moved.push(
+              `${el.getAttribute("data-nd-icon")} in "${owner(el)}": ` +
+                `its ${part} ${was.map(Math.round)} -> ${is.map(Math.round)}`,
+            );
+            break;
+          }
         }
-      }
+      });
+      return moved;
+    };
+
+    // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
+    const root = document.documentElement;
+    root.style.setProperty("--nd-page-zoom", String(zoom));
+    const unsaid = movedSince();
+
+    // Said, and drawn as WebKit draws it: each declared font size over the
+    // zoom, all read before any is written, so the page's style is worked out
+    // once rather than once a glyph.
+    root.setAttribute("data-nd-page-zoom", "");
+    const own = drawn.map(({ el }) => Number.parseFloat(getComputedStyle(el).fontSize));
+    drawn.forEach(({ el, declared: shrinks }, index) => {
+      if (shrinks) el.style.setProperty("font-size", `${own[index] / zoom}px`, "important");
     });
+    const moved = movedSince();
     return {
       drawn: drawn.length,
       declared: drawn.filter(({ declared: shrinks }) => shrinks).length,
       unsized,
+      unsaid,
       moved,
       unresolved: [...unresolved],
     };
@@ -180,10 +198,10 @@ async function underWebKitsZoom(page) {
 // EVERY PAGE THE SIDEBAR LINKS: `PAGE` and the pages it leaves out, so no
 // component's glyph goes unmeasured for being shown only on one of those.
 walk(
-  "every glyph is its font size, and the size of its text at WebKit's zoom",
+  "every glyph is its font size, and the size of its text at a WebKit zoom its page says",
   { pages: SIDEBAR.en.map(([slug, href]) => [slug, href.replace(/^(\.\.\/)+/, "")]) },
   async ({ page, path }) => {
-    // A page that keeps time redraws between the two measurements otherwise.
+    // A page that keeps time redraws between the measurements otherwise.
     await page.addInitScript(clockStopper);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url(path));
@@ -193,6 +211,7 @@ walk(
     const seen = await underWebKitsZoom(page);
     expect(seen.unresolved, `${path}: a font size this cannot place on a glyph`).toEqual([]);
     expect(seen.unsized, `${path}: a glyph whose box is not its own font size`).toEqual([]);
+    expect(seen.unsaid, `${path}: a glyph moved by a zoom its page did not say`).toEqual([]);
     expect(seen.moved, `${path}: a glyph WebKit draws at another size than its text`).toEqual([]);
     // A FLOOR, because a page where no glyph declares a font size passes the
     // rule by measuring nothing (`NOCTUA.md §19.5`). The header alone draws
@@ -293,15 +312,20 @@ test("an icon with no size is the body step, in a heading as in a caption", asyn
  * The glyph as 0.4.0 wrote it, cloned out of the variant grid into a stage over
  * the page, once per place a page puts one, under a page's own rules.
  *
- * Each case is `[name, markup]`, where `GLYPH` stands for the glyph and
- * `GLYPH(name)` for the glyph with a class of the page's added to it. What
- * comes back is the box of each case's first glyph, and the size of each token
- * named, read off a box of that height so that no number here is a copy of a
- * token's.
+ * Each case is `[name, markup]`, where `GLYPH` stands for the glyph,
+ * `GLYPH(name)` for the glyph with a class of the page's added to it, and
+ * `GLYPH[token]` for the glyph with `width` and `height` attributes of that
+ * token's size in pixels in place of its `1em`. With a `zoom`, the stage says
+ * it is drawn at that zoom (`data-nd-page-zoom` and `--nd-page-zoom`), and
+ * every glyph in it is given its own font size over the zoom, which is what
+ * WebKit computes for a font size declared on an SVG there; the system's rules
+ * declare one on every glyph. What comes back is the box of each case's first glyph, and the
+ * size of each token named, read off a box of that height so that no number
+ * here is a copy of a token's.
  */
-async function onAPage(page, rules, cases, tokens) {
+async function onAPage(page, rules, cases, tokens, zoom = null) {
   return page.evaluate(
-    ([sheet, written, named]) => {
+    ([sheet, written, named, played]) => {
       const glyph = document.querySelector(
         '.nd-variant-stage[data-nd-slug="icon"] svg.nd-icon-glyph[data-nd-size="medium"]',
       ).outerHTML;
@@ -317,14 +341,6 @@ async function onAPage(page, rules, cases, tokens) {
       const style = document.createElement("style");
       style.textContent = sheet;
       stage.append(style);
-      for (const [name, markup] of written) {
-        const holder = document.createElement("div");
-        holder.dataset.case = name;
-        holder.innerHTML = markup.replace(/GLYPH(?:\(([^)]*)\))?/g, (_, extra) =>
-          extra ? glyph.replace('class="nd-icon-glyph"', `class="nd-icon-glyph ${extra}"`) : glyph,
-        );
-        stage.append(holder);
-      }
       document.body.append(stage);
       const size = (token) => {
         const probe = document.createElement("div");
@@ -334,6 +350,34 @@ async function onAPage(page, rules, cases, tokens) {
         probe.remove();
         return measured;
       };
+      for (const [name, markup] of written) {
+        const holder = document.createElement("div");
+        holder.dataset.case = name;
+        holder.innerHTML = markup.replace(
+          /GLYPH(?:\(([^)]*)\))?(?:\[([^\]]*)\])?/g,
+          (_, extra, sides) => {
+            let one = extra
+              ? glyph.replace('class="nd-icon-glyph"', `class="nd-icon-glyph ${extra}"`)
+              : glyph;
+            if (sides) {
+              const edge = String(size(sides));
+              one = one.replace('width="1em"', `width="${edge}"`); // allow-literal: the attribute `Icon` writes
+              one = one.replace('height="1em"', `height="${edge}"`); // allow-literal: the attribute `Icon` writes
+            }
+            return one;
+          },
+        );
+        stage.append(holder);
+      }
+      if (played) {
+        stage.setAttribute("data-nd-page-zoom", "");
+        stage.style.setProperty("--nd-page-zoom", String(played));
+        const glyphs = [...stage.querySelectorAll("svg.nd-icon-glyph")];
+        const own = glyphs.map((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+        glyphs.forEach((el, index) => {
+          el.style.setProperty("font-size", `${own[index] / played}px`, "important");
+        });
+      }
       return {
         box: Object.fromEntries(
           written.map(([name]) => {
@@ -344,98 +388,162 @@ async function onAPage(page, rules, cases, tokens) {
         size: Object.fromEntries(named.map((token) => [token, size(token)])),
       };
     },
-    [rules, cases, tokens],
+    [rules, cases, tokens, zoom],
   );
 }
 
 const PAGE_OWN_SIZES = `
   #nd-page-own .large { font-size: var(--noctua-size-h1); }
   #nd-page-own .small { font-size: var(--noctua-size-caption); }
-  #nd-page-own .small-boxed {
-    font-size: var(--noctua-size-caption);
-    --nd-glyph-size: var(--noctua-size-caption);
-  }
 `;
 const SIZES = ["--noctua-size-body", "--noctua-size-caption", "--noctua-size-h1"];
+const PAGE_OWN_CASES = [
+  // A glyph keeps its step whatever the text around it is.
+  ["in large text", `<p class="large">GLYPH</p>`],
+  ["in small text", `<p class="small">GLYPH</p>`],
+  // A font size on the glyph itself is its size, larger or smaller.
+  ["made larger", `<p>GLYPH(large)</p>`],
+  ["made smaller", `<p>GLYPH(small)</p>`],
+  // The two that follow their text follow it either way.
+  ["a rating's star in large text", `<div class="nd-rating large">GLYPH</div>`],
+  ["a rating's star in small text", `<div class="nd-rating small">GLYPH</div>`],
+  // A pair, as a toggle draws it: the second is the pressed one, hidden.
+  ["a toggle's glyph in large text", `<span class="nd-button-swap large">GLYPHGLYPH</span>`],
+  ["a toggle's glyph in small text", `<span class="nd-button-swap small">GLYPHGLYPH</span>`],
+];
 
-test("a page's own font size on a glyph or around it sizes it as 0.4.0 did", async ({ page }) => {
-  await iconPage(page);
-  const { box, size } = await onAPage(
-    page,
-    PAGE_OWN_SIZES,
-    [
-      // A glyph keeps its step whatever the text around it is.
-      ["in large text", `<p class="large">GLYPH</p>`],
-      ["in small text", `<p class="small">GLYPH</p>`],
-      // A font size on the glyph itself is its size.
-      ["made larger", `<p>GLYPH(large)</p>`],
-      ["made smaller, with its box", `<p>GLYPH(small-boxed)</p>`],
-      // The two that follow their text follow it either way.
-      ["a rating's star in large text", `<div class="nd-rating large">GLYPH</div>`],
-      ["a rating's star in small text", `<div class="nd-rating small">GLYPH</div>`],
-      // A pair, as a toggle draws it: the second is the pressed one, hidden.
-      ["a toggle's glyph in large text", `<span class="nd-button-swap large">GLYPHGLYPH</span>`],
-      ["a toggle's glyph in small text", `<span class="nd-button-swap small">GLYPHGLYPH</span>`],
-    ],
-    SIZES,
-  );
+/** What each of `PAGE_OWN_CASES` is, in the three sizes `SIZES` names. */
+function pageOwnWants(size) {
   const body = size["--noctua-size-body"];
   const caption = size["--noctua-size-caption"];
   const h1 = size["--noctua-size-h1"];
   // Three different sizes, or a case that met the wrong one could pass.
   expect(new Set([body, caption, h1]).size).toBe(3);
-  const want = {
+  return {
     "in large text": body,
     "in small text": body,
     "made larger": h1,
-    "made smaller, with its box": caption,
+    "made smaller": caption,
     "a rating's star in large text": h1,
     "a rating's star in small text": caption,
     "a toggle's glyph in large text": h1,
     "a toggle's glyph in small text": caption,
   };
+}
+
+function expectSquare(box, want) {
   for (const [name, edge] of Object.entries(want)) {
     expect(box[name][0], `${name}: its width`).toBeCloseTo(edge, 2);
     expect(box[name][1], `${name}: its height`).toBeCloseTo(edge, 2);
   }
+}
+
+test("a page's own font size on a glyph or around it sizes it as 0.4.0 did", async ({ page }) => {
+  await iconPage(page);
+  // A SMALLER SIZE AMONG THEM. A box held at least at its step, to keep it at
+  // its text's size where WebKit draws the step small, kept a glyph a page
+  // made smaller at the step, which 0.4.0 drew at the page's size.
+  const { box, size } = await onAPage(page, PAGE_OWN_SIZES, PAGE_OWN_CASES, SIZES);
+  expectSquare(box, pageOwnWants(size));
 });
 
-test("a smaller font size on a glyph alone keeps the glyph at its step", async ({ page }) => {
+test("at a WebKit zoom its page says, a glyph is the size it is at no zoom", async ({ page }) => {
   await iconPage(page);
-  // THE ONE SIZE 0.4.1 DRAWS OTHERWISE, pinned so that it changes only on
-  // purpose. 0.4.0 drew this glyph at the caption size. Its box is now at least
-  // its step in `rem`, beside `1em`, because WebKit computes a font size
-  // declared on an SVG without its zoom: at a zoom of 1.75 the step's own
-  // declaration makes `1em` 1/1.75 of the step, exactly as this smaller one
-  // would, and nothing a stylesheet can read tells the two apart. A page that
-  // wants a smaller glyph says so in `--nd-glyph-size` as well, which the test
-  // above holds.
+  // Every case above, under WebKit's rule at 1.75 in a stage that says so:
+  // each the size it is with no zoom, a smaller font size on a glyph as well,
+  // since the zoom said is what tells a glyph WebKit drew small from one a page
+  // made small.
+  const { box, size } = await onAPage(page, PAGE_OWN_SIZES, PAGE_OWN_CASES, SIZES, WEBKIT_ZOOM);
+  expectSquare(box, pageOwnWants(size));
+});
+
+test("a page's rule on every glyph leaves a star and a toggle's glyph at their text's size", async ({
+  page,
+}) => {
+  await iconPage(page);
+  // 0.4.0 GAVE THEM THEIR TEXT'S SIZE AT TWO CLASSES, `.nd-rating
+  // .nd-icon-glyph` and `.nd-button-swap > .nd-icon-glyph`, outside any layer,
+  // so a page's rule on every glyph at one class, linked after the system's
+  // sheets as the READMEs say, or any rule in a layer, sized every other glyph
+  // and left those two at their text's. The page-wide rule here is
+  // `.nd-icon-glyph` with a `:where()` to keep it to the stage.
+  const rules = `
+    :where(#nd-page-own .page-wide) .nd-icon-glyph { font-size: var(--noctua-size-h1); }
+    @layer page {
+      :where(#nd-page-own .layered) :is(svg) { font-size: var(--noctua-size-h1); }
+    }
+  `;
+  const under = (where) => [
+    [`a glyph ${where}`, `<div class="${where}"><p>GLYPH</p></div>`],
+    [`a star ${where}`, `<div class="${where}"><div class="nd-rating">GLYPH</div></div>`],
+    [
+      `a toggle's glyph ${where}`,
+      `<div class="${where}"><button class="nd-button" type="button">` +
+        `<span class="nd-button-swap">GLYPHGLYPH</span></button></div>`,
+    ],
+  ];
   const { box, size } = await onAPage(
     page,
-    PAGE_OWN_SIZES,
-    [["made smaller", "<p>GLYPH(small)</p>"]],
-    SIZES,
+    rules,
+    [...under("page-wide"), ...under("layered")],
+    ["--noctua-size-body", "--noctua-size-small", "--noctua-size-h1"],
   );
-  expect(size["--noctua-size-caption"]).toBeLessThan(size["--noctua-size-body"]);
-  expect(box["made smaller"][1]).toBeCloseTo(size["--noctua-size-body"], 2);
+  const body = size["--noctua-size-body"];
+  const small = size["--noctua-size-small"];
+  const h1 = size["--noctua-size-h1"];
+  expect(new Set([body, small, h1]).size).toBe(3);
+  // A rating's text is the body step, and a medium button's pair the small
+  // step, as its other glyphs are.
+  expectSquare(box, {
+    "a glyph page-wide": h1,
+    "a star page-wide": body,
+    "a toggle's glyph page-wide": small,
+    "a glyph layered": body,
+    "a star layered": body,
+    "a toggle's glyph layered": small,
+  });
 });
 
 test("a page's own width on a glyph wins, as it won over 0.4.0's attributes", async ({ page }) => {
   await iconPage(page);
-  // A TYPE SELECTOR, the weakest a rule can be and stronger than nothing: the
-  // box is set at no specificity at all, as the `width` and `height`
-  // attributes it overrides had none, so any rule of a page's still wins.
-  // Written `:is(svg)`, which weighs what the type selector in it weighs,
-  // because the bare form is what `gates::hand_drawn_icon` reads as a drawing.
-  const { box, size } = await onAPage(
-    page,
-    ":is(svg) { inline-size: var(--noctua-space-12); block-size: var(--noctua-space-12); }",
-    [["sized by a type selector", "<p>GLYPH</p>"]],
-    ["--noctua-space-12", "--noctua-size-body"],
-  );
-  expect(size["--noctua-space-12"]).not.toBeCloseTo(size["--noctua-size-body"], 0);
-  expect(box["sized by a type selector"][0]).toBeCloseTo(size["--noctua-space-12"], 2);
-  expect(box["sized by a type selector"][1]).toBeCloseTo(size["--noctua-space-12"], 2);
+  // A TYPE SELECTOR, the weakest a rule can be and stronger than nothing, a
+  // rule in a cascade layer, and the glyph's own attributes: each sized a
+  // glyph over the `width` and `height` attributes 0.4.0 wrote, and still
+  // does. Written `:is(svg)`, which weighs what the type selector in it
+  // weighs, because the bare form is what `gates::hand_drawn_icon` reads as a
+  // drawing.
+  const rules = `
+    :where(#nd-page-own .typed) :is(svg) {
+      inline-size: var(--noctua-space-12);
+      block-size: var(--noctua-space-12);
+    }
+    @layer page {
+      :where(#nd-page-own .layered) :is(svg) {
+        inline-size: var(--noctua-space-12);
+        block-size: var(--noctua-space-12);
+      }
+    }
+  `;
+  const cases = [
+    ["sized by a type selector", `<p class="typed">GLYPH</p>`],
+    ["sized in a layer", `<p class="layered">GLYPH</p>`],
+    ["sized by its attributes", `<p>GLYPH[--noctua-space-12]</p>`],
+  ];
+  const tokens = ["--noctua-space-12", "--noctua-size-body"];
+  const { box, size } = await onAPage(page, rules, cases, tokens);
+  const edge = size["--noctua-space-12"];
+  expect(edge).not.toBeCloseTo(size["--noctua-size-body"], 0);
+  expectSquare(box, Object.fromEntries(cases.map(([name]) => [name, edge])));
+
+  // AND AT A ZOOM THE PAGE SAYS, but for the layer: the box a zoom said gives
+  // the attributes is outside every layer, at no specificity, so a rule of the
+  // page's own outside one wins, and one in a layer does not, as the docs say.
+  const zoomed = await onAPage(page, rules, cases, tokens, WEBKIT_ZOOM);
+  expectSquare(zoomed.box, {
+    "sized by a type selector": edge,
+    "sized by its attributes": edge,
+    "sized in a layer": zoomed.size["--noctua-size-body"],
+  });
 });
 
 test("a page's own colour on a glyph or around it paints the glyph", async ({ page }) => {
