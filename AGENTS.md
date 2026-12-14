@@ -243,15 +243,17 @@ own build uses now, which no record names once a version, a dependency or a prof
 build this tool did not make in a directory it sweeps — an editor's `cargo check` sharing it, a
 hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no record — is
 removed by the first sweep after a gate that passed since it was built, so such a tool is given a
-build directory of its own: anywhere, inside the target directory too (rust-analyzer's
-`cargo.targetDir = true`), which the sweep never enters. Every cargo a step adds goes through the
-door, or the sweep removes its units and the next run builds them again; a test fails on a cargo
-this tool starts any other way. `examples/consumer-rust` builds into `examples/` inside the target
-directory, wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it used,
-so the sweep reaches it. **xtask's `rust-version` is the cargo whose build directory the census
-reads**, 1.100, the first to give each unit a directory of its own; under a lower floor an earlier
-cargo runs the whole gate and fails it in a census that places nothing, and a test fails on that
-floor.
+build directory of its own: its own target directory — anywhere, inside the target directory too
+(rust-analyzer's `cargo.targetDir = true`), which the sweep never enters — and, where
+`build.build-dir` is set, which moves the build directory away from every target directory, its own
+`build.build-dir` as well (`CARGO_BUILD_BUILD_DIR` in its environment). Every cargo a step adds goes
+through the door, or the sweep removes its units and the next run builds them again; a test fails on
+a cargo this tool starts any other way. `examples/consumer-rust` builds into `examples/` inside the
+target directory, wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it
+used, so the sweep reaches it. **xtask's `rust-version` is the cargo whose build directory the
+census reads**, 1.100, the first to give each unit a directory of its own; under a lower floor an
+earlier cargo runs the whole gate and fails it in a census that places nothing, and a test fails on
+that floor.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
