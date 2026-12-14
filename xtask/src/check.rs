@@ -118,10 +118,19 @@ pub(crate) fn run(root: &Path, spec_path: &Path, spec_only: bool) -> Result<(), 
         failures.push("the external consumer".to_owned());
     }
 
-    if spec_only {
-        return finish(&failures);
+    if !spec_only {
+        workspace(root, &mut failures);
     }
 
+    verdict(&failures, spec_only, || {
+        crate::sweep::after_a_passing_check(root)
+    })
+}
+
+/// The gates over the whole workspace, which `--spec-only` does not run:
+/// formatting, lints and tests, the Rust half's independence from Node, the
+/// lockfile and the payload.
+fn workspace(root: &Path, failures: &mut Vec<String>) {
     ui::gap();
     ui::heading("workspace");
 
@@ -167,16 +176,8 @@ pub(crate) fn run(root: &Path, spec_path: &Path, spec_only: bool) -> Result<(), 
         }
     }
 
-    lockfile(root, &mut failures);
-    payload(root, &mut failures);
-
-    finish(&failures)?;
-    // **And the build directory kept to what this run's builds use**, after
-    // the verdict, so a run that failed removes nothing a fix would build
-    // again. Never after `--spec-only`, which returns above: it runs a part of
-    // the gate and would write down a part of its builds (`xtask/src/sweep.rs`).
-    crate::sweep::after_a_passing_check(root)
-        .map_err(|why| format!("check passed, and the build directory was not swept: {why}"))
+    lockfile(root, failures);
+    payload(root, failures);
 }
 
 /// Where the fuzzy core's corpus is vendored, from the repository root.
@@ -577,14 +578,33 @@ fn no_icon_aggregate(root: &Path, drawings: &[noctua_design_spec::Icon]) -> Resu
     ))
 }
 
-fn finish(failures: &[String]) -> Result<(), String> {
+/// The verdict on a run of the gate that found `failures`, and after a whole
+/// one that passed, `sweep`: the build directory kept to what the run's
+/// builds use (`xtask/src/sweep.rs`).
+///
+/// **After the verdict**, so a run that failed removes nothing a fix would
+/// build again. **Never after a `part` of the gate** — `--spec-only` — which
+/// would write down a part of its builds and remove the rest.
+///
+/// # Errors
+///
+/// Returns what failed, or that the run passed and why the build directory
+/// was not swept.
+fn verdict(
+    failures: &[String],
+    part: bool,
+    sweep: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
     ui::gap();
-    if failures.is_empty() {
-        ui::heading("check passed");
-        Ok(())
-    } else {
-        Err(format!("check failed: {}", failures.join(", ")))
+    if !failures.is_empty() {
+        return Err(format!("check failed: {}", failures.join(", ")));
     }
+    ui::heading("check passed");
+    if !part {
+        sweep()
+            .map_err(|why| format!("check passed, and the build directory was not swept: {why}"))?;
+    }
+    Ok(())
 }
 
 /// The Rust half must build and test with no Node installed.
@@ -722,6 +742,39 @@ mod tests {
             "{}  {CORPUS_FILE}\n",
             noctua_design_spec::sha256::hex(corpus)
         )
+    }
+
+    /// Only a whole run of the gate that passed sweeps the build directory:
+    /// not a part of it — `--spec-only` — which would write down a part of
+    /// its builds and remove the rest, and not one that failed, which would
+    /// remove what a fix builds again. And a sweep that refuses fails the run
+    /// that passed.
+    #[test]
+    fn only_a_whole_gate_that_passed_sweeps() {
+        let failed = ["tests".to_owned()];
+        let cases: [(&[String], bool, bool); 4] = [
+            (&[], false, true),
+            (&[], true, false),
+            (&failed, false, false),
+            (&failed, true, false),
+        ];
+        for (failures, part, sweeps) in cases {
+            let mut swept = false;
+            let verdict = super::verdict(failures, part, || {
+                swept = true;
+                Ok(())
+            });
+            assert_eq!(
+                (swept, verdict.is_ok()),
+                (sweeps, failures.is_empty()),
+                "a run that found {failures:?}, of a part of the gate: {part}"
+            );
+        }
+        let refused = super::verdict(&[], false, || Err("a refusal".to_owned()));
+        assert!(
+            refused.is_err_and(|why| why.contains("a refusal")),
+            "a sweep that refused passed the run"
+        );
     }
 
     #[test]
