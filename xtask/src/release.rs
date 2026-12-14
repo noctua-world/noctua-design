@@ -55,19 +55,17 @@ pub(crate) fn run(root: &Path, spec: &Path, version: &str, dry_run: bool) -> Res
     let asked = parse(version).ok_or_else(|| {
         format!("`{version}` is not a version. Expected three numbers, such as 0.2.0")
     })?;
-    if let Some((tag, messages)) = since_last_tag(root) {
-        if let Some(last) = tag.strip_prefix('v').and_then(parse) {
-            if let Some((needed, subject)) = least(last, &messages) {
-                if asked < needed {
-                    let (major, minor, patch) = needed;
-                    return Err(format!(
-                        "`{subject}` is a breaking change since {tag}, so this release is \
-                         {major}.{minor}.{patch} at least, because a consumer's caret on the \
-                         last release would take {version} with no edit"
-                    ));
-                }
-            }
-        }
+    if let Some((tag, messages)) = since_last_tag(root)
+        && let Some(last) = tag.strip_prefix('v').and_then(parse)
+        && let Some((needed, subject)) = least(last, &messages)
+        && asked < needed
+    {
+        let (major, minor, patch) = needed;
+        return Err(format!(
+            "`{subject}` is a breaking change since {tag}, so this release is \
+             {major}.{minor}.{patch} at least, because a consumer's caret on the \
+             last release would take {version} with no edit"
+        ));
     }
 
     let manifest = root.join("Cargo.toml");
@@ -248,15 +246,15 @@ fn refusals(
     (current, makes): (&str, (u32, u32, u32)),
 ) -> Vec<String> {
     let mut refused = Vec::new();
-    if let Some(change) = messages.iter().find(|change| breaking(change)) {
-        if !breaking(message) {
-            let subject = change.lines().next().unwrap_or_default();
-            refused.push(format!(
-                "`{subject}` is a breaking change since {tag}, and the title has no `!` after its \
-                 type and the body no `BREAKING CHANGE:` footer at the start of a line, so the \
-                 commit on main says nothing a caller has to do"
-            ));
-        }
+    if let Some(change) = messages.iter().find(|change| breaking(change))
+        && !breaking(message)
+    {
+        let subject = change.lines().next().unwrap_or_default();
+        refused.push(format!(
+            "`{subject}` is a breaking change since {tag}, and the title has no `!` after its \
+             type and the body no `BREAKING CHANGE:` footer at the start of a line, so the \
+             commit on main says nothing a caller has to do"
+        ));
     }
     for (named, version) in versions(message) {
         if version > last && version != makes {
@@ -378,10 +376,10 @@ fn workspace_version(text: &str) -> Result<String, String> {
         .ok_or_else(|| "Cargo.toml has no [workspace.package] table".to_owned())?
         .1;
     for line in table.lines() {
-        if let Some(rest) = line.trim().strip_prefix("version = \"") {
-            if let Some(end) = rest.find('"') {
-                return Ok(rest[..end].to_owned());
-            }
+        if let Some(rest) = line.trim().strip_prefix("version = \"")
+            && let Some(end) = rest.find('"')
+        {
+            return Ok(rest[..end].to_owned());
         }
         if line.trim_start().starts_with('[') {
             break;

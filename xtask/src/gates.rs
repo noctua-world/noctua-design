@@ -2077,15 +2077,15 @@ fn font_family(line: &str) -> Option<String> {
     // token. Matching the property name flagged `font-family:
     // var(--noctua-font-sans)` — the correct spelling — which is how a gate
     // teaches people that the right answer is also an error.
-    if let Some((_, value)) = line.split_once("font-family:") {
-        if !value.contains("var(--noctua-font-") {
-            return Some(
-                "`font-family:` does not name a font token. Use var(--noctua-font-*), or \
-                 the interface-font setting cannot reach this and the fallback chain is \
-                 lost"
-                    .to_owned(),
-            );
-        }
+    if let Some((_, value)) = line.split_once("font-family:")
+        && !value.contains("var(--noctua-font-")
+    {
+        return Some(
+            "`font-family:` does not name a font token. Use var(--noctua-font-*), or \
+             the interface-font setting cannot reach this and the fallback chain is \
+             lost"
+                .to_owned(),
+        );
     }
 
     for family in FAMILIES {

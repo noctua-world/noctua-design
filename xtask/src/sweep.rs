@@ -870,11 +870,6 @@ fn profiles(build: &Path, targets: &BTreeSet<String>) -> Vec<PathBuf> {
 /// # Errors
 ///
 /// Returns that a lock could not be opened or taken.
-#[expect(
-    clippy::incompatible_msrv,
-    reason = "`File::lock` is stable since 1.89, above the workspace's rust-version; xtask is \
-              never published and is built only by the toolchain `rust-toolchain.toml` pins"
-)]
 fn hold(profile: &Path) -> Result<Vec<std::fs::File>, String> {
     let mut held = Vec::new();
     for name in CARGO_LOCKS {
