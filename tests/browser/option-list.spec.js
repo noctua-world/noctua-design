@@ -537,6 +537,74 @@ test("a list turned from rows to columns is measured again, and no name wraps", 
   expect(wrapped, "a name wraps in a list turned back to columns").toBe(0);
 });
 
+test("in columns a list given another size or class is measured again, and no name wraps", async ({ page }) => {
+  // A SIZE OR A CLASS WIDENS THE NAMES, and no box changes size for it: the
+  // menu stands as wide as the drawer of a window this wide and as tall as
+  // the drawer holds it. Dioxus and React write a `size` or a `class` a
+  // caller renders anew into the root that already stands, so only the
+  // root's own attributes say a column has to be measured, and a column left
+  // at the old width wrapped every name that outgrew it. The class is a
+  // page's own, which sets the list's font size.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await page.addStyleTag({ content: ".nd-option-list.probe-roomy { font-size: var(--noctua-size-lead); }" });
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "small";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1460 - 49],
+  );
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(() => document.fonts.ready);
+  await frames();
+  // A drawer's height: the list's own, held, so neither the new size nor a
+  // name that wraps grows anything a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await frames();
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  let before = await column();
+  expect(before, "the list was not measured in columns, so this asks nothing").toBeGreaterThan(0);
+
+  for (const way of ["its size", "a class"]) {
+    await root.evaluate((one, how) => {
+      if (how === "its size") one.dataset.ndSize = "medium";
+      else one.classList.add("probe-roomy");
+    }, way);
+    await page.evaluate(() => document.fonts.ready);
+    await frames();
+    const most = await root.evaluate(widest);
+    expect(most, `given ${way}, the names are no wider, so this asks nothing`).toBeGreaterThan(before + 1);
+    expect(await column(), `a list given ${way} is not measured`).toBeCloseTo(most, 1);
+    const wrapped = await root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    });
+    expect(wrapped, `a name wraps in a list given ${way}`).toBe(0);
+    before = most;
+  }
+});
+
 test("in columns a list enhanced while hidden is measured once it is shown, and no name wraps", async ({ page }) => {
   // A LIST THAT IS NOT DRAWN HAS NO WIDTH, and keeps none: a menu or a drawer
   // that is shut, a tab that is not chosen. Only its size changing says it is

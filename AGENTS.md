@@ -1029,8 +1029,8 @@ as wide as its widest option**: in `columns`, `dist/option-list.js` lays the lis
 for the moment of one read, writes the widest option's width as `--nd-option-column` on the
 list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
 name never wraps while fewer, wider columns would hold it, and with no script a column is the
-floor. It measures again as the options, the list's `size` or `layout`, its width or a face
-change, and as a name is renamed where it stands, which Dioxus and React do by writing the text an
+floor. It measures again as the options, the list's `size`, `layout` or classes, its width or a
+face change, and as a name is renamed where it stands, which Dioxus and React do by writing the text an
 option holds and which a list heard only for its children never heard. **Each measure lays the
 whole list out again**, as one column, so `columns` is for a short list, a menu of shortcuts, as the
 contract says: a list of a thousand options filtered at each keystroke spent between two and three times
