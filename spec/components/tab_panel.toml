@@ -31,12 +31,15 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # drawn in, as a block of code or a table's sticky header taken to its edge is,
 # and placing the panel moves nothing it holds. Only there is the outline drawn
 # again by a box over what it holds, which takes no pointer, so a press on a
-# control the panel holds reaches the control. A box placed inside a box that
+# control the panel holds reaches the control. And `"false"` where it read the
+# whole panel and nothing it holds covers that band or would move: there the
+# outline is drawn inside the panel, square. A box placed inside a box that
 # scrolls scrolls with it, so a panel a page makes scroll, or one no script has
-# read, keeps the outline on its box alone, and so does every panel nothing
-# covers. The script reads a few hundred of the boxes a panel holds and no
-# more, because a focus is the keyboard's way in, so a panel holding more keeps
-# the outline too.
+# read, has no `data-nd-covered` and keeps 0.4.0's outline, off its box, which
+# nothing it holds covers. The script reads a few hundred of the boxes a panel
+# holds and no more, because a focus is the keyboard's way in, so a panel
+# holding more keeps that outline too, as does one holding a box placing it
+# would move: a box it did not read may cover the band inside it.
 #
 # THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
 # takes the panel's corners, and it stands out over the panel's border as far

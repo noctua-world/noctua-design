@@ -193,12 +193,23 @@ async function prepare(page) {
     // does neither, by design (`seats.js` says so), so the native half of each
     // comparison would carry a picture the other half never owed. The
     // pseudo-classes are the engine's and no listener can take them away.
+    //
+    // BUT A TAB PANEL'S FOCUS REACHES THE PANEL. Where its ring is drawn,
+    // inside it or off it, is what `dist/tabs.js` reads at the focus and
+    // writes as `data-nd-covered`, so the reading is how the state is drawn,
+    // not what it sets off. A seat's focus is read the same way, by an observer
+    // no listener here reaches. With the keyboard's focus silenced, the panel
+    // was drawn unread, its ring off its box, and the seat's read, inside it.
+    const read = (event) =>
+      event.type === "focus" &&
+      event.target instanceof Element &&
+      event.target.matches('.nd-tab-panel[role="tabpanel"]');
     for (const type of [
       "pointerover", "pointerenter", "pointermove", "pointerout", "pointerleave",
       "mouseover", "mouseenter", "mousemove", "mouseout", "mouseleave",
       "focus", "focusin", "blur", "focusout",
     ]) {
-      window.addEventListener(type, (event) => event.stopImmediatePropagation(), true);
+      window.addEventListener(type, (event) => read(event) || event.stopImmediatePropagation(), true);
     }
 
     /** A selector list, split at the commas that are not inside brackets. */
@@ -956,6 +967,11 @@ const BLIND = [
   // weight 0.4.0's own rule for the log had, which the region's rule, at the
   // weight of the state alone, draws in the same pixels.
   ".nd-log-lines:focus-visible",
+  // A carousel's track's ring, off its box in the accent, as 0.4.0's own rule
+  // for the track stood it off, written again at that rule's weight: the
+  // sheet's rule for the bare state draws the same outline in the same place.
+  // `focus.spec.js` reads it off the box, over slides placed and dimmed.
+  ".nd-carousel-track:focus-visible",
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

@@ -22,7 +22,7 @@
 // scrolls the ring went with its content, its top first and then the whole of
 // it. So the stylesheet draws the box only on a panel read as still,
 // `"false"`, and every other panel, one that scrolls or one no script has
-// read, keeps its outline alone, which stays on its box. A page can make a
+// read, keeps 0.4.0's outline alone, off its box. A page can make a
 // panel scroll at any time, so a panel is read when it is shown, when the
 // keyboard gives it the focus or a seat does (`data-nd-seat-focus`), and when
 // it scrolls: each comes before its ring is drawn, or before it moves.
@@ -50,7 +50,11 @@
 // panel's stacking context, so a panel holding either keeps its outline, unless
 // the box is no larger than a pixel, as a line written for a screen reader
 // alone is, which shows nothing wherever it stands. Any other panel keeps
-// 0.4.0's place in the paint and its outline, which nothing it holds covers.
+// 0.4.0's place in the paint. Its outline is drawn inside it where the panel
+// was read whole and nothing it holds covers the band or would move, as
+// `"false"`; any other, which a box it holds may cover there, has the attribute
+// taken off and keeps 0.4.0's outline, off its box, which nothing it holds
+// covers: inside it, a block of code at the panel's edge hid the ring there.
 // Read again at the next focus, not while it lasts.
 //
 // AND IT READS SO MANY OF THE BOXES A PANEL HOLDS AND NO MORE, `READ`, because
@@ -58,8 +62,8 @@
 // seat's. Read whole at each focus, a table of two thousand rows held that Tab
 // for a tenth of a second and one of ten thousand for half a second, where
 // 0.4.0 read nothing. A panel holding more keeps 0.4.0's place in the paint and
-// its outline, as one nothing covers does, since a box left unread may be one
-// that placing the panel would move.
+// its outline off its box, since a box left unread may be one that placing
+// the panel would move, or one that covers the band inside it.
 //
 // AND WHETHER THE PAGE LEFT IT IN THE FLOW, as `data-nd-in-flow`, read at the
 // same moment with the stylesheet's own place for it taken away. The stylesheet
@@ -74,7 +78,11 @@ const SCROLLS = "data-nd-scrolls";
 /** How far out over a panel's border the box that draws its ring stands. */
 const RING_INSET = "--nd-tab-panel-ring-inset";
 
-/** The attribute that says a box a still panel holds is painted over its ring. */
+/**
+ * The attribute that says, on a still panel read whole, whether a box it holds
+ * is painted over its ring: `"true"`, where the ring is drawn over it, and
+ * `"false"`. Taken off where the panel was not read whole.
+ */
 const COVERED = "data-nd-covered";
 
 /** The attribute that says the page left a covered panel in the flow. */
@@ -136,7 +144,8 @@ function shows(element, spend) {
  * deep into it as `depth`, and whether placing the panel would move a box it
  * holds that shows. What a lifted box holds is painted with it, so it is read
  * as lifted too. Null where the panel holds more than `READ` boxes, which says
- * neither.
+ * neither. The reading stops at the first box that would move, so there what
+ * covers the band is not known.
  */
 function holds(panel, depth) {
   const edge = panel.getBoundingClientRect();
@@ -179,8 +188,8 @@ function holds(panel, depth) {
  * scroll even where a reader cannot. And how far out the box that draws its
  * ring stands, the width of its border on each side, on a panel that has one.
  * And on a still panel that has the keyboard's focus or a seat's, whether the
- * box is drawn, and whether the page left the panel in the flow. Each only when
- * the answer changed.
+ * box is drawn, the outline is drawn inside the panel, or neither, and whether
+ * the page left the panel in the flow. Each only when the answer changed.
  */
 function readPanel(panel) {
   const style = getComputedStyle(panel);
@@ -204,15 +213,21 @@ function readPanel(panel) {
   // The stylesheet's own place for the panel, and the box, are taken away
   // while it is read, so what is read is the page's: where it put the panel,
   // and what it placed against what. The ring is the panel's outline, the
-  // system's or the page's, and the band it is drawn in reaches as far into
-  // the panel as the outline is wide or as its offset takes it, the deeper.
-  panel.removeAttribute(COVERED);
+  // system's or the page's, read where it stands inside the panel, and the
+  // band it is drawn in reaches as far into the panel as the outline is wide
+  // or as its offset takes it, the deeper.
+  panel.setAttribute(COVERED, "false");
   const depth = Math.max(Number.parseFloat(style.outlineWidth) || 0, -(Number.parseFloat(style.outlineOffset) || 0));
   const read = holds(panel, depth);
-  const drawn = Boolean(read?.covered && !read.moves);
+  // Read whole, and holding nothing that placing the panel would move, the
+  // answer is the box or the outline inside the panel. Any other panel keeps
+  // 0.4.0's ring off its box, which nothing it holds covers.
+  const known = read !== null && !read.moves;
+  const drawn = known && read.covered;
   const flows = drawn && style.position === "static";
   if (flows !== panel.hasAttribute(IN_FLOW)) panel.toggleAttribute(IN_FLOW, flows);
-  panel.setAttribute(COVERED, String(drawn));
+  if (known) panel.setAttribute(COVERED, String(drawn));
+  else panel.removeAttribute(COVERED);
 }
 
 // WHAT THE MARKUP CLAIMS AND WHAT THIS ADDS.

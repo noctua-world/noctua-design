@@ -23,12 +23,14 @@
 //    what holds them, so a ring outside them is a frame that whatever holds
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
 //    the box, at the corner, seen against what is under it, and nowhere outside,
-//    over what a panel holds as well as over words, and on a panel that
-//    scrolls once it has scrolled to its end. Where the ring is drawn as a box
-//    over what a region holds, a press goes through the box to what is under
-//    it. A table is the one region marked outside itself, because what it
-//    holds sticks to the edges of the box that scrolls, and its ring is read
-//    off the box, all round, beside the row of headings and once it has stuck.
+//    over what a panel holds as well as over words. Where the ring is drawn as
+//    a box over what a region holds, a press goes through the box to what is
+//    under it. A box that scrolls what may stand at its edges, or that a
+//    script could not read whole, is marked outside itself, as in 0.4.0: a
+//    table, whose header sticks to the edges of the box that scrolls, a
+//    carousel's track, whose slides a page places or lifts, and a panel that
+//    scrolls or holds more than its focus reads. Its ring is read off the box,
+//    all round, beside what stands at its edge.
 //
 // THE FOCUS IS A SEAT'S. `data-nd-seat-focus` is styled exactly as
 // `:focus-visible` is (`gates::seat_twin`, and `seats.spec.js` in pixels), and
@@ -498,6 +500,9 @@ async function scrolled(page) {
   });
 }
 
+/** A block of code a page shows, which a panel holds at its edges. */
+const CODE = ".nd-frame-stage .nd-codeblock-figure:not([data-nd-collapsible])";
+
 /** Where down a box, as a share of its height, the middle of `part` stands. */
 const middleOf = (part) => async (target) => {
   const [box, row] = await Promise.all([target.boundingBox(), target.locator(part).first().boundingBox()]);
@@ -534,17 +539,6 @@ const REGIONS = [
   },
   { name: "a log", path: PAGE.log, selector: ".nd-log-lines" },
   { name: "a panel of tabs", path: PAGE.tabs, selector: ".nd-tab-panel[role='tabpanel']:not([hidden])" },
-  // A PANEL THAT SCROLLS KEEPS ITS RING ON ITS BOX. A ring drawn as a box over
-  // what a panel holds is placed against what the panel scrolls, and scrolled
-  // with it: once the panel was scrolled its top was gone, and at its end the
-  // whole of it. Such a panel is marked by the outline every region has, which
-  // stays on its box, and it is read scrolled to its end.
-  {
-    name: "a panel of tabs that scrolls, scrolled to its end",
-    path: PAGE.tabs,
-    selector: ".nd-tab-panel[role='tabpanel']:not([hidden])",
-    setup: scrolled,
-  },
   // A PANEL HOLDS WHAT A PAGE PUTS IN IT, and an outline inside it is painted
   // under every placed box it holds: a block of code taken to its edges hid the
   // ring's sides for the code's whole height, and a table's header that
@@ -554,7 +548,7 @@ const REGIONS = [
     name: "a panel of tabs holding a block of code",
     path: PAGE.codeBlock,
     selector: "#nd-probe-panel",
-    setup: (page) => panelOf(page, ".nd-frame-stage .nd-codeblock-figure:not([data-nd-collapsible])"),
+    setup: (page) => panelOf(page, CODE),
   },
   {
     name: "a panel of tabs holding a table whose header sticks",
@@ -908,9 +902,8 @@ test("a panel stays under a page's header and places nothing, at rest and with t
   });
   for (const via of ["keyboard", "seat"]) {
     await focus(via);
-    await expect(panel, `with the ${via}'s focus, the box placed outside it is moved`).toHaveAttribute(
+    await expect(panel, `with the ${via}'s focus, the box placed outside it is moved`).not.toHaveAttribute(
       "data-nd-covered",
-      "false",
     );
     await asked(`with the ${via}'s focus, holding a fill and a box placed outside it`);
   }
@@ -1441,9 +1434,11 @@ test("a page's rule for whatever has the focus places a region's ring, as in 0.4
     const target = page.locator(one.selector).first();
     await expect(target, one.name).toBeVisible();
     const width = await ringWidth(page);
+    // Read after the microtask a seat's focus is heard in, as the ring is drawn.
     const offset = () =>
-      target.evaluate((element, focus) => {
+      target.evaluate(async (element, focus) => {
         element.setAttribute(focus, "1");
+        await Promise.resolve();
         const read = Number.parseFloat(getComputedStyle(element).outlineOffset);
         element.removeAttribute(focus);
         return read;
@@ -1486,12 +1481,34 @@ test("under forced colours a region's ring is still drawn inside it", async ({ p
   }
 });
 
-// A TABLE IS THE ONE REGION MARKED OUTSIDE ITSELF. Its row of headings sticks
-// to the top of the box that scrolls and its frozen columns to its start, each
-// on a fill of its own, and a ring inside the box was painted under them: its
-// sides were gone beside the row of headings, and its top once the row stuck.
-// A ring drawn over what the box holds would scroll away with it.
-const TABLES = [
+/**
+ * More boxes than `dist/tabs.js` reads of a panel at its focus (`READ`), which
+ * a panel holding them has not been read whole.
+ */
+const MORE_THAN_READ = 600;
+
+/** The gallery's slides, each a card with a fill, drawn with `style` too. */
+const slides = (style) => (page) =>
+  page.locator('[data-nd-carousel="gallery"] [data-nd-carousel-track]').evaluate((track, css) => {
+    for (const slide of track.querySelectorAll("[data-nd-carousel-slide]")) {
+      slide.style.cssText += `;background:var(--nc-color-surface-subtle);${css}`;
+    }
+  }, style);
+
+// A BOX THAT SCROLLS WHAT MAY STAND AT ITS EDGES IS MARKED OUTSIDE ITSELF, as
+// in 0.4.0. An outline inside a box is painted under every box it holds that
+// is placed or lifted, and a ring drawn over what a box holds would scroll
+// away with it.
+//
+// A table's row of headings sticks to the top of the box that scrolls and its
+// frozen columns to its start, each on a fill of its own, and a ring inside the
+// box was painted under them: its sides were gone beside the row of headings,
+// and its top once the row stuck. A carousel's track scrolls the slides a page
+// gives it, and inside it the ring was gone under slides placed for a caption
+// laid over them, or dimmed by an opacity. A panel that scrolls, or one that
+// holds more than the script reads at its focus, which may hold such a box,
+// lost the ring beside a block of code at its edges.
+const MARKED_OUTSIDE = [
   {
     name: "a table that scrolls",
     path: PAGE.tables,
@@ -1517,6 +1534,54 @@ const TABLES = [
       }),
     along: middleOf("thead .nd-table-header-cell"),
   },
+  {
+    name: "a carousel's track, its slides placed",
+    path: PAGE.carousel,
+    selector: '[data-nd-carousel="gallery"] [data-nd-carousel-track]',
+    setup: slides("position:relative"),
+  },
+  {
+    name: "a carousel's track, its slides dimmed",
+    path: PAGE.carousel,
+    selector: '[data-nd-carousel="gallery"] [data-nd-carousel-track]',
+    setup: slides("opacity:0.9"),
+  },
+  // A ring drawn as a box over what a panel holds is placed against what the
+  // panel scrolls, and scrolled with it: once the panel was scrolled its top
+  // was gone, and at its end the whole of it. So a panel that scrolls is read
+  // scrolled to its end, and holding a block of code at its edges.
+  {
+    name: "a panel of tabs that scrolls, scrolled to its end",
+    path: PAGE.tabs,
+    selector: ".nd-tab-panel[role='tabpanel']:not([hidden])",
+    setup: scrolled,
+  },
+  {
+    name: "a panel of tabs that scrolls, holding a block of code",
+    path: PAGE.codeBlock,
+    selector: "#nd-probe-panel",
+    setup: async (page) => {
+      await panelOf(page, CODE);
+      await page.locator("#nd-probe-panel").evaluate((panel) => {
+        panel.style.maxBlockSize = "var(--noctua-space-48)";
+        panel.style.overflowY = "auto";
+      });
+    },
+  },
+  {
+    name: "a panel of tabs holding more than its focus reads, and a block of code",
+    path: PAGE.codeBlock,
+    selector: "#nd-probe-panel",
+    setup: async (page) => {
+      await panelOf(page, CODE);
+      await page.locator("#nd-probe-panel").evaluate((panel, count) => {
+        const boxes = document.createElement("div");
+        boxes.innerHTML = "<span></span>".repeat(count);
+        panel.append(boxes);
+      }, MORE_THAN_READ);
+    },
+    along: middleOf(".nd-codeblock"),
+  },
 ];
 
 /**
@@ -1531,8 +1596,10 @@ const TABLES = [
  */
 async function outside(page, region, target, where) {
   const width = await ringWidth(page);
-  const offset = await target.evaluate((element, focus) => {
+  // Read after the microtask a seat's focus is heard in, as the ring is drawn.
+  const offset = await target.evaluate(async (element, focus) => {
     element.setAttribute(focus, "1");
+    await Promise.resolve();
     const read = Number.parseFloat(getComputedStyle(element).outlineOffset);
     element.removeAttribute(focus);
     return read;
@@ -1566,14 +1633,14 @@ async function outside(page, region, target, where) {
 }
 
 for (const mode of ["light", "dark", "forced"]) {
-  for (const region of TABLES) {
+  for (const region of MARKED_OUTSIDE) {
     test(`${region.name} is marked outside itself, in ${mode}`, async ({ page }) => {
       if (mode === "forced") await page.emulateMedia({ forcedColors: "active" });
       const target = await open(page, region, mode);
       const { rest, seated } = await corners(region, target);
       const square = ["0px", "0px", "0px", "0px"]; // allow-literal: a computed corner of no radius
       expect(seated, `${region.name}: the focus changes a corner`).toEqual(rest);
-      expect(seated, `${region.name}: a table's box is not square`).toEqual(square);
+      expect(seated, `${region.name}: the box is not square`).toEqual(square);
       await outside(page, region, target, `${region.name}, ${mode}`);
     });
   }

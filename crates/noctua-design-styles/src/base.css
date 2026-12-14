@@ -140,9 +140,7 @@
  * to its corners. Drawn inside, nothing that holds the region cuts the ring,
  * and it is square as a region is. It is drawn in the accent, which stands at
  * 3:1 against the page in both modes: `--nc-color-ring` does not on a light
- * page, and a region's ring is seen against what the region is drawn on. A
- * component whose box scrolls with no role says the same in its own
- * stylesheet.
+ * page, and a region's ring is seen against what the region is drawn on.
  *
  * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
  * region holds that is placed (positioned, or lifted by a transform, an
@@ -152,10 +150,11 @@
  * holds, words included. So a component whose region holds what a page puts in
  * it, and does not scroll, draws its ring as a box of its own over what it
  * holds (a `TabPanel` that `dist/tabs.js` has read as still and as holding
- * such a box at its edge, and a `CodeBlock`'s surface), and one whose own
- * placed boxes stand at the edges of a box that scrolls draws it outside
- * (`Table`): a box drawn over what a box scrolls scrolls with it, which is why
- * a `TabPanel` a page makes scroll keeps this outline. A page's own region that
+ * such a box at its edge, and a `CodeBlock`'s surface). A box whose edges
+ * what it holds may stand at, and that scrolls it or holds more than a script
+ * reads, draws it off its box, as 0.4.0 did (a `Table`, a `Carousel`'s track,
+ * and a `TabPanel` that scrolls or that `dist/tabs.js` did not read whole): a
+ * box drawn over what a box scrolls scrolls with it. A page's own region that
  * holds a placed box with a fill at its edge gives that box room, or draws its
  * ring over it the same way.
  *

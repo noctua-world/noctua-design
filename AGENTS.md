@@ -740,8 +740,7 @@ not on a light page. **That rule weighs what the state alone weighs**, the roles
 a page's own `:focus-visible`, linked after the system's sheets, placed the ring of a list of
 choices or of a region of its own, and the roles asked in `:is()` outweighed it. A component's own
 rule for its region is a class and a state, as the log's and a tab panel's were in 0.4.0, and
-still decides its ring over such a page rule. A component whose box scrolls with no role says the
-same in its own stylesheet (`Carousel`'s track). **An outline inside a box is painted under every placed box it
+still decides its ring over such a page rule. **An outline inside a box is painted under every placed box it
 holds** (positioned, or lifted by a transform, an opacity or a z-index), so a fill such a box
 takes to the edge hides the ring there. A component whose region holds what a page puts in it,
 and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
@@ -765,7 +764,12 @@ holds, neither a box placed against something outside it nor one fixed to the wi
 few hundred of the boxes a panel holds and no more** (`READ` in
 `crates/noctua-design-runtime/src/tabs.js`), because a focus is the keyboard's way into the
 panel: read whole, a table of two thousand rows held the Tab from the strip for a tenth of a
-second, so a panel holding more keeps 0.4.0's outline and place. The box is
+second, so a panel holding more keeps 0.4.0's outline and place. **The outline is drawn inside the
+panel only where the script read it whole**: `data-nd-covered="false"` where nothing it holds
+covers the band or would move. Where it did not read it whole, or a box would move, it takes the
+attribute off, and the panel keeps 0.4.0's outline off its box, which nothing it holds covers:
+inside it, a block of code at the edges of a panel holding more than the script reads hid the ring
+there, which 0.4.0 drew whole. The box is
 placed against the panel, and a placed box is painted with the placed boxes in the order of the
 page: placed whenever it had the focus, a panel scrolled under a header of the page's own that
 sticks with no z-index was drawn over the header and took its clicks. Every other panel is the box
@@ -776,18 +780,21 @@ away, and the stylesheet places only such a panel, outside any layer, so a panel
 with `position: absolute` stays where it put it, whatever order the page names its layers in. A
 covered panel with the focus is painted with the placed boxes, as the box it holds that covers its
 edge already was. **A box drawn over what a box scrolls scrolls with it**, so a `TabPanel` a page
-gives a height and an overflow keeps the outline: its box went with the content, its top first and
-then the whole of it. `dist/tabs.js` reads which a panel is, as `data-nd-scrolls`, when it is
+gives a height and an overflow keeps 0.4.0's outline off its box: the box went with the content,
+its top first and then the whole of it, and an outline inside it was hidden by a block of code at
+its edge. `dist/tabs.js` reads which a panel is, as `data-nd-scrolls`, when it is
 shown, when the keyboard or a seat gives it the focus, and when it scrolls, and the box is drawn
-only on `"false"`, so a panel no script has read keeps the outline too. A `CodeBlock`'s
+only on `"false"`, so a panel no script has read keeps that outline too. A `CodeBlock`'s
 surface draws a box, because numbered lines are placed boxes and a marked line's fill lay over a
 ring of the code's own, and its fade keeps the ring's edges while the code has the focus. **Both
 boxes take no pointer**, `pointer-events: none`: each lies over the whole of what it rings, so
 one that took the pointer took a press on a button the panel holds, which pressed nothing, and
-a press on the code, which left the code without the focus. **A
-`Table` is the one region marked outside itself**: its header and its frozen columns stick to the
-edges of the box that scrolls. A ring inside a region lies over the outermost ring's width of what
-the region holds while it has the focus. `tests/browser/focus.spec.js` asks every element that can
+a press on the code, which left the code without the focus. **A box that scrolls what may stand
+at its edges is marked outside itself**, as 0.4.0 marked it, square and in the accent: a `Table`,
+whose header and frozen columns stick to the edges of the box that scrolls, a `Carousel`'s track,
+whose slides a page places for a caption or dims with an opacity, and the `TabPanel`s above. A
+ring inside a region lies over the outermost ring's width of what the region holds while it has the
+focus. `tests/browser/focus.spec.js` asks every element that can
 take the focus, on every page, whether a corner changes, which only its own may, on all four
 corners and never on a region or a joined segment, and whether every stop the rule for the focus
 reaches at its weight is rounded by it; a page's own link and button whether they are rounded with
@@ -796,9 +803,10 @@ at rest and whether the ring 0.4.0 rounded with the focus is square; whether one
 round a rounded box as large as itself has a rounded ring; whether a glass dot's pane is square at
 rest; and it reads each region's ring in pixels,
 in both modes and under forced colours, over a panel's block of code and its table's header as
-well as over words, on a panel that scrolls scrolled to its end, and a table's off its box, beside
-its header and once it has stuck; and it holds a panel under a page's own header and placing
-nothing it holds, at rest and with the keyboard's or a seat's focus, holding words, or a fill
+well as over words, and off the box a table's, beside its header and once it has stuck, a
+carousel's track's over placed and dimmed slides, and a panel's that scrolls, scrolled to its end
+or holding a block of code, or that holds more than the script reads; and it holds a panel under a
+page's own header and placing nothing it holds, at rest and with the keyboard's or a seat's focus, holding words, or a fill
 across its edge beside a box placed outside it; and a panel with the focus where the page placed
 it, outside any layer and in a layer named before the system's sheets, with the ring drawn over a
 placed fill at its edge, with the page's own ring, or none where the page took it away, and with
@@ -806,7 +814,8 @@ its own under a page's rule for whatever has the focus; and it presses through t
 ring and a block of code's ring are drawn as, with the keyboard's focus and a seat's, to a button
 the panel holds, which is pressed, and to the code, which keeps the focus.
 `tests/browser/tabs.spec.js` holds what `dist/tabs.js` reads a panel as holding: what covers its
-ring and what does not, what placing it would move, and where the page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
+ring and what does not, what placing it would move, which takes the attribute off, and where the
+page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
 and of a region of its own, and not a log's or a panel's.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
@@ -849,11 +858,14 @@ lists the element at rest beside the element in the state (`.x, .x:hover`, the s
 its weight), the first still draws every declaration. A selector blind on its sample is given a
 longer one in `DEEPER` — the attached button group's focus rule, which lifts a button and shows
 on the third — or, where no element shows it at all, a line with its reason in `BLIND`, which the
-test holds exactly as it holds `UNSEEN`: eleven selectors today, six of them the hover half of such
-a rule on a glass button or a glass switch, and three the focus rules of a tab's panel, a log's
-lines and a table's box that put back what the region's rule would draw: no swept example shows the
-difference. The box a tab's panel draws its outline again with is drawn only over a placed box at
-the panel's edge, which no example holds, so its rules are in `UNSEEN`.
+test holds exactly as it holds `UNSEEN`: twelve selectors today, six of them the hover half of such
+a rule on a glass button or a glass switch, three the focus rules of a tab's panel, a log's lines
+and a table's box that put back what the region's rule would draw, and a carousel's track's, which
+puts back what the rule for the bare state draws: no swept example shows the difference. The box a
+tab's panel draws its outline again with is drawn only over a placed box at the panel's edge, which
+no example holds, so its rules are in `UNSEEN`. A tab panel's own `focus` reaches it in the
+keyboard's picture, where every other handler is silenced: where its ring is drawn is what
+`dist/tabs.js` reads there, and a seat's focus is read the same way, by an observer.
 `seat_twin` alone holds those twins.
 **The page's clock is stopped before anything is photographed.** An example that keeps time — a
 toast counting its seconds down — differs from itself between the two pictures, so the spec takes

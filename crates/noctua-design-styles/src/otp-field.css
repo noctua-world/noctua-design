@@ -258,10 +258,10 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
-/* A PANEL IS MARKED INSIDE ITS OWN BOX, AND OVER WHAT IT HOLDS WHERE THAT IS
- * THE ONE WAY ITS RING SHOWS. It is a region as wide as the tabs, so a ring
- * outside it is cut by whatever holds it, as a window's drawer cuts it. And it
- * holds what a page puts in it: an outline inside it is painted under every
+/* A PANEL IS MARKED INSIDE ITS OWN BOX WHERE NOTHING IT HOLDS COVERS THAT,
+ * AND OVER WHAT IT HOLDS WHERE THAT IS THE ONE WAY ITS RING SHOWS. It is a
+ * region as wide as the tabs, so a ring outside it is cut by whatever holds
+ * it, as a window's drawer cuts it. And it holds what a page puts in it: an outline inside it is painted under every
  * placed box it holds, so a block of code or a table's sticky header taken to
  * its edge hid the ring's sides there. So where `dist/tabs.js` reads such a box
  * over the band the ring is drawn in, `data-nd-covered="true"`, the panel's
@@ -291,8 +291,7 @@ because a specimen of a `needs_name` component must not render a
  * header and took its clicks, at rest and then with the focus, and a box placed
  * inside it was placed against it and not against what held it. 0.4.0's panel
  * was the box in the flow, under the header. So any other panel is that box,
- * with the focus too, and its outline, which nothing it holds covers, is its
- * ring. A covered panel with the focus is painted with the placed boxes, as the
+ * with the focus too, and its outline is its ring (below). A covered panel with the focus is painted with the placed boxes, as the
  * box it holds that covers its edge already was. `dist/tabs.js` draws no box
  * where placing the panel would move what it holds: a box placed against
  * something outside the panel, or fixed to the window. Nor where the panel
@@ -308,12 +307,24 @@ because a specimen of a `needs_name` component must not render a
  * and a box placed inside a box that scrolls scrolls with what it holds: on a
  * panel a page gave a height and an overflow, the ring went with the content,
  * its top first and then the whole of it. So the box is drawn only where
- * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`, and
- * any other panel keeps its outline alone, which stays on its box: there a
- * placed box with a fill at the panel's edge is drawn over the ring, as it is
- * over every region's. */
+ * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`.
+ *
+ * INSIDE THE PANEL ONLY WHERE THE SCRIPT HAS READ WHAT IT HOLDS. The outline
+ * is drawn inside a panel only where `dist/tabs.js` has written
+ * `data-nd-covered`: `"true"`, where the box draws it over what the panel
+ * holds, and `"false"`, where it read the whole panel and nothing it holds is
+ * painted over the band or would move. Any other panel, one that scrolls, one
+ * holding more than the script reads, one holding a box that placing it would
+ * move, or one no script has read, has 0.4.0's ring, off its box: inside it,
+ * a block of code or a table's sticky header at the panel's edge hid the ring
+ * there, which 0.4.0 drew whole. Asked in `:where()`, so the rule weighs what
+ * 0.4.0's did. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]):where([role="tabpanel"][data-nd-scrolls="false"][data-nd-covered]) {
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 

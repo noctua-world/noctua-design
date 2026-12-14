@@ -150,9 +150,7 @@
  * to its corners. Drawn inside, nothing that holds the region cuts the ring,
  * and it is square as a region is. It is drawn in the accent, which stands at
  * 3:1 against the page in both modes: `--nc-color-ring` does not on a light
- * page, and a region's ring is seen against what the region is drawn on. A
- * component whose box scrolls with no role says the same in its own
- * stylesheet.
+ * page, and a region's ring is seen against what the region is drawn on.
  *
  * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
  * region holds that is placed (positioned, or lifted by a transform, an
@@ -162,10 +160,11 @@
  * holds, words included. So a component whose region holds what a page puts in
  * it, and does not scroll, draws its ring as a box of its own over what it
  * holds (a `TabPanel` that `dist/tabs.js` has read as still and as holding
- * such a box at its edge, and a `CodeBlock`'s surface), and one whose own
- * placed boxes stand at the edges of a box that scrolls draws it outside
- * (`Table`): a box drawn over what a box scrolls scrolls with it, which is why
- * a `TabPanel` a page makes scroll keeps this outline. A page's own region that
+ * such a box at its edge, and a `CodeBlock`'s surface). A box whose edges
+ * what it holds may stand at, and that scrolls it or holds more than a script
+ * reads, draws it off its box, as 0.4.0 did (a `Table`, a `Carousel`'s track,
+ * and a `TabPanel` that scrolls or that `dist/tabs.js` did not read whole): a
+ * box drawn over what a box scrolls scrolls with it. A page's own region that
  * holds a placed box with a fill at its edge gives that box room, or draws its
  * ring over it the same way.
  *
@@ -10503,13 +10502,19 @@ so
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring,
-   inside the track, square as the track is: it is a box that scrolls, and a
-   ring outside it is cut by whatever holds it. In the accent, as every
-   region's ring is (`base.css` says why). */
+   extra stop before every slide. The runtime decides; this draws the ring.
+
+   OFF THE TRACK, AS 0.4.0 DREW IT, square as the track is, and in the accent,
+   as every region's ring is (`base.css` says why). The track scrolls the
+   slides a page gives it, and an outline inside a box is painted under every
+   box it holds that is placed or lifted: drawn inside, the ring was gone under
+   a card placed for a caption laid over it, or a picture an opacity dims. A
+   box drawn over what a box scrolls would scroll with it. So the ring stands
+   off the box, whole over anything the slides hold, as a `Table`'s does, and
+   what holds a carousel gives it that much room. */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
-  outline-offset: calc(-1 * var(--noctua-focus-width));
+  outline-offset: var(--noctua-focus-offset);
 }
 
 .nd-carousel-controls {
@@ -11607,10 +11612,10 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
-/* A PANEL IS MARKED INSIDE ITS OWN BOX, AND OVER WHAT IT HOLDS WHERE THAT IS
- * THE ONE WAY ITS RING SHOWS. It is a region as wide as the tabs, so a ring
- * outside it is cut by whatever holds it, as a window's drawer cuts it. And it
- * holds what a page puts in it: an outline inside it is painted under every
+/* A PANEL IS MARKED INSIDE ITS OWN BOX WHERE NOTHING IT HOLDS COVERS THAT,
+ * AND OVER WHAT IT HOLDS WHERE THAT IS THE ONE WAY ITS RING SHOWS. It is a
+ * region as wide as the tabs, so a ring outside it is cut by whatever holds
+ * it, as a window's drawer cuts it. And it holds what a page puts in it: an outline inside it is painted under every
  * placed box it holds, so a block of code or a table's sticky header taken to
  * its edge hid the ring's sides there. So where `dist/tabs.js` reads such a box
  * over the band the ring is drawn in, `data-nd-covered="true"`, the panel's
@@ -11640,8 +11645,7 @@ because a specimen of a `needs_name` component must not render a
  * header and took its clicks, at rest and then with the focus, and a box placed
  * inside it was placed against it and not against what held it. 0.4.0's panel
  * was the box in the flow, under the header. So any other panel is that box,
- * with the focus too, and its outline, which nothing it holds covers, is its
- * ring. A covered panel with the focus is painted with the placed boxes, as the
+ * with the focus too, and its outline is its ring (below). A covered panel with the focus is painted with the placed boxes, as the
  * box it holds that covers its edge already was. `dist/tabs.js` draws no box
  * where placing the panel would move what it holds: a box placed against
  * something outside the panel, or fixed to the window. Nor where the panel
@@ -11657,12 +11661,24 @@ because a specimen of a `needs_name` component must not render a
  * and a box placed inside a box that scrolls scrolls with what it holds: on a
  * panel a page gave a height and an overflow, the ring went with the content,
  * its top first and then the whole of it. So the box is drawn only where
- * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`, and
- * any other panel keeps its outline alone, which stays on its box: there a
- * placed box with a fill at the panel's edge is drawn over the ring, as it is
- * over every region's. */
+ * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`.
+ *
+ * INSIDE THE PANEL ONLY WHERE THE SCRIPT HAS READ WHAT IT HOLDS. The outline
+ * is drawn inside a panel only where `dist/tabs.js` has written
+ * `data-nd-covered`: `"true"`, where the box draws it over what the panel
+ * holds, and `"false"`, where it read the whole panel and nothing it holds is
+ * painted over the band or would move. Any other panel, one that scrolls, one
+ * holding more than the script reads, one holding a box that placing it would
+ * move, or one no script has read, has 0.4.0's ring, off its box: inside it,
+ * a block of code or a table's sticky header at the panel's edge hid the ring
+ * there, which 0.4.0 drew whole. Asked in `:where()`, so the rule weighs what
+ * 0.4.0's did. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]):where([role="tabpanel"][data-nd-scrolls="false"][data-nd-covered]) {
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 

@@ -355,10 +355,13 @@ test("the script says whether what a still panel holds covers its ring, and whet
   // own with no z-index was drawn over the header and took its clicks. So as the
   // keyboard or a seat gives a still panel the focus, the script writes whether
   // a box the panel holds is painted over the band its ring is drawn in,
-  // `data-nd-covered`, which the stylesheet draws the box on alone: `"false"`
-  // where nothing covers it, and where placing the panel would move a box it
-  // holds that shows. And `data-nd-in-flow` where the page left the panel in the
-  // flow, the one panel the stylesheet places.
+  // `data-nd-covered`, which the stylesheet draws the box on alone, and
+  // `"false"` where nothing covers it, where the outline is drawn inside the
+  // panel. Where placing the panel would move a box it holds that shows, the
+  // reading stops there and the attribute is taken off: inside the panel, a
+  // box covering its edge hid the ring there, so it keeps 0.4.0's ring, off its
+  // box. And `data-nd-in-flow` where the page left the panel in the flow, the
+  // one panel the stylesheet places.
   const set = await strip(page);
   const tab = set.locator('[role="tab"][aria-selected="true"]');
   const id = await tab.getAttribute("aria-controls");
@@ -419,12 +422,12 @@ test("the script says whether what a still panel holds covers its ring, and whet
     {
       name: "a placed fill and a box placed against what holds the panel",
       html: `${placedFill}<span style="position:absolute;inset-block-start:0">Placed</span>`,
-      covered: false,
+      covered: null,
     },
     {
       name: "a placed fill and a box fixed to the window",
       html: `${placedFill}<span style="position:fixed;inset-block-end:0">Fixed</span>`,
-      covered: false,
+      covered: null,
     },
     {
       name: "a placed fill and a box placed inside it",
@@ -442,7 +445,8 @@ test("the script says whether what a still panel holds covers its ring, and whet
     for (const via of ["keyboard", "seat"]) {
       await focus(via);
       const where = `${one.name}, with the ${via}'s focus`;
-      await expect(panel, where).toHaveAttribute("data-nd-covered", String(one.covered));
+      if (one.covered === null) await expect(panel, `${where}: read whole`).not.toHaveAttribute("data-nd-covered");
+      else await expect(panel, where).toHaveAttribute("data-nd-covered", String(one.covered));
       if (one.covered) await expect(panel, `${where}: left in the flow`).toHaveAttribute("data-nd-in-flow", "");
       else await expect(panel, `${where}: left in the flow`).not.toHaveAttribute("data-nd-in-flow");
       expect(await position(), `${where}: placed`).toBe(one.covered ? "relative" : "static");
@@ -503,9 +507,9 @@ test("a still panel's focus reads as much of it whatever it holds, in less than 
   // such focus, a table of two thousand rows held the Tab for a tenth of a
   // second and one of ten thousand for half a second, where 0.4.0 read
   // nothing. So the script reads so many of the boxes a panel holds and no
-  // more, and a panel holding more keeps 0.4.0's outline and its place in the
-  // flow, as one nothing covers does: a box it did not read may be one that
-  // placing the panel would move.
+  // more, and a panel holding more keeps 0.4.0's outline, off its box, and its
+  // place in the flow: a box it did not read may be one that placing the panel
+  // would move, or one that covers the band inside it.
   const set = await strip(page);
   const tab = set.locator('[role="tab"][aria-selected="true"]');
   const panel = page.locator(`#${await tab.getAttribute("aria-controls")}`);
@@ -519,7 +523,9 @@ test("a still panel's focus reads as much of it whatever it holds, in less than 
       (one, [count, what]) => {
         one.blur();
         one.removeAttribute("data-nd-seat-focus");
-        one.removeAttribute("data-nd-covered");
+        // A value the script never writes, so an answer it took off is told
+        // apart from one it never gave.
+        one.setAttribute("data-nd-covered", "unread");
         const row = "<tr><td>A row</td><td>Its second cell</td><td>Its third</td></tr>";
         const held =
           what === "table"
@@ -539,7 +545,7 @@ test("a still panel's focus reads as much of it whatever it holds, in less than 
       await tab.focus();
       await panel.evaluate((one) => {
         const original = window.getComputedStyle;
-        const probe = { reads: 0, took: null, covered: null };
+        const probe = { reads: 0, took: null, covered: "unread" };
         window.ndFocusProbe = probe;
         let start = 0;
         // Before the target's listeners, and after the script's, which was
@@ -603,8 +609,10 @@ test("a still panel's focus reads as much of it whatever it holds, in less than 
       const one = await focus(via);
       const where = `${via}, ${kind} of ${boxes} boxes`;
       expect(one.took, `${where}: the focus took more than a frame`).toBeLessThan(1000 / 60);
-      expect(one.covered, `${where}: the script was not heard before the next microtask, so this asks nothing`).not.toBeNull();
-      expect(one.covered, `${where}: a panel holding more than is read is drawn as covered`).toBe("false");
+      expect(one.covered, `${where}: the script was not heard before the next microtask, so this asks nothing`).not.toBe(
+        "unread",
+      );
+      expect(one.covered, `${where}: a panel holding more than is read is said to be read whole`).toBeNull();
       await expect(panel, `${where}: a panel holding more than is read is left in the flow`).not.toHaveAttribute(
         "data-nd-in-flow",
       );

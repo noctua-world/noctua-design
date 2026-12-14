@@ -75,13 +75,19 @@
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring,
-   inside the track, square as the track is: it is a box that scrolls, and a
-   ring outside it is cut by whatever holds it. In the accent, as every
-   region's ring is (`base.css` says why). */
+   extra stop before every slide. The runtime decides; this draws the ring.
+
+   OFF THE TRACK, AS 0.4.0 DREW IT, square as the track is, and in the accent,
+   as every region's ring is (`base.css` says why). The track scrolls the
+   slides a page gives it, and an outline inside a box is painted under every
+   box it holds that is placed or lifted: drawn inside, the ring was gone under
+   a card placed for a caption laid over it, or a picture an opacity dims. A
+   box drawn over what a box scrolls would scroll with it. So the ring stands
+   off the box, whole over anything the slides hold, as a `Table`'s does, and
+   what holds a carousel gives it that much room. */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
-  outline-offset: calc(-1 * var(--noctua-focus-width));
+  outline-offset: var(--noctua-focus-offset);
 }
 
 .nd-carousel-controls {
