@@ -38,8 +38,11 @@
 //    and the part before them is the last. A part laid out as
 //    `display: contents` draws no box to give way with, and none is named.
 // 3. IT MEASURES AGAIN whenever the answer can change: the line changes size,
-//    what it holds changes, it expands or collapses, a notice comes or goes,
-//    or a face finishes loading and the words take another width.
+//    what it holds changes, its kind changes, it expands or collapses, a
+//    notice comes or goes, or a face finishes loading and the words take
+//    another width. A kind turned alone resizes no box this file watches, so
+//    only the kind itself, heard, names the part an info line gives way with,
+//    or takes the name off a modeline's.
 // 4. IT LETS GO OF A LINE TAKEN OFF THE PAGE. A line measured while it is off
 //    the page is released as `releaseFooterLines` would release it, and the
 //    lines kept for a loaded face are held weakly, so a page a router drops
@@ -368,7 +371,8 @@ function enhance(line) {
   for (const part of line.children) resized.observe(part);
 
   // WHAT IT HOLDS CHANGES, which on an info line is every movement of a
-  // pointer, and the caller turns `expanded` and `notice` on the line itself.
+  // pointer, and the caller turns `kind`, `expanded` and `notice` on the line
+  // itself.
   const changed = new MutationObserver(measure);
   changed.observe(line, {
     subtree: true,
