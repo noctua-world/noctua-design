@@ -1025,21 +1025,27 @@ option that gained the attribute last as the active one. Where the keyboard is a
 are drawn apart, a bar and a fill against a tick, and the fill is the neutral raised surface so the
 marked letters in the row stay legible on it. The empty sentence is shown by the stylesheet alone,
 from `:has()`, so a list a framework re-renders says it with no script noticing. **A column is
-as wide as its widest option**: in `columns`, `dist/option-list.js` lays the list out on one line
-for the moment of one read, writes the widest option's width as `--nd-option-column` on the
-list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
+as wide as its widest option**: in `columns`, `dist/option-list.js` lays a copy of the list out
+on one line for the moment of one read, writes the widest option's width as `--nd-option-column`
+on the list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
 name never wraps while fewer, wider columns would hold it, and with no script a column is the
 floor. It measures again as the options, the list's `size`, `layout` or classes, its width or a
 face change, and as a name is renamed where it stands, which Dioxus and React do by writing the text an
 option holds and which a list heard only for its children never heard. **Each measure lays the
-whole list out again**, as one column, so `columns` is for a short list, a menu of shortcuts, as the
+whole list out again**, a copy of it as one column, so `columns` is for a short list, a menu of shortcuts, as the
 contract says: a list of a thousand options filtered at each keystroke spent between two and three times
-what 0.4.0 did, which measured nothing. **A width written where a size is heard is not heard on**: the column it writes from a
+what 0.4.0 did, which measured nothing. **The list itself is never laid out another way to be
+read**: an engine that anchors its scrolling, as Chromium does, keeps the rows a reader sees in
+place as options above them change, but not through a change to the size of a box around them, and
+the list laid out as one column for a read was one at every change to its options, so the rows on
+screen moved by every row removed, added or hidden above them. The copy stands beside the list, out
+of the flow and never drawn, keeps every attribute so every rule that sizes the list sizes it, and
+is taken away in the same task. **A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
 it stops hearing the list until the next frame, which tells the size then. Written a frame later
 instead, the first frame a list is drawn in wrapped every name longer than the floor. **And it
-reads the width the layout gave the list, not its rectangle**: a rectangle is where a box is drawn,
+reads the width the layout gave the copy, not its rectangle**: a rectangle is where a box is drawn,
 scaled by every transform and zoom around it, and the width is written in the list's own pixels.
 Read off the rectangle in a popover that opens from 60%, the column was written 60% as wide and
 kept once the popover stood at its size, since a transform changes no size and nothing measured it

@@ -837,6 +837,117 @@ test("in columns a list measured inside a transform or a zoom is measured in its
   await page.evaluate(() => document.querySelector('style[data-probe="rule"]')?.remove());
 });
 
+test("in columns an option changed above what a reader sees moves none of the rows they see", async ({ page }) => {
+  // THE PAGE KEEPS ITS PLACE, AS 0.4.0 KEPT IT. An option a caller removes,
+  // adds or hides above the window moves every row below it, and an engine
+  // that anchors its scrolling, as Chromium does, scrolls as far again, so the
+  // rows a reader sees stay where they were. It does not where the same change
+  // also changed the size of what holds those rows, and the list was measured
+  // by being laid out as one column for the moment of a read: each change moved
+  // the rows on screen by a row, though the column came out as wide as before.
+  // A list of forty options in one column, with only its last rows in sight at
+  // the top of what scrolls it: the window, and a box. Out of the example's
+  // stage, a box of its own that scrolls, through which Chromium anchors no
+  // scrolling of the window.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await root.evaluate(
+    (one, inline) => {
+      one.closest(".nd-frame").after(one);
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...Array.from({ length: 40 }, (_, at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-label").textContent = `Option ${at + 1}`;
+          return item;
+        }),
+      );
+    },
+    floor * 1.5,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(
+    await root.evaluate((one) => one.style.getPropertyValue("--nd-option-column")),
+    "the list was not measured, so this asks nothing",
+  ).not.toBe("");
+
+  /** Where the last row is in sight, from the top of what scrolls the list, and in what it scrolls. */
+  const where = (boxed) =>
+    root.evaluate((one, boxed) => {
+      const scroller = boxed ? document.getElementById("nd-probe-scroller") : document.scrollingElement;
+      const top = boxed ? scroller.getBoundingClientRect().top : 0;
+      const shown = one.querySelectorAll(".nd-option-item:not([hidden])");
+      const row = shown[shown.length - 1].getBoundingClientRect().top - top;
+      return { row, scrolled: row + scroller.scrollTop };
+    }, boxed);
+
+  for (const boxed of [false, true]) {
+    const scroller = boxed ? "a box" : "the window";
+    await root.evaluate((one, boxed) => {
+      let scroller = document.scrollingElement;
+      let top = 0;
+      if (boxed) {
+        scroller = document.createElement("div");
+        scroller.id = "nd-probe-scroller";
+        scroller.style.blockSize = `${window.innerHeight / 2}px`;
+        scroller.style.overflowY = "auto";
+        const above = document.createElement("div");
+        const below = document.createElement("div");
+        above.style.blockSize = below.style.blockSize = `${window.innerHeight}px`;
+        one.before(scroller);
+        scroller.append(above, one, below);
+        top = scroller.getBoundingClientRect().top;
+      }
+      // Its last four rows in sight, at the top.
+      const last = one.querySelector(".nd-option-item:last-child").getBoundingClientRect();
+      scroller.scrollTop += last.bottom - top - last.height * 4;
+    }, boxed);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+    for (const change of ["removed", "added", "hidden"]) {
+      const before = await where(boxed);
+      await root.evaluate((one, change) => {
+        const items = one.querySelector(".nd-option-list-items");
+        const first = items.querySelector(".nd-option-item:not([hidden])");
+        if (change === "removed") first.remove();
+        else if (change === "hidden") first.hidden = true;
+        else {
+          const added = first.cloneNode(true);
+          added.removeAttribute("id");
+          added.removeAttribute("data-nd-active");
+          added.dataset.ndValue = "added";
+          items.prepend(added);
+        }
+      }, change);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const after = await where(boxed);
+      expect(
+        Math.abs(after.scrolled - before.scrolled),
+        `in ${scroller}, an option ${change} above moved no row, so this asks nothing`,
+      ).toBeGreaterThan(1);
+      expect(
+        Math.abs(after.row - before.row),
+        `in ${scroller}, an option ${change} above moved the rows a reader sees`,
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const locale of ["en", "pt-BR", "qps"]) {

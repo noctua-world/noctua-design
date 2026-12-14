@@ -61,9 +61,14 @@
   column-gap: var(--noctua-space-6);
 }
 
-/* While the script reads it, the list is one column as wide as its widest
-   option. Taken off in the same task, so it is never drawn. */
-.nd-option-list[data-nd-layout="columns"][data-nd-measuring] > .nd-option-list-items {
+/* THE COPY THE SCRIPT READS, one column as wide as its widest option, out of
+   the flow and never drawn. Taken away in the same task. The list itself is
+   never laid out another way to be read: Chromium keeps the rows a reader sees
+   in place as options above them change, but not through a change to the size
+   of a box around them, and the rows on screen moved at every change. */
+.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items[data-nd-measuring] {
+  position: absolute;
+  visibility: hidden;
   column-width: auto;
   inline-size: max-content;
 }

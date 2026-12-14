@@ -75,13 +75,21 @@
 // list's size or layout changes, when the list changes size, and when a face
 // finishes loading.
 //
-// EACH MEASURE LAYS THE WHOLE LIST OUT AGAIN, as one column, and the next
-// frame lays it out as columns once more, so a change to the options of a
-// list in `columns` costs a layout that grows with the list, where 0.4.0
-// measured nothing: in Chromium, a list of a thousand options filtered by
-// `hidden` at each keystroke spent between two and three times what 0.4.0
-// spent. So `columns` is for a short list, a menu of shortcuts, and the
-// contract says so; a list in `rows` is never measured.
+// EACH MEASURE LAYS A COPY OF THE WHOLE LIST OUT, as one column, so a change
+// to the options of a list in `columns` costs a copy and a layout that grow
+// with the list, where 0.4.0 measured nothing: in Chromium, a list of a
+// thousand options filtered by `hidden` at each keystroke spent between two
+// and three times what 0.4.0 spent. So `columns` is for a short list, a menu
+// of shortcuts, and the contract says so; a list in `rows` is never measured.
+//
+// AND THE LIST ITSELF IS NEVER CHANGED TO BE MEASURED. An engine that anchors
+// its scrolling, as Chromium does, keeps the rows a reader sees where they
+// were when options above them change, and does not for a change that also
+// changed the size of a box around those rows. The list laid out as one
+// column for the moment of a read was such a change at every change to its
+// options, and the rows on screen moved by every row removed, added or hidden
+// above them. The copy stands beside the list, out of the flow and never
+// drawn, and is taken away in the same task.
 //
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
@@ -106,7 +114,7 @@ const TYPING = 700;
 /** The width of a column, as this file writes it for the stylesheet. */
 const COLUMN = "--nd-option-column";
 
-/** The attribute the stylesheet lays the list out on one line by, while it is read. */
+/** The attribute on the copy of a list the stylesheet lays out on one line, out of the flow, to be read. */
 const MEASURING = "data-nd-measuring";
 
 export function enhanceOptionLists(root = document) {
@@ -199,9 +207,10 @@ function buildList(root_) {
 
   // THE LIST CHANGES SIZE when it is shown, and its options take another
   // width with its own `size` or `layout`. Told after layout, and only the
-  // root's own attributes: the measure's attribute and the width it writes
-  // are this file's, and are not heard. Where a size heard here is answered
-  // with a width, the list is not heard again until the next frame (above).
+  // root's own attributes: the width the measure writes is this file's, and
+  // is not heard, nor is the copy it reads, which stands out of the flow,
+  // beside the list and not in it. Where a size heard here is answered with
+  // a width, the list is not heard again until the next frame (above).
   state.resized = new ResizeObserver(() => {
     if (!measureColumns(state)) return;
     state.resized.unobserve(root_);
@@ -223,13 +232,19 @@ function buildList(root_) {
  * line, on a list in `columns`, and takes it off a list in rows. Says whether
  * it wrote anything.
  *
- * READ FROM THE LAYOUT, NOT ADDED UP. For the moment of one read the list is
- * one column as wide as its widest option (`option-list.css`), so the key, the
- * name, a detail, a tick, the padding and the bar's room are all counted by
- * the engine that draws them. Rounded up to the engine's own step, a
- * sixty-fourth of a pixel, so a column is never a fraction too narrow: read as
- * the few decimals an engine writes a width in, it may be one step wider. A
- * list that is not drawn has no width, and keeps the one it had.
+ * READ FROM THE LAYOUT, NOT ADDED UP. A copy of the list, beside it, is one
+ * column as wide as its widest option for the moment of one read
+ * (`option-list.css`), so the key, the name, a detail, a tick, the padding and
+ * the bar's room are all counted by the engine that draws them. The copy keeps
+ * every attribute, its ids too, so every rule that sizes the list sizes it: it
+ * is on the page for one read, and gone before a frame is drawn or an observer
+ * is told. The list itself changes nothing, so the page keeps its place
+ * (above).
+ *
+ * Rounded up to the engine's own step, a sixty-fourth of a pixel, so a column
+ * is never a fraction too narrow: read as the few decimals an engine writes a
+ * width in, it may be one step wider. A list that is not drawn has no width,
+ * and keeps the one it had.
  *
  * AND IN THE LIST'S OWN PIXELS, which are what the width is written in. A
  * box's rectangle is where it is drawn, scaled by every transform and zoom
@@ -237,7 +252,7 @@ function buildList(root_) {
  * column 60% as wide, and kept it once the popover stood at its size: a
  * transform changes no size, so nothing measured it again, and its widest
  * names wrapped. Measured where it opens from nothing, it wrote nothing. The
- * width the layout gave it is the one no transform or zoom scales.
+ * width the layout gave the copy is the one no transform or zoom scales.
  */
 function measureColumns(state) {
   const { root: root_, list } = state;
@@ -246,9 +261,11 @@ function measureColumns(state) {
     root_.style.removeProperty(COLUMN);
     return true;
   }
-  root_.setAttribute(MEASURING, "");
-  const width = laidOut(getComputedStyle(list));
-  root_.removeAttribute(MEASURING);
+  const copy = list.cloneNode(true);
+  copy.setAttribute(MEASURING, "");
+  list.after(copy);
+  const width = laidOut(getComputedStyle(copy));
+  copy.remove();
   if (!width) return false;
   const value = `${Math.ceil(width * 64) / 64}px`;
   if (root_.style.getPropertyValue(COLUMN) === value) return false;
