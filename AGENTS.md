@@ -234,14 +234,16 @@ or another checkout's gate sharing the directory — may be about to run it. **T
 is kept**: cargo writes nothing for a unit it finds fresh, so a unit started before that line which
 the run reuses and no record names — a hand-run `cargo test` of a shape the gate does not ask,
 another checkout's gate that has not passed since it built — goes from under it, and the run fails
-with cargo's `could not execute process` until it is run again. `--spec-only` writes nothing down
-and sweeps nothing. `cargo xtask build --sweep` is the sweep alone, drawing the gate's line and so
-refusing where no `check` has written its record, and keeping what the last records name and what
-this tool's own build uses now, which no record names once a version, a dependency or a profile has
-moved it. A build this tool did not make in a directory it sweeps — an editor's `cargo check`
-sharing it, a hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no
-record — is removed by the first sweep after a gate that passed since it was built, so such a tool
-is given a build directory of its own: anywhere, inside the target directory too (rust-analyzer's
+with cargo's `could not execute process` until it is run again. A file saved while a run ran that
+does not build yet makes a cargo the census asks again refuse: then the verb that passed says so,
+writes nothing down, removes nothing, and still passes. `--spec-only` writes nothing down and sweeps
+nothing. `cargo xtask build --sweep` is the sweep alone, drawing the gate's line and so refusing
+where no `check` has written its record, and keeping what the last records name and what this tool's
+own build uses now, which no record names once a version, a dependency or a profile has moved it. A
+build this tool did not make in a directory it sweeps — an editor's `cargo check` sharing it, a
+hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no record — is
+removed by the first sweep after a gate that passed since it was built, so such a tool is given a
+build directory of its own: anywhere, inside the target directory too (rust-analyzer's
 `cargo.targetDir = true`), which the sweep never enters. Every cargo a step adds goes through the
 door, or the sweep removes its units and the next run builds them again; a test fails on a cargo
 this tool starts any other way. `examples/consumer-rust` builds into `examples/` inside the target
