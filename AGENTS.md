@@ -220,12 +220,13 @@ apart, as `cargo metadata` names them for each cargo: its units are in the build
 `build.build-dir` moves, and what it uplifts is in the target directory. What the gate's builds use
 is written down in the workspace's build directory, filed by verb and by workspace so two checkouts
 sharing one keep each other's units, and what `docs` builds apart, so the site's binary `check`
-does not run survives it. Then every profile of the build directories those builds used — a build
+does not run survives it — without this tool's build, which `dev` would otherwise compile inside
+every rebuild of the site. Then every profile of the build directories those builds used — a build
 directory's own, and a target's under it — each under cargo's own locks, loses every unit no record
 of this compiler names, every unit whose fingerprint names another compiler, every incremental
-directory of no unit kept, and the layout cargo wrote before units had directories of their own;
-and a record of a checkout no longer there keeps nothing and goes, while one that names no checkout
-— another tool's sharing the directory — keeps what it names. **A unit started since this checkout's
+directory of no unit kept, and the layout cargo wrote before units had directories of their own; and
+a record of a checkout no longer there keeps nothing and goes, while one that names no checkout —
+another tool's sharing the directory — keeps what it names. **A unit started since this checkout's
 gate last wrote its record is left for the next sweep** (or since the run began, where that is
 earlier): cargo holds none of those locks while it runs what it built, and a test run beside the
 sweep — this checkout's, or another checkout's gate sharing the directory — may be about to run it.
