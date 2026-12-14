@@ -1792,11 +1792,19 @@ mod tests {
     /// The builds `check` and `docs` make, in every shape the sweep reads: the
     /// lints of every target and the tests, a crate outside the workspace run
     /// into a target directory of its own inside this one, an example built in
-    /// release, the site's binary run, and a binary run as the alias runs this
-    /// tool. Each builds in its target directory, or all in `apart` where one
-    /// is given, as `build.build-dir` has them.
-    fn the_gate(root: &Path, apart: Option<&Path>) -> Vec<Asked> {
+    /// release, a library built for a target named, as one built for
+    /// WebAssembly is, the site's binary run, and a binary run as the alias
+    /// runs this tool. Each builds in its target directory, or all in `apart`
+    /// where one is given, as `build.build-dir` has them.
+    fn the_gate(root: &Path, rustc: &str, apart: Option<&Path>) -> Vec<Asked> {
         let target = root.join("target");
+        // The host, which every toolchain can build for: a target named puts
+        // its profiles under a directory of its name.
+        let host = rustc
+            .lines()
+            .find_map(|line| line.strip_prefix("host: "))
+            .expect("rustc names its host")
+            .to_owned();
         let asked = |directory: &Path, args: &[&str], target: PathBuf| {
             asked(directory, args, &target, apart.unwrap_or(&target))
         };
@@ -1830,6 +1838,11 @@ mod tests {
                     "--example",
                     "one",
                 ],
+                target.clone(),
+            ),
+            asked(
+                root,
+                &["build", "--quiet", "--package", "a", "--target", &host],
                 target.clone(),
             ),
             asked(
@@ -2050,7 +2063,7 @@ mod tests {
         let target = root.join("target");
         let rustc = the_compiler(root).expect("rustc answers");
         a_workspace(root, "0.0.1");
-        let gate = the_gate(root, None);
+        let gate = the_gate(root, &rustc, None);
         ran(&gate);
         let superseded = units_under(&target);
         let before = incremental_under(&target);
@@ -2167,7 +2180,7 @@ mod tests {
         let rustc = the_compiler(root).expect("rustc answers");
         let targets = the_targets(root).expect("rustc answers");
         a_workspace(root, "0.1.0");
-        let gate = the_gate(root, None);
+        let gate = the_gate(root, &rustc, None);
         let began = SystemTime::now();
         ran(&gate);
         written_down_and_swept(&target, root, &rustc, &gate, &targets, began)
@@ -2225,7 +2238,7 @@ mod tests {
         let build = root.join("elsewhere");
         let rustc = the_compiler(root).expect("rustc answers");
         a_workspace(root, "0.0.1");
-        let gate = the_gate(root, Some(&build));
+        let gate = the_gate(root, &rustc, Some(&build));
         ran(&gate);
         let superseded = units_under(&build);
         a_workspace(root, "0.1.0");
