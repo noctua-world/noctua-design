@@ -3313,7 +3313,7 @@ dir = "ltr"
 # Seis componentes acrescentados numa passada: o resumo de cada um, o contrato
 # inteiro traduzido, e tudo o que os exemplos deles desenham.
 
-"component.icon.summary" = """Desenhe um dos ícones declarados, no tamanho do texto ao lado do qual ele fica."""
+"component.icon.summary" = """Desenhe um dos ícones declarados, num degrau da escala tipográfica."""
 "component.rating.summary" = """Mostre ou peça uma nota numa escala de cinco, com o número escrito ao lado."""
 "component.otp-field.summary" = """Peça um código curto, numa fila de caixas que enchem e avançam conforme se digita."""
 "component.tabs.summary" = """Mostre um painel por vez entre vários, a partir de uma tira em que a pessoa escolhe."""
@@ -3328,7 +3328,7 @@ dir = "ltr"
 "component.icon.a11y-notes" = """Um ícone sem rótulo é `aria-hidden` e `focusable="false"`, então não chega a leitor de tela nenhum nem à ordem de tabulação. Um `label` o torna um `role="img"` com esse nome, e os dois estados se excluem."""
 "component.icon.prop.icon.doc" = """O próprio desenho, não o nome dele. **Obrigatório**, e um tipo de verdade nas duas linguagens em vez de uma string. Rust recebe `IconDrawing::CHEVRON_DOWN`. JavaScript importa um módulo por ícone. Um valor sem ícone falha na compilação."""
 "component.icon.prop.label.doc" = """O nome acessível dele. Ausente é o caso comum e deixa o ícone `aria-hidden`, o que está certo ao lado de uma palavra que já diz aquilo. Dê um só onde o desenho carrega a mensagem inteira."""
-"component.icon.prop.size.doc" = """A caixa desenhada, como um degrau da escala tipográfica: o pequeno, o de corpo e o de h3, seja qual for o texto em volta. Um tamanho de fonte dado ao próprio ícone o dimensiona onde for maior que o degrau, ou onde `--nd-glyph-size` disser o mesmo."""
+"component.icon.prop.size.doc" = """A caixa, um degrau da escala tipográfica: o pequeno, o de corpo ou o de h3, seja qual for o texto em volta. Um tamanho de fonte no ícone o dimensiona no lugar dele. Com zoom do `WebKit`, a página o diz em `data-nd-page-zoom` e `--nd-page-zoom`."""
 
 "component.rating.guidance" = """Use uma nota para uma pontuação numa escala pequena de números inteiros. `readonly` mostra uma que já foi dada, como uma frase com estrelas ao lado. Sem ele, o controle é um grupo de rádios de verdade que envia sem script."""
 "component.rating.a11y-notes" = """As estrelas são `aria-hidden`, porque a frase ao lado diz o que elas desenham. A forma interativa são rádios de verdade dentro de um `<fieldset>`, então o grupo, as setas e o anúncio são da própria plataforma."""
@@ -3424,7 +3424,7 @@ dir = "ltr"
 "example.icon.caption" = "Atualizado há uma hora"
 "example.icon.note-hidden" = """Um ícone ao lado de uma palavra é `aria-hidden`, porque a palavra já diz aquilo. Esse é o padrão e está certo quase sempre."""
 "example.icon.note-named" = """O único caso que pede um `label`: o desenho carrega a mensagem inteira, então ele vira um `role="img"` com esse nome."""
-"example.icon.note-size" = """Três degraus da escala tipográfica. `size` define a fonte do glifo e a sua caixa juntos, e o desenho fica no degrau em qualquer zoom."""
+"example.icon.note-size" = """Três degraus da escala tipográfica. O desenho é `1em`, então o que `size` define é a caixa contra a qual o glifo é medido."""
 "example.icon.note-inherit" = """Sem `size`, o ícone fica no degrau de corpo, tanto num título quanto numa legenda. Quem define a caixa é o degrau, não o texto em volta."""
 
 "example.rating.delivery" = "Como foi a entrega"

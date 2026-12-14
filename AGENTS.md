@@ -307,7 +307,7 @@ of these carries measured rules, not description:
 | a component that hosts an `AILabel`, or the mark itself | `crates/noctua-design-emit/src/controls.rs` (`graft`), `crates/noctua-design-spec/src/component.rs` (`AI_PROPS`) |
 | a variant grid or a specimen | `crates/noctua-design-emit/src/specimens.rs` |
 | an icon, a source, the payload rules | `crates/noctua-design-emit/src/icons.rs` |
-| a glyph's size, or any rule that gives a glyph a font size | `crates/noctua-design-styles/src/icon-glyph.css` |
+| a glyph's size, or its box at a WebKit zoom a page says | `crates/noctua-design-styles/src/icon-glyph.css` |
 | a `tone` | `crates/noctua-design-emit/src/tones.rs` |
 | glass, the backdrop, any appearance setting | `crates/noctua-design-emit/src/appearance.rs` |
 | the Tailwind bridge, or the name of a utility | `crates/noctua-design-emit/src/tailwind.rs` |
@@ -2367,13 +2367,16 @@ anything.
   so two controls side by side agree only by accident, and a screenshot of either one cannot show
   it. Declare the height on the row, and measure the row rather than the control.
 - **WebKit does not zoom a font size declared on an SVG element.** WebKitGTK zooms a page by the
-  screen's dots per inch over 96, Noctua Central's window included, and there a `<span>` and an
-  `<svg>` given one `font-size` differ by that factor, `inherit`, `unset` and `revert` alike
-  (Safari is the same engine, and was not measured). An SVG that declares none inherits a zoomed
-  one, and `rem` and `px` are zoomed. Chromium zooms them all, so nothing the suite runs shows it:
-  every glyph on every page was drawn at 1/1.75 of its text at a zoom of 1.75. A rule that gives a
-  glyph a font size gives `--nd-glyph-size` the same one (`icon-glyph.css`), and `icon.spec.js`
-  plays the rule in Chromium on every page.
+  screen's dots per inch over 96, Noctua Central's window included where a person scales their
+  text, and there a `<span>` and an `<svg>` given one `font-size` differ by that factor,
+  `inherit`, `unset` and `revert` alike (Safari is the same engine, and was not measured). An SVG
+  that declares none inherits a zoomed one, and `rem` and `px` are zoomed. Chromium zooms them
+  all, so nothing the suite runs shows it: every glyph on every page was drawn at 1/1.75 of its
+  text at a zoom of 1.75. No stylesheet can read the zoom, so a page WebKit zooms says it, with
+  `data-nd-page-zoom` and `--nd-page-zoom`, and a glyph's box is then `1em` times it
+  (`icon-glyph.css`); nothing reads `--nd-page-zoom` without `data-nd-page-zoom`, so a page that
+  says neither is 0.4.0's. Not `--nd-zoom`, a `Lineage` camera's. `icon.spec.js` plays the rule in
+  Chromium on every page, said and unsaid.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

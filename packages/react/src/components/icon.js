@@ -4,7 +4,7 @@
 //
 // Edits to this file will be overwritten. Change the spec instead.
 
-// Draw one of the declared icons, at the size of the text it stands beside.
+// Draw one of the declared icons, at a step of the type scale.
 //
 // Generated from the same spec as the Dioxus component, so the two
 // cannot declare different props.

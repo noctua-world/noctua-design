@@ -15149,7 +15149,7 @@ impl Locale {
                     "Tell users what happened, in a bar that stays where the thing happened."
                 }
                 Key::ComponentIconSummary => {
-                    "Draw one of the declared icons, at the size of the text it stands beside."
+                    "Draw one of the declared icons, at a step of the type scale."
                 }
                 Key::ComponentRatingSummary => {
                     "Show or ask for a score out of five, with the number written out beside it."
@@ -17521,7 +17521,7 @@ impl Locale {
                     "The one case that needs a `label`: the drawing carries the whole message, so it becomes a `role=\"img\"` with that name."
                 }
                 Key::ExampleIconNoteSize => {
-                    "Three steps of the type scale. `size` sets the glyph's font size and its box together, so the drawing is that step at any zoom."
+                    "Three steps of the type scale. The drawing is `1em`, so what `size` sets is the box the glyph is measured against."
                 }
                 Key::ExampleIconNoteInherit => {
                     "With no `size` the icon is the body step, in a heading and in a caption alike. The step sets the box, not the text around it."
@@ -19357,7 +19357,7 @@ impl Locale {
                     "Its accessible name. Absent is the common case and makes the icon `aria-hidden`, which is right beside a word that already says it. Give one only where the drawing carries the whole message."
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "The rendered box, as a step of the type scale: the small step, the body step and the h3 step, whatever the text around it. A font size given to the icon itself sizes it where it is larger than the step, or where `--nd-glyph-size` says the same."
+                    "The rendered box, as a step of the type scale: the small, body or h3 step, whatever the text around it. A font size given to the icon itself sizes it instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and `--nd-page-zoom`."
                 }
                 Key::ComponentImageGuidance => {
                     "Use an image for a picture that belongs to the content, together with the words that stand in for it. Give it a `ratio` so the box is held before the bytes arrive. For a picture of a person, use `Avatar`."
@@ -22987,7 +22987,7 @@ impl Locale {
                     "Conte à pessoa o que aconteceu, numa barra que fica onde a coisa aconteceu."
                 }
                 Key::ComponentIconSummary => {
-                    "Desenhe um dos ícones declarados, no tamanho do texto ao lado do qual ele fica."
+                    "Desenhe um dos ícones declarados, num degrau da escala tipográfica."
                 }
                 Key::ComponentRatingSummary => {
                     "Mostre ou peça uma nota numa escala de cinco, com o número escrito ao lado."
@@ -25385,7 +25385,7 @@ impl Locale {
                     "O único caso que pede um `label`: o desenho carrega a mensagem inteira, então ele vira um `role=\"img\"` com esse nome."
                 }
                 Key::ExampleIconNoteSize => {
-                    "Três degraus da escala tipográfica. `size` define a fonte do glifo e a sua caixa juntos, e o desenho fica no degrau em qualquer zoom."
+                    "Três degraus da escala tipográfica. O desenho é `1em`, então o que `size` define é a caixa contra a qual o glifo é medido."
                 }
                 Key::ExampleIconNoteInherit => {
                     "Sem `size`, o ícone fica no degrau de corpo, tanto num título quanto numa legenda. Quem define a caixa é o degrau, não o texto em volta."
@@ -27231,7 +27231,7 @@ impl Locale {
                     "O nome acessível dele. Ausente é o caso comum e deixa o ícone `aria-hidden`, o que está certo ao lado de uma palavra que já diz aquilo. Dê um só onde o desenho carrega a mensagem inteira."
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "A caixa desenhada, como um degrau da escala tipográfica: o pequeno, o de corpo e o de h3, seja qual for o texto em volta. Um tamanho de fonte dado ao próprio ícone o dimensiona onde for maior que o degrau, ou onde `--nd-glyph-size` disser o mesmo."
+                    "A caixa, um degrau da escala tipográfica: o pequeno, o de corpo ou o de h3, seja qual for o texto em volta. Um tamanho de fonte no ícone o dimensiona no lugar dele. Com zoom do `WebKit`, a página o diz em `data-nd-page-zoom` e `--nd-page-zoom`."
                 }
                 Key::ComponentImageGuidance => {
                     "Use uma imagem para uma figura que faz parte do conteúdo, junto com as palavras que ficam no lugar dela. Dê um `ratio` a ela, para a caixa ficar reservada antes de os bytes chegarem. Para o retrato de uma pessoa, use `Avatar`."
@@ -30893,7 +30893,7 @@ impl Locale {
                     "⟦Teell uuseers whaat haappeeneed, iin aa baar thaat staays wheeree thee thiing haappeeneed.⟧"
                 }
                 Key::ComponentIconSummary => {
-                    "⟦Draaw oonee oof thee deeclaareed iicoons, aat thee siizee oof thee teext iit staands beesiidee.⟧"
+                    "⟦Draaw oonee oof thee deeclaareed iicoons, aat aa steep oof thee typee scaalee.⟧"
                 }
                 Key::ComponentRatingSummary => {
                     "⟦Shoow oor aask foor aa scooree oouut oof fiivee, wiith thee nuumbeer wriitteen oouut beesiidee iit.⟧"
@@ -33379,7 +33379,7 @@ impl Locale {
                     "⟦Thee oonee caasee thaat neeeeds aa `laabeel`: thee draawiing caarriiees thee whoolee meessaagee, soo iit beecoomees aa `roolee=\"iimg\"` wiith thaat naamee.⟧"
                 }
                 Key::ExampleIconNoteSize => {
-                    "⟦Threeee steeps oof thee typee scaalee. `siizee` seets thee glyph's foont siizee aand iits boox toogeetheer, soo thee draawiing iis thaat steep aat aany zoooom.⟧"
+                    "⟦Threeee steeps oof thee typee scaalee. Thee draawiing iis `1eem`, soo whaat `siizee` seets iis thee boox thee glyph iis meeaasuureed aagaaiinst.⟧"
                 }
                 Key::ExampleIconNoteInherit => {
                     "⟦Wiith noo `siizee` thee iicoon iis thee boody steep, iin aa heeaadiing aand iin aa caaptiioon aaliikee. Thee steep seets thee boox, noot thee teext aaroouund iit.⟧"
@@ -35257,7 +35257,7 @@ impl Locale {
                     "⟦IIts aacceessiiblee naamee. AAbseent iis thee coommoon caasee aand maakees thee iicoon `aariiaa-hiiddeen`, whiich iis riight beesiidee aa woord thaat aalreeaady saays iit. Giivee oonee oonly wheeree thee draawiing caarriiees thee whoolee meessaagee.⟧"
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "⟦Thee reendeereed boox, aas aa steep oof thee typee scaalee: thee smaall steep, thee boody steep aand thee h3 steep, whaateeveer thee teext aaroouund iit. AA foont siizee giiveen too thee iicoon iitseelf siizees iit wheeree iit iis laargeer thaan thee steep, oor wheeree `--nd-glyph-siizee` saays thee saamee.⟧"
+                    "⟦Thee reendeereed boox, aas aa steep oof thee typee scaalee: thee smaall, boody oor h3 steep, whaateeveer thee teext aaroouund iit. AA foont siizee giiveen too thee iicoon iitseelf siizees iit iinsteeaad. AA paagee `WeebKiit` zooooms saays iits zoooom wiith `daataa-nd-paagee-zoooom` aand `--nd-paagee-zoooom`.⟧"
                 }
                 Key::ComponentImageGuidance => {
                     "⟦UUsee aan iimaagee foor aa piictuuree thaat beeloongs too thee coonteent, toogeetheer wiith thee woords thaat staand iin foor iit. Giivee iit aa `raatiioo` soo thee boox iis heeld beefooree thee bytees aarriivee. Foor aa piictuuree oof aa peersoon, uusee `AAvaataar`.⟧"

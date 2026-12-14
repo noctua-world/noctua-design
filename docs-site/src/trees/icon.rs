@@ -84,8 +84,8 @@ pub(crate) const EXAMPLES: &[Tree] = &[
         }],
     ),
     // THE STEP, NOT THE TEXT AROUND IT. With no `size` the icon is the body
-    // step in a heading and in a caption alike, as it always drew: the box is
-    // the step's, which is what keeps it beside its text at a WebKit zoom.
+    // step in a heading and in a caption alike, as it always drew: the step is
+    // a font size given to the glyph itself, and the box is that font size.
     (
         r"Icon { … } inside a Heading and inside a caption",
         &[Node::Element {

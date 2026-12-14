@@ -50,6 +50,14 @@ all**, because this system's default palette is scope-anchored. (A page with no
 theme switcher can write `<body data-palette="blue-balanced" data-theme="dark">`
 instead.)
 
+**A page WebKit zooms says so.** WebKit does not zoom a font size declared on
+an SVG, so where it zooms a page, as WebKitGTK does by the screen's resolution
+over 96, every icon is drawn at its size over that zoom. A page that knows the
+zoom writes `<html data-nd-page-zoom style="--nd-page-zoom: 1.25">`, with its
+own zoom, and an icon's box is then `1em` times it. Only there: elsewhere a
+declared font size is zoomed, and an icon said to be zoomed is drawn that much
+larger. A page that says nothing draws every icon as 0.4.0 did.
+
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `noctua-design-fonts` is those files with their licences:

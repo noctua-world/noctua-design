@@ -4,15 +4,15 @@
 //!
 //! Edits to this file will be overwritten. Change the spec instead.
 //!
-//! Draw one of the declared icons, at the size of the text it stands beside.
+//! Draw one of the declared icons, at a step of the type scale.
 
 use dioxus::prelude::*;
 use noctua_design_icons::{IconDrawing, STROKE_WIDTH};
 
-/// The rendered box, as a step of the type scale: the small step, the body step and
-/// the h3 step, whatever the text around it. A font size given to the icon itself
-/// sizes it where it is larger than the step, or where `--nd-glyph-size` says the
-/// same.
+/// The rendered box, as a step of the type scale: the small, body or h3 step,
+/// whatever the text around it. A font size given to the icon itself sizes it
+/// instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and
+/// `--nd-page-zoom`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconSize {
     /// `small`
@@ -39,7 +39,7 @@ impl IconSize {
     }
 }
 
-/// Draw one of the declared icons, at the size of the text it stands beside.
+/// Draw one of the declared icons, at a step of the type scale.
 ///
 /// # Accessibility
 ///
@@ -54,10 +54,10 @@ pub fn Icon(
     /// which is right beside a word that already says it. Give one only where the
     /// drawing carries the whole message.
     label: Option<String>,
-    /// The rendered box, as a step of the type scale: the small step, the body step and
-    /// the h3 step, whatever the text around it. A font size given to the icon itself
-    /// sizes it where it is larger than the step, or where `--nd-glyph-size` says the
-    /// same.
+    /// The rendered box, as a step of the type scale: the small, body or h3 step,
+    /// whatever the text around it. A font size given to the icon itself sizes it
+    /// instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and
+    /// `--nd-page-zoom`.
     #[props(default)]
     size: IconSize,
     /// Extra classes for the root element.

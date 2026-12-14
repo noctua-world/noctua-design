@@ -198,6 +198,25 @@ With `ceiling` as well, `share` is the most a drawer takes. In that flex column
 it is as tall as what is in it, up to the share, and the work takes the rest. A
 block box reads no such ceiling, so there the drawer stands at its share.
 
+### A page WebKit zooms
+
+WebKit does not zoom a font size declared on an SVG, so where it zooms a page,
+as WebKitGTK does by the screen's resolution over 96, every icon is drawn at its
+size over that zoom beside text drawn at its own. No stylesheet can read the
+zoom, so a page that knows it says it, on its root:
+
+```html
+<html data-nd-page-zoom style="--nd-page-zoom: 1.25">
+```
+
+An icon's box is then `1em` times that zoom, in place of the `width="1em"` and
+`height="1em"` it writes, so it is the size of its text whatever font size
+draws it. Say it only where WebKit draws the page at that zoom: elsewhere a
+declared font size is zoomed, and an icon said to be zoomed is drawn that much
+larger. A page that says nothing draws every icon as 0.4.0 did. Where it is
+said, a rule of the page's own that sizes an icon wins outside a cascade layer,
+and a rule in one does not.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.
