@@ -44,7 +44,50 @@ type = "enum"
 values = ["rows", "columns"]
 default = "rows"
 attribute = "data-nd-layout"
-doc = "How the options are laid out: `rows`, one under another, or `columns`, as many as fit. With `dist/option-list.js`, a column is as wide as the widest option. Measuring it lays the whole list out again at each change, so keep a list in `columns` short."
+doc = "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name."
+
+# A COLUMN AS WIDE AS ITS WIDEST OPTION, WHEN THE CALLER ASKS FOR IT. Without
+# `fit` a column is the floor, `--noctua-space-64`, as in 0.4.0, and a name
+# longer than the floor wraps in it. A list that does not ask is enhanced
+# exactly as 0.4.0 enhanced it, with no observer, listener, attribute or style
+# of a measure's, and drawn as 0.4.0 drew it.
+#
+# WHAT `fit` PROMISES, with `dist/option-list.js` and in `columns`. Each column
+# is as wide as the widest option laid out on one line, and never under the
+# floor, in the list's own pixels whatever transform or zoom draws it. It is
+# read again when the options change, a name changes where it stands, or the
+# list's `size`, `layout`, `fit`, class or width changes, and when a face
+# finishes loading. The list is read where it stands, so nothing is added to
+# the page, in layouts of its own, so the rows a reader sees stay put as
+# options above them change, and held at its block size, so the window or a
+# box that scrolls it keeps the place a reader scrolled to.
+#
+# WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
+# as drawn at a read, but a change inside a shadow root is heard only where it
+# changes the list's size: no observer hears into one. A list that scrolls
+# itself, an `overflow` and a block size of the page's on the listbox, runs
+# over along its columns, and each read puts it back at its start that way,
+# since on one line it has nothing to scroll there. A box that takes its width
+# from the list, a float, an inline block or a `fit-content` box, is as wide as
+# the engine sizes a list in columns, whatever column is written: WebKitGTK at
+# a fractional zoom makes it a fraction narrower than the widest name, which
+# wraps there with `fit` as without it. Only the list's block size is held
+# through a read, so such a box also takes the list's width on one line for
+# that moment. And it costs: each read lays the whole list out twice more, so a
+# change to its options costs layouts that grow with the list where 0.4.0
+# measured nothing, and in Chromium a list of a thousand options filtered by
+# `hidden` at each keystroke spent two to three times what 0.4.0 spent. A list
+# that fits is a short one, a menu of shortcuts.
+#
+# Read when the list is enhanced. A list given `fit` after that is measured
+# from its next enhancement, and one that loses it stands at the floor at once.
+#
+# Written only when it is on, so a list that does not ask is the markup it was.
+[prop.fit]
+type = "bool"
+default = "false"
+attribute = "data-nd-fit"
+doc = "Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short."
 
 [prop.size]
 type = "enum"

@@ -25,7 +25,7 @@
 //! | `select.js` | `enhanceSelects()` — the listbox, the filter and the type-ahead a `Select` gains |
 //! | `tag-picker.js` | `enhanceTagPickers()` — the suggestions, and the tags a reader adds and takes back |
 //! | `tree.js` | `enhanceTrees()` — the arrows, the type-ahead and the one tab stop a tree owes |
-//! | `option-list.js` | `enhanceOptionLists()` — the active option, the keys that move it from the list or from the control that names the list, and the two events that say so |
+//! | `option-list.js` | `enhanceOptionLists()` — the active option, the keys that move it from the list or from the control that names the list, the two events that say so, and, on a list that asks with `fit`, how wide a column has to be |
 //! | `prompt.js` | `enhancePrompts()` — the block cursor a `Prompt` draws over its own textarea, the growth that follows the text, and the event that says it was sent |
 //! | `drawer.js` | `enhanceDrawers()` — `inert` on a collapsed `Drawer`, the focus given back when one shuts around it, and the event Escape says |
 //! | `split.js` | `enhanceSplits()` — the keys and the drag that move the line between a `Split`'s two panes, and the event that says where it is |

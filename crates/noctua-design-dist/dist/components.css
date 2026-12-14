@@ -50,11 +50,6 @@
      writes both into a style attribute, and a `var()` naming a property nothing
      declares is dropped with no error anywhere. */
   --nd-code-max: 20;
-  /* How wide a column of an `OptionList` in `columns` has to be, written by
-     `dist/option-list.js` on the list it measured and declared here for the
-     same reason. The floor is the stylesheet's, so this says only the floor
-     until a script has measured. */
-  --nd-option-column: var(--noctua-space-64);
   /* How much accent marks the value in force in a group. It was written `14%`
      three times, and the third was mine — a wash that has to survive being laid
      over frosted glass as a separate layer, which is the moment two copies of a
@@ -12468,30 +12463,39 @@ because a specimen of a `needs_name` component must not render a
 }
 
 /* COLUMNS ARE THE PLATFORM'S, NOT A GRID. A multi-column box fills down and
- * then across, which is the order the arrows walk and the order a screen
- * reader reads, so the Down arrow never moves the mark sideways. It makes as
- * many columns as the width holds and one where it holds one, with nothing to
- * decide at a breakpoint.
- *
- * A COLUMN IS AS WIDE AS ITS WIDEST OPTION, and never under the floor. A name
- * that wraps in a column while fewer, wider columns would hold it on one line
- * reads as broken. `dist/option-list.js` measures the widest option on one
- * line and writes it as `--nd-option-column`. With no script a column is the
- * floor, as it always was. */
+   then across, which is the order the arrows walk and the order a screen
+   reader reads, so the Down arrow never moves the mark sideways. It makes as
+   many columns as the width holds and one where it holds one, with nothing to
+   decide at a breakpoint. */
 .nd-option-list[data-nd-layout="columns"] > .nd-option-list-items {
-  column-width: max(var(--noctua-space-64), var(--nd-option-column));
+  column-width: var(--noctua-space-64);
   column-gap: var(--noctua-space-6);
 }
 
-/* While the script reads it, the list is one column as wide as its widest
-   option, where it stands. Taken off in the same task, so it is never drawn,
-   and laid out in a layout of its own, so the page keeps its place: Chromium
-   keeps the rows a reader sees in place as options above them change, but not
-   through a layout that also changed the size of a box around them. The
-   script holds the list at the block size it was drawn at, since a list whose
-   names wrap is shorter on one line, and what scrolls it would take back the
-   room a reader scrolled into. */
-.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items[data-nd-measuring] {
+/* A COLUMN AS WIDE AS ITS WIDEST OPTION, WHERE THE LIST ASKS FOR IT, and never
+ * under the floor. `fit` writes `data-nd-fit="true"`, `dist/option-list.js`
+ * measures the widest option of such a list on one line and writes it on the
+ * root as `--nd-option-column`, and the column is the larger of it and the
+ * floor. The floor is declared on the list that asks, so it is the floor until
+ * the script has measured, and with no script. A list that does not ask is
+ * drawn by the rule above alone, as in 0.4.0. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] {
+  --nd-option-column: var(--noctua-space-64);
+}
+
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items {
+  column-width: max(var(--noctua-space-64), var(--nd-option-column));
+}
+
+/* While the script reads it, a list that fits is one column as wide as its
+   widest option, where it stands. Taken off in the same task, so it is never
+   drawn, and laid out in a layout of its own, so the page keeps its place:
+   Chromium keeps the rows a reader sees in place as options above them change,
+   but not through a layout that also changed the size of a box around them.
+   The script holds the list at the block size it was drawn at, since a list
+   whose names wrap is shorter on one line, and what scrolls it would take back
+   the room a reader scrolled into. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
   column-width: auto;
   inline-size: max-content;
 }

@@ -5420,6 +5420,8 @@ pub enum Key {
     ComponentOptionListPropLabelDoc,
     /// `component.option-list.prop.layout.doc`
     ComponentOptionListPropLayoutDoc,
+    /// `component.option-list.prop.fit.doc`
+    ComponentOptionListPropFitDoc,
     /// `component.option-list.prop.size.doc`
     ComponentOptionListPropSizeDoc,
     /// `component.option-list.prop.focusable.doc`
@@ -7042,7 +7044,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3459] = [
+    pub const ALL: [Self; 3460] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -9693,6 +9695,7 @@ impl Key {
         Self::ComponentOptionListPropNameDoc,
         Self::ComponentOptionListPropLabelDoc,
         Self::ComponentOptionListPropLayoutDoc,
+        Self::ComponentOptionListPropFitDoc,
         Self::ComponentOptionListPropSizeDoc,
         Self::ComponentOptionListPropFocusableDoc,
         Self::ComponentOptionListPropEmptyLabelDoc,
@@ -13538,6 +13541,7 @@ impl Key {
             Self::ComponentOptionListPropNameDoc => "component.option-list.prop.name.doc",
             Self::ComponentOptionListPropLabelDoc => "component.option-list.prop.label.doc",
             Self::ComponentOptionListPropLayoutDoc => "component.option-list.prop.layout.doc",
+            Self::ComponentOptionListPropFitDoc => "component.option-list.prop.fit.doc",
             Self::ComponentOptionListPropSizeDoc => "component.option-list.prop.size.doc",
             Self::ComponentOptionListPropFocusableDoc => "component.option-list.prop.focusable.doc",
             Self::ComponentOptionListPropEmptyLabelDoc => {
@@ -16053,7 +16057,7 @@ impl Locale {
                     "Tab to the list, then use the arrows. Enter chooses, and the list says so in an `nd-option-choose` event."
                 }
                 Key::ExampleOptionListColumns => {
-                    "`columns` fills the width, down and then across. Each entry is a key and a name, with nothing drawn around them."
+                    "`columns` fills the width, down and then across. With `fit`, each column is as wide as the widest entry."
                 }
                 Key::ExampleOptionListDriven => {
                     "The box names the list in `aria-controls`. The focus stays in the box, and its arrows move through the options."
@@ -20261,7 +20265,10 @@ impl Locale {
                     "The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*."
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "How the options are laid out: `rows`, one under another, or `columns`, as many as fit. With `dist/option-list.js`, a column is as wide as the widest option. Measuring it lays the whole list out again at each change, so keep a list in `columns` short."
+                    "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name."
+                }
+                Key::ComponentOptionListPropFitDoc => {
+                    "Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum."
@@ -23898,7 +23905,7 @@ impl Locale {
                     "Vá até a lista com Tab e use as setas. Enter escolhe, e a lista diz isso num evento `nd-option-choose`."
                 }
                 Key::ExampleOptionListColumns => {
-                    "`columns` preenche a largura, para baixo e depois para o lado. Cada entrada é uma tecla e um nome, sem nada em volta."
+                    "`columns` preenche a largura, para baixo e depois para o lado. Com `fit`, cada coluna tem a largura da entrada mais larga."
                 }
                 Key::ExampleOptionListDriven => {
                     "A caixa nomeia a lista em `aria-controls`. O foco fica na caixa, e as setas dela percorrem as opções."
@@ -28134,7 +28141,10 @@ impl Locale {
                     "O nome da lista. Obrigatório, porque um `listbox` sem nome dá ao leitor de tela só as palavras *caixa de listagem*."
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "Como as opções são dispostas: `rows`, uma embaixo da outra, ou `columns`, quantas couberem. Com `dist/option-list.js`, a coluna tem a largura da opção mais larga. Medi-la dispõe a lista toda de novo a cada mudança, e `columns` é para listas curtas."
+                    "Como as opções são dispostas: `rows`, uma embaixo da outra, ou `columns`, que preenche a largura com quantas colunas couberem. `columns` serve a um menu de entradas curtas, cada uma com uma tecla e um nome."
+                }
+                Key::ComponentOptionListPropFitDoc => {
+                    "Se cada coluna de uma lista em `columns` tem a largura da sua opção mais larga, nunca abaixo do mínimo. Desligado por padrão. Precisa de `dist/option-list.js`, e cada mudança dispõe a lista mais duas vezes, então mantenha a lista curta."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "A altura de uma opção: `small`, `medium` ou `large`. Opções são alvos, então os três valores passam do mínimo de 24px da WCAG 2.5.8."
@@ -31823,7 +31833,7 @@ impl Locale {
                     "⟦Taab too thee liist, theen uusee thee aarroows. EEnteer choooosees, aand thee liist saays soo iin aan `nd-ooptiioon-choooosee` eeveent.⟧"
                 }
                 Key::ExampleOptionListColumns => {
-                    "⟦`cooluumns` fiills thee wiidth, doown aand theen aacrooss. EEaach eentry iis aa keey aand aa naamee, wiith noothiing draawn aaroouund theem.⟧"
+                    "⟦`cooluumns` fiills thee wiidth, doown aand theen aacrooss. Wiith `fiit`, eeaach cooluumn iis aas wiidee aas thee wiideest eentry.⟧"
                 }
                 Key::ExampleOptionListDriven => {
                     "⟦Thee boox naamees thee liist iin `aariiaa-coontrools`. Thee foocuus staays iin thee boox, aand iits aarroows moovee throouugh thee ooptiioons.⟧"
@@ -36169,7 +36179,10 @@ impl Locale {
                     "⟦Thee naamee oof thee liist. Reequuiireed, beecaauusee aa `liistboox` wiith noo naamee giivees aa screeeen reeaadeer oonly thee woord *liist boox*.⟧"
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "⟦Hoow thee ooptiioons aaree laaiid oouut: `roows`, oonee uundeer aanootheer, oor `cooluumns`, aas maany aas fiit. Wiith `diist/ooptiioon-liist.js`, aa cooluumn iis aas wiidee aas thee wiideest ooptiioon. Meeaasuuriing iit laays thee whoolee liist oouut aagaaiin aat eeaach chaangee, soo keeeep aa liist iin `cooluumns` shoort.⟧"
+                    "⟦Hoow thee ooptiioons aaree laaiid oouut: `roows`, oonee uundeer aanootheer, oor `cooluumns`, whiich fiills thee wiidth wiith aas maany cooluumns aas fiit. `cooluumns` suuiits aa meenuu oof shoort eentriiees, eeaach aa keey aand aa naamee.⟧"
+                }
+                Key::ComponentOptionListPropFitDoc => {
+                    "⟦Wheetheer eeaach cooluumn oof aa liist iin `cooluumns` iis aas wiidee aas iits wiideest ooptiioon, neeveer uundeer thee floooor. OOff by deefaauult. IIt neeeeds `diist/ooptiioon-liist.js`, aand eeaach chaangee laays thee liist oouut twiicee mooree, soo keeeep thee liist shoort.⟧"
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "⟦Thee heeiight oof aan ooptiioon: `smaall`, `meediiuum` oor `laargee`. OOptiioons aaree taargeets, soo aall threeee cleeaar WCAAG 2.5.8's 24px miiniimuum.⟧"

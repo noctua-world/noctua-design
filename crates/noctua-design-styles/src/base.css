@@ -40,11 +40,6 @@
      writes both into a style attribute, and a `var()` naming a property nothing
      declares is dropped with no error anywhere. */
   --nd-code-max: 20;
-  /* How wide a column of an `OptionList` in `columns` has to be, written by
-     `dist/option-list.js` on the list it measured and declared here for the
-     same reason. The floor is the stylesheet's, so this says only the floor
-     until a script has measured. */
-  --nd-option-column: var(--noctua-space-64);
   /* How much accent marks the value in force in a group. It was written `14%`
      three times, and the third was mine — a wash that has to survive being laid
      over frosted glass as a separate layer, which is the moment two copies of a

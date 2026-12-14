@@ -2658,6 +2658,7 @@ export type MessageKey =
   | "component.option-list.prop.name.doc"
   | "component.option-list.prop.label.doc"
   | "component.option-list.prop.layout.doc"
+  | "component.option-list.prop.fit.doc"
   | "component.option-list.prop.size.doc"
   | "component.option-list.prop.focusable.doc"
   | "component.option-list.prop.empty_label.doc"

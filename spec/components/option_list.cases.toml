@@ -214,3 +214,31 @@ expect = { present = ["li > .nd-option-item-shortcut:first-child", ".nd-option-i
 [[case.child]]
 component = "OptionItem"
 props = { value = "open", label = "Open", hits = "0-1", shortcut = "o", detail = "Opens a file." }
+
+[[case]]
+name = "a list in columns that asks to fit says so on its root"
+note = "`dist/option-list.js` measures a column only on a list that carries this when it is enhanced, and the stylesheet widens a column only there."
+props = { name = "menu", label = "Shortcuts", layout = "columns", fit = true }
+expect = { attrs = { "data-nd-layout" = "columns", "data-nd-fit" = "true" } }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "sidebar", label = "Show, focus or hide the sidebar", shortcut = "Space" }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "settings", label = "Open settings", shortcut = "s" }
+
+[[case]]
+name = "a list in columns that does not ask to fit is enhanced and never measured"
+note = "Written only when it is on, so a list that does not ask is the markup 0.4.0 wrote, and the script writes no column, hold or mark of a measure on it."
+props = { name = "menu", label = "Shortcuts", layout = "columns" }
+expect = { attrs = { "data-nd-layout" = "columns", "data-nd-enhanced" = "true" }, absent = ["data-nd-fit", "style"], hidden = [".nd-option-list-items[style]", ".nd-option-list-items[data-nd-measuring]"] }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "sidebar", label = "Show, focus or hide the sidebar", shortcut = "Space" }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "settings", label = "Open settings", shortcut = "s" }

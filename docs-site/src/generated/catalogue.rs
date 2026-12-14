@@ -9455,6 +9455,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentOptionListPropLayoutDoc,
             },
             DocProp {
+                name: "fit",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: Some("data-nd-fit"),
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentOptionListPropFitDoc,
+            },
+            DocProp {
                 name: "size",
                 kind: "enum",
                 values: &["small", "medium", "large"],

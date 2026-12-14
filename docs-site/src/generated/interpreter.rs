@@ -2847,6 +2847,7 @@ fn option_list(
             OptionListLayout::as_str,
         )
         .unwrap_or_default();
+    let fit_ = scope.flag(props, "fit").unwrap_or(false);
     let size_ = scope
         .pick(props, "size", &OptionListSize::ALL, OptionListSize::as_str)
         .unwrap_or_default();
@@ -2859,6 +2860,7 @@ fn option_list(
             name: name_,
             label: label_,
             layout: layout_,
+            fit: fit_,
             size: size_,
             focusable: focusable_,
             empty_label: empty_label_,

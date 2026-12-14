@@ -2638,7 +2638,7 @@ const OPTION_LIST: &[Example] = &[
         Key::ExampleOptionListWalk
     ),
     example!(
-        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small }",
+        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small, fit: true }",
         Key::ExampleOptionListColumns
     ),
     example!(r"OptionList { size: OptionListSize::Large }"),

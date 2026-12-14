@@ -3824,6 +3824,12 @@ const MATCH_TEXT_REACT: &str = r#"  const root = ["nd-match-text", className].fi
 /// A list that is its own tab stop carries `tabindex="0"` and no option does:
 /// the active option is named by `aria-activedescendant`, which the script
 /// writes. A list another control drives carries none, so a Tab walks past it.
+///
+/// # `data-nd-fit` is written only when it is on
+///
+/// A list that does not ask for its columns to be measured is the markup 0.4.0
+/// wrote, with no attribute saying `false`, and `dist/option-list.js` measures
+/// only a list that carries `data-nd-fit="true"` when it is enhanced.
 const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {class}");
     let root = root.trim().to_owned();
 
@@ -3833,6 +3839,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
             "data-nd-option-list": "{name}",
             "data-nd-layout": layout.as_str(),
             "data-nd-size": size.as_str(),
+            "data-nd-fit": fit.then_some("true"),
             ul {
                 class: "nd-option-list-items",
                 id: "{name}",
@@ -3864,6 +3871,7 @@ const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
       "data-nd-option-list": name,
       "data-nd-layout": layout_,
       "data-nd-size": size_,
+      "data-nd-fit": fit ? "true" : undefined,
       ...rest,
     },
     h(

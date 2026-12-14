@@ -50,7 +50,7 @@ pub(crate) const EXAMPLES: &[Tree] = &[
         }],
     ),
     (
-        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small }",
+        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small, fit: true }",
         &[Node::Component {
             name: "OptionList",
             props: &[
@@ -58,6 +58,7 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                 ("label", Value::Message(Key::ExampleOptionListMenu)),
                 ("layout", Value::Text("columns")),
                 ("size", Value::Text("small")),
+                ("fit", Value::Bool(true)),
             ],
             children: &[
                 Node::Component {

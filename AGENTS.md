@@ -1024,19 +1024,33 @@ itself**: an interface that is a view renders `OptionItem { active }`, and the s
 option that gained the attribute last as the active one. Where the keyboard is and what was chosen
 are drawn apart, a bar and a fill against a tick, and the fill is the neutral raised surface so the
 marked letters in the row stay legible on it. The empty sentence is shown by the stylesheet alone,
-from `:has()`, so a list a framework re-renders says it with no script noticing. **A column is
-as wide as its widest option**: in `columns`, `dist/option-list.js` lays the list out on one line,
-where it stands, for the moment of one read, writes the widest option's width as `--nd-option-column`
-on the list's root, and the stylesheet takes the larger of it and the floor, `--noctua-space-64`. So a
-name never wraps while fewer, wider columns would hold it, and with no script a column is the
-floor. It measures again as the options, the list's `size`, `layout` or classes, its width or a
-face change, and as a name is renamed where it stands, which Dioxus and React do by writing the text an
-option holds and which a list heard only for its children never heard. Words an option draws in a
-shadow root are counted as they are drawn at a measure, but a change inside a shadow root is heard
-only where it changes the list's size, since no observer hears into one. **Each measure lays the
-whole list out twice more**, as one column for the read and back as it was, so `columns` is for a short list, a menu of shortcuts, as the
-contract says: a list of a thousand options filtered at each keystroke spent between two and three times
-what 0.4.0 did, which measured nothing. **The list is measured where it stands, and nothing is added
+from `:has()`, so a list a framework re-renders says it with no script noticing. **A column
+is as wide as its widest option where the list asks for it, and only there**: `fit` writes
+`data-nd-fit="true"`, and on such a list in `columns`, `dist/option-list.js` lays the list out on one
+line, where it stands, for the moment of one read, writes the widest option's width as
+`--nd-option-column` on the list's root, and the stylesheet takes the larger of it and the floor,
+`--noctua-space-64`, declared on that list. **A list that does not ask is 0.4.0's list**: its column is
+the floor and a longer name wraps in it, as in 0.4.0, and the script enhances it exactly as 0.4.0's
+did, with no observer of its size or its root, no listener for faces, no attribute or style of a
+measure's, and its options heard as 0.4.0 heard them. Measuring every list in `columns` changed, at
+each way it was tried, what a page made for 0.4.0 saw, so measuring is asked for: a patch keeps
+0.4.0's markup doing what it did. `fit` is read once, as the list is enhanced, so a list given it
+later is measured from its next enhancement, and one that loses it has its column taken off at once.
+On a list that fits, it measures again as the options, the list's `size`, `layout`, `fit` or classes,
+its width or a face change, and as a name is renamed where it stands, which Dioxus and React do by
+writing the text an option holds and which a list heard only for its children never heard. Words an
+option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
+shadow root is heard only where it changes the list's size, since no observer hears into one.
+**Each measure lays the whole list out twice more**, as one column for the read and back as it was,
+so a list that fits is a short list, a menu of shortcuts, as the contract says: a list of a thousand
+options filtered at each keystroke spent between two and three times what 0.4.0 did, which measured
+nothing. **What a measure does not hold**: only the list's block size is held through a read. A list
+that scrolls itself, an `overflow` and a block size of the page's on the listbox, runs over along its
+columns, and each read puts it back at its start that way, since on one line it has nothing to scroll
+there. A box that takes its width from the list, a float, an inline block or a `fit-content` box, is
+as wide as the engine sizes a list in columns whatever column is written, and takes the list's width
+on one line for the moment of a read; WebKitGTK at a fractional zoom sizes it a fraction narrower than
+the widest name, which wraps there with `fit` as without it. **The list is measured where it stands, and nothing is added
 to the page**: a copy of it connected for the read was a copy of all its options hold, so a radio
 checked in the copy took the check from the page's own, an element of the page's own was connected
 again, and words drawn in a shadow root, which no copy carries, were not counted. **And in layouts

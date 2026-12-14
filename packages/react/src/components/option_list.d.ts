@@ -14,8 +14,10 @@ export interface OptionListProps {
   name: string;
   /** The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*. */
   label: string;
-  /** How the options are laid out: `rows`, one under another, or `columns`, as many as fit. With `dist/option-list.js`, a column is as wide as the widest option. Measuring it lays the whole list out again at each change, so keep a list in `columns` short. */
+  /** How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name. */
   layout?: OptionListLayout;
+  /** Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short. */
+  fit?: boolean;
   /** The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum. */
   size?: OptionListSize;
   /** Whether the list is a tab stop. Turn it off where another control keeps the focus and names this list in `aria-controls`. That control's arrow keys then move through the options. */
