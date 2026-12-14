@@ -1053,3 +1053,44 @@ test("with the script blocked it is a named list, and nothing is hidden", async 
   await expect(first.locator(".nd-option-list-empty")).toBeHidden();
   await context.close();
 });
+
+test("with the script blocked a list in columns has columns at the floor, as many as its width holds", async ({
+  browser,
+}) => {
+  // WITH NO SCRIPT A COLUMN IS THE FLOOR, as in 0.4.0. A column is the larger
+  // of the floor and the width `dist/option-list.js` measures, and with no
+  // script nothing measures. So the property it writes is declared at the
+  // root as the floor: a `var()` of one declared nowhere drops the whole
+  // width, and every list in columns draws as one tall column.
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(url(PAGE.optionList));
+  const lists = await page.locator('.nd-option-list[data-nd-layout="columns"]').evaluateAll((all) =>
+    all.map((root) => {
+      const items = root.querySelector(".nd-option-list-items");
+      const probe = document.createElement("div");
+      probe.style.inlineSize = "var(--noctua-space-64)";
+      root.append(probe);
+      const floor = probe.getBoundingClientRect().width;
+      probe.remove();
+      const style = getComputedStyle(items);
+      const gap = Number.parseFloat(style.columnGap);
+      return {
+        name: root.dataset.ndOptionList,
+        floor,
+        column: Number.parseFloat(style.columnWidth),
+        // How many columns at the floor the list's width holds.
+        holds: Math.floor((items.getBoundingClientRect().width + gap) / (floor + gap)),
+        columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      };
+    }),
+  );
+  expect(lists.length, "the page has no list in columns, so this asks nothing").toBeGreaterThan(0);
+  expect(lists.filter((one) => one.holds > 1).length, "no list holds two columns, so this asks nothing").toBeGreaterThan(0);
+  for (const one of lists) {
+    expect(one.floor, `${one.name}: the page declares no floor`).toBeGreaterThan(0);
+    expect(one.column, `${one.name}: a column with no script is not the floor`).toBeCloseTo(one.floor, 1);
+    if (one.holds > 1) expect(one.columns, `${one.name}: a list that holds ${one.holds} columns draws one`).toBeGreaterThan(1);
+  }
+  await context.close();
+});
