@@ -1000,8 +1000,9 @@ test("only the last part a cut line lays out gives way, and words after a part l
   // and lays out what a modeline holding the same lays out, which the change
   // did not touch. A glyph never gives way, so words after one are the same.
   // A part is what the line lays out: a name kept for a screen reader alone,
-  // or a part with no box, after the words is no part, and the words' own
-  // part gives way and ends them in an ellipsis.
+  // a part placed against the window, or a part with no box, after the words
+  // is no part, and the words' own part gives way and ends them in an
+  // ellipsis.
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page);
   const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
@@ -1014,6 +1015,7 @@ test("only the last part a cut line lays out gives way, and words after a part l
   const ending = [
     `<span>${said}</span><span class="nd-visually-hidden">in the drafts</span>`,
     `<span>${said}</span><span hidden>in the drafts</span>`,
+    `<span>${said}</span><span style="position: fixed">in the drafts</span>`,
   ];
   await lines(page, 420, [...whole.flatMap((inside) => [["modeline", inside], ["info", inside]]), ...ending.map((inside) => ["info", inside])]);
   await script(page, "enhanceFooterLines");
