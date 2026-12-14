@@ -325,7 +325,7 @@
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph {
-  margin-block: calc((var(--noctua-shell-line) - 1em) / 2); /* allow-literal: `1em` is the glyph's own height, which both bodies draw it at */
+  margin-block: calc((var(--noctua-shell-line) - max(1em, var(--nd-glyph-size, 0px))) / 2); /* allow-literal: the glyph's own height, its box in `icon-glyph.css`, which WebKit's zoom reaches where `1em` alone does not */
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-footer-line-said {

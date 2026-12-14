@@ -150,6 +150,7 @@
 .nd-segmented-item > .nd-icon-glyph {
   flex: none;
   font-size: var(--noctua-size-small);
+  --nd-glyph-size: var(--noctua-size-small);
 }
 
 .nd-segmented-item:is(:hover, [data-nd-seat-hover]) {
@@ -203,6 +204,7 @@
 
 .nd-segmented[data-nd-size="small"] > .nd-segmented-item > .nd-icon-glyph {
   font-size: var(--noctua-size-caption);
+  --nd-glyph-size: var(--noctua-size-caption);
 }
 
 .nd-segmented[data-nd-size="large"] > .nd-segmented-item {
@@ -214,6 +216,7 @@
 
 .nd-segmented[data-nd-size="large"] > .nd-segmented-item > .nd-icon-glyph {
   font-size: var(--noctua-size-body);
+  --nd-glyph-size: var(--noctua-size-body);
 }
 
 /* An icon-only item is square, and exactly as tall as a labelled one beside

@@ -23,11 +23,10 @@
   font-size: var(--noctua-size-h3);
 }
 
-/* A star follows the rating rather than its own default. `Icon` sizes itself
-   from `data-nd-size`, and inside a rating the size is the rating's. */
-.nd-rating .nd-icon-glyph {
-  font-size: inherit;
-}
+/* A star follows the rating rather than its own default: `icon-glyph.css`
+   declares no font size on a glyph inside a rating, so a star inherits the
+   rating's, and its box is that `em`. Not `font-size: inherit`, which is a
+   declaration, and WebKit does not zoom a font size declared on an SVG. */
 
 .nd-rating-name {
   color: var(--nc-color-fg);
