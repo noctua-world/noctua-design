@@ -10,8 +10,9 @@ use dioxus::prelude::*;
 use noctua_design_icons::{IconDrawing, STROKE_WIDTH};
 
 /// The rendered box, as a step of the type scale: the small step, the body step and
-/// the h3 step. The drawing is `1em`, so an icon with no size takes the size of the
-/// text around it.
+/// the h3 step, whatever the text around it. A font size given to the icon itself
+/// sizes it where it is larger than the step, or where `--nd-glyph-size` says the
+/// same.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconSize {
     /// `small`
@@ -54,8 +55,9 @@ pub fn Icon(
     /// drawing carries the whole message.
     label: Option<String>,
     /// The rendered box, as a step of the type scale: the small step, the body step and
-    /// the h3 step. The drawing is `1em`, so an icon with no size takes the size of the
-    /// text around it.
+    /// the h3 step, whatever the text around it. A font size given to the icon itself
+    /// sizes it where it is larger than the step, or where `--nd-glyph-size` says the
+    /// same.
     #[props(default)]
     size: IconSize,
     /// Extra classes for the root element.

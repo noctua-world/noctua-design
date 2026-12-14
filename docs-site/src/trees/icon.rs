@@ -83,8 +83,9 @@ pub(crate) const EXAMPLES: &[Tree] = &[
             ],
         }],
     ),
-    // The box is `1em`, which is the whole reason one class covers every
-    // context: a heading and a caption size their own icon.
+    // THE STEP, NOT THE TEXT AROUND IT. With no `size` the icon is the body
+    // step in a heading and in a caption alike, as it always drew: the box is
+    // the step's, which is what keeps it beside its text at a WebKit zoom.
     (
         r"Icon { … } inside a Heading and inside a caption",
         &[Node::Element {
