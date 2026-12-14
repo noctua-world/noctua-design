@@ -1166,6 +1166,44 @@ test("a name kept for a screen reader alone is no cut, in what a line holds or i
   }
 });
 
+test("a part drawn against the window, an open hint over a control in the line, is no cut", async ({ page }) => {
+  // OUT OF THE FLOW AGAINST THE WINDOW TOO. A `Tooltip`'s bubble, as a
+  // `Popover` and a `Menu`, is `position: fixed`, hung by `anchor.js` above or
+  // below its control and as wide as its words, and a line holds it while it
+  // is open. Walked into, its words stood outside the line, and a line that
+  // fits said it was cut and showed its control with nothing more to show.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const button = await page.locator(".nd-footer-line-content > .nd-button").first().evaluate((one) => one.outerHTML);
+  const hint = (kind) =>
+    `<span>Branch main</span><span class="nd-tooltip" data-nd-tooltip="probe-${kind}" data-nd-placement="start" data-nd-delay="none">` +
+    `${button}<span class="nd-tooltip-bubble" id="nd-tooltip-probe-${kind}" role="tooltip" hidden>` +
+    "Opens the sidebar, where every page this window holds is listed</span></span>";
+  const kinds = ["modeline", "info"];
+  await lines(page, 600, kinds.map((kind) => [kind, hint(kind)]));
+  await script(page, "enhanceFooterLines");
+  await page.evaluate(async () => {
+    const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+    const { enhanceTooltips } = await import(new URL("tooltip.js", tag.src).href);
+    enhanceTooltips(document.querySelector('[data-probe="footer"]'));
+  });
+  for (const [at, kind] of kinds.entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    await line.locator(".nd-button").focus();
+    await expect(line.locator(".nd-tooltip-bubble"), `${kind}: the hint does not open, so this asks nothing`).toBeVisible();
+    await frames(page);
+    const outside = await line.evaluate((root) => {
+      const range = document.createRange();
+      range.selectNodeContents(root.querySelector(".nd-tooltip-bubble"));
+      const words = range.getBoundingClientRect();
+      const box = root.getBoundingClientRect();
+      return words.bottom <= box.top || words.top >= box.bottom || words.left < box.left || words.right > box.right;
+    });
+    expect(outside, `${kind}: the hint's words are drawn inside the line, so this asks nothing`).toBe(true);
+    await expect(line, `${kind}: a part drawn against the window is counted as a cut`).not.toHaveAttribute("data-nd-cut");
+  }
+});
+
 test("a part with no box of its own is walked through, and is no edge", async ({ page }) => {
   // A PART LAID OUT AS `display: contents` DRAWS NO BOX: what it holds is laid
   // out where it stands, and its own rectangle is nothing, at the page's
