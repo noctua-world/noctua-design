@@ -323,6 +323,16 @@ test("taken back off, a line says nothing of a cut, and put back on, it says so 
   });
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(line).not.toHaveAttribute("data-nd-cut");
+  // Nor is a line the window narrows: one still heard for its size was read
+  // there and marked cut again, with a part named to give way, and nothing
+  // would take either off. The line is cut at that width, as it says once it
+  // is enhanced again below.
+  const wide = (await box(line)).width;
+  await page.setViewportSize({ width: 280, height: 800 });
+  await frames(page);
+  expect((await box(line)).width, "the window narrows no line, so this asks nothing").toBeLessThan(wide - 1);
+  expect(await line.getAttribute("data-nd-cut"), "a released line is measured as the window narrows it").toBeNull();
+  expect(await giving.count(), "a released line names a part that gives way as the window narrows it").toBe(0);
   await footer.evaluate((root, lines) => lines.enhanceFooterLines(root), module);
   await expect(line).toHaveAttribute("data-nd-cut", "true");
   await expect(giving).toHaveCount(1);
