@@ -12487,7 +12487,10 @@ because a specimen of a `needs_name` component must not render a
    option, where it stands. Taken off in the same task, so it is never drawn,
    and laid out in a layout of its own, so the page keeps its place: Chromium
    keeps the rows a reader sees in place as options above them change, but not
-   through a layout that also changed the size of a box around them. */
+   through a layout that also changed the size of a box around them. The
+   script holds the list at the block size it was drawn at, since a list whose
+   names wrap is shorter on one line, and what scrolls it would take back the
+   room a reader scrolled into. */
 .nd-option-list[data-nd-layout="columns"] > .nd-option-list-items[data-nd-measuring] {
   column-width: auto;
   inline-size: max-content;

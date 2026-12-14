@@ -102,6 +102,23 @@
 // change made in the same task, the measure moved the rows on screen by every
 // row removed, added or hidden above them.
 //
+// AND HELD AT ITS SIZE THROUGH THE READ, SO A READER STAYS WHERE THEY SCROLLED
+// TO. A list whose names wrap where it is drawn is shorter as one column on
+// one line, so for the moment of the read what scrolls it, the window or a
+// box, had less to scroll: it took back the room a reader had scrolled into,
+// and did not give it back once the list stood at its size again. A reader at
+// the end of a page or of a drawer was moved up by every line the wrapped
+// names took, at any change heard, a name written again as it was among them.
+// So the list keeps the block size it was laid out at, a `min-block-size`
+// written over the page's own, which is given back as it was, and no `style`
+// is left on a list the page gave none. It is written through the object
+// model, as the column is: a style written as an attribute is one a page's
+// policy may refuse, as Noctua's own window does, and a hold refused there
+// held nothing. And it is the list that is held, not its root: the root's
+// last child is the note, whose margins a page with no reset leaves to the
+// browser, and a root held at a size no longer lets them pass through its
+// edge, which moved what follows it by as much.
+//
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
 // column written there makes it shorter in the same frame. An engine that
@@ -127,6 +144,9 @@ const COLUMN = "--nd-option-column";
 
 /** The attribute the stylesheet lays a list out on one line by, for the moment it is read. */
 const MEASURING = "data-nd-measuring";
+
+/** What holds a list at its size for the moment it is read. */
+const HOLD = "min-block-size";
 
 export function enhanceOptionLists(root = document) {
   for (const root_ of root.querySelectorAll(LIST)) {
@@ -248,8 +268,9 @@ function buildList(root_) {
  * name, a detail, a tick, the padding, the bar's room and whatever an option
  * draws in a shadow root are all counted by the engine that draws them. It is
  * laid out alone for that read, between a layout of what changed before it and
- * one of the list as it was after it, and stands at its own size again before
- * a frame is drawn or an observer is told, so the page keeps its place
+ * one of the list as it was after it, held at the block size it had, and
+ * stands at its own size again before a frame is drawn or an observer is
+ * told, so the page keeps its place and a reader where they scrolled to
  * (above).
  *
  * Rounded up to the engine's own step, a sixty-fourth of a pixel, so a column
@@ -274,9 +295,20 @@ function measureColumns(state) {
   }
   // What changed is laid out, and the page keeps its place for it.
   list.getBoundingClientRect();
+  const style = getComputedStyle(list);
+  // And it keeps the block size it was laid out at through the read, over
+  // the page's own and given back as it was, through the object model, which
+  // a policy that refuses inline style still lets a script write.
+  const bare = list.getAttribute("style") === null;
+  const own = [list.style.getPropertyValue(HOLD), list.style.getPropertyPriority(HOLD)];
+  list.style.setProperty(HOLD, style.blockSize);
   list.setAttribute(MEASURING, "");
-  const width = laidOut(getComputedStyle(list));
+  const width = laidOut(style);
   list.removeAttribute(MEASURING);
+  list.style.setProperty(HOLD, ...own);
+  // A style emptied that way is left as an empty attribute, which is read
+  // before it is taken off: an engine writes it out only when it is read.
+  if (bare && list.getAttribute("style") === "") list.removeAttribute("style");
   // And the list as it was, so no change made after this one is laid out
   // with the way back from the read.
   list.getBoundingClientRect();

@@ -962,6 +962,170 @@ test("in columns an option changed above what a reader sees moves none of the ro
   }
 });
 
+test("in columns a measure keeps a reader where they scrolled to, where names wrap as drawn", async ({ page }) => {
+  // THE LIST IS HELD AT ITS SIZE WHILE IT IS READ. A list whose names wrap
+  // where it is drawn is shorter laid out as one column on one line, so for
+  // the moment of the read what scrolls it, the window or a box, had less to
+  // scroll, took back the room a reader had scrolled into, and did not give it
+  // back when the list stood at its size again. A reader at the end of a page
+  // or of a drawer was moved up by every line the wrapped names took, at any
+  // change the list heard, a name written again as it was among them, as a
+  // framework writes it. 0.4.0 measured nothing and moved nothing, and an
+  // option hidden moves a reader only as far as the end comes up to meet them.
+  // The list is the last thing on the page and in the box, so the rows at the
+  // end are its own: where the page went on below it, Chromium kept the
+  // reader's place by what was below, through the read and back.
+  //
+  // AND UNDER A POLICY THAT REFUSES INLINE STYLE, AS NOCTUA'S OWN WINDOW HAS
+  // (`style-src 'self'`): a hold written as a `style` attribute is refused
+  // there, holds nothing and is reported. The box is asked under one. And the
+  // list's note keeps the margins a browser gives a paragraph, as on a page
+  // with no reset: a hold on the root stopped them passing through its edge,
+  // and what followed the root moved by as much.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.closest(".nd-frame").after(one);
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...Array.from({ length: 40 }, (_, at) => {
+          const [key, name] = entries[at % entries.length];
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+      // The last option is the active one, as a reader who walked to it left it.
+      items.lastElementChild.dataset.ndActive = "true";
+      one.querySelector(".nd-option-list-note").style.marginBlock = "revert";
+      for (let at = one; at && at !== document.body; at = at.parentElement) {
+        for (let next = at.nextElementSibling; next; next = next.nextElementSibling) next.style.display = "none";
+      }
+    },
+    [MENU.en, floor * 0.75],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(
+    await root.evaluate((one) => one.style.getPropertyValue("--nd-option-column")),
+    "the list was not measured, so this asks nothing",
+  ).not.toBe("");
+  expect(
+    await root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    }),
+    "no name wraps where the list is drawn, so this asks nothing",
+  ).toBeGreaterThan(0);
+
+  /** How far what scrolls the list is scrolled, and how far it can be. */
+  const where = (boxed) =>
+    root.evaluate((one, boxed) => {
+      const scroller = boxed ? document.getElementById("nd-probe-scroller") : document.scrollingElement;
+      return { scrolled: scroller.scrollTop, end: scroller.scrollHeight - scroller.clientHeight };
+    }, boxed);
+
+  // The list has no style of the page's own in the window, and a
+  // `min-block-size` of the page's own in the box, and a measure leaves each
+  // as the page wrote it.
+  const own = (boxed) =>
+    boxed
+      ? {
+          style: "min-block-size: var(--noctua-space-1) !important;",
+          value: ["var(--noctua-space-1)", "important"],
+        }
+      : { style: null, value: ["", ""] };
+  /** The list's `style` attribute, and its own `min-block-size` with its priority. */
+  const styles = () =>
+    box(page, "leader").evaluate((items) => ({
+      style: items.getAttribute("style"),
+      value: [items.style.getPropertyValue("min-block-size"), items.style.getPropertyPriority("min-block-size")],
+    }));
+  for (const boxed of [false, true]) {
+    const scroller = boxed ? "a box, under a policy that refuses inline style" : "the window";
+    // At the end of what scrolls it: the window, and a box half its height
+    // holding the list at its own end, as a drawer does.
+    await root.evaluate(
+      (one, [boxed, held]) => {
+        let scroller = document.scrollingElement;
+        if (boxed) {
+          const policy = document.createElement("meta");
+          policy.httpEquiv = "Content-Security-Policy";
+          policy.content = "style-src 'self'";
+          document.head.append(policy);
+          window.ndProbeRefused = [];
+          document.addEventListener("securitypolicyviolation", (event) => {
+            if (event.target?.closest?.(".nd-option-list")) window.ndProbeRefused.push(event.violatedDirective);
+          });
+          scroller = document.createElement("div");
+          scroller.id = "nd-probe-scroller";
+          scroller.style.blockSize = `${window.innerHeight / 2}px`;
+          scroller.style.overflowY = "auto";
+          const above = document.createElement("div");
+          above.style.blockSize = `${window.innerHeight}px`;
+          one.before(scroller);
+          scroller.append(above, one);
+          one.querySelector(".nd-option-list-items").style.setProperty("min-block-size", ...held);
+        }
+        scroller.scrollTop = scroller.scrollHeight;
+      },
+      [boxed, own(boxed).value],
+    );
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // Put in the box, the list takes another size and is measured as it
+    // settles, and that measure keeps the reader at the end too.
+    const start = await where(boxed);
+    expect(start.scrolled, `${scroller} does not scroll, so this asks nothing`).toBeGreaterThan(0);
+    expect(
+      start.end - start.scrolled,
+      `in ${scroller}, the list measured as it settled moved a reader from the end they scrolled to`,
+    ).toBeLessThanOrEqual(1);
+
+    for (const change of ["written again as it was", "marked active again", "hidden"]) {
+      const before = await where(boxed);
+      await root.evaluate((one, change) => {
+        const shown = one.querySelectorAll(".nd-option-item:not([hidden])");
+        if (change === "written again as it was") {
+          const text = shown[0].querySelector(".nd-option-item-label").firstChild;
+          text.data = `${text.data}`;
+        } else if (change === "marked active again") {
+          one.querySelector('.nd-option-item[data-nd-active="true"]').setAttribute("data-nd-active", "true");
+        } else {
+          shown[0].hidden = true;
+        }
+      }, change);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const after = await where(boxed);
+      expect(
+        Math.abs(after.scrolled - Math.min(before.scrolled, after.end)),
+        `in ${scroller}, an option ${change} moved a reader from where they scrolled to`,
+      ).toBeLessThanOrEqual(1);
+    }
+    expect(await styles(), `in ${scroller}, a measure left the list a style other than the page wrote`).toEqual(own(boxed));
+  }
+  expect(await page.evaluate(() => window.ndProbeRefused), "the page's policy refused what a measure wrote").toEqual([]);
+});
+
 test("in columns a measure leaves what the options hold as it was, and counts the words a shadow root draws", async ({
   page,
 }) => {
