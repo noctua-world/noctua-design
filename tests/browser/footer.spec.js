@@ -1378,6 +1378,64 @@ test("a second line of words is a cut, and a control a pixel taller than the lin
   );
 });
 
+test("a line set right to left is cut where its words run past its left edge", async ({ page }) => {
+  // AT THE START AS WELL AS THE END. A line set right to left lays out what it
+  // holds from its right edge, so words that do not fit run out past its left
+  // one and reach nothing past the right. Words alone, a last part that gives
+  // way and a notice each cut the line there: the line says so, its control
+  // shows with nothing on the line, and the words end in an ellipsis. The same
+  // parts on a line that holds them are no cut.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const toggle = await whole(page).locator(".nd-footer-line-toggle").first().evaluate((one) => one.outerHTML);
+  const words = "Close the page and every page it opened, then open the help for the page the focus is on.";
+  const kinds = ["words alone", "a last part", "a notice"];
+  const held = [words, `<span>Saved</span><span>${words}</span>`, "Saved."];
+  const fits = ["Saved.", "<span>Saved</span><span>12:04</span>", "Saved."];
+  await lines(page, 400, [...held, ...fits].map((inside) => ["info", inside]));
+  await noticed(page, 2, glyph, words);
+  await noticed(page, 5, glyph, "Saved.");
+  await page.evaluate((control) => {
+    const footer = document.querySelector('[data-probe="footer"]');
+    footer.dir = "rtl";
+    for (const line of footer.querySelectorAll(".nd-footer-line")) line.insertAdjacentHTML("beforeend", control);
+  }, toggle);
+  await page.locator('[data-probe="footer"]').scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  // Where the words the line shows first run, against the box that shows
+  // them, with no script: past its left edge, and short of its right.
+  const reach = await page.locator('[data-probe="footer"] .nd-footer-line').evaluateAll((all) =>
+    all.map((line) => {
+      const shown = line.querySelector(".nd-footer-line-said") ?? line.querySelector(".nd-footer-line-content");
+      const range = document.createRange();
+      range.selectNodeContents(shown);
+      const at = range.getBoundingClientRect();
+      const edge = shown.closest(".nd-footer-line > *").getBoundingClientRect();
+      return { left: edge.left - at.left, right: at.right - edge.right };
+    }),
+  );
+  for (const [at, kind] of kinds.entries()) {
+    expect(reach[at].left, `${kind}: the words fit, so this asks nothing`).toBeGreaterThan(1);
+    expect(reach[at].right, `${kind}: the words run past the right edge, so this asks nothing`).toBeLessThanOrEqual(0);
+  }
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, kind] of [...kinds, ...kinds].entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    const control = line.locator(".nd-footer-line-toggle");
+    if (at < kinds.length) {
+      await expect(line, `${kind}: words past the left edge are not counted`).toHaveAttribute("data-nd-cut", "true");
+      await expect(control, `${kind}: the cut line hides the way to the rest`).toHaveCSS("opacity", "1");
+      const shown = line.locator(at === 2 ? ".nd-footer-line-said" : ".nd-footer-line-content");
+      expect(await ellipsised(shown), `${kind}: the cut words end in no ellipsis`).toBe(true);
+    } else {
+      await expect(line, `${kind}: a line set right to left that fits says it is cut`).not.toHaveAttribute("data-nd-cut");
+      await expect(control, `${kind}: the control shows on a line with nothing more`).toHaveCSS("opacity", "0");
+    }
+  }
+});
+
 test("a face that arrives late is measured again", async ({ page }) => {
   // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
   // line is as wide as its footer whatever face it is drawn in. The face is
