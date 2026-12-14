@@ -15,7 +15,7 @@
 //! check reports how many files it compared — a count of zero is a gate that
 //! has silently stopped covering anything.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::{build, gates, references, ui};
@@ -424,27 +424,7 @@ fn one_icon_is_one_icon(
     };
     let drawn = body(DRAWN)?;
 
-    cargo(
-        root,
-        &[
-            "build",
-            "--release",
-            "--quiet",
-            "-p",
-            "noctua-design-icons",
-            "--example",
-            "one_icon",
-        ],
-    )?;
-
-    // `.exe` on Windows, nothing elsewhere: the example is read as the file cargo
-    // wrote, and cargo names it by the target's convention.
-    let binary = root.join(format!(
-        "target/release/examples/one_icon{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    let bytes = std::fs::read(&binary)
-        .map_err(|error| format!("could not read {}: {error}", binary.display()))?;
+    let (binary, bytes) = release_example(root, "noctua-design-icons", "one_icon")?;
     let holds = |needle: &str| {
         bytes
             .windows(needle.len())
@@ -473,6 +453,67 @@ fn one_icon_is_one_icon(
         drawings.len(),
         ABSENT.join(", ")
     ))
+}
+
+/// Builds the example `example` of `package` in release, and returns the
+/// binary cargo reports it wrote, with its bytes.
+///
+/// **Read where cargo says it wrote it**, not where a default `target/` would
+/// have it: `CARGO_TARGET_DIR` and `build.target-dir` move the build, a target
+/// named in `build.target` moves it under that target's name, and cargo names
+/// the file by the target's convention, `.exe` on Windows. A binary an earlier
+/// build left in `target/` would otherwise be measured in its place without a
+/// word.
+///
+/// # Errors
+///
+/// Returns that cargo could not run, that the example did not build, that
+/// cargo reported no binary of it, or that the binary could not be read.
+pub(crate) fn release_example(
+    root: &Path,
+    package: &str,
+    example: &str,
+) -> Result<(PathBuf, Vec<u8>), String> {
+    let output = cargo_command(
+        root,
+        &[
+            "build",
+            "--release",
+            "--quiet",
+            "--message-format=json-render-diagnostics",
+            "-p",
+            package,
+            "--example",
+            example,
+        ],
+        None,
+    )
+    .output()
+    .map_err(|error| format!("could not run cargo to build the example `{example}`: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "the example `{example}` did not build:\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+
+    let binary = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|message| {
+            message["reason"] == "compiler-artifact"
+                && message["target"]["name"] == example
+                && message["target"]["kind"]
+                    .as_array()
+                    .is_some_and(|kinds| kinds.iter().any(|kind| kind == "example"))
+        })
+        .find_map(|message| message["executable"].as_str().map(PathBuf::from))
+        .ok_or_else(|| {
+            format!("cargo built the example `{example}` and reported no binary of it")
+        })?;
+    let bytes = std::fs::read(&binary)
+        .map_err(|error| format!("could not read {}: {error}", binary.display()))?;
+    Ok((binary, bytes))
 }
 
 /// Nothing a consumer can import names more than one drawing.

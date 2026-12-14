@@ -1847,6 +1847,7 @@ mod tests {
                     "build",
                     "--release",
                     "--quiet",
+                    "--message-format=json-render-diagnostics",
                     "-p",
                     "a",
                     "--example",
@@ -3256,6 +3257,103 @@ fn held() {{
             !release.is_empty() && release.iter().all(|unit| unit.is_dir()),
             "the gate's sweep removed the release build `docs`'s record names: {release:?}"
         );
+    }
+
+    /// The payload gate measures the example cargo built, wherever cargo built
+    /// it: `CARGO_TARGET_DIR` and `build.target-dir` each move the build out
+    /// of `target/`, where a binary an earlier build left is not this build's
+    /// and would be measured in its place without a word, and `build.target`
+    /// moves it under the name of the target it names. Here the example is
+    /// `a`'s `one`, built as `one_icon` is. Each move is asked in a process of
+    /// its own, as `cargo xtask` runs, its environment that move's alone.
+    #[test]
+    fn the_payload_is_read_where_cargo_built_it() {
+        const IN: &str = "NOCTUA_DESIGN_PAYLOAD_IN";
+        const MOVED_TO: &str = "NOCTUA_DESIGN_PAYLOAD_MOVED_TO";
+        const EARLIER: &str = "an earlier build's binary";
+        if let (Some(root), Some(moved)) = (std::env::var_os(IN), std::env::var_os(MOVED_TO)) {
+            let (binary, bytes) = crate::check::release_example(Path::new(&root), "a", "one")
+                .unwrap_or_else(|why| panic!("{why}"));
+            let canonical = |path: &Path| {
+                std::fs::canonicalize(path)
+                    .unwrap_or_else(|error| panic!("`{}` is not there: {error}", path.display()))
+            };
+            assert!(
+                canonical(&binary).starts_with(canonical(Path::new(&moved))),
+                "the gate measures `{}`, not the example cargo built in `{}`",
+                binary.display(),
+                Path::new(&moved).display()
+            );
+            assert_ne!(
+                bytes,
+                EARLIER.as_bytes(),
+                "the gate measures the bytes an earlier build left"
+            );
+            return;
+        }
+        let scratch = Scratch::new("payload-read");
+        let root = &scratch.root;
+        let rustc = the_compiler(root).expect("rustc answers");
+        let host = rustc
+            .lines()
+            .find_map(|line| line.strip_prefix("host: "))
+            .expect("rustc names its host");
+        a_workspace(root, "0.1.0");
+        write(
+            root,
+            &[(
+                &format!(
+                    "target/release/examples/one{}",
+                    std::env::consts::EXE_SUFFIX
+                ),
+                EARLIER,
+            )],
+        );
+        let this = format!(
+            "{}::the_payload_is_read_where_cargo_built_it",
+            module_path!()
+                .split_once("::")
+                .map_or(module_path!(), |(_, path)| path)
+        );
+        for (how, moved, configured, named) in [
+            ("CARGO_TARGET_DIR", root.join("moved"), false, None),
+            ("build.target-dir", root.join("configured"), true, None),
+            ("build.target", root.join("named"), false, Some(host)),
+        ] {
+            let mut child =
+                std::process::Command::new(std::env::current_exe().expect("this test's binary"));
+            child
+                .args([this.as_str(), "--exact", "--nocapture", "--test-threads=1"])
+                .env(IN, root)
+                .env(MOVED_TO, &moved)
+                .env("CARGO_BUILD_BUILD_DIR", &moved);
+            if configured {
+                write(
+                    root,
+                    &[(
+                        ".cargo/config.toml",
+                        "[build]\ntarget-dir = \"configured\"\n",
+                    )],
+                );
+                child
+                    .env_remove("CARGO_TARGET_DIR")
+                    .env_remove("CARGO_BUILD_TARGET_DIR");
+            } else {
+                child.env("CARGO_TARGET_DIR", &moved);
+            }
+            match named {
+                Some(target) => child.env("CARGO_BUILD_TARGET", target),
+                None => child.env_remove("CARGO_BUILD_TARGET"),
+            };
+            let run = child.output().expect("this test's binary runs");
+            assert!(
+                run.status.success(),
+                "with {how} moving the build, the gate did not measure the example cargo \
+                 built: {}{}",
+                String::from_utf8_lossy(&run.stdout),
+                String::from_utf8_lossy(&run.stderr)
+            );
+        }
     }
 
     /// The sweep alone — `cargo xtask build --sweep` — keeps the running

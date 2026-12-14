@@ -250,10 +250,13 @@ build directory of its own: its own target directory — anywhere, inside the ta
 through the door, or the sweep removes its units and the next run builds them again; a test fails on
 a cargo this tool starts any other way. `examples/consumer-rust` builds into `examples/` inside the
 target directory, wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it
-used, so the sweep reaches it. **xtask's `rust-version` is the cargo whose build directory the
-census reads**, 1.100, the first to give each unit a directory of its own; under a lower floor an
-earlier cargo runs the whole gate and fails it in a census that places nothing, and a test fails on
-that floor.
+used, so the sweep reaches it. What a step reads of a build — the example the payload gate
+measures — it takes where cargo reports it wrote it, never from a path under the default target
+directory: a binary an earlier build left there is not this build's, and a test fails where the
+read does not follow a target directory `CARGO_TARGET_DIR` or `build.target-dir` moves. **xtask's
+`rust-version` is the cargo whose build directory the census reads**, 1.100, the first to give each
+unit a directory of its own; under a lower floor an earlier cargo runs the whole gate and fails it
+in a census that places nothing, and a test fails on that floor.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
