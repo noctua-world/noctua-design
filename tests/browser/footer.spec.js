@@ -1378,6 +1378,53 @@ test("a second line of words is a cut, and a control a pixel taller than the lin
   );
 });
 
+test("words that stand above the top of a line, or of a box that cuts in it, cut the line", async ({ page }) => {
+  // UP AS WELL AS DOWN. A page that aligns the row to its end stands a part
+  // taller than the line on the line's foot, and the words run out past its
+  // top and reach nothing below. A box of the caller's own that cuts down,
+  // and stands its words on its foot, cuts their tops the same way. The same
+  // parts no taller than the line are no cut.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const tall = "font-size: calc(var(--noctua-shell-line) * 1.5)";
+  const own = "display: inline-flex; align-items: flex-end; block-size: var(--noctua-space-4); overflow: hidden; line-height: 4";
+  const held = [
+    ["a part taller than the line", `<span>Saved</span><span style="${tall}">12:04</span>`],
+    ["a box that cuts down", `<span>Saved</span><span style="${own}">12:04</span>`],
+    ["parts that fit", "<span>Saved</span><span>12:04</span>"],
+  ];
+  await lines(page, 900, held.map(([, inside]) => ["info", inside]));
+  await page.evaluate(() => {
+    const sheet = document.createElement("style");
+    sheet.textContent = '[data-probe="footer"] .nd-footer-line-content { align-items: flex-end }';
+    document.head.append(sheet);
+  });
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, [name]] of held.entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    // Where the last part's words run against the box that cuts them: the
+    // part's own where it cuts, and the line's elsewhere.
+    const reach = await line.evaluate((one) => {
+      const part = one.querySelector(".nd-footer-line-content").lastElementChild;
+      const cuts = getComputedStyle(part).overflowY === "hidden";
+      const edge = (cuts ? part : part.parentElement).getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      const words = range.getBoundingClientRect();
+      return { above: edge.top - words.top, below: words.bottom - edge.bottom };
+    });
+    expect(reach.below, `${name}: the words run past the foot, so this asks nothing`).toBeLessThanOrEqual(0);
+    if (at < 2) {
+      expect(reach.above, `${name}: the words stand inside the top, so this asks nothing`).toBeGreaterThan(1);
+      await expect(line, `${name}: words above the top are not counted`).toHaveAttribute("data-nd-cut", "true");
+    } else {
+      expect(reach.above, `${name}: the words stand above the top, so this asks nothing`).toBeLessThanOrEqual(0);
+      await expect(line, `${name}: a line that fits says it is cut`).not.toHaveAttribute("data-nd-cut");
+    }
+  }
+});
+
 test("a line set right to left is cut where its words run past its left edge", async ({ page }) => {
   // AT THE START AS WELL AS THE END. A line set right to left lays out what it
   // holds from its right edge, so words that do not fit run out past its left
