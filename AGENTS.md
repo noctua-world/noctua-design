@@ -1186,7 +1186,10 @@ every movement and is not a notice, so a line's content is never a live region. 
 it later is announced. **A notice takes the line** (`NOCTUA.md §12.6`): on a line of one line the
 content is put away by `data-nd-notice` until the notice is gone, and an expanded line shows the
 notice first and the content under it, which then leaves out an info glyph of its own.
-`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree. **An expanded
+`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree. Words alone are
+put away too on a line the script cuts or reads: the rule that lays them out as a line of text
+there weighs more than the one that puts the content away, so it leaves a line with a notice out,
+and matched there it drew them beside the notice and cut the line on them. **An expanded
 notice keeps its glyph on its first line.** Its words wrap, and a glyph centred against all of them
 stood beside the middle one. The glyph and the first line of the words are each centred in one
 line's height, as the expanding control is, so the three share a centre however many lines follow.

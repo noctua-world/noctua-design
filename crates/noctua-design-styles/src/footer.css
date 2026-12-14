@@ -180,8 +180,14 @@
  * words taller than the line and no wider would otherwise take. They stand in
  * the middle of the line as the row's parts do, taller ones cut above and
  * below: `unsafe`, because a block's `center` is a safe one in Chromium, and
- * drew them from their top. */
-.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+ * drew them from their top.
+ *
+ * UNDER A NOTICE THEY ARE PUT AWAY, cut or read, as the rest of the content is
+ * (below). This rule weighs more than the one that puts them away, so it
+ * leaves a line with a notice out: matched there, the script's reading drew
+ * the words beside the notice, measured them there and cut the line on them,
+ * and the notice was squeezed to an ellipsis before words it had put away. */
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"], [data-nd-notice="true"])
   > .nd-footer-line-content:not(:has(> *)) {
   display: block;
   align-content: unsafe center;

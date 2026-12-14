@@ -40,7 +40,8 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # reached into the padding, where its ellipsis is drawn, took the page's
 # `text-align-last`, and drew words taller than the line from their top. Cut,
 # they start at the line's start and stand at the middle of its height, as
-# before. A part that gives way and cuts itself keeps its own cut: an `Avatar`
+# before. Under a notice they are put away, cut or read, as the rest of what
+# the line holds is. A part that gives way and cuts itself keeps its own cut: an `Avatar`
 # cut across only lost its circle in Chromium, so the line's cut is the one
 # every other rule beats.
 #

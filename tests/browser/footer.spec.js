@@ -706,6 +706,58 @@ test("words alone are cut where 0.4.0 cut them with no script, and end in an ell
   );
 });
 
+test("a notice takes a line of words alone while the script reads and cuts it", async ({ page }) => {
+  // A NOTICE TAKES THE LINE, AND THE SCRIPT DOES NOT GIVE IT BACK. Words alone
+  // are laid out as a line of text where the script cuts a line or reads one,
+  // and the rule that lays them out so weighed more than the one that puts the
+  // content away under a notice. So reading a line with a notice drew its
+  // words beside the notice, measured them there and cut the line on them, and
+  // the cut kept them drawn: the notice was squeezed to "S…" before words it
+  // had put away. A notice that fits is all the line shows and leaves it whole,
+  // a long one is all it shows and cuts it on its own words, and one that comes
+  // to a line its words alone have cut takes it and leaves it whole.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  const long = "Close the page and return the focus to the page before it, which is a long sentence";
+  const cases = [
+    { name: "a notice that fits, over long words alone", held: long, said: "Saved.", cut: false },
+    {
+      name: "a long notice, over short words alone",
+      held: "Saved",
+      said: "The draft was saved to the drafts folder, where it is kept for a week and then removed",
+      cut: true,
+    },
+    { name: "a notice that comes to a line its words alone cut", held: long, said: "Saved.", cut: false, later: true },
+  ];
+  await lines(page, 420, cases.map(({ held }) => ["info", held]));
+  for (const [at, one] of cases.entries()) if (!one.later) await noticed(page, at, glyph, one.said);
+  await script(page, "enhanceFooterLines");
+  await frames(page);
+  for (const [at, one] of cases.entries()) {
+    if (!one.later) continue;
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    await expect(line, `${one.name}: the words alone fit, so this asks nothing`).toHaveAttribute("data-nd-cut", "true");
+    await noticed(page, at, glyph, one.said);
+  }
+  await frames(page);
+  for (const [at, one] of cases.entries()) {
+    const line = page.locator(`[data-probe="line-${at}"]`);
+    await expect(line.locator(".nd-footer-line-content"), `${one.name}: the words are drawn beside it`).toBeHidden();
+    if (one.cut) await expect(line, `${one.name}: the cut notice is not measured`).toHaveAttribute("data-nd-cut", "true");
+    else await expect(line, `${one.name}: a notice that fits is counted as cut`).not.toHaveAttribute("data-nd-cut");
+    const drawn = await line.evaluate((root) => {
+      const said = root.querySelector(".nd-footer-line-said");
+      const range = document.createRange();
+      range.selectNodeContents(said);
+      const notice = root.querySelector(".nd-footer-line-notice").getBoundingClientRect();
+      return { notice: notice.width, line: root.getBoundingClientRect().width, past: range.getBoundingClientRect().right - notice.right };
+    });
+    expect(drawn.notice, `${one.name}: the notice does not take the line`).toBeCloseTo(drawn.line, 1);
+    if (one.cut) expect(drawn.past, `${one.name}: the notice fits, so this asks nothing`).toBeGreaterThan(0);
+  }
+});
+
 test("a line is measured again as its words are rewritten in place, and as a part's class, style or `hidden` change", async ({
   page,
 }) => {
