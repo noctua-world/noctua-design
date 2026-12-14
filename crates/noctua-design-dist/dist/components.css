@@ -12483,14 +12483,12 @@ because a specimen of a `needs_name` component must not render a
   column-gap: var(--noctua-space-6);
 }
 
-/* THE COPY THE SCRIPT READS, one column as wide as its widest option, out of
-   the flow and never drawn. Taken away in the same task. The list itself is
-   never laid out another way to be read: Chromium keeps the rows a reader sees
-   in place as options above them change, but not through a change to the size
-   of a box around them, and the rows on screen moved at every change. */
+/* While the script reads it, the list is one column as wide as its widest
+   option, where it stands. Taken off in the same task, so it is never drawn,
+   and laid out in a layout of its own, so the page keeps its place: Chromium
+   keeps the rows a reader sees in place as options above them change, but not
+   through a layout that also changed the size of a box around them. */
 .nd-option-list[data-nd-layout="columns"] > .nd-option-list-items[data-nd-measuring] {
-  position: absolute;
-  visibility: hidden;
   column-width: auto;
   inline-size: max-content;
 }

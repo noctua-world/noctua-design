@@ -843,8 +843,12 @@ test("in columns an option changed above what a reader sees moves none of the ro
   // that anchors its scrolling, as Chromium does, scrolls as far again, so the
   // rows a reader sees stay where they were. It does not where the same change
   // also changed the size of what holds those rows, and the list was measured
-  // by being laid out as one column for the moment of a read: each change moved
-  // the rows on screen by a row, though the column came out as wide as before.
+  // by being laid out as one column for the moment of a read, in the layout
+  // that laid the change out: each change moved the rows on screen by a row,
+  // though the column came out as wide as before. And a change made in the
+  // task the last one was measured in is laid out with whatever that measure
+  // left to lay out, so each change is also made twice in one task, the list
+  // measuring the first between the two.
   // A list of forty options in one column, with only its last rows in sight at
   // the top of what scrolls it: the window, and a box. Out of the example's
   // stage, a box of its own that scrolls, through which Chromium anchors no
@@ -919,32 +923,163 @@ test("in columns an option changed above what a reader sees moves none of the ro
     }, boxed);
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
-    for (const change of ["removed", "added", "hidden"]) {
-      const before = await where(boxed);
-      await root.evaluate((one, change) => {
-        const items = one.querySelector(".nd-option-list-items");
-        const first = items.querySelector(".nd-option-item:not([hidden])");
-        if (change === "removed") first.remove();
-        else if (change === "hidden") first.hidden = true;
-        else {
-          const added = first.cloneNode(true);
-          added.removeAttribute("id");
-          added.removeAttribute("data-nd-active");
-          added.dataset.ndValue = "added";
-          items.prepend(added);
-        }
-      }, change);
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-      const after = await where(boxed);
-      expect(
-        Math.abs(after.scrolled - before.scrolled),
-        `in ${scroller}, an option ${change} above moved no row, so this asks nothing`,
-      ).toBeGreaterThan(1);
-      expect(
-        Math.abs(after.row - before.row),
-        `in ${scroller}, an option ${change} above moved the rows a reader sees`,
-      ).toBeLessThanOrEqual(1);
+    for (const times of [1, 2]) {
+      for (const change of ["removed", "added", "hidden"]) {
+        const said = times === 1 ? change : `${change} twice in one task`;
+        const before = await where(boxed);
+        await root.evaluate(
+          async (one, [change, times]) => {
+            const items = one.querySelector(".nd-option-list-items");
+            for (let time = 0; time < times; time += 1) {
+              // The list's observer answers a change a microtask after it.
+              if (time > 0) await Promise.resolve();
+              const first = items.querySelector(".nd-option-item:not([hidden])");
+              if (change === "removed") first.remove();
+              else if (change === "hidden") first.hidden = true;
+              else {
+                const added = first.cloneNode(true);
+                added.removeAttribute("id");
+                added.removeAttribute("data-nd-active");
+                added.dataset.ndValue = `added-${times}-${time}`;
+                items.prepend(added);
+              }
+            }
+          },
+          [change, times],
+        );
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const after = await where(boxed);
+        expect(
+          Math.abs(after.scrolled - before.scrolled),
+          `in ${scroller}, an option ${said} above moved no row, so this asks nothing`,
+        ).toBeGreaterThan(1);
+        expect(
+          Math.abs(after.row - before.row),
+          `in ${scroller}, an option ${said} above moved the rows a reader sees`,
+        ).toBeLessThanOrEqual(1);
+      }
     }
+  }
+});
+
+test("in columns a measure leaves what the options hold as it was, and counts the words a shadow root draws", async ({
+  page,
+}) => {
+  // A MEASURE ADDS NOTHING TO THE PAGE AND CHANGES NOTHING IN IT. No option the
+  // components render holds a control or an element of the page's own, but a
+  // page's own markup may. A copy of the list connected for one read was a
+  // copy of each: a radio checked in it took the check from the page's own,
+  // and an element of the page's own was connected again. And the words an
+  // element draws in a shadow root, which no copy carries, were not counted,
+  // so their options wrapped in a column too narrow for them. One element here
+  // draws its words a microtask after it is connected, as a rendering library
+  // does, and one has a shadow root a script attached.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await page.evaluate(() => {
+    window.ndProbeConnected = 0;
+    customElements.define(
+      "nd-probe-late",
+      class extends HTMLElement {
+        connectedCallback() {
+          window.ndProbeConnected += 1;
+          if (this.shadowRoot) return;
+          const shadow = this.attachShadow({ mode: "open" });
+          queueMicrotask(() => {
+            shadow.textContent = "Words an element draws in its own shadow root, once connected";
+          });
+        }
+      },
+    );
+    // Every node a measure adds to the page or takes off it, the list's own
+    // options aside, which are what this test changes.
+    window.ndProbeAdded = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.target.closest?.(".nd-option-list-items")) continue;
+        window.ndProbeAdded.push(...[...record.addedNodes, ...record.removedNodes].map((node) => node.nodeName));
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await root.evaluate((one, inline) => {
+    one.dataset.ndSize = "medium";
+    one.style.inlineSize = `${inline}px`;
+    const items = one.querySelector(".nd-option-list-items");
+    const model = items.querySelector(".nd-option-item");
+    const held = [
+      '<input type="radio" name="nd-probe-choice" value="first" checked> First',
+      '<input type="radio" name="nd-probe-choice" value="second"> Second',
+      "<nd-probe-late></nd-probe-late>",
+      '<span class="nd-probe-attached"></span>',
+      "Open settings",
+      "Open help",
+    ];
+    items.replaceChildren(
+      ...held.map((markup, at) => {
+        const item = model.cloneNode(true);
+        item.removeAttribute("id");
+        item.removeAttribute("data-nd-active");
+        item.dataset.ndValue = `entry-${at}`;
+        item.querySelector(".nd-option-item-label").innerHTML = markup;
+        return item;
+      }),
+    );
+    items
+      .querySelector(".nd-probe-attached")
+      .attachShadow({ mode: "open" }).textContent = "Words a script wrote in a shadow root it attached itself";
+  }, 1000 - 49);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  /** What the page holds, and how the list is drawn: its widest option on one line, laid out where it stands. */
+  const facts = () =>
+    root.evaluate((one) => {
+      const items = one.querySelector(".nd-option-list-items");
+      const heights = [...items.querySelectorAll(".nd-option-item")].map((item) => item.getBoundingClientRect().height);
+      items.style.columnWidth = "auto";
+      items.style.inlineSize = "max-content";
+      const most = items.getBoundingClientRect().width;
+      items.style.removeProperty("column-width");
+      items.style.removeProperty("inline-size");
+      return {
+        first: one.querySelector('input[value="first"]').checked,
+        second: one.querySelector('input[value="second"]').checked,
+        connected: window.ndProbeConnected,
+        added: window.ndProbeAdded,
+        column: Number.parseFloat(one.style.getPropertyValue("--nd-option-column")),
+        most,
+        tallest: Math.max(...heights),
+        line: Math.min(...heights),
+      };
+    });
+
+  for (const when of ["options changed under it", "enhanced again"]) {
+    if (when === "enhanced again") {
+      await root.evaluate(async (one) => {
+        one.querySelector('input[value="first"]').checked = true;
+        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+        releaseOptionLists(document);
+        enhanceOptionLists(document);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      });
+    }
+    const now = await facts();
+    expect(now.most, `${when}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+    expect(now.first, `${when}: the radio the page checked is no longer checked`).toBe(true);
+    expect(now.second, `${when}: a radio the page did not check is checked`).toBe(false);
+    expect(now.connected, `${when}: an element of the page's own was connected again`).toBe(1);
+    expect(now.added, `${when}: a measure added to the page or took off it`).toEqual([]);
+    expect(now.column, `${when}: the column is not the widest option, words in a shadow root counted`).toBeCloseTo(now.most, 1);
+    expect(now.tallest - now.line, `${when}: an option wraps in a column`).toBeLessThanOrEqual(1);
   }
 });
 
