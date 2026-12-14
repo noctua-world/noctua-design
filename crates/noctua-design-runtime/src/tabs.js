@@ -57,6 +57,22 @@
 // covers: inside it, a block of code at the panel's edge hid the ring there.
 // Read again at the next focus, not while it lasts.
 //
+// A BOX IS LIFTED BY EVERY PROPERTY THAT MAKES IT A STACKING CONTEXT, in
+// either engine (`lifted()`), and one missed there is a ring hidden: read as
+// `"false"`, a panel holding a fill at its edge that `content-visibility`,
+// `transform-style`, `backface-visibility`, `view-transition-name`, a
+// reflection, a mask's border or an `offset-path` lifted drew its outline
+// inside itself, under the fill, where 0.4.0 drew it off the box, whole. And
+// an engine paints some boxes over that outline for a reason their style does
+// not give (`apart()`): a video, a canvas and a box that scrolls what it holds,
+// in WebKitGTK, and a meter and a player's controls, in Chromium. They are
+// read as covering the band in both engines, as a property only one engine
+// lifts by is, so the box is drawn over them and the ring stays inside the
+// panel, where nothing that holds the panel cuts it. A box with a tree of its
+// own, a shadow root, is a box the reading does not enter, so it may hold a
+// box that covers the band or one that placing the panel would move: the
+// reading stops there, and the panel keeps 0.4.0's outline, off its box.
+//
 // AND IT READS SO MANY OF THE BOXES A PANEL HOLDS AND NO MORE, `READ`, because
 // a focus is the keyboard's way into the panel, the Tab from the strip, and a
 // seat's. Read whole at each focus, a table of two thousand rows held that Tab
@@ -95,27 +111,122 @@ const SEAT_FOCUS = "data-nd-seat-focus";
 const own = (style, property) => style[property] ?? "none";
 
 /**
+ * The properties `will-change` names that lift a box, as an engine writes
+ * them without a `-webkit-` before them: each one whose value other than its
+ * first makes a stacking context, read in pixels over an outline drawn inside
+ * a box that holds it, in Chromium 150 or WebKitGTK 2.52 (`z-index` and
+ * `mask-border` in WebKitGTK alone, `offset`, `offset-position` and
+ * `mask-box-image-source` in Chromium alone). Named whole: `scroll-position`
+ * lifts nothing, nor `transform-origin`, `perspective-origin`,
+ * `mask-position` or `offset-rotate`, and read as `position` and the rest
+ * within them, a panel holding one was placed to draw a box it did not need.
+ */
+const PROMISED = new Set([
+  "backdrop-filter", // allow-literal: a name `will-change` writes, read by the script, not a glass of its own
+  "box-reflect",
+  "clip-path",
+  "contain",
+  "filter",
+  "isolation",
+  "mask",
+  "mask-border",
+  "mask-box-image",
+  "mask-box-image-source",
+  "mask-image",
+  "mix-blend-mode",
+  "offset",
+  "offset-path",
+  "offset-position",
+  "opacity",
+  "perspective",
+  "position",
+  "rotate",
+  "scale",
+  "transform",
+  "transform-style",
+  "translate",
+  "view-transition-name",
+  "z-index",
+]);
+
+/**
  * Whether the box `style` describes is painted after an outline of a box that
  * holds it: a placed box, or one a stacking context of its own lifts, which an
  * engine paints with the placed boxes. A z-index lifts only an item of a flex
- * or a grid box, among boxes that are not placed.
+ * or a grid box, among boxes that are not placed. Each property was read in
+ * pixels, in Chromium 150 and WebKitGTK 2.52, as a fill it lifts painted over
+ * that outline; `container-type`, `contain: size` or `style`, `zoom` and an
+ * `overflow` lift nothing. `will-change` is read whole, its names in any case.
  */
 function lifted(style, parent) {
   return (
     style.position !== "static" ||
-    ["transform", "translate", "rotate", "scale", "filter", "backdropFilter", "clipPath", "maskImage", "perspective"].some(
-      (property) => own(style, property) !== "none",
-    ) ||
+    [
+      "transform",
+      "translate",
+      "rotate",
+      "scale",
+      "filter",
+      "backdropFilter",
+      "clipPath",
+      "maskImage",
+      "maskBorderSource",
+      "webkitMaskBoxImageSource",
+      "webkitBoxReflect",
+      "perspective",
+      "offsetPath",
+      "viewTransitionName",
+    ].some((property) => own(style, property) !== "none") ||
     Number.parseFloat(style.opacity) < 1 ||
     own(style, "mixBlendMode") !== "normal" ||
     style.isolation === "isolate" ||
+    style.transformStyle === "preserve-3d" ||
+    style.backfaceVisibility === "hidden" ||
+    ["auto", "hidden"].includes(style.contentVisibility) ||
     /paint|layout|strict|content/.test(style.contain) ||
-    /transform|translate|rotate|scale|opacity|filter|perspective|position|isolation|mix-blend|clip-path|mask/.test(
-      style.willChange,
-    ) ||
+    style.willChange
+      .toLowerCase()
+      .split(",")
+      .some((name) => PROMISED.has(name.trim().replace(/^-webkit-/, ""))) ||
     (style.zIndex !== "auto" && /flex|grid/.test(getComputedStyle(parent).display))
   );
 }
+
+/** The boxes an engine draws itself, which one paints over an outline of a box that holds them. */
+const DRAWN = new Set(["VIDEO", "AUDIO", "CANVAS", "METER"]);
+
+/**
+ * Whether an engine paints the box `style` describes over an outline of a box
+ * that holds it for a reason its style does not give, read in pixels at the
+ * edge of a box with an outline inside it: a video, and a canvas WebGL draws,
+ * over it in WebKitGTK 2.52 and under it in Chromium 150; a meter and a
+ * player's controls over it in Chromium; and a box that scrolls what it holds,
+ * one whose overflow a reader scrolls and that holds more than it shows, over
+ * it in WebKitGTK. What such a box holds is clipped to it, so only its own
+ * edges are asked. An iframe, an image, an embed, a canvas with no context, a
+ * control of a form that holds no more than it shows, a box whose overflow is
+ * hidden and one that scrolls but holds no more than it shows were painted
+ * under it in both. No script can ask a canvas what draws it, so every canvas
+ * is read as one WebGL draws: the box is drawn where the outline showed.
+ */
+function apart(element, style) {
+  return (
+    DRAWN.has(element.tagName) ||
+    ([style.overflowX, style.overflowY].some((overflow) => overflow === "auto" || overflow === "scroll") &&
+      (element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight))
+  );
+}
+
+/**
+ * Whether `element` has a tree of its own the reading does not enter: a placed
+ * box at its edge inside a shadow root was painted over an outline of a box
+ * that holds it, in both engines. A root a script can see says so, and a custom
+ * element may hold one that is closed. A closed root on one of HTML's own
+ * elements no script can see, and a box placed at the edge inside one still
+ * hides the ring.
+ */
+const rooted = (element) =>
+  element.shadowRoot !== null || (element instanceof HTMLElement && element.localName.includes("-"));
 
 /**
  * How many of the boxes a still panel holds a focus reads, at most. Read, a
@@ -143,9 +254,11 @@ function shows(element, spend) {
  * Whether `panel` holds a box painted over the band its ring is drawn in, as
  * deep into it as `depth`, and whether placing the panel would move a box it
  * holds that shows. What a lifted box holds is painted with it, so it is read
- * as lifted too. Null where the panel holds more than `READ` boxes, which says
- * neither. The reading stops at the first box that would move, so there what
- * covers the band is not known.
+ * as lifted too, and a box an engine paints over the band all the same
+ * (`apart()`) covers it as a lifted one does. Null where the panel holds more
+ * than `READ` boxes, which says neither. The reading stops at the first box
+ * that would move, and at a box with a tree of its own, which may hold one, so
+ * there what covers the band is not known.
  */
 function holds(panel, depth) {
   const edge = panel.getBoundingClientRect();
@@ -171,9 +284,9 @@ function holds(panel, depth) {
       const outside =
         style.position === "fixed" ||
         (style.position === "absolute" && child instanceof HTMLElement && !panel.contains(child.offsetParent));
-      if (outside && shows(child, spend)) return true;
+      if ((outside && shows(child, spend)) || rooted(child)) return true;
       const painted = late || lifted(style, parent);
-      if (painted && [...child.getClientRects()].some(over)) covered = true;
+      if ((painted || apart(child, style)) && [...child.getClientRects()].some(over)) covered = true;
       if (walk(child, painted)) return true;
     }
     return false;
@@ -219,9 +332,10 @@ function readPanel(panel) {
   panel.setAttribute(COVERED, "false");
   const depth = Math.max(Number.parseFloat(style.outlineWidth) || 0, -(Number.parseFloat(style.outlineOffset) || 0));
   const read = holds(panel, depth);
-  // Read whole, and holding nothing that placing the panel would move, the
-  // answer is the box or the outline inside the panel. Any other panel keeps
-  // 0.4.0's ring off its box, which nothing it holds covers.
+  // Read whole, holding nothing that placing the panel would move and no tree
+  // the reading does not enter, the answer is the box or the outline inside
+  // the panel. Any other panel keeps 0.4.0's ring off its box, which nothing
+  // it holds covers.
   const known = read !== null && !read.moves;
   const drawn = known && read.covered;
   const flows = drawn && style.position === "static";

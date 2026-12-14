@@ -144,8 +144,11 @@
  *
  * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
  * region holds that is placed (positioned, or lifted by a transform, an
- * opacity or a z-index), so a fill such a box takes to the region's edge hides
- * the ring there: a block of code, a table's header that sticks. And while the
+ * opacity, a z-index or any other property that makes a stacking context), so
+ * a fill such a box takes to the region's edge hides the ring there: a block
+ * of code, a table's header that sticks. One engine paints some boxes over it
+ * that the other paints under it: a video, a canvas and a box that scrolls
+ * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
  * region has the focus the ring lies over the outermost ring's width of what it
  * holds, words included. So a component whose region holds what a page puts in
  * it, and does not scroll, draws its ring as a box of its own over what it

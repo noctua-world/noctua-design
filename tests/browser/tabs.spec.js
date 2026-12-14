@@ -357,11 +357,11 @@ test("the script says whether what a still panel holds covers its ring, and whet
   // a box the panel holds is painted over the band its ring is drawn in,
   // `data-nd-covered`, which the stylesheet draws the box on alone, and
   // `"false"` where nothing covers it, where the outline is drawn inside the
-  // panel. Where placing the panel would move a box it holds that shows, the
-  // reading stops there and the attribute is taken off: inside the panel, a
-  // box covering its edge hid the ring there, so it keeps 0.4.0's ring, off its
-  // box. And `data-nd-in-flow` where the page left the panel in the flow, the
-  // one panel the stylesheet places.
+  // panel. Where placing the panel would move a box it holds that shows, or at
+  // a box with a tree of its own, the reading stops there and the attribute is
+  // taken off: inside the panel, a box covering its edge hid the ring there, so
+  // it keeps 0.4.0's ring, off its box. And `data-nd-in-flow` where the page
+  // left the panel in the flow, the one panel the stylesheet places.
   const set = await strip(page);
   const tab = set.locator('[role="tab"][aria-selected="true"]');
   const id = await tab.getAttribute("aria-controls");
@@ -383,9 +383,14 @@ test("the script says whether what a still panel holds covers its ring, and whet
   };
   // Words after what the panel holds, so the panel is as wide as a line of
   // them and a block it holds runs across it.
+  // A template marked `data-nd-probe-root` is made the shadow root of the box
+  // that holds it, as a page's own element makes one.
   const holding = (html) =>
     panel.evaluate((one, markup) => {
       one.innerHTML = `${markup}<p>Words in a panel, from its start to its end, after what it holds.</p>`;
+      for (const template of one.querySelectorAll("template[data-nd-probe-root]")) {
+        template.parentElement.attachShadow({ mode: "open" }).append(template.content.cloneNode(true));
+      }
     }, html);
   const position = () => panel.evaluate((one) => getComputedStyle(one).position);
 
@@ -418,7 +423,37 @@ test("the script says whether what a still panel holds covers its ring, and whet
       ["an isolation", "isolation:isolate"],
       ["a containment of its paint", "contain:paint"],
       ["a promise to change its opacity", "will-change:opacity"],
+      // AND EVERY ONE THE SCRIPT ONCE MISSED, read as `"false"`: the outline
+      // was drawn inside the panel, under the fill, where 0.4.0 drew it off
+      // the box, whole.
+      ["a content visibility", "content-visibility:auto"],
+      ["a content visibility that skips what it holds", "content-visibility:hidden"],
+      ["a three-dimensional context", "transform-style:preserve-3d"],
+      ["a back face hidden", "backface-visibility:hidden"],
+      ["a name for a view transition", "view-transition-name:nd-probe"],
+      ["a reflection", "-webkit-box-reflect:below"],
+      ["a mask's border", "-webkit-mask-box-image:linear-gradient(var(--nc-color-fg), var(--nc-color-fg))"],
+      ["an offset path", "offset-path:ray(0deg);offset-rotate:0deg"],
+      ["a promise to change its containment", "will-change:contain"],
+      ["a promise to change its path", "will-change:offset-path"],
+      ["a promise to change its name for a view transition", "will-change:view-transition-name"],
+      ["a promise to change its reflection", "will-change:-webkit-box-reflect"],
+      ["a promise in capitals", "will-change:TRANSFORM"],
+      ["a promise among others", "will-change:scroll-position, opacity"],
     ].map(([what, style]) => ({ name: `a fill ${what} lifts`, html: `<div style="${style};${fill}"></div>`, covered: true })),
+    // A PROMISE IS READ WHOLE: one to change where it scrolls, or an origin,
+    // lifts nothing, and read as `position` or `transform` within it the panel
+    // was placed to draw a box it did not need. Nor does a box for queries.
+    ...[
+      ["a promise to change where it scrolls", "will-change:scroll-position"],
+      ["a promise to change its origin", "will-change:transform-origin"],
+      ["a promise to change its mask's place", "will-change:mask-position"],
+      ["a box for queries", "container-type:inline-size"],
+    ].map(([what, style]) => ({
+      name: `a fill ${what} does not lift`,
+      html: `<div style="${style};${fill}"></div>`,
+      covered: false,
+    })),
     {
       name: "a fill a z-index lifts, in a flex box",
       html: `<div style="display:flex"><div style="z-index:1;flex:1;${fill}"></div></div>`,
@@ -465,6 +500,44 @@ test("the script says whether what a still panel holds covers its ring, and whet
       name: "a placed fill and a line for a screen reader alone",
       html: `${placedFill}<span class="nd-visually-hidden">Read alone</span>`,
       covered: true,
+    },
+    // A BOX AN ENGINE PAINTS OVER THE RING for a reason its style does not
+    // give: read as `"false"`, the outline was drawn inside the panel and
+    // hidden beside a video, a canvas or a box that scrolls what it holds in
+    // WebKitGTK, and beside a meter or a player in Chromium. Each covers the
+    // band in both engines, as a property one engine alone lifts by does.
+    {
+      name: "a box that scrolls what it holds",
+      html: `<div style="overflow:auto;${fill}"><div style="block-size:var(--noctua-space-32)"></div></div>`,
+      covered: true,
+    },
+    {
+      name: "a box that scrolls and holds no more than it shows",
+      html: `<div style="overflow:auto;${fill}"></div>`,
+      covered: false,
+    },
+    { name: "a video", html: `<video style="display:block;inline-size:100%;${fill}"></video>`, covered: true },
+    { name: "a canvas", html: `<canvas style="display:block;inline-size:100%;${fill}"></canvas>`, covered: true },
+    { name: "a player", html: '<audio controls style="display:block;inline-size:100%"></audio>', covered: true },
+    { name: "a meter", html: '<meter value="0.5" style="display:block;inline-size:100%"></meter>', covered: true },
+    // A BOX WITH A TREE OF ITS OWN, which the script does not enter: a placed
+    // box inside a shadow root hid the ring at the panel's edge in both
+    // engines, and one placed against something outside the panel would move.
+    // Wherever it stands, the reading stops there.
+    {
+      name: "a box with a shadow root",
+      html: `<div><template data-nd-probe-root><div style="position:relative;${fill}"></div></template></div>`,
+      covered: null,
+    },
+    {
+      name: "a custom element",
+      html: `<nd-probe-element style="display:block;${fill}"></nd-probe-element>`,
+      covered: null,
+    },
+    {
+      name: "a placed fill and a custom element clear of its edge",
+      html: `${placedFill}<nd-probe-element style="display:block;margin-inline:var(--noctua-space-4)">Held</nd-probe-element>`,
+      covered: null,
     },
   ];
   for (const one of cases) {

@@ -741,8 +741,12 @@ a page's own `:focus-visible`, linked after the system's sheets, placed the ring
 choices or of a region of its own, and the roles asked in `:is()` outweighed it. A component's own
 rule for its region is a class and a state, as the log's and a tab panel's were in 0.4.0, and
 still decides its ring over such a page rule. **An outline inside a box is painted under every placed box it
-holds** (positioned, or lifted by a transform, an opacity or a z-index), so a fill such a box
-takes to the edge hides the ring there. A component whose region holds what a page puts in it,
+holds** (positioned, or lifted by a transform, an opacity, a z-index or any other property that
+makes a stacking context, which `lifted()` in `crates/noctua-design-runtime/src/tabs.js` lists
+with the engines each was read in), so a fill such a box takes to the edge hides the ring there.
+**And one engine paints some boxes over it that the other paints under it**: a video, a canvas and
+a box that scrolls what it holds in WebKitGTK, a meter and a player in Chromium (`apart()`, beside
+it). A component whose region holds what a page puts in it,
 and does not scroll, draws its ring as a box of its own over what it holds. A `TabPanel` does,
 where a block of code or a table's sticky header taken to its edges hid the ring's sides, and
 is a stacking context of its own while it has the focus, so the ring is lifted over what it holds
@@ -769,7 +773,13 @@ panel only where the script read it whole**: `data-nd-covered="false"` where not
 covers the band or would move. Where it did not read it whole, or a box would move, it takes the
 attribute off, and the panel keeps 0.4.0's outline off its box, which nothing it holds covers:
 inside it, a block of code at the edges of a panel holding more than the script reads hid the ring
-there, which 0.4.0 drew whole. The box is
+there, which 0.4.0 drew whole. **So does a panel holding a box with a shadow root**, whose tree
+the script does not enter, or a custom element, whose root may be closed: a placed box inside it
+hid the ring at the panel's edge. A box of one
+engine's, a video, a canvas, a meter, a player or a box that scrolls what it holds, covers the band
+as a lifted box does, in both engines, so the box is drawn over it. A property the script misses is
+a ring hidden, so every one is read in pixels in both engines before it is listed, and a
+`will-change` is read name by name: `scroll-position` is not `position`. The box is
 placed against the panel, and a placed box is painted with the placed boxes in the order of the
 page: placed whenever it had the focus, a panel scrolled under a header of the page's own that
 sticks with no z-index was drawn over the header and took its clicks. Every other panel is the box
@@ -802,10 +812,10 @@ the focus and its region whether it is not; and with a page's layered reset whet
 at rest and whether the ring 0.4.0 rounded with the focus is square; whether one that draws no box
 round a rounded box as large as itself has a rounded ring; whether a glass dot's pane is square at
 rest; and it reads each region's ring in pixels,
-in both modes and under forced colours, over a panel's block of code and its table's header as
-well as over words, and off the box a table's, beside its header and once it has stuck, a
+in both modes and under forced colours, over a panel's block of code, its table's header, a fill
+a content visibility lifts and a player as well as over words, and off the box a table's, beside its header and once it has stuck, a
 carousel's track's over placed and dimmed slides, and a panel's that scrolls, scrolled to its end
-or holding a block of code, or that holds more than the script reads; and it holds a panel under a
+or holding a block of code, or that holds more than the script reads or a box with a shadow root; and it holds a panel under a
 page's own header and placing nothing it holds, at rest and with the keyboard's or a seat's focus, holding words, or a fill
 across its edge beside a box placed outside it; and a panel with the focus where the page placed
 it, outside any layer and in a layer named before the system's sheets, with the ring drawn over a

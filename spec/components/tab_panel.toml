@@ -39,7 +39,13 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # nothing it holds covers. The script reads a few hundred of the boxes a panel
 # holds and no more, because a focus is the keyboard's way in, so a panel
 # holding more keeps that outline too, as does one holding a box placing it
-# would move: a box it did not read may cover the band inside it.
+# would move: a box it did not read may cover the band inside it. So does one
+# holding a box with a shadow root, which the script does not enter, or a
+# custom element, whose root may be closed. A box
+# covers the band where any property that makes it a stacking context lifts
+# it, in either engine, and where an engine paints it over the outline for a
+# reason its style does not give: a video, a canvas, a meter, a player, or a
+# box that scrolls what it holds.
 #
 # THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
 # takes the panel's corners, and it stands out over the panel's border as far

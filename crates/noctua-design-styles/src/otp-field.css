@@ -315,10 +315,14 @@ because a specimen of a `needs_name` component must not render a
  * holds, and `"false"`, where it read the whole panel and nothing it holds is
  * painted over the band or would move. Any other panel, one that scrolls, one
  * holding more than the script reads, one holding a box that placing it would
- * move, or one no script has read, has 0.4.0's ring, off its box: inside it,
- * a block of code or a table's sticky header at the panel's edge hid the ring
- * there, which 0.4.0 drew whole. Asked in `:where()`, so the rule weighs what
- * 0.4.0's did. */
+ * move, one holding a box with a shadow root, which the script does not
+ * enter, or a custom element, whose root may be closed, or one no script has
+ * read, has 0.4.0's ring, off its box: inside it, a block of code or a
+ * table's sticky header at the panel's edge hid the ring there, which 0.4.0
+ * drew whole. A box an engine paints over the outline for a reason its style
+ * does not give, a video, a canvas, a meter, a player or a box that scrolls
+ * what it holds, covers the band as a lifted box does. Asked in `:where()`,
+ * so the rule weighs what 0.4.0's did. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);

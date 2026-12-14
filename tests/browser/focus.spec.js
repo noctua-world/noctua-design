@@ -29,8 +29,9 @@
 //    script could not read whole, is marked outside itself, as in 0.4.0: a
 //    table, whose header sticks to the edges of the box that scrolls, a
 //    carousel's track, whose slides a page places or lifts, and a panel that
-//    scrolls or holds more than its focus reads. Its ring is read off the box,
-//    all round, beside what stands at its edge.
+//    scrolls, holds more than its focus reads, or holds a box with a shadow
+//    root, which the script does not enter. Its ring is read off the box, all
+//    round, beside what stands at its edge.
 //
 // THE FOCUS IS A SEAT'S. `data-nd-seat-focus` is styled exactly as
 // `:focus-visible` is (`gates::seat_twin`, and `seats.spec.js` in pixels), and
@@ -484,6 +485,26 @@ async function panelOf(page, selector) {
 }
 
 /**
+ * A tab's panel as `dist/tabs.js` leaves one, holding `markup` at its edges
+ * and words after it, as a page puts them there.
+ */
+async function panelWith(page, markup) {
+  await page.evaluate((html) => {
+    const panel = document.createElement("div");
+    panel.id = "nd-probe-panel";
+    panel.className = "nd-tab-panel";
+    panel.setAttribute("aria-label", "Probe");
+    panel.innerHTML = html;
+    const words = document.createElement("p");
+    words.style.margin = "0";
+    words.textContent = "Words after it, from the start of the panel to its end. ".repeat(4);
+    panel.append(words);
+    document.querySelector(".nd-main").prepend(panel);
+  }, markup);
+  await enhance(page);
+}
+
+/**
  * The panel of tabs the page shows, made a box that scrolls, as a page makes
  * one by giving it a height and an overflow, holding more than that height,
  * and scrolled to its end. `dist/tabs.js` reads it as the page left it.
@@ -557,6 +578,30 @@ const REGIONS = [
     width: 1280, // allow-literal: a window wide enough for a table to be drawn as one
     setup: (page) => panelOf(page, '.nd-table-frame:has(.nd-table[data-nd-sticky-header="true"])'),
     along: middleOf("thead .nd-table-header-cell"),
+  },
+  // A FILL A CONTENT VISIBILITY LIFTS, as a page speeds up a long one: the
+  // script missed the property, and drew the outline inside the panel, under
+  // the fill's whole height on both sides.
+  {
+    name: "a panel of tabs holding a fill a content visibility lifts",
+    path: PAGE.tabs,
+    selector: "#nd-probe-panel",
+    setup: (page) =>
+      panelWith(
+        page,
+        '<div style="content-visibility:auto;block-size:var(--noctua-space-16);background:var(--nc-color-surface-subtle)"></div>',
+      ),
+    along: middleOf("div"),
+  },
+  // A PLAYER AT ITS EDGE, whose controls Chromium paints over an outline
+  // inside the panel, as WebKitGTK paints a video, a canvas and a box that
+  // scrolls: the script missed it, and the ring was gone beside the player.
+  {
+    name: "a panel of tabs holding a player at its edge",
+    path: PAGE.tabs,
+    selector: "#nd-probe-panel",
+    setup: (page) => panelWith(page, '<audio controls style="display:block;inline-size:100%"></audio>'),
+    along: middleOf("audio"),
   },
   { name: "a page's own region", path: PAGE.intro, selector: "#nd-probe-region", setup: ownRegion },
 ];
@@ -1507,7 +1552,8 @@ const slides = (style) => (page) =>
 // gives it, and inside it the ring was gone under slides placed for a caption
 // laid over them, or dimmed by an opacity. A panel that scrolls, or one that
 // holds more than the script reads at its focus, which may hold such a box,
-// lost the ring beside a block of code at its edges.
+// lost the ring beside a block of code at its edges, and one holding a box
+// with a shadow root lost it beside a placed box inside that root.
 const MARKED_OUTSIDE = [
   {
     name: "a table that scrolls",
@@ -1567,6 +1613,21 @@ const MARKED_OUTSIDE = [
         panel.style.overflowY = "auto";
       });
     },
+  },
+  // A BOX WITH A SHADOW ROOT AT ITS EDGE, holding a placed fill the script
+  // does not read: inside the panel, the ring was gone beside it.
+  {
+    name: "a panel of tabs holding a box with a shadow root at its edge",
+    path: PAGE.tabs,
+    selector: "#nd-probe-panel",
+    setup: async (page) => {
+      await panelWith(page, '<div id="nd-probe-host"></div>');
+      await page.locator("#nd-probe-host").evaluate((host) => {
+        host.attachShadow({ mode: "open" }).innerHTML =
+          '<div style="position:relative;block-size:var(--noctua-space-16);background:var(--nc-color-surface-subtle)"></div>';
+      });
+    },
+    along: middleOf("#nd-probe-host"),
   },
   {
     name: "a panel of tabs holding more than its focus reads, and a block of code",
