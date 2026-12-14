@@ -231,7 +231,9 @@ function buildList(root_) {
   // root's own attributes: the measure's attribute and the width it writes
   // are this file's, and are not heard, and the list stands back at its size
   // before any size is told. Where a size heard here is answered with a
-  // width, the list is not heard again until the next frame (above).
+  // width, the list is not heard again until the next frame (above), and not
+  // then if it was released in between: heard again, a released list was kept
+  // by its observer and had its column written back.
   state.resized = new ResizeObserver(() => {
     if (!measureColumns(state)) return;
     state.resized.unobserve(root_);

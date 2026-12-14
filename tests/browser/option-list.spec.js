@@ -726,6 +726,79 @@ test("in columns a list enhanced while hidden is measured once it is shown, and 
   expect(await page.evaluate(() => window.ndProbeErrors), "showing the list again said an error on the window").toEqual([]);
 });
 
+test("in columns a list released before the frame it is heard again in is not heard again", async ({ page }) => {
+  // A RELEASED LIST IS LET GO. Where the list answers a size it heard with a
+  // width, it is heard again from the next frame, and only if it is still
+  // enhanced then: a list released in between, as a consumer does with what
+  // it takes off the page, was heard again, kept alive by its observer, and
+  // had its column written back after it was released and at every size it
+  // took. A list enhanced while hidden and then shown is one that answers a
+  // size; it is released in the same frame, after it wrote.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  const facts = await root.evaluate(async (one) => {
+    const frames = async (count) => {
+      for (let at = 0; at < count; at += 1) await new Promise((done) => requestAnimationFrame(done));
+    };
+    const column = () => one.style.getPropertyValue("--nd-option-column");
+    const shut = document.createElement("div");
+    shut.hidden = true;
+    one.before(shut);
+    shut.append(one);
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    enhanceOptionLists(document);
+    await frames(2);
+    const hidden = column();
+    // Heard after the list's own observer, which was made first, in the same
+    // delivery: the list has written its column and waits for the next frame.
+    const written = await new Promise((done) => {
+      new ResizeObserver((_, observer) => {
+        observer.disconnect();
+        const wrote = column();
+        releaseOptionLists(document);
+        done(wrote);
+      }).observe(one);
+      shut.hidden = false;
+    });
+    const released = column();
+    await frames(4);
+    const later = column();
+    one.style.inlineSize = `${one.getBoundingClientRect().width / 2}px`;
+    await frames(4);
+    return { hidden, written, released, later, resized: column() };
+  });
+  expect(facts.hidden, "a hidden list was measured, so this asks nothing").toBe("");
+  expect(facts.written, "the list wrote no column as it was shown, so this asks nothing").not.toBe("");
+  expect(facts.released, "a released list keeps its column").toBe("");
+  expect(facts.later, "a list released before the next frame had its column written back").toBe("");
+  expect(facts.resized, "a released list is heard as its size changes").toBe("");
+});
+
 test("in columns a list measured inside a transform or a zoom is measured in its own pixels, and no name wraps", async ({
   page,
 }) => {
