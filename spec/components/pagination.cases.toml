@@ -14,6 +14,6 @@ expect = { present = ["[aria-current=page]"] }
 
 [[case]]
 name = "its summary is a sentence of its own under the pages"
-note = "A paragraph in a live region, spaced by the control itself, so a page that resets nothing draws it as the site does."
+note = "A paragraph in a live region. Its margins are the page's, as in 0.4.0: a page that resets nothing draws the browser's above and below it."
 props = { name = "invoices", label = "Invoices", page = "2", pages = "9", href = "?page={page}", summary = "Results 11 to 20 of 90" }
 expect = { present = ["p.nd-pagination-summary[role=status]"] }

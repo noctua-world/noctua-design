@@ -349,6 +349,39 @@ test("the sources are read for every part they render", () => {
   }
 });
 
+test("a case says a component spaces a part only where it does", () => {
+  // A CASE'S NOTE IS READ AS WHAT THE COMPONENT PROMISES. Three said a part
+  // 0.4.0 left to the page was spaced by its component, so that a page that
+  // resets nothing drew it as the site does, after the margins that made it
+  // true were taken back out: a reader who trusted them drew a summary, a
+  // divider and a hint with the browser's margins. So a note that says its
+  // component spaces a part names none `LEFT_TO_THE_PAGE` names.
+  const says = new RegExp(
+    [
+      "spaced by the \\w+ itself",
+      "spaces (?:it|them) itself",
+      "resets nothing draws (?:it|them) as the site does",
+    ].join("|"),
+  );
+  const dir = `${root}spec/components/`;
+  let saying = 0;
+  const wrong = [];
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".cases.toml"))) {
+    const cases = readFileSync(`${dir}${file}`, "utf8").split(/^\[\[case\]\]$/m).slice(1);
+    for (const block of cases) {
+      const note = /^note = "(.*)"$/m.exec(block)?.[1] ?? "";
+      if (!says.test(note)) continue;
+      saying += 1;
+      const expected = /^expect = (.*)$/m.exec(block)?.[1] ?? "";
+      for (const part of expected.split(/[^a-z0-9-]+/)) {
+        if (Object.hasOwn(LEFT_TO_THE_PAGE, part)) wrong.push(`${file}: ${part}`);
+      }
+    }
+  }
+  expect(saying, "no note says a component spaces a part, so this asks nothing").toBeGreaterThan(0);
+  expect(wrong, "a note says a component spaces a part it leaves to the page").toEqual([]);
+});
+
 test("every part either half renders spaces itself, on its own, but what 0.4.0 left to the page", async ({ page }) => {
   await page.goto(CASES);
   const differ = await page.evaluate(

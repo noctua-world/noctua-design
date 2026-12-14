@@ -23,7 +23,7 @@ expect = { attrs = { "data-nd-invalid" = "true" } }
 
 [[case]]
 name = "its hint and a legend that heads the page are its own blocks"
-note = "A paragraph and a heading, each spaced by the group itself, so a page that resets nothing draws them as the site does."
+note = "A paragraph and a heading. The group sets the heading's margins and the room under the hint, and the room above the hint is the page's, as in 0.4.0: a page that resets nothing draws the browser's there."
 props = { name = "size", legend = "Size", hint = "One per order.", heading = true }
 children = "Answers go here."
 expect = { present = ["legend > h1.nd-fieldset-heading", "p.nd-fieldset-hint"] }

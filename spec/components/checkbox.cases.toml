@@ -51,6 +51,6 @@ expect = { visible = ["label[data-nd-hide-label=true]"], text = "I agree" }
 
 [[case]]
 name = "the word above a none-of-the-above answer is not read twice"
-note = "The divider is a paragraph before the answer, which a screen reader skips because the label says what it is. The choice spaces it itself."
+note = "The divider is a paragraph before the answer, which a screen reader skips because the label says what it is. Its margins are the page's, as in 0.4.0: a page that resets nothing draws the browser's above and below it."
 props = { name = "diet", value = "none", label = "None of these", divider = "or", exclusive = true }
 expect = { attrs = { class = "nd-choice-divider", "aria-hidden" = "true" }, text = "or" }
