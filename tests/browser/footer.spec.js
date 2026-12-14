@@ -1108,6 +1108,105 @@ for (const scale of [1.25, 1.75]) {
   });
 }
 
+test("a line is cut as at its own size under a zoom or a scale() round the footer, and keeps its answer at none", async ({
+  page,
+}) => {
+  // MEASURED IN ONE SPACE. A rectangle is where a box is drawn, scaled by a
+  // zoom or a `scale()` around the footer, and a border or a padding is a
+  // length in the box's own pixels. Held to edges a padding's own length in
+  // from where its box is drawn, the words of a line that fits stood past them
+  // under a zoom under 1 or in a panel that opens from 90%, and the line said
+  // it was cut and showed its control with nothing more to show, and went on
+  // saying so once the panel stood at its size: a transform changes no size,
+  // so nothing measures again. Under a zoom over 1, words that reach into the
+  // end padding, cut at the line's own size, were not. So each line is read
+  // in a holder at each zoom and scale, and says what it says with none: as
+  // the system draws it, and again padded on a page whose widths leave the
+  // padding out, where the width the layout gives the line is not the width
+  // of the box it draws. A line under `scale(0)` is drawn nowhere and can be
+  // read nowhere, so what it says stays what it said, through a change and
+  // after the scale ends.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const kbd = await page.locator(".nd-kbd").first().evaluate((one) => one.outerHTML);
+  const reach = "Close the page and every page it opened, then open the help.";
+  const held = ["Closes the focused page.", `<span>Press</span>${kbd}`, reach, `${reach} `.repeat(30)];
+  await lines(page, 1000, held.map((inside) => ["info", inside]));
+  // The footer's width that leaves the third line's words a pixel past its
+  // content edge, inside its end padding.
+  const width = await page.locator('[data-probe="line-2"] .nd-footer-line-content').evaluate((one) => {
+    const range = document.createRange();
+    range.selectNodeContents(one);
+    const style = getComputedStyle(one);
+    const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    const inner = one.getBoundingClientRect().width - padding;
+    const footer = one.closest(".nd-footer").getBoundingClientRect().width;
+    return footer - inner + range.getBoundingClientRect().width - 1;
+  });
+  await page.evaluate((inline) => {
+    const footer = document.querySelector('[data-probe="footer"]');
+    footer.style.inlineSize = `${inline}px`;
+    const holder = document.createElement("div");
+    holder.dataset.probe = "holder";
+    footer.before(holder);
+    holder.append(footer);
+  }, width);
+  const read = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-probe="footer"] > .nd-footer-line')].map((line) =>
+        line.getAttribute("data-nd-cut"),
+      ),
+    );
+  const under = async (rule) => {
+    await script(page, "releaseFooterLines");
+    await page.evaluate((css) => {
+      document.querySelector('[data-probe="holder"]').style.cssText = css;
+    }, rule);
+    await script(page, "enhanceFooterLines");
+    await frames(page);
+    return read();
+  };
+  for (const padded of [false, true]) {
+    await page.evaluate((on) => {
+      for (const line of document.querySelectorAll('[data-probe="footer"] > .nd-footer-line')) {
+        line.style.cssText = on ? "box-sizing: content-box; padding-inline: var(--noctua-space-8)" : "";
+      }
+    }, padded);
+    const drawn = padded ? "padded, its width without the padding" : "as the system draws it";
+    const own = await under("");
+    expect(own, `${drawn}: at its own size a line that fits is cut, or one that does not fit is not`).toEqual([
+      null,
+      null,
+      "true",
+      "true",
+    ]);
+    for (const rule of ["zoom: 0.75", "zoom: 1.5", "transform: scale(0.9)", "transform: scale(0.5)"]) {
+      expect(await under(rule), `${drawn}: under ${rule}, a line is not cut as at its own size`).toEqual(own);
+      await page.evaluate(() => {
+        document.querySelector('[data-probe="holder"]').style.cssText = "";
+      });
+      await frames(page);
+      expect(await read(), `${drawn}: once ${rule} ends, a line is not cut as at its own size`).toEqual(own);
+    }
+  }
+
+  // Drawn at no size, the lines change and are not read.
+  const own = await under("");
+  await page.evaluate(() => {
+    document.querySelector('[data-probe="holder"]').style.transform = "scale(0)";
+    for (const content of document.querySelectorAll('[data-probe="footer"] .nd-footer-line-content')) {
+      content.setAttribute("style", "--probe: 1");
+    }
+  });
+  await frames(page);
+  expect(await read(), "a line drawn at no size changed its answer").toEqual(own);
+  await page.evaluate(() => {
+    document.querySelector('[data-probe="holder"]').style.transform = "";
+  });
+  await frames(page);
+  expect(await read(), "once the scale ends, a line drawn at no size changed its answer").toEqual(own);
+});
+
 test("words cut by a box of the caller's own inside the line cut the line", async ({ page }) => {
   // A CALLER THAT CUTS ITS OWN WORDS HAS CUT THE LINE. Nothing reaches past
   // the line's end, and the words inside the caller's box still do not all

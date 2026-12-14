@@ -60,6 +60,18 @@
 //     edge, which is where the ellipsis is drawn. Everywhere else they stop at
 //     its padding edge, which is where a box cuts.
 //
+// AND IN ONE SPACE. A rectangle is where a box is drawn, scaled by a zoom or a
+// `scale()` around the footer, and a border or a padding is a length in the
+// box's own pixels. Taken off a rectangle as it is, a padding's own length in
+// from where its box is drawn, the words of a line that fits stood past it
+// under a zoom under 1 or in a panel that opens from 90%, and the line said it
+// was cut and showed its control with nothing more to show, and went on
+// saying so once the panel stood at its size, since a transform changes no
+// size; under a zoom over 1, words that reached into the end padding, cut at
+// the line's own size, were not. So a border and a padding are scaled as the
+// line is, by its rectangle's width over the width the layout gave it, and a
+// line is read at every zoom and scale as at its own size.
+//
 // AND THE PART THAT GIVES WAY IS MEASURED AS IT WILL CUT, BEFORE IT DOES. The
 // named part of an info line, and a notice's words, cut only on a line this
 // file has marked cut, because a box cut at the edges of its words cuts the
@@ -90,10 +102,15 @@
 //
 // WHAT IT DOES NOT SEE. A face swapped for one already loaded, with nothing in
 // the line changed and no size changed, loads nothing and resizes nothing, so
-// the line is measured again at its next change rather than at once. And
-// within a sixty-fourth of a pixel of fitting the engines disagree: Chromium
-// draws no ellipsis there and WebKit may, so a line WebKit ends that close to
-// its edge is not counted as cut, and its control waits for a pointer.
+// the line is measured again at its next change rather than at once. A line
+// under a `scale(0)` is drawn nowhere, and nothing it holds can be read: it
+// keeps the answer it had, and one first read there says it is not cut until
+// its next change, since a transform that ends changes no size. A line drawn
+// turned or skewed is read through the upright rectangles round what it
+// holds, which are not its edges. And within a sixty-fourth of a pixel of
+// fitting the engines disagree: Chromium draws no ellipsis there and WebKit
+// may, so a line WebKit ends that close to its edge is not counted as cut, and
+// its control waits for a pointer.
 
 /** The attribute this file writes on a line, and the only one it leaves there. */
 const CUT = "data-nd-cut";
@@ -176,30 +193,51 @@ const px = (value) => Number.parseFloat(value) || 0;
 const EVERYWHERE = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
 
 /**
+ * How many of the page's pixels each of the line's own is drawn as: the zoom
+ * and every `scale()` around the footer, which a rectangle counts and a length
+ * the stylesheet gives does not. The line's rectangle over the width the
+ * layout gave it, border to border, which no zoom or transform scales; 1 where
+ * the layout gave it none, a line that is not drawn.
+ */
+function drawnScale(line) {
+  const style = getComputedStyle(line);
+  let width = px(style.width);
+  if (!width) return 1;
+  if (style.boxSizing !== "border-box") {
+    width += px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth);
+  }
+  return line.getBoundingClientRect().width / width;
+}
+
+/**
  * Where `box` stops drawing what it holds, inside `outer`, the edges of the
  * boxes around it: its padding edge on each axis it cuts, and across the line
  * its content edge where it ends its words in an ellipsis. An engine ends only
  * a box of lines of text in one, never a row or a grid. A box that `givesWay`
  * is a part of the line the stylesheet cuts across once the line is cut, and
- * is measured so whether it cuts yet or not.
+ * is measured so whether it cuts yet or not. Its border and its padding are
+ * lengths in its own pixels, and are drawn `scale` times as long.
  */
-function edgesOf(box, style, outer, givesWay = false) {
+function edgesOf(box, style, outer, scale, givesWay = false) {
   const across = clips(style.overflowX) || (givesWay && style.textOverflow === "ellipsis");
   const down = clips(style.overflowY);
   if (!across && !down) return outer;
   const at = box.getBoundingClientRect();
   const ends = across && style.textOverflow === "ellipsis" && !/flex|grid/.test(style.display);
-  const inset = (side) => px(style[`border${side}Width`]) + (ends ? px(style[`padding${side}`]) : 0);
+  const inset = (side) => (px(style[`border${side}Width`]) + (ends ? px(style[`padding${side}`]) : 0)) * scale;
   return {
     left: across ? Math.max(outer.left, at.left + inset("Left")) : outer.left,
     right: across ? Math.min(outer.right, at.right - inset("Right")) : outer.right,
-    top: down ? Math.max(outer.top, at.top + px(style.borderTopWidth)) : outer.top,
-    bottom: down ? Math.min(outer.bottom, at.bottom - px(style.borderBottomWidth)) : outer.bottom,
+    top: down ? Math.max(outer.top, at.top + px(style.borderTopWidth) * scale) : outer.top,
+    bottom: down ? Math.min(outer.bottom, at.bottom - px(style.borderBottomWidth) * scale) : outer.bottom,
   };
 }
 
-/** Whether anything `part` holds reaches past where it, or a box in it, cuts. */
-function overflows(part, style) {
+/**
+ * Whether anything `part` holds reaches past where it, or a box in it, cuts,
+ * on a line drawn `scale` times its own size.
+ */
+function overflows(part, style, scale) {
   const range = document.createRange();
   const across = (rect, edges) => rect.right > edges.right + EPSILON || rect.left < edges.left - EPSILON;
   const down = (rect, edges) => rect.bottom > edges.bottom + EPSILON || rect.top < edges.top - EPSILON;
@@ -236,11 +274,11 @@ function overflows(part, style) {
       // A drawing's insides are no box, so the walk stays among the elements a
       // stylesheet lays out. A child of the part itself may be the one that
       // gives way.
-      if (node instanceof HTMLElement && walk(node, edgesOf(node, own, edges, parent === part))) return true;
+      if (node instanceof HTMLElement && walk(node, edgesOf(node, own, edges, scale, parent === part))) return true;
     }
     return false;
   };
-  return walk(part, edgesOf(part, style, EVERYWHERE));
+  return walk(part, edgesOf(part, style, EVERYWHERE, scale));
 }
 
 /** Text a line lays out: anything but white space, which a row lays out as nothing. */
@@ -267,17 +305,23 @@ function givingPart(line) {
   return null;
 }
 
-/** Whether anything the line holds, or its notice, does not all show. */
+/**
+ * Whether anything the line holds, or its notice, does not all show. Null for
+ * a line laid out at a width and drawn at none, under a `scale(0)`, where
+ * nothing can be read.
+ */
 function isCut(line) {
   const prompt = line.getAttribute("data-nd-kind") === "prompt";
   line.setAttribute(MEASURING, "");
   try {
+    const scale = drawnScale(line);
+    if (!scale) return null;
     for (const part of line.children) {
       const notice = part.classList.contains("nd-footer-line-notice");
       if (!notice && (prompt || !part.classList.contains("nd-footer-line-content"))) continue;
       const style = getComputedStyle(part);
       if (style.display === "none") continue;
-      if (overflows(part, style)) return true;
+      if (overflows(part, style, scale)) return true;
     }
     return false;
   } finally {
@@ -302,7 +346,7 @@ function enhance(line) {
   /**
    * Writes the attributes when the answer changed, and only then. The part
    * that gives way first, because the stylesheet narrows it while the line is
-   * read.
+   * read. A line drawn at no size keeps the answer it had.
    */
   const measure = () => {
     if (!line.isConnected) {
@@ -311,7 +355,7 @@ function enhance(line) {
     }
     name(givingPart(line));
     const cut = isCut(line);
-    if (cut === (line.getAttribute(CUT) === "true")) return;
+    if (cut === null || cut === (line.getAttribute(CUT) === "true")) return;
     if (cut) line.setAttribute(CUT, "true");
     else line.removeAttribute(CUT);
   };

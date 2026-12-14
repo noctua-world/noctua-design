@@ -1175,9 +1175,15 @@ measures again as the line resizes, changes or loads a face. A consumer imports
 did before. **It reads where the words are drawn, in fractions of a pixel**, and never compares
 `scrollWidth` with `clientWidth`: each is rounded on its own, and WebKit at a scale of 1.25 counts
 a box that holds *Saved.* a pixel wider than it shows. Words count on both axes and a box across
-the line only, so a small `Button`, a pixel taller than the line above and below, is no cut. A
-`prompt` line's notice is measured and what it holds is not, because it grows. A line found off
-the page is let go, and the lines kept for a loaded face are held weakly.
+the line only, so a small `Button`, a pixel taller than the line above and below, is no cut. **And
+it holds them to edges drawn in the same space**: a rectangle is scaled by a zoom or a `scale()`
+around the footer, and a border or a padding is a length in the box's own pixels, so the script
+scales those by the line's rectangle over the width the layout gave it. Taken off as they were, a
+line that fits was cut under a zoom under 1 or in a panel that opens from 90%, and stayed cut once
+the panel stood at its size, since a transform changes no size. A line under `scale(0)` is read
+nowhere and keeps the answer it had. A `prompt` line's notice is measured and what it holds is
+not, because it grows. A line found off the page is let go, and the lines kept for a loaded face
+are held weakly.
 
 **A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
 every movement and is not a notice, so a line's content is never a live region. A notice is

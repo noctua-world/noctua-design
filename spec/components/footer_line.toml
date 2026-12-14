@@ -58,7 +58,9 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # there, so a reader sees there is more without hovering. It turns nothing, and
 # with no script the control shows under a pointer and the focus alone. It
 # reads where the words are drawn, in fractions of a pixel, because a box's
-# whole-pixel widths are each rounded on their own.
+# whole-pixel widths are each rounded on their own, and holds them to edges
+# scaled as the line is drawn, so a zoom or a `scale()` around the footer marks
+# no line cut that fits.
 #
 # TWO PARTS, AND ONLY THE NOTICE IS ANNOUNCED. What a pointer or a keyboard is
 # on changes with every movement and is not a notice, so the line's content is
