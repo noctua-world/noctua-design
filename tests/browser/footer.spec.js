@@ -841,6 +841,46 @@ test("a line is measured again as its words are rewritten in place, and as a par
   }
 });
 
+test("a line is measured again as its kind changes, though no box it is measured by changes size", async ({ page }) => {
+  // A KIND TURNED ALONE RESIZES NOTHING THE SCRIPT WATCHES. A caller turns a
+  // line from a modeline to an info line by its `kind`, and the line and its
+  // content keep their sizes: only the part that gives way, which the script
+  // names, would be narrowed. So the script hears the kind itself. Turned to
+  // an info line, a cut line's last part gives way and ends its words in an
+  // ellipsis; turned back, it names no part, and the line is cut at its own
+  // edge as a modeline is.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const said = "Saved the page to disk, with every picture and every page it opened";
+  await lines(page, 420, [["modeline", `<span>Branch main</span><span data-probe="part">${said}</span>`]]);
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  const content = line.locator(".nd-footer-line-content");
+  const part = line.locator('[data-probe="part"]');
+  await line.scrollIntoViewIfNeeded();
+  await expect(line, "the modeline is not cut at 420, so this asks nothing").toHaveAttribute("data-nd-cut", "true");
+  await expect(part, "a modeline names a part that gives way").not.toHaveAttribute("data-nd-gives-way");
+  // A face that finishes loading measures every line again, kind or no kind.
+  await page.evaluate(() => document.fonts.ready);
+  await frames(page);
+  const sizes = async () => [await box(line), await box(content)].map(({ width, height }) => [width, height]);
+  const before = await sizes();
+  await line.evaluate((one) => one.setAttribute("data-nd-kind", "info"));
+  await expect(part, "the line is not measured again as it turns to an info line").toHaveAttribute(
+    "data-nd-gives-way",
+    "",
+  );
+  await expect(line, "the info line is not cut at 420").toHaveAttribute("data-nd-cut", "true");
+  expect(await sizes(), "the line or its content changed size as it turned, so this asks nothing").toEqual(before);
+  expect(await ellipsised(part), "the part that gives way does not end its words in an ellipsis").toBe(true);
+  await line.evaluate((one) => one.setAttribute("data-nd-kind", "modeline"));
+  await expect(part, "the line is not measured again as it turns back to a modeline").not.toHaveAttribute(
+    "data-nd-gives-way",
+  );
+  await expect(line, "the modeline is not cut at 420").toHaveAttribute("data-nd-cut", "true");
+  expect(await sizes(), "the line or its content changed size as it turned back, so this asks nothing").toEqual(before);
+});
+
 /**
  * Turns probe line `at` into a line with a notice of `words`, markup allowed,
  * after `glyph`, as both bodies write one.
