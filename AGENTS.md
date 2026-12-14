@@ -231,9 +231,9 @@ sharing it, a hand-run `cargo build`, another project's sharing a `CARGO_TARGET_
 record — is removed, so such a tool is given a build directory of its own: anywhere, inside the
 target directory too (rust-analyzer's `cargo.targetDir = true`), which the sweep never enters.
 Every cargo a step adds goes through the door, or the sweep removes its units and the next run
-builds them again. `examples/consumer-rust` builds into `examples/` inside the target directory,
-wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it used, so the
-sweep reaches it.
+builds them again; a test fails on a cargo this tool starts any other way. `examples/consumer-rust`
+builds into `examples/` inside the target directory, wherever `CARGO_TARGET_DIR` moves it, and the
+record names the build directory it used, so the sweep reaches it.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
