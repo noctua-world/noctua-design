@@ -156,25 +156,20 @@
   overflow-wrap: anywhere;
 }
 
-/* The glyph takes its box from its size, so one rule per size is all the icon
-   alignment there is. `flex: none` stops it being squeezed by a long label,
-   which is what makes a row of buttons line up at all. The size is written
-   twice, as every glyph's is: the font size and `--nd-glyph-size`, its box in
-   a unit WebKit zooms (`icon-glyph.css`). */
+/* The glyph takes its box from the font size, so one rule per size is all the
+   icon alignment there is. `flex: none` stops it being squeezed by a long
+   label, which is what makes a row of buttons line up at all. */
 .nd-button > .nd-icon-glyph {
   flex: none;
   font-size: var(--noctua-size-small);
-  --nd-glyph-size: var(--noctua-size-small);
 }
 
 .nd-button[data-nd-size="small"] > .nd-icon-glyph {
   font-size: var(--noctua-size-caption);
-  --nd-glyph-size: var(--noctua-size-caption);
 }
 
 .nd-button[data-nd-size="large"] > .nd-icon-glyph {
   font-size: var(--noctua-size-body);
-  --nd-glyph-size: var(--noctua-size-body);
 }
 
 /* A toggle carries both glyphs and the state picks one. Rendered rather than
@@ -185,9 +180,9 @@
   flex: none;
 }
 
-/* Both glyphs are the pair's own size, set on the pair below and inherited:
-   `icon-glyph.css` declares no font size on them, since WebKit does not zoom a
-   declared one, `inherit` included. */
+.nd-button-swap > .nd-icon-glyph {
+  font-size: inherit;
+}
 
 .nd-button-swap > .nd-icon-glyph:last-child,
 .nd-button[aria-pressed="true"] .nd-button-swap > .nd-icon-glyph:first-child {

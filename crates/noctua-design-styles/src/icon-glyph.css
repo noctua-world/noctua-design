@@ -5,62 +5,52 @@
    menu trigger and four cycling scope controls wore them. All five are
    `Button` or `Segmented` now, which cannot be built without a name. */
 
-/* THE BOX IS ITS SIZE IN `rem`, OR `1em` WHERE THAT IS LARGER.
- *
- * The generated `Icon` writes `width="1em" height="1em"`, and every rule that
- * sizes a glyph declares its `font-size`, so the box was that font size.
- * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT. WebKitGTK draws
- * Noctua Central's window and zooms it by the screen's resolution over 96
- * (Safari is the same engine, and was not measured). At a zoom of 1.75 the
- * glyph's `em` was 1/1.75 of what the same declaration gives a `<span>`, so
- * every glyph was drawn at 1/1.75 of the text beside it. Measured in WebKitGTK
- * 2.52 on every page of the site, at 1.25 and 1.75 and at a resolution of 168:
- * every glyph, of every component. Declaring nothing is the one way out —
- * `inherit`, `unset`, `revert` and `revert-layer` are declarations as well, and
- * shrink the same — while an `em` the glyph inherits, a `rem` and a `px` are
- * all zoomed.
- *
- * So each rule that gives a glyph a font size gives `--nd-glyph-size` the same
- * one, and the box is the larger of that and `1em`. Where nothing zooms them
- * apart the two are equal and the box is the font size, as in 0.4.0: in
- * Chromium at any device pixel ratio, and anywhere at a zoom of 1. In WebKit at
- * any zoom the size is zoomed and `1em` is not, so the box is the size. A font
- * size a page sets on a glyph larger than the system's still sizes it; a
- * smaller one does only with `--nd-glyph-size` set to it as well, because
- * WebKit at a zoom makes the system's own size that small too, and nothing a
- * stylesheet can read tells the two apart. `icon.spec.js` plays WebKit's rule
- * in Chromium on every page, and holds what a page's own sizes do.
- *
- * AT NO SPECIFICITY, as the attributes it overrides have none, so a page's own
- * `width` or `height` on a glyph wins as it did. A rule that places a glyph in
- * `em` reads its box instead (`footer.css`), since that `em` is not zoomed. */
-:where(.nd-icon-glyph) {
-  inline-size: max(1em, var(--nd-glyph-size, 0px)); /* allow-literal: `1em` is the glyph's own font size, the box 0.4.0 drew */
-  block-size: max(1em, var(--nd-glyph-size, 0px)); /* allow-literal: `1em` is the glyph's own font size, the box 0.4.0 drew */
-}
-
+/* The generated `Icon` writes `width="1em" height="1em"`, so its box is the
+   font size these rules give it: a step of the type scale whatever the text
+   around it, or a font size a page gives the glyph itself. */
 .nd-icon-glyph {
+  font-size: var(--noctua-size-body);
   flex: none;
 }
 
-/* A GLYPH THAT FOLLOWS ITS TEXT HAS NO FONT SIZE DECLARED AT ALL. A `Rating`'s
-   stars and the pair a toggle `Button` swaps take the size of the text they
-   stand in, which 0.4.0 said with `font-size: inherit` — a declaration, so
-   WebKit drew them unzoomed. Left out of these rules, they inherit the `em`,
-   zoomed, and with no `--nd-glyph-size` their box is that `em`: the text's,
-   whatever a page sets it to. `:where()`, so each rule keeps 0.4.0's
-   specificity. */
-.nd-icon-glyph:not(:where(.nd-rating *, .nd-button-swap > *)) {
-  font-size: var(--noctua-size-body);
-  --nd-glyph-size: var(--noctua-size-body);
-}
-
-.nd-icon-glyph[data-nd-size="small"]:not(:where(.nd-rating *, .nd-button-swap > *)) {
+.nd-icon-glyph[data-nd-size="small"] {
   font-size: var(--noctua-size-small);
-  --nd-glyph-size: var(--noctua-size-small);
 }
 
-.nd-icon-glyph[data-nd-size="large"]:not(:where(.nd-rating *, .nd-button-swap > *)) {
+.nd-icon-glyph[data-nd-size="large"] {
   font-size: var(--noctua-size-h3);
-  --nd-glyph-size: var(--noctua-size-h3);
+}
+
+/* AT A ZOOM THE PAGE SAYS, THE BOX IS `1em` TIMES THAT ZOOM.
+ *
+ * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and every glyph
+ * has one declared: the rules above, a component's, a `Rating`'s and a toggle's
+ * `inherit`, or a page's own. WebKitGTK zooms a page by the screen's resolution
+ * over 96, which is how Noctua Central's window is drawn where a person scales
+ * their text, and there a glyph's `1em` was its font size over the zoom:
+ * 10.29 pixels beside text of 18 at a zoom of 1.75, on every page of the site,
+ * in WebKitGTK 2.52 (Safari is the same engine, and was not measured). A `px`
+ * and a `rem` are zoomed, so a page's own `width` in them is right as it stands.
+ *
+ * No stylesheet can read that a page is zoomed, nor tell a glyph WebKit drew
+ * small from one a page made small, so the page says it: `data-nd-page-zoom`
+ * on an element around its glyphs, and `--nd-page-zoom` there, the zoom WebKit
+ * draws it at. Not `--nd-zoom`, which is a `Lineage` camera's, set on every
+ * scene. NOTHING READS `--nd-page-zoom` OUTSIDE `[data-nd-page-zoom]`, so a
+ * page that says neither draws every glyph as 0.4.0 drew it. Measured in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said: every glyph
+ * on every page of the site is the box it is at a zoom of 1, but two avatars
+ * a turned `Lineage` scene projects otherwise at each zoom, and a font size a
+ * page gives a glyph, larger or smaller than its step, is the size of the
+ * same font size given to a `<span>`.
+ *
+ * Only where the glyph's own attribute is `1em`, so a page's `width` or
+ * `height` attribute sizes the glyph as it did, and at no specificity, so a
+ * page's own rule does too, outside a cascade layer: this is not in one. */
+:where([data-nd-page-zoom] .nd-icon-glyph[width="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  width: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+:where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
 }

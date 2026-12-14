@@ -258,7 +258,6 @@
 
 .nd-tag[data-nd-size="small"] .nd-tag-remove.nd-button > .nd-icon-glyph {
   font-size: var(--noctua-size-caption);
-  --nd-glyph-size: var(--noctua-size-caption);
 }
 
 /* A refused tag. `:has` on the real attribute rather than a second data-flag

@@ -325,7 +325,16 @@
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph {
-  margin-block: calc((var(--noctua-shell-line) - max(1em, var(--nd-glyph-size, 0px))) / 2); /* allow-literal: the glyph's own height, its box in `icon-glyph.css`, which WebKit's zoom reaches where `1em` alone does not */
+  margin-block: calc((var(--noctua-shell-line) - 1em) / 2); /* allow-literal: `1em` is the glyph's own height, which both bodies draw it at */
+}
+
+/* At a zoom a page says, the glyph's `em` is the one WebKit leaves unzoomed
+   (`icon-glyph.css`), so its height is read off the step both bodies draw it
+   at, in `rem`, which is zoomed: the small step, as `Icon { size: Small }`
+   draws it. A font size a page gives this glyph moves it off the line's centre
+   here by half what it adds; where no zoom is said, it stays centred. */
+:where([data-nd-page-zoom]) .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph[height="1em"] { /* allow-literal: the attribute the generated `Icon` writes */
+  margin-block: calc((var(--noctua-shell-line) - var(--noctua-size-small)) / 2);
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-footer-line-said {

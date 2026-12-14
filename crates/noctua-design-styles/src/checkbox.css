@@ -120,7 +120,6 @@
    degrees: six raw lengths for one glyph, and none of them on any scale. */
 .nd-choice-box > .nd-icon-glyph[data-nd-size] {
   font-size: var(--nd-choice-mark);
-  --nd-glyph-size: var(--nd-choice-mark);
   color: var(--nc-color-on-accent);
   opacity: 0;
   /* THICKER THAN EVERY OTHER GLYPH, AND FOR THE REASON THE SET IS THIN.
