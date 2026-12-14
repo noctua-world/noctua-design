@@ -3503,20 +3503,50 @@ fn held() {{
         );
     }
 
+    /// An icon named `name`, whose drawing is in the binary of the payload
+    /// test's example only where that example draws it.
+    fn drawing(name: &str) -> noctua_design_spec::Icon {
+        noctua_design_spec::Icon {
+            name: name.to_owned(),
+            constant: String::new(),
+            export: String::new(),
+            project: String::new(),
+            source: String::new(),
+            file: String::new(),
+            view_box: String::new(),
+            paint: noctua_design_spec::Paint::Stroke,
+            body: format!("<path d=\"{name}\" data-drawn-by=\"the example\"/>"),
+            doc: String::new(),
+            curated: true,
+        }
+    }
+
     /// The payload gate measures the example cargo built, wherever cargo built
     /// it: `CARGO_TARGET_DIR` and `build.target-dir` each move the build out
     /// of `target/`, where a binary an earlier build left is not this build's
     /// and would be measured in its place without a word, and `build.target`
     /// moves it under the name of the target it names. Here the example is
-    /// `a`'s `one`, built as `one_icon` is. Each move is asked in a process of
-    /// its own, as `cargo xtask` runs, its environment that move's alone.
+    /// `a`'s `one`, built and measured as `one_icon` is, drawing the one icon
+    /// `one_icon` draws in a set of the gate's four. Each move is asked in a
+    /// process of its own, as `cargo xtask` runs, its environment that move's
+    /// alone.
     #[test]
     fn the_payload_is_read_where_cargo_built_it() {
         const IN: &str = "NOCTUA_DESIGN_PAYLOAD_IN";
         const MOVED_TO: &str = "NOCTUA_DESIGN_PAYLOAD_MOVED_TO";
         const EARLIER: &str = "an earlier build's binary";
         if let (Some(root), Some(moved)) = (std::env::var_os(IN), std::env::var_os(MOVED_TO)) {
-            let (binary, bytes) = crate::check::release_example(Path::new(&root), "a", "one")
+            let drawings: Vec<noctua_design_spec::Icon> = std::iter::once(crate::check::DRAWN)
+                .chain(crate::check::ABSENT)
+                .map(drawing)
+                .collect();
+            let measured =
+                crate::check::one_icon_is_one_icon(Path::new(&root), ("a", "one"), &drawings);
+            assert!(
+                measured.is_ok(),
+                "the gate does not measure the example cargo built: {measured:?}"
+            );
+            let (binary, _) = crate::check::release_example(Path::new(&root), "a", "one")
                 .unwrap_or_else(|why| panic!("{why}"));
             let canonical = |path: &Path| {
                 std::fs::canonicalize(path)
@@ -3527,11 +3557,6 @@ fn held() {{
                 "the gate measures `{}`, not the example cargo built in `{}`",
                 binary.display(),
                 Path::new(&moved).display()
-            );
-            assert_ne!(
-                bytes,
-                EARLIER.as_bytes(),
-                "the gate measures the bytes an earlier build left"
             );
             return;
         }
@@ -3545,13 +3570,22 @@ fn held() {{
         a_workspace(root, "0.1.0");
         write(
             root,
-            &[(
-                &format!(
-                    "target/release/examples/one{}",
-                    std::env::consts::EXE_SUFFIX
+            &[
+                (
+                    "a/examples/one.rs",
+                    &format!(
+                        "//! One, drawn.\n\nfn main() {{\n    println!(\"{{}}\", {:?});\n}}\n",
+                        drawing(crate::check::DRAWN).body
+                    ),
                 ),
-                EARLIER,
-            )],
+                (
+                    &format!(
+                        "target/release/examples/one{}",
+                        std::env::consts::EXE_SUFFIX
+                    ),
+                    EARLIER,
+                ),
+            ],
         );
         let this = format!(
             "{}::the_payload_is_read_where_cargo_built_it",

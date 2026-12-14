@@ -377,7 +377,7 @@ fn payload(root: &Path, failures: &mut Vec<String>) {
         ),
         (
             "one icon in a release binary is one icon",
-            one_icon_is_one_icon(root, &drawings),
+            one_icon_is_one_icon(root, ONE_ICON, &drawings),
         ),
     ] {
         match outcome {
@@ -393,7 +393,19 @@ fn payload(root: &Path, failures: &mut Vec<String>) {
     }
 }
 
-/// The icon a binary names is in it, and the ones it does not name are not.
+/// The example the payload gate builds and measures: its package, and its
+/// name.
+const ONE_ICON: (&str, &str) = ("noctua-design-icons", "one_icon");
+
+/// The icon `examples/one_icon.rs` draws. Change one, change the other.
+pub(crate) const DRAWN: &str = "menu";
+
+/// Three it does not, from three corners of the set.
+pub(crate) const ABSENT: [&str; 3] = ["dna", "vault", "flask-conical"];
+
+/// The icon a binary names is in it, and the ones it does not name are not:
+/// the binary of the example `example` of `package`, [`ONE_ICON`]'s, which
+/// draws [`DRAWN`] and not one of [`ABSENT`].
 ///
 /// # Why a binary and not a unit test
 ///
@@ -406,15 +418,11 @@ fn payload(root: &Path, failures: &mut Vec<String>) {
 /// icon — in release, and reads the bytes. The positive half matters as much as
 /// the negative one: a needle nobody can find in a binary that genuinely
 /// contains it means the search is broken, not that the payload is small.
-fn one_icon_is_one_icon(
+pub(crate) fn one_icon_is_one_icon(
     root: &Path,
+    (package, example): (&str, &str),
     drawings: &[noctua_design_spec::Icon],
 ) -> Result<String, String> {
-    /// The icon `examples/one_icon.rs` draws. Change one, change the other.
-    const DRAWN: &str = "menu";
-    /// Three it does not, from three corners of the set.
-    const ABSENT: [&str; 3] = ["dna", "vault", "flask-conical"];
-
     let body = |name: &str| {
         drawings
             .iter()
@@ -424,7 +432,7 @@ fn one_icon_is_one_icon(
     };
     let drawn = body(DRAWN)?;
 
-    let (binary, bytes) = release_example(root, "noctua-design-icons", "one_icon")?;
+    let (binary, bytes) = release_example(root, package, example)?;
     let holds = |needle: &str| {
         bytes
             .windows(needle.len())
