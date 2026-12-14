@@ -224,8 +224,9 @@ does not run survives it. Then every profile of the build directories those buil
 directory's own, and a target's under it — each under cargo's own locks, loses every unit no record
 of this compiler names, every unit whose fingerprint names another compiler, every incremental
 directory of no unit kept, and the layout cargo wrote before units had directories of their own;
-and a record of a checkout no longer there keeps nothing and goes. `--spec-only` writes nothing
-down and sweeps nothing. `cargo xtask build --sweep` is the sweep alone, keeping what the last
+and a record of a checkout no longer there keeps nothing and goes, while one that names no checkout
+— another tool's sharing the directory — keeps what it names. `--spec-only` writes nothing down
+and sweeps nothing. `cargo xtask build --sweep` is the sweep alone, keeping what the last
 records name. A build this tool did not make in a directory it sweeps — an editor's `cargo check`
 sharing it, a hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no
 record — is removed, so such a tool is given a build directory of its own: anywhere, inside the
