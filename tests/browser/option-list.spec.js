@@ -1016,6 +1016,106 @@ test("in columns a list released before the frame it is heard again in is not he
   expect(facts.resized, "a released list is heard as its size changes").toBe("");
 });
 
+test("in columns a released list is measured no more as its options, size, class, layout or `fit` change", async ({
+  page,
+}) => {
+  // A RELEASED LIST IS LET GO BY EVERY OBSERVER A MEASURE HEARS IT BY. A list
+  // that fits is heard for its options and for its root's own attributes as
+  // well as for its size, and one released with either still listening went
+  // on being measured at every change it heard: a router or a theme that turns
+  // a class on a node it reuses, or a caller that renders it again in another
+  // size, had the measure's attribute and its hold written on a list the page
+  // had taken back, and its column written back on the root, where nothing
+  // takes it off again. So each change is made while the list is enhanced,
+  // where it is measured, and made again once it is released, where nothing of
+  // a measure's may be written.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await expect(root, "the list does not ask to fit, so this asks nothing").toHaveAttribute("data-nd-fit", "true");
+  await page.evaluate(() => document.fonts.ready);
+  const facts = await root.evaluate(async (one) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const items = one.querySelector(".nd-option-list-items");
+    const column = () => one.style.getPropertyValue("--nd-option-column");
+    await frames();
+    const written = [];
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) written.push(`${record.target.className}: ${record.attributeName}`);
+    });
+    watcher.observe(one, { subtree: true, attributes: true, attributeFilter: ["style", "data-nd-measuring"] });
+    const changes = [
+      [
+        "a name written again",
+        (when) => {
+          items.querySelector(".nd-option-item-label").textContent = `Show, focus or hide the sidebar, ${when}`;
+        },
+      ],
+      [
+        "another size",
+        () => {
+          one.dataset.ndSize = one.dataset.ndSize === "small" ? "medium" : "small";
+        },
+      ],
+      ["another class", () => one.classList.toggle("nd-probe-released")],
+      [
+        "a layout in rows",
+        () => {
+          one.dataset.ndLayout = "rows";
+        },
+      ],
+      [
+        "a layout in columns again",
+        () => {
+          one.dataset.ndLayout = "columns";
+        },
+      ],
+      [
+        "`fit` taken off",
+        () => {
+          delete one.dataset.ndFit;
+        },
+      ],
+      [
+        "`fit` given back",
+        () => {
+          one.dataset.ndFit = "true";
+        },
+      ],
+    ];
+    const heard = async (when) => {
+      const said = {};
+      for (const [what, change] of changes) {
+        written.length = 0;
+        change(when);
+        await frames();
+        said[what] = [...written];
+      }
+      return said;
+    };
+    const measured = column();
+    const enhanced = await heard("enhanced");
+    const { releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    await frames();
+    const released = column();
+    const after = await heard("released");
+    watcher.disconnect();
+    return { measured, enhanced, released, after, column: column(), style: items.getAttribute("style") };
+  });
+
+  expect(facts.measured, "the list was not measured, so this asks nothing").not.toBe("");
+  for (const [what, said] of Object.entries(facts.enhanced)) {
+    expect(said.length, `${what} wrote nothing on an enhanced list, so this asks nothing`).toBeGreaterThan(0);
+  }
+  expect(facts.released, "a released list keeps its column").toBe("");
+  for (const [what, said] of Object.entries(facts.after)) {
+    expect(said, `a released list is measured again at ${what}`).toEqual([]);
+  }
+  expect(facts.column, "a released list has its column written back").toBe("");
+  expect(facts.style, "a style is left on a released list").toBeNull();
+});
+
 test("in columns a list measured inside a transform or a zoom is measured in its own pixels, and no name wraps", async ({
   page,
 }) => {
