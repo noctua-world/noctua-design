@@ -814,8 +814,8 @@ its own under a page's rule for whatever has the focus; and it presses through t
 ring and a block of code's ring are drawn as, with the keyboard's focus and a seat's, to a button
 the panel holds, which is pressed, and to the code, which keeps the focus.
 `tests/browser/tabs.spec.js` holds what `dist/tabs.js` reads a panel as holding: what covers its
-ring and what does not, what placing it would move, which takes the attribute off, and where the
-page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
+ring and what does not, a box lifted by each property the script reads, one each, what placing it
+would move, which takes the attribute off, and where the page placed it; and a page's rule for whatever has the focus placing the ring of a list of choices
 and of a region of its own, and not a log's or a panel's.
 
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written

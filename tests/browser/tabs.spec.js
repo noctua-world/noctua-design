@@ -402,10 +402,37 @@ test("the script says whether what a still panel holds covers its ring, and whet
     },
     { name: "a fill a transform lifts", html: `<div style="transform:translateX(0);${fill}"></div>`, covered: true },
     { name: "a fill an opacity lifts", html: `<div style="opacity:0.99;${fill}"></div>`, covered: true },
+    // EVERY OTHER PROPERTY THAT LIFTS A BOX OVER THE OUTLINE OF ONE THAT HOLDS
+    // IT, one each: a box any of them lifts, at the panel's edge, hid the ring
+    // there, and a reading that missed one drew no box over it.
+    ...[
+      ["a translate", "translate:0 0"],
+      ["a rotate", "rotate:0deg"],
+      ["a scale", "scale:1"],
+      ["a filter", "filter:drop-shadow(0 var(--noctua-space-1) var(--noctua-space-1) var(--nc-color-border))"],
+      ["a backdrop filter", "backdrop-filter:blur(var(--noctua-space-1))"], // allow-literal: a fill the property lifts, read by the script, not a glass of its own
+      ["a clip path", "clip-path:inset(0)"],
+      ["a mask", "mask-image:linear-gradient(var(--nc-color-fg), var(--nc-color-fg))"],
+      ["a perspective", "perspective:var(--noctua-space-64)"],
+      ["a blend mode", "mix-blend-mode:multiply"],
+      ["an isolation", "isolation:isolate"],
+      ["a containment of its paint", "contain:paint"],
+      ["a promise to change its opacity", "will-change:opacity"],
+    ].map(([what, style]) => ({ name: `a fill ${what} lifts`, html: `<div style="${style};${fill}"></div>`, covered: true })),
     {
       name: "a fill a z-index lifts, in a flex box",
       html: `<div style="display:flex"><div style="z-index:1;flex:1;${fill}"></div></div>`,
       covered: true,
+    },
+    {
+      name: "a fill a z-index lifts, in a grid",
+      html: `<div style="display:grid"><div style="z-index:1;${fill}"></div></div>`,
+      covered: true,
+    },
+    {
+      name: "a fill a z-index does not lift, in a block",
+      html: `<div><div style="z-index:1;${fill}"></div></div>`,
+      covered: false,
     },
     {
       name: "a placed fill clear of its edge",
