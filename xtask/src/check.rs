@@ -20,6 +20,11 @@ use std::process::Command;
 
 use crate::{build, gates, references, ui};
 
+/// Where in the target directory the example consumer builds: a directory of
+/// its own, since the consumer is a workspace of its own. `examples/README.md`
+/// gives the command that builds it there.
+const CONSUMER_BUILDS_IN: &str = "examples";
+
 /// The typefaces the packages carry, held to their sources byte for byte.
 fn carried_faces(root: &Path, failures: &mut Vec<String>) -> Result<(), String> {
     let (copies, stale) = crate::faces::drifted(root)?;
@@ -675,7 +680,7 @@ fn outside_consumer(root: &Path) -> Result<(), String> {
     ui::heading("the consumer outside this workspace");
     let line = consumer(
         &example,
-        &crate::sweep::target_directory(root)?.join("examples"),
+        &crate::sweep::target_directory(root)?.join(CONSUMER_BUILDS_IN),
     )?;
     ui::ok(&line);
     ui::gap();
@@ -863,5 +868,52 @@ mod tests {
             "a cargo started past the door builds what the sweep removes after every pass:\n{}",
             past.join("\n")
         );
+    }
+
+    /// The command `examples/README.md` gives for the Rust consumer builds it
+    /// where `check` does: in [`super::CONSUMER_BUILDS_IN`] in the target
+    /// directory, wherever `CARGO_TARGET_DIR` puts that. A build anywhere else
+    /// is in no directory a record names, and nothing would ever sweep it.
+    #[cfg(unix)]
+    #[test]
+    fn the_readme_builds_the_consumer_where_the_gate_does() {
+        let readme = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../examples/README.md"
+        ))
+        .expect("the examples' README");
+        let command = readme
+            .lines()
+            .find(|line| line.starts_with("cargo run --manifest-path examples/consumer-rust/"))
+            .expect("the README gives the command that runs the Rust consumer");
+        // A shell reads the command as a reader's does, and says what follows
+        // `--target-dir` in it.
+        let script = format!(
+            "set -- {command}\n\
+             while [ \"$#\" -gt 1 ] && [ \"$1\" != --target-dir ]; do shift; done\n\
+             printf '%s' \"$2\""
+        );
+        let elsewhere = std::path::Path::new("/a target directory elsewhere");
+        for (moved, expected) in [
+            (Some(elsewhere), elsewhere.join(super::CONSUMER_BUILDS_IN)),
+            (
+                None,
+                std::path::Path::new("target").join(super::CONSUMER_BUILDS_IN),
+            ),
+        ] {
+            let mut shell = std::process::Command::new("sh");
+            shell.arg("-c").arg(&script).env_remove("CARGO_TARGET_DIR");
+            if let Some(moved) = moved {
+                shell.env("CARGO_TARGET_DIR", moved);
+            }
+            let output = shell.output().expect("sh runs");
+            assert!(output.status.success(), "sh could not read `{command}`");
+            assert_eq!(
+                std::path::Path::new(&*String::from_utf8_lossy(&output.stdout)),
+                expected,
+                "with CARGO_TARGET_DIR at {moved:?}, `{command}` builds the consumer where `check` \
+                 does not, and nothing sweeps it"
+            );
+        }
     }
 }
