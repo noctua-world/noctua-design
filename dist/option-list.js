@@ -75,6 +75,14 @@
 // list's size or layout changes, when the list changes size, and when a face
 // finishes loading.
 //
+// EACH MEASURE LAYS THE WHOLE LIST OUT AGAIN, as one column, and the next
+// frame lays it out as columns once more, so a change to the options of a
+// list in `columns` costs a layout that grows with the list, where 0.4.0
+// measured nothing: in Chromium, a list of a thousand options filtered by
+// `hidden` at each keystroke spent between two and three times what 0.4.0
+// spent. So `columns` is for a short list, a menu of shortcuts, and the
+// contract says so; a list in `rows` is never measured.
+//
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
 // column written there makes it shorter in the same frame. An engine that

@@ -14,7 +14,7 @@ export interface OptionListProps {
   name: string;
   /** The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*. */
   label: string;
-  /** How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. Where `dist/option-list.js` runs, a column is as wide as the widest option, so no name wraps while fewer columns would hold it. */
+  /** How the options are laid out: `rows`, one under another, or `columns`, as many as fit. With `dist/option-list.js`, a column is as wide as the widest option. Measuring it lays the whole list out again at each change, so keep a list in `columns` short. */
   layout?: OptionListLayout;
   /** The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum. */
   size?: OptionListSize;

@@ -1087,7 +1087,10 @@ list's root, and the stylesheet takes the larger of it and the floor, `--noctua-
 name never wraps while fewer, wider columns would hold it, and with no script a column is the
 floor. It measures again as the options, the list's `size` or `layout`, its width or a face
 change, and as a name is renamed where it stands, which Dioxus and React do by writing the text an
-option holds and which a list heard only for its children never heard. **A width written where a size is heard is not heard on**: the column it writes from a
+option holds and which a list heard only for its children never heard. **Each measure lays the
+whole list out again**, as one column, so `columns` is for a short list, a menu of shortcuts, as the
+contract says: a list of a thousand options filtered at each keystroke spent between two and three times
+what 0.4.0 did, which measured nothing. **A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
 it stops hearing the list until the next frame, which tells the size then. Written a frame later

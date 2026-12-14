@@ -20261,7 +20261,7 @@ impl Locale {
                     "The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*."
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. Where `dist/option-list.js` runs, a column is as wide as the widest option, so no name wraps while fewer columns would hold it."
+                    "How the options are laid out: `rows`, one under another, or `columns`, as many as fit. With `dist/option-list.js`, a column is as wide as the widest option. Measuring it lays the whole list out again at each change, so keep a list in `columns` short."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum."
@@ -28134,7 +28134,7 @@ impl Locale {
                     "O nome da lista. Obrigatório, porque um `listbox` sem nome dá ao leitor de tela só as palavras *caixa de listagem*."
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "Como as opções são dispostas: `rows`, uma embaixo da outra, ou `columns`, que preenche a largura com quantas colunas couberem. Onde `dist/option-list.js` roda, a coluna tem a largura da opção mais larga, e nenhum nome quebra se menos colunas o cabem."
+                    "Como as opções são dispostas: `rows`, uma embaixo da outra, ou `columns`, quantas couberem. Com `dist/option-list.js`, a coluna tem a largura da opção mais larga. Medi-la dispõe a lista toda de novo a cada mudança, e `columns` é para listas curtas."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "A altura de uma opção: `small`, `medium` ou `large`. Opções são alvos, então os três valores passam do mínimo de 24px da WCAG 2.5.8."
@@ -36169,7 +36169,7 @@ impl Locale {
                     "⟦Thee naamee oof thee liist. Reequuiireed, beecaauusee aa `liistboox` wiith noo naamee giivees aa screeeen reeaadeer oonly thee woord *liist boox*.⟧"
                 }
                 Key::ComponentOptionListPropLayoutDoc => {
-                    "⟦Hoow thee ooptiioons aaree laaiid oouut: `roows`, oonee uundeer aanootheer, oor `cooluumns`, whiich fiills thee wiidth wiith aas maany cooluumns aas fiit. Wheeree `diist/ooptiioon-liist.js` ruuns, aa cooluumn iis aas wiidee aas thee wiideest ooptiioon, soo noo naamee wraaps whiilee feeweer cooluumns woouuld hoold iit.⟧"
+                    "⟦Hoow thee ooptiioons aaree laaiid oouut: `roows`, oonee uundeer aanootheer, oor `cooluumns`, aas maany aas fiit. Wiith `diist/ooptiioon-liist.js`, aa cooluumn iis aas wiidee aas thee wiideest ooptiioon. Meeaasuuriing iit laays thee whoolee liist oouut aagaaiin aat eeaach chaangee, soo keeeep aa liist iin `cooluumns` shoort.⟧"
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "⟦Thee heeiight oof aan ooptiioon: `smaall`, `meediiuum` oor `laargee`. OOptiioons aaree taargeets, soo aall threeee cleeaar WCAAG 2.5.8's 24px miiniimuum.⟧"
