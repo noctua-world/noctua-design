@@ -225,8 +225,8 @@ survives it — without this tool's build, which `dev` would otherwise compile i
 the site. Then every profile of the build directories those builds used — a build directory's own,
 and a target's under it — each under cargo's own locks, loses every unit no record of this compiler
 names, every unit whose fingerprint names another compiler, every incremental directory of no unit
-kept, and the layout cargo wrote before units had directories of their own; and a record of a
-checkout no longer there keeps nothing and goes, while one that names no checkout — another tool's
+kept or left, and the layout cargo wrote before units had directories of their own; and a record of
+a checkout no longer there keeps nothing and goes, while one that names no checkout — another tool's
 sharing the directory — keeps what it names. **A unit started since this checkout's gate last wrote
 its record is left for the next sweep** (or since the run began, where that is earlier): cargo holds
 none of those locks while it runs what it built, and a test run beside the sweep — this checkout's,
