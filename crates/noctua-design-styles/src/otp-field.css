@@ -250,113 +250,25 @@ because a specimen of a `needs_name` component must not render a
 }
 
 .nd-tab-panel {
-  /* How far out over the panel's border the box that draws its ring stands,
-     side by side, as `dist/tabs.js` writes it on a panel with a border.
-     Declared on every panel, so one inside another never takes the outer
-     one's. */
-  --nd-tab-panel-ring-inset: 0;
   padding-block-start: var(--noctua-space-4);
 }
 
-/* A PANEL IS MARKED INSIDE ITS OWN BOX WHERE NOTHING IT HOLDS COVERS THAT,
- * AND OVER WHAT IT HOLDS WHERE THAT IS THE ONE WAY ITS RING SHOWS. It is a
- * region as wide as the tabs, so a ring outside it is cut by whatever holds
- * it, as a window's drawer cuts it. And it holds what a page puts in it: an outline inside it is painted under every
- * placed box it holds, so a block of code or a table's sticky header taken to
- * its edge hid the ring's sides there. So where `dist/tabs.js` reads such a box
- * over the band the ring is drawn in, `data-nd-covered="true"`, the panel's
- * outline is drawn again by a box over the panel, drawn last, which takes the
- * outline the panel has: the system's ring, or the page's own, or none where
- * the page took it away. For as long as that panel has the focus it is a
- * stacking context of its own, so a box it holds that a z-index lifts is lifted
- * inside it and under the ring, never over the page. `dist/tabs.js` makes a
- * panel a stop and a `role="tabpanel"` together.
- *
- * THE BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
- * takes the panel's corners: square, it drew a second ring whose corners stood
- * out past a panel the page had rounded. And a box placed against the panel
- * stands inside its border, where the outline does not, so it stands out over
- * the border as far as `dist/tabs.js` reads the border to be wide: inside it, a
- * second ring ran along a panel the page had bordered.
- *
- * THE RING IS WRITTEN AT 0.4.0'S WEIGHT, a class and a state, on every panel,
- * which is the region's ring (`base.css`) written again for its weight alone:
- * a page's rule on every element that has the focus does not outweigh it, and
- * a page's own rule for its panel, linked after this sheet, does.
- *
- * PLACED ONLY WHERE IT DRAWS THE BOX, AND ONLY WHERE THE PAGE LEFT IT IN THE
- * FLOW. The box is placed against the panel, and a placed box is painted with
- * the placed boxes, in the order of the page: placed, a panel scrolled under a
- * header of the page's own that sticks with no z-index was drawn over the
- * header and took its clicks, at rest and then with the focus, and a box placed
- * inside it was placed against it and not against what held it. 0.4.0's panel
- * was the box in the flow, under the header. So any other panel is that box,
- * with the focus too, and its outline is its ring (below). A covered panel with the focus is painted with the placed boxes, as the
- * box it holds that covers its edge already was. `dist/tabs.js` draws no box
- * where placing the panel would move what it holds: a box placed against
- * something outside the panel, or fixed to the window. Nor where the panel
- * holds more boxes than it reads at a focus, since one it did not read may be
- * such a box: read whole, a large table held the keyboard's way into its
- * panel for a tenth of a second. And it writes
- * `data-nd-in-flow` only where the page left the panel in the flow, read with
- * this sheet's place for it taken away, so a panel the page places, in a layer
- * of its own or in none, stays where the page put it, and the box is placed
- * against it as it stands.
- *
- * ONLY ON A PANEL THAT DOES NOT SCROLL. The box is placed against the panel,
- * and a box placed inside a box that scrolls scrolls with what it holds: on a
- * panel a page gave a height and an overflow, the ring went with the content,
- * its top first and then the whole of it. So the box is drawn only where
- * `dist/tabs.js` has read the panel as still, `data-nd-scrolls="false"`.
- *
- * INSIDE THE PANEL ONLY WHERE THE SCRIPT HAS READ WHAT IT HOLDS. The outline
- * is drawn inside a panel only where `dist/tabs.js` has written
- * `data-nd-covered`: `"true"`, where the box draws it over what the panel
- * holds, and `"false"`, where it read the whole panel and nothing it holds is
- * painted over the band or would move. Any other panel, one that scrolls, one
- * holding more than the script reads, one holding a box that placing it would
- * move, one holding a box with a shadow root, which the script does not
- * enter, or a custom element, whose root may be closed, or one no script has
- * read, has 0.4.0's ring, off its box: inside it, a block of code or a
- * table's sticky header at the panel's edge hid the ring there, which 0.4.0
- * drew whole. A box an engine paints over the outline for a reason its style
- * does not give, a video, a canvas, a meter, a player or a box that scrolls
- * what it holds, covers the band as a lifted box does. Asked in `:where()`,
- * so the rule weighs what 0.4.0's did. */
+/* A PANEL IS MARKED OFF ITS OWN BOX, AS 0.4.0 MARKED IT, square as a region
+ * is (`base.css`), and in the accent, as every region's ring is. It holds what
+ * a page puts in it, and an outline inside a box is painted under every box it
+ * holds that is placed or lifted, or that an engine draws itself: a block of
+ * code or a table's sticky header taken to the panel's edge hid a ring drawn
+ * inside it there. Off the box, nothing the panel holds covers it. What holds a
+ * panel and cuts what stands past its edges, as a window's drawer does, cuts
+ * this ring as it cut 0.4.0's, and gives the panel that much room or draws its
+ * own. No script reads anything for the ring. The rule weighs what 0.4.0's
+ * did, a class and a state, so a page's rule for whatever has the focus does
+ * not outweigh it, and a page's own rule for its panel, linked after this
+ * sheet, does. `dist/tabs.js` makes a panel a stop and a `role="tabpanel"`
+ * together. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
-}
-
-.nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]):where([role="tabpanel"][data-nd-scrolls="false"][data-nd-covered]) {
-  outline-offset: calc(-1 * var(--noctua-focus-width));
-}
-
-/* The box's corners are the panel's, written where the focus is not asked
-   for, as every corner is (`gates::focus_corners`): with no focus no box is
-   drawn, so they round nothing until the ring. */
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]::after {
-  border-radius: inherit;
-}
-
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:is(:focus-visible, [data-nd-seat-focus]) {
-  isolation: isolate;
-}
-
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"][data-nd-in-flow]:is(:focus-visible, [data-nd-seat-focus]) {
-  position: relative;
-}
-
-.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:is(:focus-visible, [data-nd-seat-focus])::after {
-  content: "";
-  position: absolute;
-  inset: var(--nd-tab-panel-ring-inset);
-  z-index: var(--noctua-layer-sticky);
-  outline: inherit;
-  outline-offset: inherit;
-  /* It lies over the whole panel, so a press goes through it to what the
-     panel holds. */
-  pointer-events: none;
 }
 
 /* A RAIL: ONE RAIL WIDE, AND A TAB IS ITS ICON (`NOCTUA.md §12.11`).

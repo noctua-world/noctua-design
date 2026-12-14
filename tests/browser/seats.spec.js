@@ -193,23 +193,12 @@ async function prepare(page) {
     // does neither, by design (`seats.js` says so), so the native half of each
     // comparison would carry a picture the other half never owed. The
     // pseudo-classes are the engine's and no listener can take them away.
-    //
-    // BUT A TAB PANEL'S FOCUS REACHES THE PANEL. Where its ring is drawn,
-    // inside it or off it, is what `dist/tabs.js` reads at the focus and
-    // writes as `data-nd-covered`, so the reading is how the state is drawn,
-    // not what it sets off. A seat's focus is read the same way, by an observer
-    // no listener here reaches. With the keyboard's focus silenced, the panel
-    // was drawn unread, its ring off its box, and the seat's read, inside it.
-    const read = (event) =>
-      event.type === "focus" &&
-      event.target instanceof Element &&
-      event.target.matches('.nd-tab-panel[role="tabpanel"]');
     for (const type of [
       "pointerover", "pointerenter", "pointermove", "pointerout", "pointerleave",
       "mouseover", "mouseenter", "mousemove", "mouseout", "mouseleave",
       "focus", "focusin", "blur", "focusout",
     ]) {
-      window.addEventListener(type, (event) => read(event) || event.stopImmediatePropagation(), true);
+      window.addEventListener(type, (event) => event.stopImmediatePropagation(), true);
     }
 
     /** A selector list, split at the commas that are not inside brackets. */
@@ -923,13 +912,6 @@ const UNSEEN = [
   // No example holds a `Lineage` card that is a link.
   "a.nd-lineage-card:hover",
   "a.nd-lineage-card:focus-visible",
-  // No example's panel holds a placed box at its edge, which is the one panel
-  // whose ring is drawn again by a box over what it holds, placed while it
-  // has the focus. `focus.spec.js` stands a block of code and a table's header
-  // that sticks there.
-  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:focus-visible',
-  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"]:focus-visible::after',
-  '.nd-tab-panel[role="tabpanel"][data-nd-scrolls="false"][data-nd-covered="true"][data-nd-in-flow]:focus-visible',
 ];
 
 /**
@@ -958,14 +940,17 @@ const BLIND = [
   // no role, and there the ring of every focused element already stands where
   // this one does. `focus.spec.js` holds the region, at 480 pixels.
   ".nd-table-scroll:focus-visible",
-  // A tab's panel's ring, the region's ring written again at the weight 0.4.0
-  // gave it, so a page's rule for whatever has the focus does not outweigh it:
-  // with it gone the region's rule draws the same outline. `focus.spec.js`
-  // writes such a rule of the page's own.
+  // A tab's panel's ring, off its box in the accent, as 0.4.0's own rule for
+  // the panel stood it off, written again at that rule's weight, so a page's
+  // rule for whatever has the focus does not outweigh it: with it gone the
+  // sheet's rule for the bare state draws the same outline in the same place.
+  // `focus.spec.js` writes such a rule of the page's own, and reads the ring
+  // off the box.
   ".nd-tab-panel:focus-visible",
-  // A log's ring, for the same reason: the region's ring written again at the
-  // weight 0.4.0's own rule for the log had, which the region's rule, at the
-  // weight of the state alone, draws in the same pixels.
+  // A log's ring, the region's ring written again at the weight 0.4.0's own
+  // rule for the log had, so a page's rule for whatever has the focus does not
+  // outweigh it: the region's rule, at the weight of the state alone, draws it
+  // in the same pixels.
   ".nd-log-lines:focus-visible",
   // A carousel's track's ring, off its box in the accent, as 0.4.0's own rule
   // for the track stood it off, written again at that rule's weight: the

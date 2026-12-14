@@ -21,11 +21,9 @@
  * component spaces with a length of its own, and every zero 0.4.0 shipped,
  * is written outside any layer, as it was.
  *
- * The place a `TabPanel` takes to draw its ring is not here: `dist/tabs.js`
- * asks for it only where the page left the panel in the flow
- * (`otp-field.css`). Nor are the corners a control that draws no box of its
- * own rounds its ring with: they are set with the focus, outside any layer, as
- * 0.4.0 set them (below). */
+ * The corners a control that draws no box of its own rounds its ring with are
+ * not here: they are set with the focus, outside any layer, as 0.4.0 set them
+ * (below). */
 @layer noctua-defaults;
 
 :root {
@@ -109,11 +107,11 @@
  *
  * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
  * a log, a grid and a tree are as wide as what holds them, and rounded they
- * were a frame round the page, so they keep their own corners and are marked
- * inside themselves (below). And a segment inside a joined group shares its
- * edges with its neighbours, so rounded it stood apart from them where they
- * meet. `gates::focus_corners` lets a radius into a rule for the focus only on
- * a line that says why. */
+ * were a frame round the page, so they keep their own corners, and all but a
+ * tab's panel are marked inside themselves (below). And a segment inside a
+ * joined group shares its edges with its neighbours, so rounded it stood apart
+ * from them where they meet. `gates::focus_corners` lets a radius into a rule
+ * for the focus only on a line that says why. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
@@ -134,13 +132,13 @@
   border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
 }
 
-/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a tab's
- * panel, a log, a grid and a tree are as wide as the space they stand in, so a
- * ring outside them is a frame round the page, and whatever holds them cuts it
- * to its corners. Drawn inside, nothing that holds the region cuts the ring,
- * and it is square as a region is. It is drawn in the accent, which stands at
- * 3:1 against the page in both modes: `--nc-color-ring` does not on a light
- * page, and a region's ring is seen against what the region is drawn on.
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a log, a
+ * grid and a tree are as wide as the space they stand in, so a ring outside
+ * them is a frame round the page, and whatever holds them cuts it to its
+ * corners. Drawn inside, nothing that holds the region cuts the ring, and it
+ * is square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on.
  *
  * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
  * region holds that is placed (positioned, or lifted by a transform, an
@@ -150,16 +148,16 @@
  * that the other paints under it: a video, a canvas and a box that scrolls
  * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
  * region has the focus the ring lies over the outermost ring's width of what it
- * holds, words included. So a component whose region holds what a page puts in
- * it, and does not scroll, draws its ring as a box of its own over what it
- * holds (a `TabPanel` that `dist/tabs.js` has read as still and as holding
- * such a box at its edge, and a `CodeBlock`'s surface). A box whose edges
- * what it holds may stand at, and that scrolls it or holds more than a script
- * reads, draws it off its box, as 0.4.0 did (a `Table`, a `Carousel`'s track,
- * and a `TabPanel` that scrolls or that `dist/tabs.js` did not read whole): a
- * box drawn over what a box scrolls scrolls with it. A page's own region that
- * holds a placed box with a fill at its edge gives that box room, or draws its
- * ring over it the same way.
+ * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
+ * its own over the code, whose lines it lays out itself. A box whose edges
+ * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
+ * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
+ * panel, any `role="tabpanel"`, which is left out of the roles here. No
+ * script reads what a panel holds to draw its ring over it: which boxes an
+ * engine paints over an outline is not something a script can read whole, and
+ * each one a reading missed was a ring hidden. A page's own region that holds
+ * a placed box with a fill at its edge gives that box room, or marks the
+ * region off its box the same way.
  *
  * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
  * `:where()`. In 0.4.0 a region of no component took its ring from that rule
@@ -172,7 +170,6 @@
 :where(
     [role="region"],
     [role="listbox"],
-    [role="tabpanel"],
     [role="log"],
     [role="grid"],
     [role="treegrid"],

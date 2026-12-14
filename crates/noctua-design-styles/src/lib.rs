@@ -23,8 +23,9 @@
 //! - a control's corners on whatever has the focus, as in 0.4.0, so the ring
 //!   of a link or a button that draws no box is rounded, a page's own
 //!   included, but on a region and on a segment of a joined group.
-//! - the same ring drawn inside a region, a list of choices, a tab's panel, a
-//!   log, a grid and a tree, whatever their markup.
+//! - the same ring drawn inside a region, a list of choices, a log, a grid and
+//!   a tree, whatever their markup. A tab's panel is left out: its ring stands
+//!   off its box, as in 0.4.0, where nothing it holds covers it.
 //!
 //! All four are low specificity and a consumer's own rules beat them: the
 //! corners and the ring inside a region ask for what they leave out and for

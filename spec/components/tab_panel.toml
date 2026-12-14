@@ -23,52 +23,12 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # both could not have separated them at render either. `CodeBlock` hit the same
 # wall over line numbers, and `Lineage` over its graph.
 #
-# ITS RING IS DRAWN OVER WHAT IT HOLDS, WHERE THAT COVERS IT AND IT DOES NOT
-# SCROLL. `dist/tabs.js` makes a panel a stop, and writes `data-nd-scrolls` on
-# it, `true` or `false`, as it is shown, takes the focus or scrolls. On a still
-# panel the keyboard or a seat gives the focus it writes `data-nd-covered`:
-# `"true"` where a box the panel holds is painted over the band its ring is
-# drawn in, as a block of code or a table's sticky header taken to its edge is,
-# and placing the panel moves nothing it holds. Only there is the outline drawn
-# again by a box over what it holds, which takes no pointer, so a press on a
-# control the panel holds reaches the control. And `"false"` where it read the
-# whole panel and nothing it holds covers that band or would move: there the
-# outline is drawn inside the panel, square. A box placed inside a box that
-# scrolls scrolls with it, so a panel a page makes scroll, or one no script has
-# read, has no `data-nd-covered` and keeps 0.4.0's outline, off its box, which
-# nothing it holds covers. The script reads a few hundred of the boxes a panel
-# holds and no more, because a focus is the keyboard's way in, so a panel
-# holding more keeps that outline too, as does one holding a box placing it
-# would move: a box it did not read may cover the band inside it. So does one
-# holding a box with a shadow root, which the script does not enter, or a
-# custom element, whose root may be closed. A box
-# covers the band where any property that makes it a stacking context lifts
-# it, in either engine, and where an engine paints it over the outline for a
-# reason its style does not give: a video, a canvas, a meter, a player, or a
-# box that scrolls what it holds.
-#
-# THAT BOX STANDS WHERE THE PANEL'S OUTLINE DOES, so the two are one ring. It
-# takes the panel's corners, and it stands out over the panel's border as far
-# as the script reads the border to be wide: on a panel with a border it writes
-# that as `--nd-tab-panel-ring-inset`, when it writes `data-nd-scrolls`.
-# Square and inside the border, it drew a second ring: its corners stood out
-# past a panel the page had rounded, and it ran inside the border of a panel
-# the page had bordered, beside the panel's own.
-#
-# THE RING IS THE PANEL'S OUTLINE, AT 0.4.0'S WEIGHT. The box takes the outline
-# the panel has, so a page's own ring for its panel is the ring, and a page that
-# writes `outline: none` for it has none, as in 0.4.0. A page's rule for
-# whatever has the focus does not outweigh it, and a page's rule for its panel,
-# linked after the system's sheet, does.
-#
-# IT IS PLACED ONLY WHILE IT DRAWS THAT BOX, AND NEVER OVER THE PAGE'S PLACE.
-# The box is placed against the panel, and a placed panel is painted with the
-# placed boxes: placed whenever it had the focus, a panel scrolled under a
-# header of the page's own with no z-index was drawn over the header. Every
-# other panel is the box in the flow 0.4.0 drew, at rest and with the focus.
-# And `dist/tabs.js` writes `data-nd-in-flow` only where the page left the
-# panel in the flow, so a panel the page places, stacked with its siblings,
-# stays where the page put it, whatever order its layers are named in.
+# ITS RING STANDS OFF ITS BOX, AS IN 0.4.0, square as a region's is, in the
+# accent (`otp-field.css`). It holds what a page puts in it, and a ring inside
+# it is painted under any box at its edge that is placed or lifted, or that an
+# engine draws itself, as a block of code or a table's sticky header is. No
+# script reads what it holds for the ring: what holds a panel and cuts what
+# stands past its edges gives it that room, or draws a ring of its own.
 
 [prop.name]
 type = "text"

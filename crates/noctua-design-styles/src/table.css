@@ -41,7 +41,7 @@
   border-radius: 0;
 }
 
-/* THE ONE REGION MARKED OUTSIDE ITSELF. Its header sticks to the top of the box
+/* A REGION MARKED OUTSIDE ITSELF. Its header sticks to the top of the box
    that scrolls and its frozen columns to its start, each on a fill of its own,
    and an outline inside the box is painted under them: the ring's sides were
    gone beside the header row, and its top and start under them once stuck.
