@@ -6,8 +6,9 @@
 // and paint, and that is asked here: how tall a line is, how wide a corner, that
 // nothing draws a border, that four shades are four, what a folded footer is
 // and what opens it, that a cut line ends in an ellipsis, when the control
-// that expands a line shows, and that an expanded notice is drawn as 0.4.0's
-// rules draw it (`tests/browser/footer-0.4.0.css`). And what a screen reader
+// that expands a line shows, and that an expanded notice, and a notice of one
+// line with no script, is drawn as 0.4.0's rules draw it
+// (`tests/browser/footer-0.4.0.css`). And what a screen reader
 // is told, read from the engine's own accessibility tree: a notice, and never
 // what a pointer or a keyboard is on (`NOCTUA.md §12.6`).
 
@@ -2175,6 +2176,16 @@ const PAGE_RULES = [
 /** The query a page asks for the sheet with 0.4.0's bands in place of these. */
 const AS_IN_040 = "nd-as-in-0.4.0";
 
+/**
+ * The sheet the site serves, its bands, and the same sheet with each band of
+ * `tests/browser/footer-0.4.0.css` in place of the band of the same name.
+ */
+function sheets() {
+  const served = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
+  const { lead, named } = bands(served);
+  return { served, named, asIn040: lead + named.map(([name, band]) => V040.get(name) ?? band).join("") };
+}
+
 for (const scale of [1, 1.75]) {
   test(`an expanded notice is laid out by 0.4.0's rules, a page's own included, at a scale of ${scale}`, async ({
     browser,
@@ -2208,15 +2219,13 @@ for (const scale of [1, 1.75]) {
     test.setTimeout(120_000);
     const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
-    const served = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
-    const { lead, named } = bands(served);
+    const { served, named, asIn040 } = sheets();
     for (const name of V040.keys()) {
       expect(
         named.map(([one]) => one),
         `the site's sheet has no band from ${name}`,
       ).toContain(name);
     }
-    const asIn040 = lead + named.map(([name, band]) => V040.get(name) ?? band).join("");
     expect(asIn040, "0.4.0's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
     let asked = 0;
     await page.route(
@@ -2440,3 +2449,154 @@ for (const scale of [1, 1.75]) {
     await context.close();
   });
 }
+
+test("a notice's words a page cuts itself are cut as 0.4.0 cut them with no script, and end in an ellipsis on a cut line", async ({
+  page,
+}) => {
+  // AN ELLIPSIS ONLY WHERE THE SCRIPT CUTS THE LINE OR READS IT. 0.4.0 wrote
+  // no `text-overflow` on a notice's words, so a page that cut them itself,
+  // with an `overflow` of its own, had them cut at their edge, through a
+  // letter. Written on every line of one line, the system's ellipsis came to
+  // that page with no script and nothing asking for it: "The setting" was
+  // drawn "The sett…". So with no script the line is drawn as 0.4.0's rules
+  // (`tests/browser/footer-0.4.0.css`) draw it, and the words' overflow and
+  // ellipsis are what those rules make them, whatever the page says of their
+  // overflow. On a line the script cuts, they end in an ellipsis all the same.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { asIn040 } = sheets();
+  await page.route(
+    (url) => url.searchParams.has(AS_IN_040),
+    (route) => route.fulfill({ status: 200, contentType: "text/css", body: asIn040 }),
+  );
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  /** Links the sheet with 0.4.0's bands, or the site's own again, and waits for it. */
+  const link = (as040) =>
+    page.evaluate(
+      ([on, query]) => {
+        const sheet = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+          new URL(one.href).pathname.endsWith("/components.css"),
+        );
+        if (!sheet) throw new Error("the page links no components.css");
+        const to = new URL(sheet.href);
+        if (on) to.searchParams.set(query, "");
+        else to.searchParams.delete(query);
+        if (to.href === sheet.href) throw new Error(`the page already links ${to.href}`);
+        return new Promise((done, fail) => {
+          sheet.addEventListener("load", done, { once: true });
+          sheet.addEventListener("error", () => fail(new Error(`${to.href} did not load`)), { once: true });
+          sheet.href = to.href;
+        });
+      },
+      [as040, AS_IN_040],
+    );
+  const said = "The setting was saved, and every page that shows it was opened again with the new value.";
+  for (const [name, rule] of [
+    ["nothing of the page's", ""],
+    ["the page's own `overflow: hidden` on the words", ".nd-footer-line-said { overflow: hidden; }"],
+    ["the page's own `overflow: clip` on the words", ".nd-footer-line-said { overflow: clip; }"],
+  ]) {
+    await lines(page, 420, [["info", "Saved"]]);
+    await noticed(page, 0, glyph, said);
+    // THE PAGE'S OWN SHEET, after the system's.
+    await page.evaluate((text) => {
+      document.querySelector('[data-probe="rule"]')?.remove();
+      const sheet = document.createElement("style");
+      sheet.dataset.probe = "rule";
+      sheet.textContent = text;
+      document.head.append(sheet);
+    }, rule);
+    const line = page.locator('[data-probe="line-0"]');
+    const words = line.locator(".nd-footer-line-said");
+    const drawn = async () => {
+      await frames(page);
+      return {
+        shot: await line.screenshot(),
+        style: await words.evaluate((one) => {
+          const style = getComputedStyle(one);
+          return { overflowX: style.overflowX, overflowY: style.overflowY, textOverflow: style.textOverflow };
+        }),
+      };
+    };
+    const past = await line.evaluate((root) => {
+      const range = document.createRange();
+      range.selectNodeContents(root.querySelector(".nd-footer-line-said"));
+      const notice = root.querySelector(".nd-footer-line-notice").getBoundingClientRect();
+      return range.getBoundingClientRect().right - notice.right;
+    });
+    expect(past, `${name}: the notice fits, so this asks nothing`).toBeGreaterThan(0);
+
+    // WITH NO SCRIPT, as 0.4.0's rules draw it.
+    const now = await drawn();
+    await link(true);
+    const then = await drawn();
+    await link(false);
+    expect(now.shot.equals(then.shot), `${name}: with no script, the line is drawn otherwise than 0.4.0 drew it`).toBe(
+      true,
+    );
+    expect(await ellipsised(words), `${name}: with no script, the words end in an ellipsis`).toBe(false);
+    expect(now.style, `${name}: with no script, the words' overflow and ellipsis are not 0.4.0's`).toEqual(then.style);
+
+    // WITH THE SCRIPT, the line is cut and says so.
+    await script(page, "enhanceFooterLines");
+    await expect(line, `${name}: the cut notice is not measured`).toHaveAttribute("data-nd-cut", "true");
+    await frames(page);
+    expect(await ellipsised(words), `${name}: on a line the script cuts, the words end in no ellipsis`).toBe(true);
+  }
+  await page.evaluate(() => document.querySelector('[data-probe="rule"]')?.remove());
+});
+
+test("a notice is cut at a width whichever way it came there", async ({ page }) => {
+  // A NOTICE'S WORDS ARE READ WHERE THE ELLIPSIS WOULD END THEM. They end in
+  // one only on a line the script cuts or reads, and the script reads the line
+  // with `data-nd-measuring`, so it holds them to their own content edge
+  // whether the line is cut yet or not. Ended in one on a cut line alone, they
+  // were read on a line that fits against the notice's padding edge: words
+  // that reach into the notice's end padding and no further were whole when
+  // the line came from a wider width and cut when it came from a narrower one,
+  // two answers for one width, and the one a reader saw hung on the width
+  // before.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page);
+  const glyph = await page.locator(".nd-footer-line-content > .nd-icon-glyph").first().evaluate((one) => one.outerHTML);
+  await lines(page, 900, [["info", "Saved"]]);
+  await noticed(page, 0, glyph, "Close the page and every page it opened, then open the help.");
+  await script(page, "enhanceFooterLines");
+  const line = page.locator('[data-probe="line-0"]');
+  const notice = line.locator(".nd-footer-line-notice");
+  await line.scrollIntoViewIfNeeded();
+  // The footer's width at which the words end half way into the notice's end
+  // padding: past their own content edge, where the ellipsis is drawn, and
+  // short of the edge the notice cuts at.
+  const band = await notice.evaluate((one) => {
+    const range = document.createRange();
+    range.selectNodeContents(one.querySelector(".nd-footer-line-said"));
+    const end = Number.parseFloat(getComputedStyle(one).paddingRight);
+    const inner = one.getBoundingClientRect().right - end;
+    const footer = one.closest(".nd-footer").getBoundingClientRect().width;
+    return { width: footer + (range.getBoundingClientRect().right - inner) - end / 2, end };
+  });
+  expect(band.end, "the notice has no end padding, so this asks nothing").toBeGreaterThan(1);
+  const at = async (inline) => {
+    await page.evaluate((width) => {
+      document.querySelector('[data-probe="footer"]').style.inlineSize = `${width}px`;
+    }, inline);
+    await frames(page);
+  };
+  await expect(line, "the notice at 900 is cut, so this asks nothing").not.toHaveAttribute("data-nd-cut");
+  await at(band.width);
+  const fromWide = await line.getAttribute("data-nd-cut");
+  await at(band.width / 2);
+  await expect(line, "the notice at half the width is not cut, so this asks nothing").toHaveAttribute(
+    "data-nd-cut",
+    "true",
+  );
+  await at(band.width);
+  const fromNarrow = await line.getAttribute("data-nd-cut");
+  expect(fromWide, "come to from a wider width, the notice is read otherwise than from a narrower one").toBe(
+    fromNarrow,
+  );
+  expect(fromNarrow, "words past where the ellipsis ends them are not counted").toBe("true");
+  expect(await ellipsised(line.locator(".nd-footer-line-said")), "the cut notice ends in no ellipsis").toBe(true);
+});
