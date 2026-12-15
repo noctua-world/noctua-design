@@ -934,6 +934,73 @@ mod tests {
         );
     }
 
+    /// The step runs the consumer under that hold, with a file left in each
+    /// directory [`super::CONSUMER_WRITES`] names: a consumer that empties
+    /// each before it writes it passes, with the last line it said, and one
+    /// that writes over what is there fails, naming each file that survived.
+    /// Each is a crate of its own, built and run by the step as it builds
+    /// and runs the real one. A step that left no file first, or ran the
+    /// consumer outside the hold, would pass the second.
+    #[test]
+    fn the_consumer_step_runs_the_consumer_under_that_hold() {
+        let scratch = noctua_design_scratch::Scratch::new("check-consumer-step");
+        let target = scratch.path().join("target");
+        let a_consumer = |name: &str, emptied: bool| {
+            let directory = scratch.path().join(name);
+            let empties = if emptied {
+                "let _ = std::fs::remove_dir_all(&out);\n        "
+            } else {
+                ""
+            };
+            let main = format!(
+                "//! A consumer.\n\n\
+                 fn main() {{\n    \
+                     for written in {writes:?} {{\n        \
+                         let out = std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(written);\n        \
+                         {empties}std::fs::create_dir_all(&out).expect(\"made\");\n        \
+                         std::fs::write(out.join(\"base.html\"), \"this run's\").expect(\"written\");\n    \
+                     }}\n    \
+                     println!(\"an earlier line\\nthe consumer ran\\n\");\n\
+                 }}\n",
+                writes = super::CONSUMER_WRITES,
+            );
+            std::fs::create_dir_all(directory.join("src")).expect("a writable scratch");
+            std::fs::write(
+                directory.join("Cargo.toml"),
+                format!(
+                    "[workspace]\n\n[package]\nname = \"{name}\"\nversion = \"0.0.0\"\n\
+                     edition = \"2024\"\n"
+                ),
+            )
+            .expect("a writable scratch");
+            std::fs::write(directory.join("src/main.rs"), main).expect("a writable scratch");
+            directory
+        };
+
+        let empties = a_consumer("empties", true);
+        assert_eq!(
+            super::consumer(&empties, &target),
+            Ok("the consumer ran".to_owned()),
+            "a consumer that empties what it writes was refused"
+        );
+        let writes_over = a_consumer("writes-over", false);
+        let kept = super::consumer(&writes_over, &target);
+        assert!(
+            kept.as_ref().is_err_and(|why| {
+                super::CONSUMER_WRITES.iter().all(|written| {
+                    why.contains(
+                        &writes_over
+                            .join(written)
+                            .join(super::LEFT_BEFORE)
+                            .display()
+                            .to_string(),
+                    )
+                })
+            }),
+            "the step passed a consumer that wrote over what an earlier run left: {kept:?}"
+        );
+    }
+
     #[test]
     fn the_corpus_is_held_to_the_checksum_recorded_for_it() {
         let corpus = b"match\tab\tlab Ab\t4-5\n";
