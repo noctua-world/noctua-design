@@ -218,12 +218,14 @@ that zoom, so its lines are as heavy as at no zoom. Say it only where WebKit
 draws the page at that zoom: elsewhere a declared font size and a stroke width
 are zoomed, and an icon said to be zoomed is drawn that much larger and its
 lines that much lighter. A page that says nothing draws every icon as 0.4.0
-did. Where it is said, a rule of the page's own that sizes an icon or gives it
-a stroke width wins outside a cascade layer, and a rule in one does not; WebKit
-zooms a stroke width the page gives, as before. This is for a page's zoom only:
-under a CSS `zoom` on an element, WebKit draws an icon at its unzoomed size and
-its lines that zoom times as heavy, as 0.4.0 did, and `data-nd-page-zoom` is
-not for it.
+did. The attribute with no zoom reaching it, as where a policy refuses the
+inline style above, is a zoom of 1: every icon keeps the box and the weight it
+has where nothing is said. Where the zoom is said, a rule of the page's own
+that sizes an icon or gives it a stroke width wins outside a cascade layer, and
+a rule in one does not; WebKit zooms a stroke width the page gives, as before.
+This is for a page's zoom only: under a CSS `zoom` on an element, WebKit draws
+an icon at its unzoomed size and its lines that zoom times as heavy, as 0.4.0
+did, and `data-nd-page-zoom` is not for it.
 
 ### With Tailwind
 

@@ -44,6 +44,14 @@
  * page gives a glyph, larger or smaller than its step, is the size of the
  * same font size given to a `<span>`.
  *
+ * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
+ *
  * Only where the glyph's own attribute is `1em`, so a page's `width` or
  * `height` attribute sizes the glyph as it did, and at no specificity, so a
  * page's own rule does too, outside a cascade layer: this is not in one. */

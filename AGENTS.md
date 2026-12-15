@@ -2383,11 +2383,14 @@ anything.
   width, and the tick's, its weight over it (`icon-glyph.css`, `checkbox.css`). A component that
   gives a glyph a weight of its own says it over the zoom beside its rule, at that rule's weight
   and after it, so a page's own rule that beat it still does. Nothing reads `--nd-page-zoom`
-  without `data-nd-page-zoom`, so a page that says neither is 0.4.0's. Not `--nd-zoom`, a
-  `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit still draws a glyph
-  unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on every page, said
-  and unsaid, and `choices.spec.js` the tick's, said on each element around it; and each asks that
-  a page's own weight outside a cascade layer that won in 0.4.0 still wins where the zoom is said.
+  without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
+  `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
+  refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
+  `unset` there, a box of `auto` and a line of 1. Not `--nd-zoom`, a `Lineage` camera's, and not
+  a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and its lines
+  heavier. `icon.spec.js` plays both rules in Chromium on every page, said, unsaid and said with
+  no zoom, and `choices.spec.js` the tick's, said on each element around it; and each asks that a
+  page's own weight outside a cascade layer that won in 0.4.0 still wins where the zoom is said.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

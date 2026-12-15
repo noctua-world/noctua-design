@@ -60,9 +60,10 @@ icon's box is then `1em` times it, and the stroke width of an icon and of a
 `Checkbox`'s tick is its weight over it, which WebKit zooms back to the weight.
 Only there: elsewhere a declared font size and a stroke width are zoomed, and
 an icon said to be zoomed is drawn that much larger and its lines that much
-lighter. A page that says nothing draws every icon as 0.4.0 did. This is for a
-page's zoom only, not a CSS `zoom` on an element, under which WebKit draws an
-icon as 0.4.0 did.
+lighter. A page that says nothing draws every icon as 0.4.0 did, and the
+attribute with no zoom reaching it, as where a policy refuses that inline style,
+is a zoom of 1. This is for a page's zoom only, not a CSS `zoom` on an element,
+under which WebKit draws an icon as 0.4.0 did.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
