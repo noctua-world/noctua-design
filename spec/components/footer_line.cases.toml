@@ -1,8 +1,9 @@
 # What a `FooterLine` has to be, in both languages, in a real browser.
 #
-# The line ships no script: the caller turns `expanded`, and the press reaches
-# it through `action`. So a case asks what the markup says in each state, and
-# that a press on the control changes nothing by itself.
+# The caller turns `expanded`, and the press reaches it through `action`. So a
+# case asks what the markup says in each state, and that a press on the control
+# changes nothing by itself. The one script the line ships measures, and a case
+# asks what it wrote on a line cut and on a line that fits.
 
 [[case]]
 name = "a line with nothing to expand has no control"
@@ -62,6 +63,13 @@ children = "Close the page"
 expect = { attrs = { "data-nd-notice" = "true", "data-nd-expanded" = "true" }, visible = [".nd-footer-line-notice", ".nd-footer-line-content"] }
 
 [[case]]
+name = "an expanded notice that wraps keeps its glyph first, beside its words"
+note = "The glyph and the words are the notice's two parts, in that order, so the words wrap beside the glyph and not under it, however many lines they take."
+props = { kind = "info", live = true, notice = "Saved. The change is kept, and this line says so until the next one arrives.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Ready"
+expect = { visible = [":scope > .nd-footer-line-notice > .nd-icon-glyph:first-child + .nd-footer-line-said:last-child", ":scope > .nd-footer-line-toggle"] }
+
+[[case]]
 name = "a notice on a line that is not live is drawn and not announced"
 note = "`live` says whether the line speaks. A caller may show a notice on a line a screen reader is told about some other way."
 props = { kind = "info", notice = "Saved." }
@@ -81,3 +89,42 @@ note = "A line that follows a pointer changes on every movement, and a live regi
 props = { kind = "info" }
 children = "Saved."
 expect = { hidden = ["[role]"] }
+
+[[case]]
+name = "a line that holds more than it shows says it is cut"
+note = "The control that expands the line shows while `data-nd-cut` is there, so a reader sees there is more without hovering first."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else."
+expect = { attrs = { "data-nd-cut" = "true" } }
+
+[[case]]
+name = "a line that shows all it holds is not cut"
+note = "The control stays hidden until a pointer or the focus reaches the line while there is nothing more to show."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Saved."
+expect = { absent = ["data-nd-cut"] }
+
+[[case]]
+name = "words in the last part, after a glyph, say the line is cut"
+note = "The last part gives way first and ends its words in an ellipsis. A line that did not say so would hide the control at rest."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+expect = { attrs = { "data-nd-cut" = "true" } }
+
+[[case.child]]
+component = "Icon"
+props = { icon = "info", size = "small" }
+
+[[case.child]]
+component = "Text"
+text = "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else."
+
+[[case]]
+name = "a small control in a line is no cut"
+note = "A small `Button` can be taller than the line by its border, and hides nothing. A cut there would show the control at rest."
+props = { kind = "info", expandable = true, expand_label = "Show all of it", collapse_label = "Show one line" }
+children = "Saved."
+expect = { absent = ["data-nd-cut"] }
+
+[[case.child]]
+component = "Button"
+props = { label = "Undo", size = "small" }

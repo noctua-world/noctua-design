@@ -1,0 +1,27 @@
+# What a `Prose` has to write, in both languages, in a real browser.
+#
+# It answers no key and holds no state. These are here because the stylesheet
+# reads the column's caps off its attributes, and `wide` is written only when it
+# is on: a column that does not ask for it is the markup it was. Where each
+# block lands is geometry, and `prose.spec.js` measures it.
+
+[[case]]
+name = "a column with no props writes the reading measure and no room for wide blocks"
+note = "The markup 0.4.0 wrote: the measure and the flow, and nothing about wide blocks, so every block inside keeps the measure."
+props = {}
+children = "A paragraph of prose."
+expect = { attrs = { class = "nd-prose-block", "data-nd-measure" = "default", "data-nd-flow" = "false" }, absent = ["data-nd-wide"], text = "A paragraph of prose." }
+
+[[case]]
+name = "a wide column says so beside its measure"
+note = "The stylesheet reads the two together: the measure for the text, and `wide` for the table, the block of code and the picture."
+props = { wide = true, flow = true }
+children = "A paragraph of prose."
+expect = { attrs = { "data-nd-measure" = "default", "data-nd-flow" = "true", "data-nd-wide" = "true" } }
+
+[[case]]
+name = "a column that turns wide off writes none"
+note = "Off is the absence of the attribute and never its `false`, so the markup is the one a column that never asked writes."
+props = { wide = false, measure = "lead" }
+children = "A paragraph of prose."
+expect = { attrs = { "data-nd-measure" = "lead" }, absent = ["data-nd-wide"] }

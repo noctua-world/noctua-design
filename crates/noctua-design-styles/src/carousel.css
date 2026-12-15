@@ -75,9 +75,18 @@
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring. */
+   extra stop before every slide. The runtime decides; this draws the ring.
+
+   OFF THE TRACK, AS 0.4.0 DREW IT, square as the track is, and in the accent,
+   as every region's ring is (`base.css` says why). The track scrolls the
+   slides a page gives it, and an outline inside a box is painted under every
+   box it holds that is placed or lifted: drawn inside, the ring was gone under
+   a card placed for a caption laid over it, or a picture an opacity dims. A
+   box drawn over what a box scrolls would scroll with it. So the ring stands
+   off the box, whole over anything the slides hold, as a `Table`'s does, and
+   what holds a carousel gives it that much room. */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 
@@ -183,10 +192,13 @@
   inline-size: var(--noctua-space-4);
 }
 
+/* WITH THE FOCUS ITS CORNERS ARE A PILL, as the controls beside it are, so the
+   ring is the dot's shape, in this rule, as 0.4.0 wrote it (`base.css` says
+   why). At rest it has none, so a glass dot's pane is square, as in 0.4.0. */
 .nd-carousel-dot:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-carousel-counter {

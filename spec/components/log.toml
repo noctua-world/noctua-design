@@ -73,7 +73,7 @@ doc = "Set by the script while following has stopped, because the reader scrolle
 [a11y]
 needs_name = true
 notes = """
-The lines are a `role="log"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it. The resume control is a `<button>` outside it.
+The lines are a `role="log"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it, and its focus ring is drawn inside it. The resume control is a `<button>` outside it.
 """
 
 [keyboard]

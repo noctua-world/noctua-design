@@ -256,6 +256,7 @@ pub fn is_custom(component: &Component) -> bool {
             | "List"
             | "ListItem"
             | "Blockquote"
+            | "Prose"
             | "Del"
             | "Ins"
             | "Checkbox"
@@ -361,6 +362,7 @@ pub fn dioxus_body(sink: &mut String, component: &Component) {
         "List" => list_dioxus(out),
         "ListItem" => list_item_dioxus(out),
         "Blockquote" => blockquote_dioxus(out),
+        "Prose" => out.push_str(PROSE_DIOXUS),
         "Del" => edit_dioxus(out, "del", "nd-del"),
         "Ins" => edit_dioxus(out, "ins", "nd-ins"),
         "Checkbox" => choice_dioxus(out, CHECKBOX),
@@ -461,6 +463,7 @@ pub fn react_body(sink: &mut String, component: &Component) {
         "List" => list_react(out),
         "ListItem" => list_item_react(out),
         "Blockquote" => blockquote_react(out),
+        "Prose" => out.push_str(PROSE_REACT),
         "Del" => edit_react(out, "del", "nd-del"),
         "Ins" => edit_react(out, "ins", "nd-ins"),
         "Checkbox" => choice_react(out, CHECKBOX),
@@ -3821,6 +3824,12 @@ const MATCH_TEXT_REACT: &str = r#"  const root = ["nd-match-text", className].fi
 /// A list that is its own tab stop carries `tabindex="0"` and no option does:
 /// the active option is named by `aria-activedescendant`, which the script
 /// writes. A list another control drives carries none, so a Tab walks past it.
+///
+/// # `data-nd-fit` is written only when it is on
+///
+/// A list that does not ask for its columns to be measured is the markup 0.4.0
+/// wrote, with no attribute saying `false`, and `dist/option-list.js` measures
+/// only a list that carries `data-nd-fit="true"` when it is enhanced.
 const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {class}");
     let root = root.trim().to_owned();
 
@@ -3830,6 +3839,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
             "data-nd-option-list": "{name}",
             "data-nd-layout": layout.as_str(),
             "data-nd-size": size.as_str(),
+            "data-nd-fit": fit.then_some("true"),
             ul {
                 class: "nd-option-list-items",
                 id: "{name}",
@@ -3861,6 +3871,7 @@ const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
       "data-nd-option-list": name,
       "data-nd-layout": layout_,
       "data-nd-size": size_,
+      "data-nd-fit": fit ? "true" : undefined,
       ...rest,
     },
     h(
@@ -4270,6 +4281,50 @@ const PROMPT_REACT: &str = r#"  const root = ["nd-prompt", className].filter(Boo
   );
 "#;
 
+// --- Prose --------------------------------------------------------------------
+
+/// The reading column.
+///
+/// # Why it is written here
+///
+/// For one attribute. The derived body writes a bool as `"true"` or `"false"`
+/// on every element, and `wide` is written only when it is on, so a column that
+/// does not ask for it is the markup it was before there was one. Everything
+/// else is what the derived body wrote, in the order it wrote it, so a
+/// caller's own attribute still loses to the measure and the flow in React.
+const PROSE_DIOXUS: &str = r#"    let root = format!("nd-prose-block {class}");
+    let root = root.trim().to_owned();
+
+    rsx! {
+        div {
+            class: "{root}",
+            "data-nd-measure": measure.as_str(),
+            "data-nd-flow": if flow { "true" } else { "false" },
+            // Only when on: a column that does not ask for room for its wide
+            // blocks is the markup it was before there was any.
+            "data-nd-wide": wide.then_some("true"),
+            {children}
+        }
+    }
+"#;
+
+/// The same column, in React.
+const PROSE_REACT: &str = r#"  const root = ["nd-prose-block", className].filter(Boolean).join(" ");
+
+  return h(
+    "div",
+    {
+      className: root,
+      ...rest,
+      "data-nd-measure": String(measure ?? "default"),
+      "data-nd-flow": String(flow ?? false),
+      // See the Dioxus half: written only when on.
+      "data-nd-wide": wide ? "true" : undefined,
+    },
+    children,
+  );
+"#;
+
 // --- Drawer -------------------------------------------------------------------
 
 /// The panel along one edge of a window.
@@ -4318,6 +4373,9 @@ const DRAWER_DIOXUS: &str = r#"    let root = format!("nd-drawer {class}");
             "data-nd-side": side.as_str(),
             "data-nd-collapsed": if collapsed { "true" } else { "false" },
             "data-nd-share": share,
+            // Only when on: a drawer that does not ask for a ceiling is the
+            // markup it was before there was one.
+            "data-nd-ceiling": ceiling.then_some("true"),
             div { class: "nd-drawer-panel", {children} }
         }
     }
@@ -4342,6 +4400,8 @@ const DRAWER_REACT: &str = r#"  const root = ["nd-drawer", className].filter(Boo
       "data-nd-side": side ?? "bottom",
       "data-nd-collapsed": String(collapsed ?? false),
       "data-nd-share": share_,
+      // See the Dioxus half: written only when on.
+      "data-nd-ceiling": ceiling ? "true" : undefined,
       ...rest,
     },
     // See the Dioxus half: the one thing in the track that slides.
@@ -13530,7 +13590,7 @@ const MESSAGE_BAR_REACT: &str = r#"  const alert_ = alert ?? false;
 
 // --- Icon ---------------------------------------------------------------------
 
-/// One vendored drawing, in a box the text around it decides.
+/// One vendored drawing, in a box a step of the type scale decides.
 ///
 /// # Why it is authored rather than derived
 ///
@@ -13566,15 +13626,18 @@ const ICON_DIOXUS: &str = r#"    let root = format!("nd-icon-glyph {class}");
             "data-nd-icon": icon.name,
             "data-nd-size": size.as_str(),
             view_box: icon.view_box,
-            // `1em`, so the box comes from whatever contains it and one class
-            // covers every context. `data-nd-size` sets that `em`.
+            // `1em`, so the box is the glyph's own font size: the step
+            // `data-nd-size` names in `icon-glyph.css`, whatever the text
+            // around it, or a size a component or a page gives the glyph.
+            // That sheet's rule for a zoom a page says matches this `1em`.
             width: "1em",
             height: "1em",
             fill: if icon.filled { "currentColor" } else { "none" },
             stroke: if icon.filled { "none" } else { "currentColor" },
             // FROM THE SPEC, NOT FROM HERE. `spec/icons.toml` decides the
             // weight, and three places draw it: this body, the React one, and
-            // the documentation page's variant grid.
+            // the documentation page's variant grid. `icon-glyph.css`'s rule
+            // for a zoom a page says is keyed on this attribute's value.
             stroke_width: STROKE_WIDTH,
             stroke_linecap: "round",
             stroke_linejoin: "round",
@@ -13613,7 +13676,8 @@ const ICON_REACT: &str = r#"  const size_ = size ?? "medium";
     height: "1em",
     fill: icon.filled ? "currentColor" : "none",
     stroke: icon.filled ? "none" : "currentColor",
-    // See the Dioxus half: the weight is `spec/icons.toml`'s.
+    // See the Dioxus half: the weight is `spec/icons.toml`'s, and the
+    // sheet's rule for a zoom a page says is keyed on it.
     strokeWidth: ICON_STROKE_WIDTH,
     strokeLinecap: "round",
     strokeLinejoin: "round",

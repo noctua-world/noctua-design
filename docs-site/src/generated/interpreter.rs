@@ -1413,6 +1413,7 @@ fn drawer(
         .pick(props, "side", &DrawerSide::ALL, DrawerSide::as_str)
         .unwrap_or_default();
     let share_ = scope.find(props, "share");
+    let ceiling_ = scope.flag(props, "ceiling").unwrap_or(false);
     let collapsed_ = scope.flag(props, "collapsed").unwrap_or(false);
     let class_ = scope.find(props, "class").unwrap_or_default();
 
@@ -1423,6 +1424,7 @@ fn drawer(
             label: label_,
             side: side_,
             share: share_,
+            ceiling: ceiling_,
             collapsed: collapsed_,
             class: class_,
             {render(children, scope)}
@@ -2845,6 +2847,7 @@ fn option_list(
             OptionListLayout::as_str,
         )
         .unwrap_or_default();
+    let fit_ = scope.flag(props, "fit").unwrap_or(false);
     let size_ = scope
         .pick(props, "size", &OptionListSize::ALL, OptionListSize::as_str)
         .unwrap_or_default();
@@ -2857,6 +2860,7 @@ fn option_list(
             name: name_,
             label: label_,
             layout: layout_,
+            fit: fit_,
             size: size_,
             focusable: focusable_,
             empty_label: empty_label_,
@@ -3156,12 +3160,14 @@ fn prose(
         .pick(props, "measure", &ProseMeasure::ALL, ProseMeasure::as_str)
         .unwrap_or_default();
     let flow_ = scope.flag(props, "flow").unwrap_or(false);
+    let wide_ = scope.flag(props, "wide").unwrap_or(false);
     let class_ = scope.find(props, "class").unwrap_or_default();
 
     rsx! {
         Prose {
             measure: measure_,
             flow: flow_,
+            wide: wide_,
             class: class_,
             {render(children, scope)}
         }

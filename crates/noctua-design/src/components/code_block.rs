@@ -57,7 +57,7 @@ impl CodeBlockTheme {
 ///
 /// Colour is never the only signal: a comment is italic, a keyword is bold, and a
 /// marked line carries a rule at its edge. The scrollable region is reachable by
-/// keyboard and named by `filename` or the language.
+/// keyboard and named by `filename` or the language. Its focus ring is drawn inside it.
 #[component]
 pub fn CodeBlock(
     /// The code. Text rather than children, because a component that cannot read its own content cannot number a line, mark one or colour a token.

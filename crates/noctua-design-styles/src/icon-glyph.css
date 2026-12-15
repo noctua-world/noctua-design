@@ -5,8 +5,9 @@
    menu trigger and four cycling scope controls wore them. All five are
    `Button` or `Segmented` now, which cannot be built without a name. */
 
-/* The generated `Icon` sizes itself in `em`, so the box comes from whatever
-   contains it and one class covers every context. */
+/* The generated `Icon` writes `width="1em" height="1em"`, so its box is the
+   font size these rules give it: a step of the type scale whatever the text
+   around it, or a font size a page gives the glyph itself. */
 .nd-icon-glyph {
   font-size: var(--noctua-size-body);
   flex: none;
@@ -18,4 +19,77 @@
 
 .nd-icon-glyph[data-nd-size="large"] {
   font-size: var(--noctua-size-h3);
+}
+
+/* AT A ZOOM THE PAGE SAYS, THE BOX IS `1em` TIMES THAT ZOOM.
+ *
+ * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and every glyph
+ * has one declared: the rules above, a component's, a `Rating`'s and a toggle's
+ * `inherit`, or a page's own. WebKitGTK zooms a page by the screen's resolution
+ * over 96, which is how Noctua Central's window is drawn where a person scales
+ * their text, and there a glyph's `1em` was its font size over the zoom:
+ * 10.29 pixels beside text of 18 at a zoom of 1.75, on every page of the site,
+ * in WebKitGTK 2.52 (Safari is the same engine, and was not measured). A `px`
+ * and a `rem` are zoomed, so a page's own `width` in them is right as it stands.
+ *
+ * No stylesheet can read that a page is zoomed, nor tell a glyph WebKit drew
+ * small from one a page made small, so the page says it: `data-nd-page-zoom`
+ * on an element around its glyphs, and `--nd-page-zoom` there, the zoom WebKit
+ * draws it at. Not `--nd-zoom`, which is a `Lineage` camera's, set on every
+ * scene. NOTHING READS `--nd-page-zoom` OUTSIDE `[data-nd-page-zoom]`, so a
+ * page that says neither draws every glyph as 0.4.0 drew it. Measured in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said: every glyph
+ * on every page of the site is the box it is at a zoom of 1, but two avatars
+ * a turned `Lineage` scene projects otherwise at each zoom, and a font size a
+ * page gives a glyph, larger or smaller than its step, is the size of the
+ * same font size given to a `<span>`.
+ *
+ * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
+ *
+ * Only where the glyph's own attribute is `1em`, so a page's `width` or
+ * `height` attribute sizes the glyph as it did, and at no specificity, so a
+ * page's own rule does too, outside a cascade layer: this is not in one. */
+:where([data-nd-page-zoom] .nd-icon-glyph[width="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  width: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+:where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+/* AND ITS LINES ARE THE WEIGHT `spec/icons.toml` GIVES, AS AT A ZOOM OF 1.
+ *
+ * WEBKIT ZOOMS A STROKE WIDTH ON THE OUTERMOST SVG, AND NOT THE SHAPES THAT
+ * DRAW IT. The root is a CSS box, so its `stroke-width` is zoomed as any
+ * length on a box is, the attribute `Icon` writes included. The shapes inside
+ * it are not zoomed: they inherit that width and draw it in units of the
+ * drawing's own 24-unit grid, which the box already scales by the zoom. So
+ * every line was the zoom times its weight, said or not: 3.07 units where the
+ * spec says 1.75 at a zoom of 1.75, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5, past the 6 at which its notch closes (`checkbox.css`).
+ * Chromium at a ratio of 1.75 draws 1.75 and 5.
+ *
+ * Where the page says its zoom, the root's width is the weight over that zoom,
+ * which WebKit zooms back to the weight: 1.75 and 5 units, measured as ink in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said on the root
+ * or on the glyph's parent. Only where the glyph's own attribute is the weight
+ * `Icon` writes, so a page's own attribute draws as it did, and at no
+ * specificity, so a page's own rule does too, outside a cascade layer; WebKit
+ * zooms either, as it did before. A component that gives its glyphs a weight
+ * of its own says it over the zoom beside its rule, as `checkbox.css` does for
+ * the tick. The weight is written twice here, and a test in
+ * `crates/noctua-design-emit` holds both to `spec/icons.toml`.
+ *
+ * A PAGE'S ZOOM, AND NOT A CSS `zoom` ON AN ELEMENT, which these rules are
+ * not for: under `zoom: 2` WebKitGTK 2.52 draws a body-step glyph at 18
+ * pixels and its line at 3.5 units, as 0.4.0 did, where Chromium draws 36 and
+ * 1.75. */
+:where([data-nd-page-zoom] .nd-icon-glyph[stroke-width="1.75"]) { /* allow-literal: the weight the generated `Icon` writes, `spec/icons.toml`'s `stroke_width` */
+  stroke-width: calc(1.75px / var(--nd-page-zoom, 1)); /* allow-literal: `spec/icons.toml`'s `stroke_width`, over the zoom the page says, which WebKit zooms back */
 }

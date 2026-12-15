@@ -140,8 +140,23 @@
      `stroke-width` is a geometry property, so a length in `px` here is one
      unit of the drawing's own 24-unit grid rather than a device pixel — which
      is why the border tokens are the right scale to read it from, and why one
-     number covers every size: the glyph scales and the grid does not. */
+     number covers every size: the glyph scales and the grid does not. Not
+     under a WebKit zoom, though: WebKit zooms this width, on the outermost
+     SVG, and the tick draws it in units of its grid, so at a zoom of 1.75 it
+     was 8.75 units and a wedge. The rule below divides the zoom back out
+     where the page says it (`icon-glyph.css`). */
   stroke-width: calc(var(--noctua-border-strong) * 2 + var(--noctua-border-hairline));
+}
+
+/* At a zoom the page says on any element around the tick, the same weight over
+   that zoom, which WebKit zooms back to five units (`icon-glyph.css` says
+   why). The weight of the rule above, and after it, so it wins only where the
+   page says its zoom, and a page's own rule that beat the one above beats this
+   one too. */
+.nd-choice-box > .nd-icon-glyph[data-nd-size]:where([data-nd-page-zoom] *) {
+  stroke-width: calc(
+    (var(--noctua-border-strong) * 2 + var(--noctua-border-hairline)) / var(--nd-page-zoom, 1) /* allow-literal: `--nd-page-zoom` is the page's own, declared where it says its zoom */
+  );
 }
 
 .nd-choice-dot {

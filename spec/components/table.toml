@@ -268,7 +268,7 @@ doc = "Set when the table is a `grid`, which happens when something in it is sor
 
 [a11y]
 needs_name = true
-notes = "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`."
+notes = "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring outside it."
 
 [keyboard]
 "Arrow keys" = "In a reading table, nothing: they scroll the box. In a grid, they walk cell to cell."

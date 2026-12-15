@@ -253,8 +253,21 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
+/* A PANEL IS MARKED OFF ITS OWN BOX, AS 0.4.0 MARKED IT, square as a region
+ * is (`base.css`), and in the accent, as every region's ring is. It holds what
+ * a page puts in it, and an outline inside a box is painted under every box it
+ * holds that is placed or lifted, or that an engine draws itself: a block of
+ * code or a table's sticky header taken to the panel's edge hid a ring drawn
+ * inside it there. Off the box, nothing the panel holds covers it. What holds a
+ * panel and cuts what stands past its edges, as a window's drawer does, cuts
+ * this ring as it cut 0.4.0's, and gives the panel that much room or draws its
+ * own. No script reads anything for the ring. The rule weighs what 0.4.0's
+ * did, a class and a state, so a page's rule for whatever has the focus does
+ * not outweigh it, and a page's own rule for its panel, linked after this
+ * sheet, does. `dist/tabs.js` makes a panel a stop and a `role="tabpanel"`
+ * together. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 

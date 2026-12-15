@@ -86,3 +86,17 @@ note = "A percentage is one to a hundred. Held to the cap is the stylesheet's to
 props = { name = "pages", label = "Drawer", share = "101" }
 children = "Commands"
 expect = { absent = ["data-nd-share"] }
+
+[[case]]
+name = "a share that is a ceiling says so beside the share"
+note = "The stylesheet reads the two together: the share as the most the drawer takes, and its content as its size under it."
+props = { name = "pages", label = "Drawer", share = "20", ceiling = true }
+children = "Commands"
+expect = { attrs = { "data-nd-share" = "20", "data-nd-ceiling" = "true" } }
+
+[[case]]
+name = "a drawer that asks for no ceiling writes none"
+note = "Written only when it is on, so a drawer with a share and no ceiling is the markup it was, and the height it was."
+props = { name = "pages", label = "Drawer", share = "20" }
+children = "Commands"
+expect = { attrs = { "data-nd-share" = "20" }, absent = ["data-nd-ceiling"] }

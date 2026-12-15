@@ -170,6 +170,29 @@
   white-space: normal;
 }
 
+/* THE CODE TAKES THE FOCUS AND THE SURFACE DRAWS THE RING, inside itself.
+ *
+ * The code is a box that scrolls, a region where it is named and a box with no
+ * role where it is not, and a ring outside it is cut by the surface round it.
+ * A ring of its own drawn inside it is painted under its lines, which are
+ * placed boxes once they are numbered, so a marked line's fill lies over it.
+ * The ring is drawn last instead, over everything the surface holds and over
+ * the code's own, in the surface's own corners, and as a border, which forced
+ * colours keep. */
+.nd-codeblock::after {
+  border-radius: inherit;
+  /* It lies over the whole of the code, so a press goes through it to the
+     code. */
+  pointer-events: none;
+}
+
+.nd-codeblock:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--noctua-focus-width) solid var(--nc-color-accent);
+}
+
 .nd-codeblock-line {
   display: block;
   white-space: pre;
@@ -264,6 +287,32 @@
     currentColor calc(100% - var(--noctua-space-6)),
     transparent
   );
+}
+
+/* AND THE RING STAYS WHOLE. The surface draws the ring, so the mask that fades
+   the code faded the ring's foot and the foot of its sides with it, and the
+   box the keyboard was on had no lower edge. While the code has the focus the
+   mask keeps the three edges it fades, as wide as the surface's hairline and
+   the ring: the ring and the surface's own edge are whole, and no code shows
+   there that the ring does not cover. */
+.nd-codeblock-figure[data-nd-collapsible="true"]
+  > .nd-codeblock[data-nd-collapsed="true"]:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus])) {
+  mask-image:
+    linear-gradient(to bottom, currentColor calc(100% - var(--noctua-space-6)), transparent),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  mask-position:
+    0 0,
+    0 100%,
+    0 0,
+    100% 0;
+  mask-size:
+    100% 100%,
+    100% calc(var(--noctua-border-hairline) + var(--noctua-focus-width)),
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%,
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%;
+  mask-repeat: no-repeat;
 }
 
 .nd-codeblock-expand {

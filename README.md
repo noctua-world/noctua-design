@@ -111,7 +111,14 @@ body { font-family: var(--noctua-font-ui); }
 
 1. **The link order is load-bearing.** `base.html` is that list, generated —
    copy from it rather than retyping. `components.css` is last so your own
-   stylesheet, linked after it, still wins.
+   stylesheet, linked after it, still wins. The one rule the system writes in
+   a cascade layer, `noctua-defaults`, is the cut a footer line makes across
+   the part of yours that gives way once `footer-line.js` runs, so a part that
+   cuts itself keeps its own cut and a rule of yours on that part beats it, in
+   a layer named after these links or in none. Nothing else is in a layer, as
+   in 0.4.0, and the margins a browser gives a component's paragraph, heading
+   or list are your page's: a page with no reset draws them with the
+   browser's.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
@@ -131,11 +138,11 @@ export default () => <Button label="Save" />;
 ```toml
 # Cargo.toml
 [dependencies]
-noctua-design = "0.4.0"
+noctua-design = "0.4.1"
 dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks"] }
 
 [build-dependencies]
-noctua-design-dist = "0.4.0"
+noctua-design-dist = "0.4.1"
 ```
 
 ```rust
@@ -187,6 +194,39 @@ and the rest of what is in it scrolls. A work that starts from its content
 (`flex: 1 1 auto`) can leave the drawer no room, and an open drawer then stands
 at its floor, `--noctua-target-min`.
 
+With `ceiling` as well, `share` is the most a drawer takes. In that flex column
+it is as tall as what is in it, up to the share, and the work takes the rest. A
+block box reads no such ceiling, so there the drawer stands at its share.
+
+### A page WebKit zooms
+
+WebKit does not zoom a font size declared on an SVG, and it zooms the stroke
+width on one while the lines inside draw it in the drawing's own units. So where
+it zooms a page, as WebKitGTK does by the screen's resolution over 96, every
+icon is drawn at its size over that zoom beside text drawn at its own, and its
+lines that zoom times as heavy, a `Checkbox`'s tick among them. No stylesheet
+can read the zoom, so a page that knows it says it, on its root:
+
+```html
+<html data-nd-page-zoom style="--nd-page-zoom: 1.25">
+```
+
+An icon's box is then `1em` times that zoom, in place of the `width="1em"` and
+`height="1em"` it writes, so it is the size of its text whatever font size
+draws it, and its stroke width, and a `Checkbox`'s tick's, is its weight over
+that zoom, so its lines are as heavy as at no zoom. Say it only where WebKit
+draws the page at that zoom: elsewhere a declared font size and a stroke width
+are zoomed, and an icon said to be zoomed is drawn that much larger and its
+lines that much lighter. A page that says nothing draws every icon as 0.4.0
+did. The attribute with no zoom reaching it, as where a policy refuses the
+inline style above, is a zoom of 1: every icon keeps the box and the weight it
+has where nothing is said. Where the zoom is said, a rule of the page's own
+that sizes an icon or gives it a stroke width wins outside a cascade layer, and
+a rule in one does not; WebKit zooms a stroke width the page gives, as before.
+This is for a page's zoom only: under a CSS `zoom` on an element, WebKit draws
+an icon at its unzoomed size and its lines that zoom times as heavy, as 0.4.0
+did, and `data-nd-page-zoom` is not for it.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.
@@ -202,6 +242,16 @@ stylesheet:
 @import "tailwindcss";
 @import "./static/dist/tailwind/bridge.css";
 ```
+
+**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
+`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
+where it is first named. Named before `components.css`, they rank under
+`noctua-defaults`, and the cut a footer line makes across the part of yours that
+gives way beats an overflow utility on that part. A bundler that injects the
+entry stylesheet decides where it lands. Nothing else of the system's is in a
+layer, so a page that does not load that script may link its sheets in either
+order, as with 0.4.0, and Tailwind's preflight, in its `base` layer, takes the
+browser's margins off a component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
@@ -272,7 +322,7 @@ package produces:
 Cargo can take the crate straight from a tag:
 
 ```toml
-noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.0" }
+noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.1" }
 ```
 
 A project inside the workspace, as `noctua-central` is, depends on

@@ -1450,6 +1450,8 @@ pub enum Key {
     ExampleDrawerScroll,
     /// `example.drawer.share`
     ExampleDrawerShare,
+    /// `example.drawer.ceiling`
+    ExampleDrawerCeiling,
     /// `example.drawer-rail.controls`
     ExampleDrawerRailControls,
     /// `example.drawer-rail.tabs`
@@ -1782,6 +1784,26 @@ pub enum Key {
     ExampleProseFlowEnd,
     /// `example.prose.note-flow`
     ExampleProseNoteFlow,
+    /// `example.prose.wide-heading`
+    ExampleProseWideHeading,
+    /// `example.prose.wide-lead`
+    ExampleProseWideLead,
+    /// `example.prose.wide-caption`
+    ExampleProseWideCaption,
+    /// `example.prose.wide-col-action`
+    ExampleProseWideColAction,
+    /// `example.prose.wide-open`
+    ExampleProseWideOpen,
+    /// `example.prose.wide-help`
+    ExampleProseWideHelp,
+    /// `example.prose.wide-close`
+    ExampleProseWideClose,
+    /// `example.prose.wide-short`
+    ExampleProseWideShort,
+    /// `example.prose.wide-picture`
+    ExampleProseWidePicture,
+    /// `example.prose.note-wide`
+    ExampleProseNoteWide,
     /// `example.prose.measure`
     ExampleProseMeasure,
     /// `example.prose.none`
@@ -4484,6 +4506,8 @@ pub enum Key {
     ComponentDrawerPropSideDoc,
     /// `component.drawer.prop.share.doc`
     ComponentDrawerPropShareDoc,
+    /// `component.drawer.prop.ceiling.doc`
+    ComponentDrawerPropCeilingDoc,
     /// `component.drawer.prop.collapsed.doc`
     ComponentDrawerPropCollapsedDoc,
     /// `component.drawer.prop.children.doc`
@@ -4710,6 +4734,10 @@ pub enum Key {
     ComponentFooterLinePropChildrenDoc,
     /// `component.footer-line.state.noticed.doc`
     ComponentFooterLineStateNoticedDoc,
+    /// `component.footer-line.state.cut.doc`
+    ComponentFooterLineStateCutDoc,
+    /// `component.footer-line.state.gives_way.doc`
+    ComponentFooterLineStateGivesWayDoc,
     /// `component.heading.a11y-notes`
     ComponentHeadingA11yNotes,
     /// `component.heading.prop.level.doc`
@@ -5392,6 +5420,8 @@ pub enum Key {
     ComponentOptionListPropLabelDoc,
     /// `component.option-list.prop.layout.doc`
     ComponentOptionListPropLayoutDoc,
+    /// `component.option-list.prop.fit.doc`
+    ComponentOptionListPropFitDoc,
     /// `component.option-list.prop.size.doc`
     ComponentOptionListPropSizeDoc,
     /// `component.option-list.prop.focusable.doc`
@@ -5620,6 +5650,8 @@ pub enum Key {
     ComponentProsePropMeasureDoc,
     /// `component.prose.prop.flow.doc`
     ComponentProsePropFlowDoc,
+    /// `component.prose.prop.wide.doc`
+    ComponentProsePropWideDoc,
     /// `component.prose.prop.children.doc`
     ComponentProsePropChildrenDoc,
     /// `component.radio.guidance`
@@ -7012,7 +7044,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3444] = [
+    pub const ALL: [Self; 3460] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7678,6 +7710,7 @@ impl Key {
         Self::ExampleDrawerSide,
         Self::ExampleDrawerScroll,
         Self::ExampleDrawerShare,
+        Self::ExampleDrawerCeiling,
         Self::ExampleDrawerRailControls,
         Self::ExampleDrawerRailTabs,
         Self::ExampleDrawerRailBoth,
@@ -7844,6 +7877,16 @@ impl Key {
         Self::ExampleProseFlowClosePage,
         Self::ExampleProseFlowEnd,
         Self::ExampleProseNoteFlow,
+        Self::ExampleProseWideHeading,
+        Self::ExampleProseWideLead,
+        Self::ExampleProseWideCaption,
+        Self::ExampleProseWideColAction,
+        Self::ExampleProseWideOpen,
+        Self::ExampleProseWideHelp,
+        Self::ExampleProseWideClose,
+        Self::ExampleProseWideShort,
+        Self::ExampleProseWidePicture,
+        Self::ExampleProseNoteWide,
         Self::ExampleProseMeasure,
         Self::ExampleProseNone,
         Self::ExampleQuote,
@@ -9195,6 +9238,7 @@ impl Key {
         Self::ComponentDrawerPropLabelDoc,
         Self::ComponentDrawerPropSideDoc,
         Self::ComponentDrawerPropShareDoc,
+        Self::ComponentDrawerPropCeilingDoc,
         Self::ComponentDrawerPropCollapsedDoc,
         Self::ComponentDrawerPropChildrenDoc,
         Self::ComponentDrawerKeyTabName,
@@ -9308,6 +9352,8 @@ impl Key {
         Self::ComponentFooterLinePropNoticeDoc,
         Self::ComponentFooterLinePropChildrenDoc,
         Self::ComponentFooterLineStateNoticedDoc,
+        Self::ComponentFooterLineStateCutDoc,
+        Self::ComponentFooterLineStateGivesWayDoc,
         Self::ComponentHeadingA11yNotes,
         Self::ComponentHeadingPropLevelDoc,
         Self::ComponentHeadingPropSizeDoc,
@@ -9649,6 +9695,7 @@ impl Key {
         Self::ComponentOptionListPropNameDoc,
         Self::ComponentOptionListPropLabelDoc,
         Self::ComponentOptionListPropLayoutDoc,
+        Self::ComponentOptionListPropFitDoc,
         Self::ComponentOptionListPropSizeDoc,
         Self::ComponentOptionListPropFocusableDoc,
         Self::ComponentOptionListPropEmptyLabelDoc,
@@ -9763,6 +9810,7 @@ impl Key {
         Self::ComponentPromptKeyDownArrowUpArrowAction,
         Self::ComponentProsePropMeasureDoc,
         Self::ComponentProsePropFlowDoc,
+        Self::ComponentProsePropWideDoc,
         Self::ComponentProsePropChildrenDoc,
         Self::ComponentRadioGuidance,
         Self::ComponentRadioA11yNotes,
@@ -11128,6 +11176,7 @@ impl Key {
             Self::ExampleDrawerSide => "example.drawer.side",
             Self::ExampleDrawerScroll => "example.drawer.scroll",
             Self::ExampleDrawerShare => "example.drawer.share",
+            Self::ExampleDrawerCeiling => "example.drawer.ceiling",
             Self::ExampleDrawerRailControls => "example.drawer-rail.controls",
             Self::ExampleDrawerRailTabs => "example.drawer-rail.tabs",
             Self::ExampleDrawerRailBoth => "example.drawer-rail.both",
@@ -11294,6 +11343,16 @@ impl Key {
             Self::ExampleProseFlowClosePage => "example.prose.flow-close-page",
             Self::ExampleProseFlowEnd => "example.prose.flow-end",
             Self::ExampleProseNoteFlow => "example.prose.note-flow",
+            Self::ExampleProseWideHeading => "example.prose.wide-heading",
+            Self::ExampleProseWideLead => "example.prose.wide-lead",
+            Self::ExampleProseWideCaption => "example.prose.wide-caption",
+            Self::ExampleProseWideColAction => "example.prose.wide-col-action",
+            Self::ExampleProseWideOpen => "example.prose.wide-open",
+            Self::ExampleProseWideHelp => "example.prose.wide-help",
+            Self::ExampleProseWideClose => "example.prose.wide-close",
+            Self::ExampleProseWideShort => "example.prose.wide-short",
+            Self::ExampleProseWidePicture => "example.prose.wide-picture",
+            Self::ExampleProseNoteWide => "example.prose.note-wide",
             Self::ExampleProseMeasure => "example.prose.measure",
             Self::ExampleProseNone => "example.prose.none",
             Self::ExampleQuote => "example.quote",
@@ -12891,6 +12950,7 @@ impl Key {
             Self::ComponentDrawerPropLabelDoc => "component.drawer.prop.label.doc",
             Self::ComponentDrawerPropSideDoc => "component.drawer.prop.side.doc",
             Self::ComponentDrawerPropShareDoc => "component.drawer.prop.share.doc",
+            Self::ComponentDrawerPropCeilingDoc => "component.drawer.prop.ceiling.doc",
             Self::ComponentDrawerPropCollapsedDoc => "component.drawer.prop.collapsed.doc",
             Self::ComponentDrawerPropChildrenDoc => "component.drawer.prop.children.doc",
             Self::ComponentDrawerKeyTabName => "component.drawer.key.tab.name",
@@ -13046,6 +13106,10 @@ impl Key {
             Self::ComponentFooterLinePropNoticeDoc => "component.footer-line.prop.notice.doc",
             Self::ComponentFooterLinePropChildrenDoc => "component.footer-line.prop.children.doc",
             Self::ComponentFooterLineStateNoticedDoc => "component.footer-line.state.noticed.doc",
+            Self::ComponentFooterLineStateCutDoc => "component.footer-line.state.cut.doc",
+            Self::ComponentFooterLineStateGivesWayDoc => {
+                "component.footer-line.state.gives_way.doc"
+            }
             Self::ComponentHeadingA11yNotes => "component.heading.a11y-notes",
             Self::ComponentHeadingPropLevelDoc => "component.heading.prop.level.doc",
             Self::ComponentHeadingPropSizeDoc => "component.heading.prop.size.doc",
@@ -13477,6 +13541,7 @@ impl Key {
             Self::ComponentOptionListPropNameDoc => "component.option-list.prop.name.doc",
             Self::ComponentOptionListPropLabelDoc => "component.option-list.prop.label.doc",
             Self::ComponentOptionListPropLayoutDoc => "component.option-list.prop.layout.doc",
+            Self::ComponentOptionListPropFitDoc => "component.option-list.prop.fit.doc",
             Self::ComponentOptionListPropSizeDoc => "component.option-list.prop.size.doc",
             Self::ComponentOptionListPropFocusableDoc => "component.option-list.prop.focusable.doc",
             Self::ComponentOptionListPropEmptyLabelDoc => {
@@ -13635,6 +13700,7 @@ impl Key {
             }
             Self::ComponentProsePropMeasureDoc => "component.prose.prop.measure.doc",
             Self::ComponentProsePropFlowDoc => "component.prose.prop.flow.doc",
+            Self::ComponentProsePropWideDoc => "component.prose.prop.wide.doc",
             Self::ComponentProsePropChildrenDoc => "component.prose.prop.children.doc",
             Self::ComponentRadioGuidance => "component.radio.guidance",
             Self::ComponentRadioA11yNotes => "component.radio.a11y-notes",
@@ -14589,7 +14655,7 @@ impl Locale {
                     "Hold the lines a window keeps at its bottom edge, with a corner at each end."
                 }
                 Key::PageFooterBody => {
-                    "The footer, one line of it, and one corner. The lines are told apart by shade and no border is drawn. A corner is as tall as all the lines together. The footer ships no script."
+                    "The footer, one line of it, and one corner. The lines are told apart by shade and no border is drawn. A corner is as tall as all the lines together. Its one script, `dist/footer-line.js`, says whether a line is cut and turns no state."
                 }
                 Key::PageDrawerSummary => {
                     "Open a panel along one edge of a window, beside the work and never over it."
@@ -15083,7 +15149,7 @@ impl Locale {
                     "Tell users what happened, in a bar that stays where the thing happened."
                 }
                 Key::ComponentIconSummary => {
-                    "Draw one of the declared icons, at the size of the text it stands beside."
+                    "Draw one of the declared icons, at a step of the type scale."
                 }
                 Key::ComponentRatingSummary => {
                     "Show or ask for a score out of five, with the number written out beside it."
@@ -15728,7 +15794,7 @@ impl Locale {
                     "Each kind has its own shade. `prompt` has the page's own."
                 }
                 Key::ExampleFooterLineCut => {
-                    "Content longer than the line is cut. The control at the end shows under a pointer or the focus."
+                    "Content longer than the line ends in an ellipsis. The control at the end shows while the line is cut, and under a pointer or the focus."
                 }
                 Key::ExampleFooterLineExpanded => {
                     "Expanded, the line wraps and grows, and the control stays showing."
@@ -15777,6 +15843,9 @@ impl Locale {
                 }
                 Key::ExampleDrawerShare => {
                     "`share` keeps a share of the room the footer leaves, whatever is in the drawer. In a block box it is of the whole box."
+                }
+                Key::ExampleDrawerCeiling => {
+                    "With `ceiling`, `share` is the most the drawer takes. It is as tall as what is in it, up to that share, and the rest goes back to the work."
                 }
                 Key::ExampleDrawerRailControls => {
                     "A rail is as wide as a footer's corner and as tall as the drawer. It holds a `Toolbar` drawn as a rail."
@@ -15988,7 +16057,7 @@ impl Locale {
                     "Tab to the list, then use the arrows. Enter chooses, and the list says so in an `nd-option-choose` event."
                 }
                 Key::ExampleOptionListColumns => {
-                    "`columns` fills the width, down and then across. Each entry is a key and a name, with nothing drawn around them."
+                    "`columns` fills the width, down and then across. With `fit`, each column is as wide as the widest entry."
                 }
                 Key::ExampleOptionListDriven => {
                     "The box names the list in `aria-controls`. The focus stays in the box, and its arrows move through the options."
@@ -16091,6 +16160,24 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "Every construct of the closed Markdown subset, as components. A heading has more room above it than below, and the first block none."
+                }
+                Key::ExampleProseWideHeading => "The Leader on each system",
+                Key::ExampleProseWideLead => {
+                    "A table of many columns and a long line of code are wider than a line of text. In a wide column they take its width, and this paragraph keeps the measure."
+                }
+                Key::ExampleProseWideCaption => "The keys each system sends for the Leader",
+                Key::ExampleProseWideColAction => "Action",
+                Key::ExampleProseWideOpen => "Open the menu",
+                Key::ExampleProseWideHelp => "Open help",
+                Key::ExampleProseWideClose => "Close the page",
+                Key::ExampleProseWideShort => {
+                    "A short block of code stays at the measure, where the text is."
+                }
+                Key::ExampleProseWidePicture => {
+                    "The mark, as wide as the column. A caption is a sentence, so it keeps the measure of the text around the picture, however wide the picture is."
+                }
+                Key::ExampleProseNoteWide => {
+                    "With `wide`, a table, a block of code and a picture take the width of the column. The text keeps the measure."
                 }
                 Key::ExampleProseMeasure => {
                     "`Prose` caps the line length of everything inside it, so the paragraphs stay at a readable measure."
@@ -17437,7 +17524,7 @@ impl Locale {
                     "Three steps of the type scale. The drawing is `1em`, so what `size` sets is the box the glyph is measured against."
                 }
                 Key::ExampleIconNoteInherit => {
-                    "With no `size` the icon takes the size of the text around it, in a heading and in a caption alike."
+                    "With no `size` the icon is the body step, in a heading and in a caption alike. The step sets the box, not the text around it."
                 }
                 Key::ExampleRatingDelivery => "How was the delivery",
                 Key::ExampleRatingValue => "{value} out of {max}",
@@ -18146,7 +18233,7 @@ impl Locale {
                     "Use a code block for a block of code. For a fragment inside a sentence, use `Code`. The code arrives as a prop rather than as children, which is what lets the block number a line and colour a token. The script adds the copy control and the collapse."
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "Colour is never the only signal: a comment is italic, a keyword is bold, and a marked line carries a rule at its edge. The scrollable region is reachable by keyboard and named by `filename` or the language."
+                    "Colour is never the only signal: a comment is italic, a keyword is bold, and a marked line carries a rule at its edge. The scrollable region is reachable by keyboard and named by `filename` or the language. Its focus ring is drawn inside it."
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "The code. Text rather than children, because a component that cannot read its own content cannot number a line, mark one or colour a token."
@@ -18907,6 +18994,9 @@ impl Locale {
                 Key::ComponentDrawerPropShareDoc => {
                     "A whole percentage from `1` to `100`, held to `--noctua-shell-drawer-max`. It is of the room a footer leaves, in a flex column whose work has `flex: 1 1 0`. In a block box it is of the box, and in a grid of its row. Without it, the content sizes it."
                 }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "Whether `share` is the most the drawer takes rather than what it takes. On, the drawer is as large as its content, up to its share, as it is up to the cap without `share`. A block box reads no ceiling of content, so there it is the share."
+                }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "Whether the drawer is shut. A collapsed drawer keeps what is in it and shows none of it. It is out of the tab order and hidden from assistive technology."
                 }
@@ -19197,7 +19287,7 @@ impl Locale {
                     "The controls in the corner. Each is a `Button` with `hide_label`, so each has a name and shows only its icon."
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "Use a footer line for one line of a `Footer`. `kind` says which of the three it is, and the kind decides its shade and whether it stays one line tall."
+                    "Use a footer line for one line of a `Footer`. `kind` says which of the three it is, and the kind decides its shade and whether it stays one line tall. Put a status's words last, in a `Text` or a span, so a cut ends them in an ellipsis."
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "The expanding control is a real `<button>` with `aria-expanded`, written as `true` or `false`. It is at least 24 pixels square, as WCAG 2.5.8 asks. With `live`, the notice is a `role=\"status\"`, and the content and the control stay outside it."
@@ -19206,10 +19296,10 @@ impl Locale {
                     "Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own."
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "Whether the line ends in a control that expands it. The control shows while a pointer is over the line or the focus is inside it. On a touch screen it always shows."
+                    "Whether the line ends in a control that expands it. It shows under a pointer or the focus, and always on a touch screen. Where `dist/footer-line.js` runs, it also shows while the line is cut."
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit."
+                    "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis where `children` says."
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "The name of the control while the line is one line tall, such as *Show all*. Wanted in practice by `expandable`."
@@ -19227,10 +19317,16 @@ impl Locale {
                     "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "What the line holds. Every drawing in it is an `Icon`."
+                    "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, where `dist/footer-line.js` runs, cut words alone end in an ellipsis, and so do the words of a last element laid out as text. Words after an element end in none."
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and the part that gives way and the notice are cut."
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "Set by `dist/footer-line.js` on the part of an `info` line that gives way: the last part the line lays out, where that is an element. Absent where words come last, so the line cuts them at its own end."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "The level must not skip. An `<h2>` followed by an `<h4>` leaves a gap in the outline a screen reader navigates by. Choose the level from the document and the size from the design."
@@ -19261,7 +19357,7 @@ impl Locale {
                     "Its accessible name. Absent is the common case and makes the icon `aria-hidden`, which is right beside a word that already says it. Give one only where the drawing carries the whole message."
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "The rendered box, as a step of the type scale: the small step, the body step and the h3 step. The drawing is `1em`, so an icon with no size takes the size of the text around it."
+                    "The rendered box, as a step of the type scale: the small, body or h3 step, whatever the text around it. A font size given to the icon itself sizes it instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and `--nd-page-zoom`."
                 }
                 Key::ComponentImageGuidance => {
                     "Use an image for a picture that belongs to the content, together with the words that stand in for it. Give it a `ratio` so the box is held before the bytes arrive. For a picture of a person, use `Avatar`."
@@ -19747,7 +19843,7 @@ impl Locale {
                     "Use a log for lines that arrive while a reader watches, such as what a program writes as it runs. It keeps the newest line in view until the reader scrolls away. For a list a reader filters and chooses from, use `OptionList`."
                 }
                 Key::ComponentLogA11yNotes => {
-                    "The lines are a `role=\"log\"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it. The resume control is a `<button>` outside it."
+                    "The lines are a `role=\"log\"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it, and its focus ring is drawn inside it. The resume control is a `<button>` outside it."
                 }
                 Key::ComponentLogPropNameDoc => {
                     "What this log is, as a script finds it. The region of lines takes the id `nd-log-` followed by this name. **Required**."
@@ -20171,6 +20267,9 @@ impl Locale {
                 Key::ComponentOptionListPropLayoutDoc => {
                     "How the options are laid out: `rows`, one under another, or `columns`, which fills the width with as many columns as fit. `columns` suits a menu of short entries, each a key and a name."
                 }
+                Key::ComponentOptionListPropFitDoc => {
+                    "Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short."
+                }
                 Key::ComponentOptionListPropSizeDoc => {
                     "The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum."
                 }
@@ -20472,6 +20571,9 @@ impl Locale {
                 }
                 Key::ComponentProsePropFlowDoc => {
                     "Spaces the blocks inside as a document. A heading gets more room above it than below, the first block none, and a break keeps its own. Use it for prose a program wrote, such as a page drawn from Markdown."
+                }
+                Key::ComponentProsePropWideDoc => {
+                    "Lets a table, a block of code and a picture inside take the width of the column, while the text keeps the measure. A block of code is as wide as its longest line, from the measure up. Off by default."
                 }
                 Key::ComponentProsePropChildrenDoc => "The content.",
                 Key::ComponentRadioGuidance => {
@@ -21218,7 +21320,7 @@ impl Locale {
                     "Use a table for data with two dimensions: rows that are records, columns that are fields. It is a `role=\"table\"` and leaves the arrow keys alone. It becomes a `role=\"grid\"` when a column is sortable, filterable or selectable."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`."
+                    "Every part writes its role in the markup, because the stacked layout changes `display` and an engine drops implicit table roles when it does. A grid is one tab stop with a roving `tabindex`. A box that scrolls is a stop with its ring outside it."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "The identifier for this table, and the root of every id in it. **Required**, because an id derived from an absent name is the same id on each copy of the component on a page."
@@ -22379,7 +22481,7 @@ impl Locale {
                     "Mantenha as linhas que uma janela guarda na borda de baixo, com um canto em cada ponta."
                 }
                 Key::PageFooterBody => {
-                    "O rodapé, uma linha dele e um canto. As linhas se distinguem pelo tom e nenhuma borda é desenhada. Um canto tem a altura de todas as linhas juntas. O rodapé não traz script."
+                    "O rodapé, uma linha dele e um canto. As linhas se distinguem pelo tom e nenhuma borda é desenhada. Um canto tem a altura de todas as linhas juntas. O único script dele, `dist/footer-line.js`, diz se uma linha está cortada e não muda estado nenhum."
                 }
                 Key::PageDrawerSummary => {
                     "Abra um painel junto a uma borda da janela, ao lado do trabalho e nunca sobre ele."
@@ -22885,7 +22987,7 @@ impl Locale {
                     "Conte à pessoa o que aconteceu, numa barra que fica onde a coisa aconteceu."
                 }
                 Key::ComponentIconSummary => {
-                    "Desenhe um dos ícones declarados, no tamanho do texto ao lado do qual ele fica."
+                    "Desenhe um dos ícones declarados, num degrau da escala tipográfica."
                 }
                 Key::ComponentRatingSummary => {
                     "Mostre ou peça uma nota numa escala de cinco, com o número escrito ao lado."
@@ -23538,7 +23640,7 @@ impl Locale {
                     "Cada tipo tem o próprio tom. `prompt` tem o da página."
                 }
                 Key::ExampleFooterLineCut => {
-                    "O conteúdo mais longo que a linha é cortado. O controle no fim aparece sob um ponteiro ou com o foco."
+                    "O conteúdo mais longo que a linha termina em reticências. O controle no fim aparece com a linha cortada, sob um ponteiro ou com o foco."
                 }
                 Key::ExampleFooterLineExpanded => {
                     "Expandida, a linha quebra e cresce, e o controle continua à mostra."
@@ -23589,6 +23691,9 @@ impl Locale {
                 }
                 Key::ExampleDrawerShare => {
                     "`share` reserva uma fração do espaço que o rodapé deixa, seja qual for o conteúdo. Numa caixa em bloco é da caixa inteira."
+                }
+                Key::ExampleDrawerCeiling => {
+                    "Com `ceiling`, `share` é o máximo que a gaveta toma. Ela fica da altura do que contém, até essa fração, e o resto volta para o trabalho."
                 }
                 Key::ExampleDrawerRailControls => {
                     "Um trilho tem a largura de um canto do rodapé e a altura da gaveta. Ele guarda uma `Toolbar` desenhada como trilho."
@@ -23800,7 +23905,7 @@ impl Locale {
                     "Vá até a lista com Tab e use as setas. Enter escolhe, e a lista diz isso num evento `nd-option-choose`."
                 }
                 Key::ExampleOptionListColumns => {
-                    "`columns` preenche a largura, para baixo e depois para o lado. Cada entrada é uma tecla e um nome, sem nada em volta."
+                    "`columns` preenche a largura, para baixo e depois para o lado. Com `fit`, cada coluna tem a largura da entrada mais larga."
                 }
                 Key::ExampleOptionListDriven => {
                     "A caixa nomeia a lista em `aria-controls`. O foco fica na caixa, e as setas dela percorrem as opções."
@@ -23903,6 +24008,24 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "Toda construção do subconjunto fechado de Markdown, em componentes. Um título tem mais espaço acima que abaixo, e o primeiro bloco nenhum."
+                }
+                Key::ExampleProseWideHeading => "O Leader em cada sistema",
+                Key::ExampleProseWideLead => {
+                    "Uma tabela de muitas colunas e uma linha longa de código são mais largas que uma linha de texto. Numa coluna larga elas tomam a largura dela, e este parágrafo mantém a medida."
+                }
+                Key::ExampleProseWideCaption => "As teclas que cada sistema manda para o Leader",
+                Key::ExampleProseWideColAction => "Ação",
+                Key::ExampleProseWideOpen => "Abrir o menu",
+                Key::ExampleProseWideHelp => "Abrir a ajuda",
+                Key::ExampleProseWideClose => "Fechar a página",
+                Key::ExampleProseWideShort => {
+                    "Um bloco curto de código fica na medida, onde está o texto."
+                }
+                Key::ExampleProseWidePicture => {
+                    "A marca, da largura da coluna. Uma legenda é uma frase, então mantém a medida do texto em volta da figura, por mais larga que a figura seja."
+                }
+                Key::ExampleProseNoteWide => {
+                    "Com `wide`, uma tabela, um bloco de código e uma figura tomam a largura da coluna. O texto mantém a medida."
                 }
                 Key::ExampleProseMeasure => {
                     "`Prose` limita o comprimento da linha de tudo que está dentro, então os parágrafos ficam numa medida legível."
@@ -25265,7 +25388,7 @@ impl Locale {
                     "Três degraus da escala tipográfica. O desenho é `1em`, então o que `size` define é a caixa contra a qual o glifo é medido."
                 }
                 Key::ExampleIconNoteInherit => {
-                    "Sem `size`, o ícone assume o tamanho do texto em volta, tanto num título quanto numa legenda."
+                    "Sem `size`, o ícone fica no degrau de corpo, tanto num título quanto numa legenda. Quem define a caixa é o degrau, não o texto em volta."
                 }
                 Key::ExampleRatingDelivery => "Como foi a entrega",
                 Key::ExampleRatingValue => "{value} de {max}",
@@ -25976,7 +26099,7 @@ impl Locale {
                     "Use um bloco de código para um bloco de código. Para um fragmento dentro de uma frase, use `Code`. O código chega como prop e não como filhos, o que permite numerar uma linha e colorir um token. O script adiciona o copiar e o recolhimento."
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "A cor nunca é o único sinal: um comentário vai em itálico, uma palavra-chave em negrito, e uma linha marcada tem um traço na borda. A região rolável é alcançável por teclado e nomeada por `filename` ou pela linguagem."
+                    "A cor nunca é o único sinal: um comentário vai em itálico, uma palavra-chave em negrito, e uma linha marcada tem um traço na borda. A região rolável é alcançável por teclado e nomeada por `filename` ou pela linguagem. O anel de foco fica dentro dela."
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "O código. Texto e não filhos, porque um componente que não lê o próprio conteúdo não numera uma linha, não marca uma e não colore um token."
@@ -26745,6 +26868,9 @@ impl Locale {
                 Key::ComponentDrawerPropShareDoc => {
                     "Uma porcentagem inteira de `1` a `100`, limitada a `--noctua-shell-drawer-max`. É do espaço que o rodapé deixa, numa coluna flex cujo trabalho tem `flex: 1 1 0`. Numa caixa em bloco é da caixa, e numa grade da sua linha. Sem ela, vale o conteúdo."
                 }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "Se `share` é o máximo que a gaveta toma em vez do que ela toma. Ligado, a gaveta fica do tamanho do conteúdo, até a fração, como fica até o limite sem `share`. Uma caixa em bloco não lê teto de conteúdo, então lá ela fica na fração."
+                }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "Se a gaveta está fechada. Uma gaveta recolhida mantém o que está nela e não mostra nada. Fica fora da ordem de tabulação e escondida da tecnologia assistiva."
                 }
@@ -27035,7 +27161,7 @@ impl Locale {
                     "Os controles no canto. Cada um é um `Button` com `hide_label`, então cada um tem nome e mostra só o ícone."
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "Use uma linha de rodapé para uma linha de um `Footer`. `kind` diz qual das três ela é, e o tipo decide o tom dela e se ela fica com uma linha de altura."
+                    "Use uma linha de rodapé para uma linha de um `Footer`. `kind` diz qual das três ela é, e o tipo decide o tom dela e se ela fica com uma linha de altura. Ponha as palavras de um estado no fim, num `Text` ou span, e um corte as termina em reticências."
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "O controle que expande é um `<button>` de verdade com `aria-expanded`, escrito como `true` ou `false`. Ele tem pelo menos 24 pixels de lado, como pede a WCAG 2.5.8. Com `live`, o aviso é um `role=\"status\"`, e o conteúdo e o controle ficam fora dele."
@@ -27044,10 +27170,10 @@ impl Locale {
                     "Qual linha é esta: `modeline`, para controles, `info`, para estado, ou `prompt`, para a linha de digitar. Cada uma tem o próprio tom, e `prompt` tem o da página."
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "Se a linha termina num controle que a expande. O controle aparece enquanto um ponteiro está sobre a linha ou o foco está dentro dela. Numa tela de toque ele aparece sempre."
+                    "Se a linha termina num controle que a expande. Ele aparece sob um ponteiro ou com o foco, e sempre numa tela de toque. Onde `dist/footer-line.js` roda, aparece também com a linha cortada."
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "Se a linha quebra e cresce para mostrar todo o conteúdo. Desligado, a linha tem uma linha de altura e o conteúdo é cortado para caber."
+                    "Se a linha quebra e cresce para mostrar todo o conteúdo. Desligado, a linha tem uma linha de altura e o conteúdo é cortado para caber. Numa linha `info` as palavras cortadas terminam em reticências onde `children` diz."
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "O nome do controle enquanto a linha tem uma linha de altura, como *Mostrar tudo*. Na prática, `expandable` pede este."
@@ -27065,10 +27191,16 @@ impl Locale {
                     "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação, e vem primeiro numa linha expandida. Vazio não é aviso."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "O que a linha contém. Todo desenho nela é um `Icon`."
+                    "O que a linha contém. Todo desenho nela é um `Icon`. Numa linha `info` de uma linha, onde `dist/footer-line.js` roda, palavras sozinhas cortadas terminam em reticências, e as de um último elemento disposto como texto também. Após um elemento, não."
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "Escrito enquanto `notice` tem um aviso. Numa linha de uma linha o conteúdo é guardado até o aviso sair."
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "Escrito por `dist/footer-line.js` enquanto o que a linha contém, ou o aviso dela, não aparece inteiro. Numa linha `prompt` só o aviso é medido. Com ele, o controle que expande a linha aparece, e a parte que cede e o aviso são cortados."
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "Escrito por `dist/footer-line.js` na parte de uma linha `info` que cede: a última parte que a linha dispõe, se ela for um elemento. Ausente quando as palavras vêm por último, e então a linha as corta no próprio fim."
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "O nível não pode pular. Um `<h2>` seguido de um `<h4>` deixa um buraco no sumário pelo qual um leitor de tela navega. Escolha o nível pelo documento e o tamanho pelo desenho."
@@ -27099,7 +27231,7 @@ impl Locale {
                     "O nome acessível dele. Ausente é o caso comum e deixa o ícone `aria-hidden`, o que está certo ao lado de uma palavra que já diz aquilo. Dê um só onde o desenho carrega a mensagem inteira."
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "A caixa desenhada, como um degrau da escala tipográfica: o degrau pequeno, o de corpo e o de h3. O desenho em si é `1em`, então um ícone sem tamanho assume o tamanho do texto em volta."
+                    "A caixa, um degrau da escala tipográfica: o pequeno, o de corpo ou o de h3, seja qual for o texto em volta. Um tamanho de fonte no ícone o dimensiona no lugar dele. Com zoom do `WebKit`, a página o diz em `data-nd-page-zoom` e `--nd-page-zoom`."
                 }
                 Key::ComponentImageGuidance => {
                     "Use uma imagem para uma figura que faz parte do conteúdo, junto com as palavras que ficam no lugar dela. Dê um `ratio` a ela, para a caixa ficar reservada antes de os bytes chegarem. Para o retrato de uma pessoa, use `Avatar`."
@@ -27583,7 +27715,7 @@ impl Locale {
                     "Use um registro para linhas que chegam enquanto a pessoa observa, como o que um programa escreve ao rodar. Ele mantém a mais nova à vista até a pessoa rolar para longe. Para uma lista filtrada e escolhida, use `OptionList`."
                 }
                 Key::ComponentLogA11yNotes => {
-                    "As linhas são um `role=\"log\"` nomeado por `label`, uma região dinâmica educada que lê cada linha adicionada. É uma parada de tabulação, então o teclado pode rolá-la. O controle de retomar é um `<button>` fora dela."
+                    "As linhas são um `role=\"log\"` nomeado por `label`, uma região dinâmica educada que lê cada linha adicionada. É uma parada de tabulação, então o teclado pode rolá-la, e o anel de foco fica dentro dela. O controle de retomar é um `<button>` fora dela."
                 }
                 Key::ComponentLogPropNameDoc => {
                     "O que é este registro, como um script o encontra. A região das linhas recebe o id `nd-log-` seguido deste nome. **Obrigatório**."
@@ -28011,6 +28143,9 @@ impl Locale {
                 Key::ComponentOptionListPropLayoutDoc => {
                     "Como as opções são dispostas: `rows`, uma embaixo da outra, ou `columns`, que preenche a largura com quantas colunas couberem. `columns` serve a um menu de entradas curtas, cada uma com uma tecla e um nome."
                 }
+                Key::ComponentOptionListPropFitDoc => {
+                    "Se cada coluna de uma lista em `columns` tem a largura da sua opção mais larga, nunca abaixo do mínimo. Desligado por padrão. Precisa de `dist/option-list.js`, e cada mudança dispõe a lista mais duas vezes, então mantenha a lista curta."
+                }
                 Key::ComponentOptionListPropSizeDoc => {
                     "A altura de uma opção: `small`, `medium` ou `large`. Opções são alvos, então os três valores passam do mínimo de 24px da WCAG 2.5.8."
                 }
@@ -28318,6 +28453,9 @@ impl Locale {
                 }
                 Key::ComponentProsePropFlowDoc => {
                     "Espaça os blocos de dentro como um documento. Um título ganha mais espaço acima do que abaixo, o primeiro bloco nenhum, e uma quebra mantém o próprio. Use para prosa escrita por um programa, como uma página desenhada a partir de Markdown."
+                }
+                Key::ComponentProsePropWideDoc => {
+                    "Deixa uma tabela, um bloco de código e uma figura de dentro tomarem a largura da coluna, enquanto o texto mantém a medida. Um bloco de código tem a largura da sua linha mais longa, da medida para cima. Desligado por padrão."
                 }
                 Key::ComponentProsePropChildrenDoc => "O conteúdo.",
                 Key::ComponentRadioGuidance => {
@@ -29056,7 +29194,7 @@ impl Locale {
                     "Use uma tabela para dados de duas dimensões: linhas que são registros, colunas que são campos. É um `role=\"table\"` e deixa as setas em paz. Vira um `role=\"grid\"` quando uma coluna é ordenável, filtrável ou selecionável."
                 }
                 Key::ComponentTableA11yNotes => {
-                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel."
+                    "Cada parte escreve o papel dela na marcação, porque o layout empilhado muda o `display` e o motor descarta os papéis implícitos de tabela. Um grid é uma parada de tabulação com `tabindex` móvel. Uma caixa que rola é uma parada com o anel fora dela."
                 }
                 Key::ComponentTablePropNameDoc => {
                     "O identificador desta tabela, e a raiz de todo id dentro dela. **Obrigatório**, porque um id derivado de um nome ausente é o mesmo id em cada cópia do componente na página."
@@ -30229,7 +30367,7 @@ impl Locale {
                     "⟦Hoold thee liinees aa wiindoow keeeeps aat iits boottoom eedgee, wiith aa coorneer aat eeaach eend.⟧"
                 }
                 Key::PageFooterBody => {
-                    "⟦Thee fooooteer, oonee liinee oof iit, aand oonee coorneer. Thee liinees aaree toold aapaart by shaadee aand noo boordeer iis draawn. AA coorneer iis aas taall aas aall thee liinees toogeetheer. Thee fooooteer shiips noo scriipt.⟧"
+                    "⟦Thee fooooteer, oonee liinee oof iit, aand oonee coorneer. Thee liinees aaree toold aapaart by shaadee aand noo boordeer iis draawn. AA coorneer iis aas taall aas aall thee liinees toogeetheer. IIts oonee scriipt, `diist/fooooteer-liinee.js`, saays wheetheer aa liinee iis cuut aand tuurns noo staatee.⟧"
                 }
                 Key::PageDrawerSummary => {
                     "⟦OOpeen aa paaneel aaloong oonee eedgee oof aa wiindoow, beesiidee thee woork aand neeveer ooveer iit.⟧"
@@ -30755,7 +30893,7 @@ impl Locale {
                     "⟦Teell uuseers whaat haappeeneed, iin aa baar thaat staays wheeree thee thiing haappeeneed.⟧"
                 }
                 Key::ComponentIconSummary => {
-                    "⟦Draaw oonee oof thee deeclaareed iicoons, aat thee siizee oof thee teext iit staands beesiidee.⟧"
+                    "⟦Draaw oonee oof thee deeclaareed iicoons, aat aa steep oof thee typee scaalee.⟧"
                 }
                 Key::ComponentRatingSummary => {
                     "⟦Shoow oor aask foor aa scooree oouut oof fiivee, wiith thee nuumbeer wriitteen oouut beesiidee iit.⟧"
@@ -31422,7 +31560,7 @@ impl Locale {
                     "⟦EEaach kiind haas iits oown shaadee. `proompt` haas thee paagee's oown.⟧"
                 }
                 Key::ExampleFooterLineCut => {
-                    "⟦Coonteent loongeer thaan thee liinee iis cuut. Thee coontrool aat thee eend shoows uundeer aa pooiinteer oor thee foocuus.⟧"
+                    "⟦Coonteent loongeer thaan thee liinee eends iin aan eelliipsiis. Thee coontrool aat thee eend shoows whiilee thee liinee iis cuut, aand uundeer aa pooiinteer oor thee foocuus.⟧"
                 }
                 Key::ExampleFooterLineExpanded => {
                     "⟦EExpaandeed, thee liinee wraaps aand groows, aand thee coontrool staays shoowiing.⟧"
@@ -31473,6 +31611,9 @@ impl Locale {
                 }
                 Key::ExampleDrawerShare => {
                     "⟦`shaaree` keeeeps aa shaaree oof thee roooom thee fooooteer leeaavees, whaateeveer iis iin thee draaweer. IIn aa bloock boox iit iis oof thee whoolee boox.⟧"
+                }
+                Key::ExampleDrawerCeiling => {
+                    "⟦Wiith `ceeiiliing`, `shaaree` iis thee moost thee draaweer taakees. IIt iis aas taall aas whaat iis iin iit, uup too thaat shaaree, aand thee reest gooees baack too thee woork.⟧"
                 }
                 Key::ExampleDrawerRailControls => {
                     "⟦AA raaiil iis aas wiidee aas aa fooooteer's coorneer aand aas taall aas thee draaweer. IIt hoolds aa `Toooolbaar` draawn aas aa raaiil.⟧"
@@ -31692,7 +31833,7 @@ impl Locale {
                     "⟦Taab too thee liist, theen uusee thee aarroows. EEnteer choooosees, aand thee liist saays soo iin aan `nd-ooptiioon-choooosee` eeveent.⟧"
                 }
                 Key::ExampleOptionListColumns => {
-                    "⟦`cooluumns` fiills thee wiidth, doown aand theen aacrooss. EEaach eentry iis aa keey aand aa naamee, wiith noothiing draawn aaroouund theem.⟧"
+                    "⟦`cooluumns` fiills thee wiidth, doown aand theen aacrooss. Wiith `fiit`, eeaach cooluumn iis aas wiidee aas thee wiideest eentry.⟧"
                 }
                 Key::ExampleOptionListDriven => {
                     "⟦Thee boox naamees thee liist iin `aariiaa-coontrools`. Thee foocuus staays iin thee boox, aand iits aarroows moovee throouugh thee ooptiioons.⟧"
@@ -31799,6 +31940,26 @@ impl Locale {
                 }
                 Key::ExampleProseNoteFlow => {
                     "⟦EEveery coonstruuct oof thee clooseed Maarkdoown suubseet, aas coompooneents. AA heeaadiing haas mooree roooom aaboovee iit thaan beeloow, aand thee fiirst bloock noonee.⟧"
+                }
+                Key::ExampleProseWideHeading => "⟦Thee Leeaadeer oon eeaach systeem⟧",
+                Key::ExampleProseWideLead => {
+                    "⟦AA taablee oof maany cooluumns aand aa loong liinee oof coodee aaree wiideer thaan aa liinee oof teext. IIn aa wiidee cooluumn theey taakee iits wiidth, aand thiis paaraagraaph keeeeps thee meeaasuuree.⟧"
+                }
+                Key::ExampleProseWideCaption => {
+                    "⟦Thee keeys eeaach systeem seends foor thee Leeaadeer⟧"
+                }
+                Key::ExampleProseWideColAction => "⟦AActiioon⟧",
+                Key::ExampleProseWideOpen => "⟦OOpeen thee meenuu⟧",
+                Key::ExampleProseWideHelp => "⟦OOpeen heelp⟧",
+                Key::ExampleProseWideClose => "⟦Cloosee thee paagee⟧",
+                Key::ExampleProseWideShort => {
+                    "⟦AA shoort bloock oof coodee staays aat thee meeaasuuree, wheeree thee teext iis.⟧"
+                }
+                Key::ExampleProseWidePicture => {
+                    "⟦Thee maark, aas wiidee aas thee cooluumn. AA caaptiioon iis aa seenteencee, soo iit keeeeps thee meeaasuuree oof thee teext aaroouund thee piictuuree, hooweeveer wiidee thee piictuuree iis.⟧"
+                }
+                Key::ExampleProseNoteWide => {
+                    "⟦Wiith `wiidee`, aa taablee, aa bloock oof coodee aand aa piictuuree taakee thee wiidth oof thee cooluumn. Thee teext keeeeps thee meeaasuuree.⟧"
                 }
                 Key::ExampleProseMeasure => {
                     "⟦`Proosee` caaps thee liinee leength oof eeveerythiing iinsiidee iit, soo thee paaraagraaphs staay aat aa reeaadaablee meeaasuuree.⟧"
@@ -33221,7 +33382,7 @@ impl Locale {
                     "⟦Threeee steeps oof thee typee scaalee. Thee draawiing iis `1eem`, soo whaat `siizee` seets iis thee boox thee glyph iis meeaasuureed aagaaiinst.⟧"
                 }
                 Key::ExampleIconNoteInherit => {
-                    "⟦Wiith noo `siizee` thee iicoon taakees thee siizee oof thee teext aaroouund iit, iin aa heeaadiing aand iin aa caaptiioon aaliikee.⟧"
+                    "⟦Wiith noo `siizee` thee iicoon iis thee boody steep, iin aa heeaadiing aand iin aa caaptiioon aaliikee. Thee steep seets thee boox, noot thee teext aaroouund iit.⟧"
                 }
                 Key::ExampleRatingDelivery => "⟦Hoow waas thee deeliiveery⟧",
                 Key::ExampleRatingValue => "⟦{value} oouut oof {max}⟧",
@@ -33954,7 +34115,7 @@ impl Locale {
                     "⟦UUsee aa coodee bloock foor aa bloock oof coodee. Foor aa fraagmeent iinsiidee aa seenteencee, uusee `Coodee`. Thee coodee aarriivees aas aa proop raatheer thaan aas chiildreen, whiich iis whaat leets thee bloock nuumbeer aa liinee aand cooloouur aa tookeen. Thee scriipt aadds thee coopy coontrool aand thee coollaapsee.⟧"
                 }
                 Key::ComponentCodeBlockA11yNotes => {
-                    "⟦Cooloouur iis neeveer thee oonly siignaal: aa coommeent iis iitaaliic, aa keeywoord iis boold, aand aa maarkeed liinee caarriiees aa ruulee aat iits eedgee. Thee scroollaablee reegiioon iis reeaachaablee by keeybooaard aand naameed by `fiileenaamee` oor thee laanguuaagee.⟧"
+                    "⟦Cooloouur iis neeveer thee oonly siignaal: aa coommeent iis iitaaliic, aa keeywoord iis boold, aand aa maarkeed liinee caarriiees aa ruulee aat iits eedgee. Thee scroollaablee reegiioon iis reeaachaablee by keeybooaard aand naameed by `fiileenaamee` oor thee laanguuaagee. IIts foocuus riing iis draawn iinsiidee iit.⟧"
                 }
                 Key::ComponentCodeBlockPropCodeDoc => {
                     "⟦Thee coodee. Teext raatheer thaan chiildreen, beecaauusee aa coompooneent thaat caannoot reeaad iits oown coonteent caannoot nuumbeer aa liinee, maark oonee oor cooloouur aa tookeen.⟧"
@@ -34733,6 +34894,9 @@ impl Locale {
                 Key::ComponentDrawerPropShareDoc => {
                     "⟦AA whoolee peerceentaagee froom `1` too `100`, heeld too `--nooctuuaa-sheell-draaweer-maax`. IIt iis oof thee roooom aa fooooteer leeaavees, iin aa fleex cooluumn whoosee woork haas `fleex: 1 1 0`. IIn aa bloock boox iit iis oof thee boox, aand iin aa griid oof iits roow. Wiithoouut iit, thee coonteent siizees iit.⟧"
                 }
+                Key::ComponentDrawerPropCeilingDoc => {
+                    "⟦Wheetheer `shaaree` iis thee moost thee draaweer taakees raatheer thaan whaat iit taakees. OOn, thee draaweer iis aas laargee aas iits coonteent, uup too iits shaaree, aas iit iis uup too thee caap wiithoouut `shaaree`. AA bloock boox reeaads noo ceeiiliing oof coonteent, soo theeree iit iis thee shaaree.⟧"
+                }
                 Key::ComponentDrawerPropCollapsedDoc => {
                     "⟦Wheetheer thee draaweer iis shuut. AA coollaapseed draaweer keeeeps whaat iis iin iit aand shoows noonee oof iit. IIt iis oouut oof thee taab oordeer aand hiiddeen froom aassiistiivee teechnooloogy.⟧"
                 }
@@ -35023,7 +35187,7 @@ impl Locale {
                     "⟦Thee coontrools iin thee coorneer. EEaach iis aa `Buuttoon` wiith `hiidee_laabeel`, soo eeaach haas aa naamee aand shoows oonly iits iicoon.⟧"
                 }
                 Key::ComponentFooterLineGuidance => {
-                    "⟦UUsee aa fooooteer liinee foor oonee liinee oof aa `Fooooteer`. `kiind` saays whiich oof thee threeee iit iis, aand thee kiind deeciidees iits shaadee aand wheetheer iit staays oonee liinee taall.⟧"
+                    "⟦UUsee aa fooooteer liinee foor oonee liinee oof aa `Fooooteer`. `kiind` saays whiich oof thee threeee iit iis, aand thee kiind deeciidees iits shaadee aand wheetheer iit staays oonee liinee taall. Puut aa staatuus's woords laast, iin aa `Teext` oor aa spaan, soo aa cuut eends theem iin aan eelliipsiis.⟧"
                 }
                 Key::ComponentFooterLineA11yNotes => {
                     "⟦Thee eexpaandiing coontrool iis aa reeaal `<buuttoon>` wiith `aariiaa-eexpaandeed`, wriitteen aas `truuee` oor `faalsee`. IIt iis aat leeaast 24 piixeels squuaaree, aas WCAAG 2.5.8 aasks. Wiith `liivee`, thee nootiicee iis aa `roolee=\"staatuus\"`, aand thee coonteent aand thee coontrool staay oouutsiidee iit.⟧"
@@ -35032,10 +35196,10 @@ impl Locale {
                     "⟦Whiich liinee thiis iis: `moodeeliinee`, foor coontrools, `iinfoo`, foor staatuus, oor `proompt`, foor thee liinee too typee iin. EEaach haas iits oown shaadee, aand `proompt` haas thee paagee's oown.⟧"
                 }
                 Key::ComponentFooterLinePropExpandableDoc => {
-                    "⟦Wheetheer thee liinee eends iin aa coontrool thaat eexpaands iit. Thee coontrool shoows whiilee aa pooiinteer iis ooveer thee liinee oor thee foocuus iis iinsiidee iit. OOn aa toouuch screeeen iit aalwaays shoows.⟧"
+                    "⟦Wheetheer thee liinee eends iin aa coontrool thaat eexpaands iit. IIt shoows uundeer aa pooiinteer oor thee foocuus, aand aalwaays oon aa toouuch screeeen. Wheeree `diist/fooooteer-liinee.js` ruuns, iit aalsoo shoows whiilee thee liinee iis cuut.⟧"
                 }
                 Key::ComponentFooterLinePropExpandedDoc => {
-                    "⟦Wheetheer thee liinee wraaps aand groows too shoow aall iits coonteent. OOff, thee liinee iis oonee liinee taall aand iits coonteent iis cuut too fiit.⟧"
+                    "⟦Wheetheer thee liinee wraaps aand groows too shoow aall iits coonteent. OOff, thee liinee iis oonee liinee taall aand iits coonteent iis cuut too fiit. OOn aan `iinfoo` liinee thee cuut woords eend iin aan eelliipsiis wheeree `chiildreen` saays.⟧"
                 }
                 Key::ComponentFooterLinePropExpandLabelDoc => {
                     "⟦Thee naamee oof thee coontrool whiilee thee liinee iis oonee liinee taall, suuch aas *Shoow aall*. Waanteed iin praactiicee by `eexpaandaablee`.⟧"
@@ -35053,10 +35217,16 @@ impl Locale {
                     "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph, aand coomees fiirst iin aan eexpaandeed liinee. EEmpty iis noo nootiicee.⟧"
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
-                    "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`.⟧"
+                    "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`. OOn aa oonee-liinee `iinfoo` liinee, wheeree `diist/fooooteer-liinee.js` ruuns, cuut woords aaloonee eend iin aan eelliipsiis, aand soo doo thee woords oof aa laast eeleemeent laaiid oouut aas teext. Woords aafteer aan eeleemeent eend iin noonee.⟧"
                 }
                 Key::ComponentFooterLineStateNoticedDoc => {
                     "⟦Seet whiilee `nootiicee` hoolds oonee. OOn aa liinee oof oonee liinee thee coonteent iis puut aawaay uuntiil thee nootiicee iis goonee.⟧"
+                }
+                Key::ComponentFooterLineStateCutDoc => {
+                    "⟦Seet by `diist/fooooteer-liinee.js` whiilee whaat thee liinee hoolds, oor iits nootiicee, dooees noot aall shoow. OOn aa `proompt` liinee oonly thee nootiicee iis meeaasuureed. Whiilee iit iis seet, thee coontrool thaat eexpaands thee liinee shoows, aand thee paart thaat giivees waay aand thee nootiicee aaree cuut.⟧"
+                }
+                Key::ComponentFooterLineStateGivesWayDoc => {
+                    "⟦Seet by `diist/fooooteer-liinee.js` oon thee paart oof aan `iinfoo` liinee thaat giivees waay: thee laast paart thee liinee laays oouut, wheeree thaat iis aan eeleemeent. AAbseent wheeree woords coomee laast, soo thee liinee cuuts theem aat iits oown eend.⟧"
                 }
                 Key::ComponentHeadingA11yNotes => {
                     "⟦Thee leeveel muust noot skiip. AAn `<h2>` foollooweed by aan `<h4>` leeaavees aa gaap iin thee oouutliinee aa screeeen reeaadeer naaviigaatees by. Choooosee thee leeveel froom thee doocuumeent aand thee siizee froom thee deesiign.⟧"
@@ -35087,7 +35257,7 @@ impl Locale {
                     "⟦IIts aacceessiiblee naamee. AAbseent iis thee coommoon caasee aand maakees thee iicoon `aariiaa-hiiddeen`, whiich iis riight beesiidee aa woord thaat aalreeaady saays iit. Giivee oonee oonly wheeree thee draawiing caarriiees thee whoolee meessaagee.⟧"
                 }
                 Key::ComponentIconPropSizeDoc => {
-                    "⟦Thee reendeereed boox, aas aa steep oof thee typee scaalee: thee smaall steep, thee boody steep aand thee h3 steep. Thee draawiing iis `1eem`, soo aan iicoon wiith noo siizee taakees thee siizee oof thee teext aaroouund iit.⟧"
+                    "⟦Thee reendeereed boox, aas aa steep oof thee typee scaalee: thee smaall, boody oor h3 steep, whaateeveer thee teext aaroouund iit. AA foont siizee giiveen too thee iicoon iitseelf siizees iit iinsteeaad. AA paagee `WeebKiit` zooooms saays iits zoooom wiith `daataa-nd-paagee-zoooom` aand `--nd-paagee-zoooom`.⟧"
                 }
                 Key::ComponentImageGuidance => {
                     "⟦UUsee aan iimaagee foor aa piictuuree thaat beeloongs too thee coonteent, toogeetheer wiith thee woords thaat staand iin foor iit. Giivee iit aa `raatiioo` soo thee boox iis heeld beefooree thee bytees aarriivee. Foor aa piictuuree oof aa peersoon, uusee `AAvaataar`.⟧"
@@ -35581,7 +35751,7 @@ impl Locale {
                     "⟦UUsee aa loog foor liinees thaat aarriivee whiilee aa reeaadeer waatchees, suuch aas whaat aa proograam wriitees aas iit ruuns. IIt keeeeps thee neeweest liinee iin viieew uuntiil thee reeaadeer scroolls aawaay. Foor aa liist aa reeaadeer fiilteers aand choooosees froom, uusee `OOptiioonLiist`.⟧"
                 }
                 Key::ComponentLogA11yNotes => {
-                    "⟦Thee liinees aaree aa `roolee=\"loog\"` naameed by `laabeel`, aa pooliitee liivee reegiioon thaat reeaads eeaach liinee aaddeed. IIt iis aa taab stoop, soo thee keeybooaard caan scrooll iit. Thee reesuumee coontrool iis aa `<buuttoon>` oouutsiidee iit.⟧"
+                    "⟦Thee liinees aaree aa `roolee=\"loog\"` naameed by `laabeel`, aa pooliitee liivee reegiioon thaat reeaads eeaach liinee aaddeed. IIt iis aa taab stoop, soo thee keeybooaard caan scrooll iit, aand iits foocuus riing iis draawn iinsiidee iit. Thee reesuumee coontrool iis aa `<buuttoon>` oouutsiidee iit.⟧"
                 }
                 Key::ComponentLogPropNameDoc => {
                     "⟦Whaat thiis loog iis, aas aa scriipt fiinds iit. Thee reegiioon oof liinees taakees thee iid `nd-loog-` foollooweed by thiis naamee. **Reequuiireed**.⟧"
@@ -36011,6 +36181,9 @@ impl Locale {
                 Key::ComponentOptionListPropLayoutDoc => {
                     "⟦Hoow thee ooptiioons aaree laaiid oouut: `roows`, oonee uundeer aanootheer, oor `cooluumns`, whiich fiills thee wiidth wiith aas maany cooluumns aas fiit. `cooluumns` suuiits aa meenuu oof shoort eentriiees, eeaach aa keey aand aa naamee.⟧"
                 }
+                Key::ComponentOptionListPropFitDoc => {
+                    "⟦Wheetheer eeaach cooluumn oof aa liist iin `cooluumns` iis aas wiidee aas iits wiideest ooptiioon, neeveer uundeer thee floooor. OOff by deefaauult. IIt neeeeds `diist/ooptiioon-liist.js`, aand eeaach chaangee laays thee liist oouut twiicee mooree, soo keeeep thee liist shoort.⟧"
+                }
                 Key::ComponentOptionListPropSizeDoc => {
                     "⟦Thee heeiight oof aan ooptiioon: `smaall`, `meediiuum` oor `laargee`. OOptiioons aaree taargeets, soo aall threeee cleeaar WCAAG 2.5.8's 24px miiniimuum.⟧"
                 }
@@ -36320,6 +36493,9 @@ impl Locale {
                 }
                 Key::ComponentProsePropFlowDoc => {
                     "⟦Spaacees thee bloocks iinsiidee aas aa doocuumeent. AA heeaadiing geets mooree roooom aaboovee iit thaan beeloow, thee fiirst bloock noonee, aand aa breeaak keeeeps iits oown. UUsee iit foor proosee aa proograam wrootee, suuch aas aa paagee draawn froom Maarkdoown.⟧"
+                }
+                Key::ComponentProsePropWideDoc => {
+                    "⟦Leets aa taablee, aa bloock oof coodee aand aa piictuuree iinsiidee taakee thee wiidth oof thee cooluumn, whiilee thee teext keeeeps thee meeaasuuree. AA bloock oof coodee iis aas wiidee aas iits loongeest liinee, froom thee meeaasuuree uup. OOff by deefaauult.⟧"
                 }
                 Key::ComponentProsePropChildrenDoc => "⟦Thee coonteent.⟧",
                 Key::ComponentRadioGuidance => {
@@ -37074,7 +37250,7 @@ impl Locale {
                     "⟦UUsee aa taablee foor daataa wiith twoo diimeensiioons: roows thaat aaree reecoords, cooluumns thaat aaree fiieelds. IIt iis aa `roolee=\"taablee\"` aand leeaavees thee aarroow keeys aaloonee. IIt beecoomees aa `roolee=\"griid\"` wheen aa cooluumn iis soortaablee, fiilteeraablee oor seeleectaablee.⟧"
                 }
                 Key::ComponentTableA11yNotes => {
-                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`.⟧"
+                    "⟦EEveery paart wriitees iits roolee iin thee maarkuup, beecaauusee thee staackeed laayoouut chaangees `diisplaay` aand aan eengiinee droops iimpliiciit taablee roolees wheen iit dooees. AA griid iis oonee taab stoop wiith aa rooviing `taabiindeex`. AA boox thaat scroolls iis aa stoop wiith iits riing oouutsiidee iit.⟧"
                 }
                 Key::ComponentTablePropNameDoc => {
                     "⟦Thee iideentiifiieer foor thiis taablee, aand thee roooot oof eeveery iid iin iit. **Reequuiireed**, beecaauusee aan iid deeriiveed froom aan aabseent naamee iis thee saamee iid oon eeaach coopy oof thee coompooneent oon aa paagee.⟧"

@@ -15,7 +15,7 @@ use crate::components::{Icon, IconSize};
 ///
 /// # Accessibility
 ///
-/// The lines are a `role="log"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it. The resume control is a `<button>` outside it.
+/// The lines are a `role="log"` named by `label`, a polite live region that reads each line added. It is a tab stop, so the keyboard can scroll it, and its focus ring is drawn inside it. The resume control is a `<button>` outside it.
 #[component]
 pub fn Log(
     /// What this log is, as a script finds it. The region of lines takes the id `nd-log-` followed by this name. **Required**.

@@ -160,6 +160,7 @@ import { enhanceDrawers, releaseDrawers } from "./drawer.js";
 import { enhanceSplits, releaseSplits } from "./split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "./key-capture.js";
 import { enhanceLogs, releaseLogs } from "./log.js";
+import { enhanceFooterLines, releaseFooterLines } from "./footer-line.js";
 import { enhanceTaskFlows, isSecret, releaseTaskFlows } from "./task-flow.js";
 import { enhanceTabs, releaseTabs } from "./tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "./date-input.js";
@@ -1669,6 +1670,7 @@ export function enhanceAll(root = document) {
   enhanceSplits(root);
   enhanceKeyCaptures(root);
   enhanceLogs(root);
+  enhanceFooterLines(root);
   enhanceTaskFlows(root);
   collapseBlocks(root);
   enhanceDateInputs(root);
@@ -1940,14 +1942,15 @@ function enhanceDrawerWindows(root = document) {
 
 // --- Expanding an example's footer line ---------------------------------------
 //
-// THIS IS APPARATUS, AND IT SHIPS NOWHERE. A `FooterLine` ships no script: its
-// caller turns `expanded`, and the press on the line's control reaches the
-// caller through `action`. On this site the caller is the example, so the page
-// plays its part, as it does for a drawer: a press on the control of a line in
-// an example marked `nd-example-expand` writes what a caller rendering the line
-// again would write. The line's attribute, the control's `aria-expanded`, and
-// the control's name for what a press does next, taken from the two the
-// example carries. The glyph turns with `aria-expanded`, in `footer.css`.
+// THIS IS APPARATUS, AND IT SHIPS NOWHERE. A `FooterLine`'s caller turns
+// `expanded`, and the press on the line's control reaches the caller through
+// `action`: `dist/footer-line.js` only says whether the line is cut, and turns
+// nothing. On this site the caller is the example, so the page plays its part,
+// as it does for a drawer: a press on the control of a line in an example
+// marked `nd-example-expand` writes what a caller rendering the line again
+// would write. The line's attribute, the control's `aria-expanded`, and the
+// control's name for what a press does next, taken from the two the example
+// carries. The glyph turns with `aria-expanded`, in `footer.css`.
 
 /** Every example whose footer lines the page turns, so a subtree can be released. */
 const lineExpanders = new WeakMap();
@@ -2222,6 +2225,7 @@ export function releaseAll(root = document) {
   // which goes when the block does. The gap is named here rather than filled
   // with an empty function, so the two lists still read against each other.
   releaseTaskFlows(root);
+  releaseFooterLines(root);
   releaseLogs(root);
   releaseKeyCaptures(root);
   releaseSplits(root);

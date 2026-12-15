@@ -270,7 +270,7 @@ fn inspect(
     }
 
     cited_sources(file, text, findings);
-    seat_twin(file, text, findings);
+    component_sheet(file, text, findings);
 
     // Tracked across lines, because a CSS block comment's second line contains
     // no `/*` and a line-by-line strip would read its prose as code. Three of
@@ -1724,6 +1724,97 @@ fn seat_twin(file: &str, text: &str, findings: &mut Vec<Finding>) -> usize {
     checked
 }
 
+/// The gates that read a component stylesheet rule by rule.
+fn component_sheet(file: &str, text: &str, findings: &mut Vec<Finding>) {
+    seat_twin(file, text, findings);
+    focus_corners(file, text, findings);
+}
+
+/// Refuses a radius in a rule that asks for the focus.
+///
+/// A RING TAKES THE CORNERS OF THE BOX IT IS DRAWN ROUND, so a radius written
+/// for the focus changes the box and not only the ring. A new component's
+/// corners are its own, declared at rest (`NOCTUA.md §9.7`, §9.8).
+///
+/// THE EXCEPTIONS ARE 0.4.0'S, AND THEY ARE MARKED. `base.css` gives whatever
+/// has the focus a control's corners, as 0.4.0 did, so a control that draws no
+/// box of its own, a link, a button, a menu's item, has a rounded ring, a
+/// page's own included; it leaves a region and a segment of a joined group as
+/// they are, since rounded they were a frame round the page and a segment
+/// apart from its neighbours. And a control's own rule may set the corners
+/// 0.4.0 set there, a carousel dot's pill. Rounded at rest, such corners
+/// rounded a page's fill on the control, and written in a layer they lost to a
+/// page's layered reset, which squared its ring. The line that sets them
+/// carries [`ALLOW`] with its reason ([`corners_marked`]), so the exception
+/// stands in front of a reviewer.
+fn focus_corners(file: &str, text: &str, findings: &mut Vec<Finding>) {
+    if !is_seated(file) {
+        return;
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    let Sheet { rules, .. } = style_rules(text);
+    for rule in &rules {
+        let selector = rule.selector.to_ascii_lowercase();
+        if !selector.contains(":focus") && !selector.contains("[data-nd-seat-focus]") {
+            continue;
+        }
+        let (first, last) = rule.lines;
+        if lines
+            .get(first - 1..last)
+            .is_some_and(|prelude| prelude.iter().any(|line| line.contains(ALLOW)))
+            || corners_marked(lines.get(last - 1..).unwrap_or_default())
+        {
+            continue;
+        }
+        let corners = rule
+            .declarations
+            .split(';')
+            .filter_map(|declaration| declaration.split_once(':'))
+            .map(|(property, _)| property.trim().to_ascii_lowercase())
+            .find(|property| property.starts_with("border") && property.ends_with("radius"));
+        if let Some(property) = corners {
+            findings.push(Finding {
+                file: file.to_owned(),
+                line: first,
+                message: format!(
+                    "`{}` sets `{property}` for the focus, so the focus changes the corners of \
+                     what it marks rather than drawing a ring round them (NOCTUA.md §9.7, \
+                     §9.8). Declare the corners on the element at rest and let the ring follow \
+                     them. A control that draws no box of its own takes 0.4.0's corners with \
+                     the focus, on a line marked `allow-literal:` with that reason (base.css)",
+                    rule.selector
+                ),
+            });
+        }
+    }
+}
+
+/// Whether every line of a rule's body that sets its corners carries
+/// [`ALLOW`], `body` running from the line of the rule's `{`.
+///
+/// THE MARKER STANDS ON THE DECLARATION IT EXCUSES. A marker in a rule's
+/// prelude excuses the whole rule from [`seat_twin`] as well, so 0.4.0's
+/// corners are marked where they are set, and a marker on another line of the
+/// rule excuses nothing. The body ends on the first line that closes it.
+fn corners_marked(body: &[&str]) -> bool {
+    let mut closed = false;
+    let mut setting = body
+        .iter()
+        .take_while(|line| !std::mem::replace(&mut closed, line.contains('}')))
+        .filter(|line| {
+            let code = line.split("/*").next().unwrap_or_default();
+            code.rsplit('{')
+                .next()
+                .unwrap_or_default()
+                .split(';')
+                .filter_map(|declaration| declaration.split_once(':'))
+                .map(|(property, _)| property.trim().to_ascii_lowercase())
+                .any(|property| property.ends_with("radius") && property.contains("border"))
+        })
+        .peekable();
+    setting.peek().is_some() && setting.all(|line| line.contains(ALLOW))
+}
+
 /// Whether the line leaves us inside a `/* … */` block.
 fn block_comment_state(line: &str, was_inside: bool) -> bool {
     let mut inside = was_inside;
@@ -2281,6 +2372,105 @@ mod tests {
             assert_eq!(findings.len(), 1, "{bare}");
             assert_eq!(checked, 1, "{bare}");
         }
+    }
+
+    /// What [`focus_corners`] says about one component stylesheet.
+    fn corners(text: &str) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        focus_corners(&format!("{SEATED}t.css"), text, &mut findings);
+        findings
+    }
+
+    /// The defect the gate exists for: a focus that rounds what it marks.
+    #[test]
+    fn corners_set_for_the_focus_are_a_finding() {
+        for rounded in [
+            ":is(:focus-visible, [data-nd-seat-focus]) { outline: 0; border-radius: var(--a); }",
+            ".a:is(:focus-visible, [data-nd-seat-focus]) { border-start-start-radius: 0; }",
+            ".a:is(:focus, [data-nd-seat-focus]) { BORDER-RADIUS: 0; }",
+            ".a:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) > .b { border-radius: 0; }",
+            ".a:has(> .b:is(:focus-visible, [data-nd-seat-focus])) { border-radius: 0; }",
+        ] {
+            assert_eq!(corners(rounded).len(), 1, "{rounded}");
+        }
+    }
+
+    /// Corners at rest, and a ring alone, are what the gate asks for, and a
+    /// radius in a rule about anything but the focus is not its business.
+    #[test]
+    fn corners_at_rest_and_a_ring_alone_pass() {
+        let sheet = ".a { border-radius: var(--a); }\n\
+                     .a:is(:focus-visible, [data-nd-seat-focus]) { outline: 0; outline-offset: 0; }\n\
+                     .a:is(:hover, [data-nd-seat-hover]) { border-radius: 0; }";
+        let found = corners(sheet);
+        assert!(found.is_empty(), "{found:?}");
+        // Nor is a sheet that is not a component's.
+        let mut findings = Vec::new();
+        focus_corners(
+            "docs-site/assets/shell.css",
+            ".a:is(:focus-visible, [data-nd-seat-focus]) { border-radius: 0; }",
+            &mut findings,
+        );
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    /// 0.4.0's corners for a control that draws no box of its own, set with
+    /// the focus, pass where the line that sets them carries the marker, and
+    /// only there.
+    #[test]
+    fn a_marked_rule_keeps_the_corners_0_4_0_set_for_the_focus() {
+        let marked = ":where(.a):is(:focus-visible, [data-nd-seat-focus]) {\n  \
+                      border-radius: var(--a); /* allow-literal: 0.4.0's corners */\n}";
+        let found = corners(marked);
+        assert!(found.is_empty(), "{found:?}");
+        let among = ".a:is(:focus-visible, [data-nd-seat-focus]) {\n  outline: 0;\n  \
+                     border-radius: var(--a); /* allow-literal: 0.4.0's corners */\n}";
+        let found = corners(among);
+        assert!(found.is_empty(), "{found:?}");
+        let unmarked = ":where(.a):is(:focus-visible, [data-nd-seat-focus]) {\n  \
+                        border-radius: var(--a);\n}";
+        assert_eq!(corners(unmarked).len(), 1);
+        // A marker on a line that sets no corners excuses nothing.
+        let elsewhere = ".a:is(:focus-visible, [data-nd-seat-focus]) {\n  \
+                         outline: 0; /* allow-literal: a reason */\n  border-radius: var(--a);\n}";
+        assert_eq!(corners(elsewhere).len(), 1);
+        // Nor does one in the next rule.
+        let next = ".a:is(:focus-visible, [data-nd-seat-focus]) {\n  border-radius: var(--a);\n}\n\
+                    .b {\n  border-radius: var(--a); /* allow-literal: a reason */\n}";
+        assert_eq!(corners(next).len(), 1);
+    }
+
+    /// The shipped stylesheets set no corners for the focus but in a rule
+    /// marked as 0.4.0's, and `inspect` is what asks.
+    #[test]
+    fn no_component_stylesheet_sets_corners_for_the_focus() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let mut sheets = 0usize;
+        for path in sources(&root).expect("sources") {
+            let relative = path
+                .strip_prefix(&root)
+                .expect("under the root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !is_seated(&relative) {
+                continue;
+            }
+            sheets += 1;
+            let text = std::fs::read_to_string(&path).expect("readable");
+            let mut findings = Vec::new();
+            focus_corners(&relative, &text, &mut findings);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
+        assert!(sheets > 0, "no stylesheet under {SEATED}");
+        let mut findings = Vec::new();
+        inspect(
+            &format!("{SEATED}base.css"),
+            ".a:is(:focus-visible, [data-nd-seat-focus]) { border-radius: 0; }",
+            &[],
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert_eq!(findings.len(), 1, "{findings:?}");
     }
 
     /// The mark a caller writes where the keyboard is in a list has its twin

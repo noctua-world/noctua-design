@@ -25,12 +25,13 @@
 //! | `select.js` | `enhanceSelects()` — the listbox, the filter and the type-ahead a `Select` gains |
 //! | `tag-picker.js` | `enhanceTagPickers()` — the suggestions, and the tags a reader adds and takes back |
 //! | `tree.js` | `enhanceTrees()` — the arrows, the type-ahead and the one tab stop a tree owes |
-//! | `option-list.js` | `enhanceOptionLists()` — the active option, the keys that move it from the list or from the control that names the list, and the two events that say so |
+//! | `option-list.js` | `enhanceOptionLists()` — the active option, the keys that move it from the list or from the control that names the list, the two events that say so, and, on a list that asks with `fit`, how wide a column has to be |
 //! | `prompt.js` | `enhancePrompts()` — the block cursor a `Prompt` draws over its own textarea, the growth that follows the text, and the event that says it was sent |
 //! | `drawer.js` | `enhanceDrawers()` — `inert` on a collapsed `Drawer`, the focus given back when one shuts around it, and the event Escape says |
 //! | `split.js` | `enhanceSplits()` — the keys and the drag that move the line between a `Split`'s two panes, and the event that says where it is |
 //! | `key-capture.js` | `enhanceKeyCaptures()` — listening for a shortcut, recording it as a chord of physical keys, the labels the layout prints, and the event that says what was recorded |
 //! | `log.js` | `enhanceLogs()` — keeping a `Log`'s newest line in view, stopping when the reader scrolls away or holds a selection, and the event that says which |
+//! | `footer-line.js` | `enhanceFooterLines()` — saying, as `data-nd-cut`, that a `FooterLine` holds more than it shows, so the control that expands it shows, and naming, as `data-nd-gives-way`, the part of an info line that gives way |
 //! | `task-flow.js` | `enhanceTaskFlows()` — the draft, the finish and the go a `TaskFlow` says, and the focus on the new task's heading |
 //! | `tabs.js` | `enhanceTabs()` — the panel that shows and the ones that stop being on the page |
 //! | `date-input.js` | `enhanceDateInputs()` — the three boxes: stepping, paste, the locale's own order |
@@ -153,6 +154,10 @@ pub const KEY_CAPTURE_SOURCE: &str = "crates/noctua-design-runtime/src/key-captu
 /// `log.js`: the end a `Log` follows, and where it stops.
 pub const LOG_SOURCE: &str = "crates/noctua-design-runtime/src/log.js";
 
+/// `footer-line.js`: whether a `FooterLine` is cut, and which part of it
+/// gives way, measured again as it changes.
+pub const FOOTER_LINE_SOURCE: &str = "crates/noctua-design-runtime/src/footer-line.js";
+
 /// `task-flow.js`: what a `TaskFlow` says, and the focus a new task takes.
 pub const TASK_FLOW_SOURCE: &str = "crates/noctua-design-runtime/src/task-flow.js";
 
@@ -182,7 +187,7 @@ pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input
 /// `xtask` that runs and writes an empty artifact. The paths above are what
 /// name it; these are what it says.
 #[must_use]
-pub fn sources() -> [(&'static str, &'static str); 34] {
+pub fn sources() -> [(&'static str, &'static str); 35] {
     [
         (ANCHOR_SOURCE, include_str!("anchor.js")),
         (COLOR_SOURCE, include_str!("color.js")),
@@ -211,6 +216,7 @@ pub fn sources() -> [(&'static str, &'static str); 34] {
         (SPLIT_SOURCE, include_str!("split.js")),
         (KEY_CAPTURE_SOURCE, include_str!("key-capture.js")),
         (LOG_SOURCE, include_str!("log.js")),
+        (FOOTER_LINE_SOURCE, include_str!("footer-line.js")),
         (TASK_FLOW_SOURCE, include_str!("task-flow.js")),
         (TABS_SOURCE, include_str!("tabs.js")),
         (DATE_INPUT_SOURCE, include_str!("date-input.js")),

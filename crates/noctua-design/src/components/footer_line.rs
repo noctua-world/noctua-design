@@ -48,10 +48,10 @@ pub fn FooterLine(
     /// Which line this is: `modeline`, for controls, `info`, for status, or `prompt`, for the line to type in. Each has its own shade, and `prompt` has the page's own.
     #[props(default)]
     kind: FooterLineKind,
-    /// Whether the line ends in a control that expands it. The control shows while a pointer is over the line or the focus is inside it. On a touch screen it always shows.
+    /// Whether the line ends in a control that expands it. It shows under a pointer or the focus, and always on a touch screen. Where `dist/footer-line.js` runs, it also shows while the line is cut.
     #[props(default = false)]
     expandable: bool,
-    /// Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit.
+    /// Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis where `children` says.
     #[props(default = false)]
     expanded: bool,
     /// The name of the control while the line is one line tall, such as *Show all*. Wanted in practice by `expandable`.

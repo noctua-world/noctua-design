@@ -13,6 +13,8 @@ export interface ProseProps {
   measure?: ProseMeasure;
   /** Spaces the blocks inside as a document. A heading gets more room above it than below, the first block none, and a break keeps its own. Use it for prose a program wrote, such as a page drawn from Markdown. */
   flow?: boolean;
+  /** Lets a table, a block of code and a picture inside take the width of the column, while the text keeps the measure. A block of code is as wide as its longest line, from the measure up. Off by default. */
+  wide?: boolean;
   className?: string;
   children?: ReactNode;
 }

@@ -1,7 +1,8 @@
 # What a `Footer` has to be, in both languages, in a real browser.
 #
-# It ships no script, so every case here is about markup: the role and the
-# name, and the two attributes the stylesheet folds and opens it by. What a
+# The footer itself runs no script, so every case here is about markup: the
+# role and the name, and the two attributes the stylesheet folds and opens it
+# by. A line's one script is asked about in `footer_line.cases.toml`. What a
 # folded footer looks like, and what opens it, is asked in
 # `tests/browser/footer.spec.js`.
 

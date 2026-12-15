@@ -280,9 +280,11 @@
 
 /* THE RING GOES ON THE CONTROL, which is the thing that takes focus, and it
    repeats the mark's radius so the outline follows the corners underneath it
-   rather than cutting a rectangle through them. */
+   rather than cutting a rectangle through them. Nothing of the control's own
+   is drawn, so it has no corners at rest, as in 0.4.0, and takes them in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-ai-label-control:is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
 }

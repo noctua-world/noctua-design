@@ -199,10 +199,13 @@ which makes both of them items of the figure's row{
   cursor: pointer;
 }
 
+/* The input draws nothing of its own, so it has no corners at rest. With the
+   focus it is a pill, as the rail drawn inside it is, so its ring is, in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The rail, and the part of it behind the thumb. `--nd-slider-fill` is a

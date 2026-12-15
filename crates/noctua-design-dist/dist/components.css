@@ -10,6 +10,32 @@
    COPIED, NOT GENERATED. Edit the file named above. */
 
 
+/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+ *
+ * This layer holds one rule: the cut a `FooterLine` makes across the line, on
+ * the part of a page's that gives way, which `dist/footer-line.js` asks for
+ * (`footer.css`). Written in it, the part's own overflow and the page's beat
+ * it, in a layer of the page's own or in none. A layer is ordered by where it
+ * is first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there a page's
+ * layered overflow on that part loses to the cut. 0.4.0 had neither the script
+ * nor the layer, so a page made for 0.4.0 meets neither.
+ *
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The corners a control that draws no box of its own rounds its ring with are
+ * not here: they are set with the focus, outside any layer, as 0.4.0 set them
+ * (below). */
+@layer noctua-defaults;
+
 :root {
   --nd-header-h: var(--noctua-space-16);
   /* How much of a content surface survives, so the background pattern reads
@@ -69,10 +95,92 @@
   display: none !important;
 }
 
+/* THE RING IS EVERY FOCUSED ELEMENT'S, AND A CONTROL'S IS ROUNDED, AS 0.4.0
+ * DREW BOTH.
+ *
+ * The rule for the focus draws the ring, and a second rule at its weight, a
+ * state alone, gives what has the focus a control's corners, which an outline
+ * takes. A link, a bare button, a stepper, a menu's item and a split's handle
+ * draw no box of their own, so those corners shape their ring and nothing
+ * else, on the system's controls and on a page's own: written for fifteen of
+ * the system's controls alone, every other one, and every link and button of a
+ * page's, had a square ring where 0.4.0 drew a rounded one. A rule of a
+ * component's own that sets its corners, heavier or later, decides them, as in
+ * 0.4.0; one written in a layer of the page's does not, as in 0.4.0, so a
+ * reset a page keeps in one, as Tailwind's preflight is, leaves the ring
+ * rounded.
+ *
+ * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
+ * a log, a grid and a tree are as wide as what holds them, and rounded they
+ * were a frame round the page, so they keep their own corners, and all but a
+ * tab's panel are marked inside themselves (below). And a segment inside a
+ * joined group shares its edges with its neighbours, so rounded it stood apart
+ * from them where they meet. `gates::focus_corners` lets a radius into a rule
+ * for the focus only on a line that says why. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+}
+
+:is(:focus-visible, [data-nd-seat-focus]):where(
+    :not(
+      [role="region"],
+      [role="listbox"],
+      [role="tabpanel"],
+      [role="log"],
+      [role="grid"],
+      [role="treegrid"],
+      [role="tree"],
+      .nd-segmented:not([data-nd-appearance="spread"]) > .nd-segmented-item
+    )
+  ) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
+}
+
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a log, a
+ * grid and a tree are as wide as the space they stand in, so a ring outside
+ * them is a frame round the page, and whatever holds them cuts it to its
+ * corners. Drawn inside, nothing that holds the region cuts the ring, and it
+ * is square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on.
+ *
+ * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
+ * region holds that is placed (positioned, or lifted by a transform, an
+ * opacity, a z-index or any other property that makes a stacking context), so
+ * a fill such a box takes to the region's edge hides the ring there: a block
+ * of code, a table's header that sticks. One engine paints some boxes over it
+ * that the other paints under it: a video, a canvas and a box that scrolls
+ * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
+ * region has the focus the ring lies over the outermost ring's width of what it
+ * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
+ * its own over the code, whose lines it lays out itself. A box whose edges
+ * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
+ * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
+ * panel, any `role="tabpanel"`, which is left out of the roles here. No
+ * script reads what a panel holds to draw its ring over it: which boxes an
+ * engine paints over an outline is not something a script can read whole, and
+ * each one a reading missed was a ring hidden. A page's own region that holds
+ * a placed box with a fill at its edge gives that box room, or marks the
+ * region off its box the same way.
+ *
+ * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
+ * `:where()`. In 0.4.0 a region of no component took its ring from that rule
+ * alone, so a page's own rule for whatever has the focus, linked after these
+ * sheets, placed the ring of a list of choices or a region of its own. Asked
+ * in `:is()`, the roles made this rule heavier than the page's, which lost on
+ * every element with one of them. A component's own rule for its region, a
+ * class and a state (a log's, a tab panel's, a table's), still decides its
+ * ring over a page's rule for whatever has the focus, as it did in 0.4.0. */
+:where(
+    [role="region"],
+    [role="listbox"],
+    [role="log"],
+    [role="grid"],
+    [role="treegrid"],
+    [role="tree"]
+  ):is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 /* --- crates/noctua-design-styles/src/icon-glyph.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -83,8 +191,9 @@
    menu trigger and four cycling scope controls wore them. All five are
    `Button` or `Segmented` now, which cannot be built without a name. */
 
-/* The generated `Icon` sizes itself in `em`, so the box comes from whatever
-   contains it and one class covers every context. */
+/* The generated `Icon` writes `width="1em" height="1em"`, so its box is the
+   font size these rules give it: a step of the type scale whatever the text
+   around it, or a font size a page gives the glyph itself. */
 .nd-icon-glyph {
   font-size: var(--noctua-size-body);
   flex: none;
@@ -96,6 +205,79 @@
 
 .nd-icon-glyph[data-nd-size="large"] {
   font-size: var(--noctua-size-h3);
+}
+
+/* AT A ZOOM THE PAGE SAYS, THE BOX IS `1em` TIMES THAT ZOOM.
+ *
+ * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and every glyph
+ * has one declared: the rules above, a component's, a `Rating`'s and a toggle's
+ * `inherit`, or a page's own. WebKitGTK zooms a page by the screen's resolution
+ * over 96, which is how Noctua Central's window is drawn where a person scales
+ * their text, and there a glyph's `1em` was its font size over the zoom:
+ * 10.29 pixels beside text of 18 at a zoom of 1.75, on every page of the site,
+ * in WebKitGTK 2.52 (Safari is the same engine, and was not measured). A `px`
+ * and a `rem` are zoomed, so a page's own `width` in them is right as it stands.
+ *
+ * No stylesheet can read that a page is zoomed, nor tell a glyph WebKit drew
+ * small from one a page made small, so the page says it: `data-nd-page-zoom`
+ * on an element around its glyphs, and `--nd-page-zoom` there, the zoom WebKit
+ * draws it at. Not `--nd-zoom`, which is a `Lineage` camera's, set on every
+ * scene. NOTHING READS `--nd-page-zoom` OUTSIDE `[data-nd-page-zoom]`, so a
+ * page that says neither draws every glyph as 0.4.0 drew it. Measured in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said: every glyph
+ * on every page of the site is the box it is at a zoom of 1, but two avatars
+ * a turned `Lineage` scene projects otherwise at each zoom, and a font size a
+ * page gives a glyph, larger or smaller than its step, is the size of the
+ * same font size given to a `<span>`.
+ *
+ * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
+ *
+ * Only where the glyph's own attribute is `1em`, so a page's `width` or
+ * `height` attribute sizes the glyph as it did, and at no specificity, so a
+ * page's own rule does too, outside a cascade layer: this is not in one. */
+:where([data-nd-page-zoom] .nd-icon-glyph[width="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  width: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+:where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+/* AND ITS LINES ARE THE WEIGHT `spec/icons.toml` GIVES, AS AT A ZOOM OF 1.
+ *
+ * WEBKIT ZOOMS A STROKE WIDTH ON THE OUTERMOST SVG, AND NOT THE SHAPES THAT
+ * DRAW IT. The root is a CSS box, so its `stroke-width` is zoomed as any
+ * length on a box is, the attribute `Icon` writes included. The shapes inside
+ * it are not zoomed: they inherit that width and draw it in units of the
+ * drawing's own 24-unit grid, which the box already scales by the zoom. So
+ * every line was the zoom times its weight, said or not: 3.07 units where the
+ * spec says 1.75 at a zoom of 1.75, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5, past the 6 at which its notch closes (`checkbox.css`).
+ * Chromium at a ratio of 1.75 draws 1.75 and 5.
+ *
+ * Where the page says its zoom, the root's width is the weight over that zoom,
+ * which WebKit zooms back to the weight: 1.75 and 5 units, measured as ink in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said on the root
+ * or on the glyph's parent. Only where the glyph's own attribute is the weight
+ * `Icon` writes, so a page's own attribute draws as it did, and at no
+ * specificity, so a page's own rule does too, outside a cascade layer; WebKit
+ * zooms either, as it did before. A component that gives its glyphs a weight
+ * of its own says it over the zoom beside its rule, as `checkbox.css` does for
+ * the tick. The weight is written twice here, and a test in
+ * `crates/noctua-design-emit` holds both to `spec/icons.toml`.
+ *
+ * A PAGE'S ZOOM, AND NOT A CSS `zoom` ON AN ELEMENT, which these rules are
+ * not for: under `zoom: 2` WebKitGTK 2.52 draws a body-step glyph at 18
+ * pixels and its line at 3.5 units, as 0.4.0 did, where Chromium draws 36 and
+ * 1.75. */
+:where([data-nd-page-zoom] .nd-icon-glyph[stroke-width="1.75"]) { /* allow-literal: the weight the generated `Icon` writes, `spec/icons.toml`'s `stroke_width` */
+  stroke-width: calc(1.75px / var(--nd-page-zoom, 1)); /* allow-literal: `spec/icons.toml`'s `stroke_width`, over the zoom the page says, which WebKit zooms back */
 }
 /* --- crates/noctua-design-styles/src/toolbar-group.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -519,8 +701,23 @@
      `stroke-width` is a geometry property, so a length in `px` here is one
      unit of the drawing's own 24-unit grid rather than a device pixel — which
      is why the border tokens are the right scale to read it from, and why one
-     number covers every size: the glyph scales and the grid does not. */
+     number covers every size: the glyph scales and the grid does not. Not
+     under a WebKit zoom, though: WebKit zooms this width, on the outermost
+     SVG, and the tick draws it in units of its grid, so at a zoom of 1.75 it
+     was 8.75 units and a wedge. The rule below divides the zoom back out
+     where the page says it (`icon-glyph.css`). */
   stroke-width: calc(var(--noctua-border-strong) * 2 + var(--noctua-border-hairline));
+}
+
+/* At a zoom the page says on any element around the tick, the same weight over
+   that zoom, which WebKit zooms back to five units (`icon-glyph.css` says
+   why). The weight of the rule above, and after it, so it wins only where the
+   page says its zoom, and a page's own rule that beat the one above beats this
+   one too. */
+.nd-choice-box > .nd-icon-glyph[data-nd-size]:where([data-nd-page-zoom] *) {
+  stroke-width: calc(
+    (var(--noctua-border-strong) * 2 + var(--noctua-border-hairline)) / var(--nd-page-zoom, 1) /* allow-literal: `--nd-page-zoom` is the page's own, declared where it says its zoom */
+  );
 }
 
 .nd-choice-dot {
@@ -3975,11 +4172,16 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 /* The whole row is the target, which is what makes a tree walkable with a
-   thumb. The focus ring is on the `<li>` because that is what has focus. */
+   thumb. The focus ring is on the `<li>` because that is what has focus.
+
+   The `<li>` draws nothing of its own, so it has no corners at rest, and a
+   page's fill on it is square, as in 0.4.0. With the focus it takes the
+   corners of a chosen row, so its ring is rounded as that row's fill is, in
+   this rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-tree-item:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: calc(-1 * var(--noctua-focus-width));
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-tree-item {
@@ -4238,6 +4440,56 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   gap: var(--noctua-space-paragraph);
 }
 
+/* WIDE: ROOM FOR WHAT IS WIDER THAN A LINE, and only when a caller asks.
+ *
+ * The measure is a line's, and a table, a block of code and a picture are not
+ * lines: held to it in a wide window, a table of many columns scrolled sideways
+ * in its own box beside empty room. With `data-nd-wide` the three are let out
+ * to the column, each by its own rules there, and every other block keeps the
+ * cap above. Only under a measure: under `none` every block has the column.
+ *
+ * - A table's frame takes the column, and its `width` decides what fills it:
+ *   `full` the whole of it, `auto` its columns. The scroller is a query
+ *   container (`table.css`), so its width cannot follow what it holds, and a
+ *   frame sized to its content would be its note and nothing else.
+ * - A picture fills the column, as it fills any box it is given, and its
+ *   caption keeps the measure, because a caption is a sentence.
+ * - A block of code is as wide as its longest line, from the measure up to the
+ *   column, so a short one stands where it stood and a long one scrolls only
+ *   past the column. Filling the column would draw a bar across a wide window
+ *   under three short lines. The floor is the measure a block of code has
+ *   without `wide`. Its caption is held to the measure in `code-block.css`.
+ *
+ * WHAT THE COLUMN IS ASKED FOR. A block of code that may pass the measure asks
+ * for its longest line as its narrowest, as it does outside a `Prose`: the cap
+ * was what kept that out of the column's own sizes. So a wide column needs a
+ * width of its own, as a block box or a stretched flex item gives it, and in a
+ * box that sizes itself to what it holds it grows to that line. */
+.nd-prose-block[data-nd-wide="true"]:is([data-nd-measure="default"], [data-nd-measure="lead"]) > :is(.nd-table-frame, .nd-image) {
+  max-inline-size: 100%;
+}
+
+.nd-prose-block[data-nd-wide="true"]:is([data-nd-measure="default"], [data-nd-measure="lead"]) > .nd-codeblock-figure {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="default"] > .nd-codeblock-figure {
+  min-inline-size: min(100%, var(--noctua-measure));
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="lead"] > .nd-codeblock-figure {
+  min-inline-size: min(100%, var(--noctua-measure-lead));
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="default"] > .nd-image > .nd-image-caption {
+  max-inline-size: var(--noctua-measure);
+}
+
+.nd-prose-block[data-nd-wide="true"][data-nd-measure="lead"] > .nd-image > .nd-image-caption {
+  max-inline-size: var(--noctua-measure-lead);
+}
+
 /* FLOW: A DOCUMENT'S RHYTHM, for prose a program wrote, such as a help page
    drawn from Markdown. The gap goes, because a gap cannot tell a heading's two
    sides apart, and every block takes a paragraph's room above it instead.
@@ -4297,8 +4549,16 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   font-size: var(--noctua-size-small);
 }
 
+/* A FRAGMENT OF CODE IS ITS WORDS, WITH NO ROOM BESIDE THEM. It was a chip, a
+   fill with a step of the scale at each side. The fill is the code's veil, so a
+   background pattern does not run behind a monospaced face, and on the page it
+   stands at 1.06:1 in light and 1.04:1 in dark, which no reader sees. What was
+   left of the chip was its padding, read as a space before and after the
+   fragment that the sentence does not have. A chip that shows would be a box
+   drawn round words, which `NOCTUA.md §9.7` does not draw, and the face already
+   says the words are code. So the sentence spaces it as it spaces any word. */
 .nd-code-inline {
-  padding: 0 var(--noctua-space-1);
+  padding: 0;
   border-radius: var(--noctua-radius-control);
   background: color-mix(in oklab, var(--nc-color-surface-subtle) var(--nd-veil-code), transparent);
   /* A token name has no spaces in it, so nothing about it is breakable and at
@@ -4490,6 +4750,29 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   white-space: normal;
 }
 
+/* THE CODE TAKES THE FOCUS AND THE SURFACE DRAWS THE RING, inside itself.
+ *
+ * The code is a box that scrolls, a region where it is named and a box with no
+ * role where it is not, and a ring outside it is cut by the surface round it.
+ * A ring of its own drawn inside it is painted under its lines, which are
+ * placed boxes once they are numbered, so a marked line's fill lies over it.
+ * The ring is drawn last instead, over everything the surface holds and over
+ * the code's own, in the surface's own corners, and as a border, which forced
+ * colours keep. */
+.nd-codeblock::after {
+  border-radius: inherit;
+  /* It lies over the whole of the code, so a press goes through it to the
+     code. */
+  pointer-events: none;
+}
+
+.nd-codeblock:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--noctua-focus-width) solid var(--nc-color-accent);
+}
+
 .nd-codeblock-line {
   display: block;
   white-space: pre;
@@ -4584,6 +4867,32 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
     currentColor calc(100% - var(--noctua-space-6)),
     transparent
   );
+}
+
+/* AND THE RING STAYS WHOLE. The surface draws the ring, so the mask that fades
+   the code faded the ring's foot and the foot of its sides with it, and the
+   box the keyboard was on had no lower edge. While the code has the focus the
+   mask keeps the three edges it fades, as wide as the surface's hairline and
+   the ring: the ring and the surface's own edge are whole, and no code shows
+   there that the ring does not cover. */
+.nd-codeblock-figure[data-nd-collapsible="true"]
+  > .nd-codeblock[data-nd-collapsed="true"]:has(> .nd-codeblock-code:is(:focus-visible, [data-nd-seat-focus])) {
+  mask-image:
+    linear-gradient(to bottom, currentColor calc(100% - var(--noctua-space-6)), transparent),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  mask-position:
+    0 0,
+    0 100%,
+    0 0,
+    100% 0;
+  mask-size:
+    100% 100%,
+    100% calc(var(--noctua-border-hairline) + var(--noctua-focus-width)),
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%,
+    calc(var(--noctua-border-hairline) + var(--noctua-focus-width)) 100%;
+  mask-repeat: no-repeat;
 }
 
 .nd-codeblock-expand {
@@ -5539,9 +5848,11 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 
 /* THE RING GOES ON THE CONTROL, which is the thing that takes focus, and it
    repeats the mark's radius so the outline follows the corners underneath it
-   rather than cutting a rectangle through them. */
+   rather than cutting a rectangle through them. Nothing of the control's own
+   is drawn, so it has no corners at rest, as in 0.4.0, and takes them in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-ai-label-control:is(:focus-visible, [data-nd-seat-focus]) {
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
 }
@@ -5859,8 +6170,16 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   border-radius: 0;
 }
 
+/* A REGION MARKED OUTSIDE ITSELF. Its header sticks to the top of the box
+   that scrolls and its frozen columns to its start, each on a fill of its own,
+   and an outline inside the box is painted under them: the ring's sides were
+   gone beside the header row, and its top and start under them once stuck.
+   A ring drawn over what the box holds would scroll away with it. So the ring
+   stands off the box as a control's does, whole over anything the table
+   holds, square as the box is, and in the accent, as every region's ring is
+   (`base.css` says why). What holds a table gives it that much room. */
 .nd-table-scroll:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 
@@ -6343,10 +6662,13 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   color: var(--nc-color-fg);
 }
 
+/* The control draws no box, so it has no corners at rest, as in 0.4.0. With
+   the focus it takes a control's, so its ring is rounded, in this rule, as
+   0.4.0 wrote it (`base.css` says why). */
 .nd-table-sort:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The glyph is drawn rather than iconised: three states out of one box, and it
@@ -6660,10 +6982,12 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   cursor: pointer;
 }
 
+/* The same corners as the sort control, with the focus, for the same
+   reasons. */
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-table-group-glyph {
@@ -8286,6 +8610,8 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
   white-space: nowrap;
 }
 
+/* A tie is out of sight until the keyboard reaches it, and then it stands in
+   the corner as a control does, with a control's corners, as 0.4.0 drew it. */
 .nd-lineage-tie:is(:focus-visible, [data-nd-seat-focus]) {
   position: fixed;
   inset-block-start: var(--noctua-space-4);
@@ -8294,7 +8620,7 @@ a.nd-lineage-card:is(:focus-visible, [data-nd-seat-focus]) {
   width: auto;
   height: auto;
   padding: var(--noctua-space-2) var(--noctua-space-3);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for a tie, set with the focus that brings it out of sight (base.css) */
   background-color: var(--nc-color-surface);
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   clip-path: none;
@@ -9837,10 +10163,13 @@ which makes both of them items of the figure's row{
   cursor: pointer;
 }
 
+/* The input draws nothing of its own, so it has no corners at rest. With the
+   focus it is a pill, as the rail drawn inside it is, so its ring is, in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
 .nd-slider-track:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The rail, and the part of it behind the thumb. `--nd-slider-fill` is a
@@ -10257,9 +10586,18 @@ so
 }
 
 /* The track is focusable only when nothing inside it is — otherwise it is one
-   extra stop before every slide. The runtime decides; this draws the ring. */
+   extra stop before every slide. The runtime decides; this draws the ring.
+
+   OFF THE TRACK, AS 0.4.0 DREW IT, square as the track is, and in the accent,
+   as every region's ring is (`base.css` says why). The track scrolls the
+   slides a page gives it, and an outline inside a box is painted under every
+   box it holds that is placed or lifted: drawn inside, the ring was gone under
+   a card placed for a caption laid over it, or a picture an opacity dims. A
+   box drawn over what a box scrolls would scroll with it. So the ring stands
+   off the box, whole over anything the slides hold, as a `Table`'s does, and
+   what holds a carousel gives it that much room. */
 .nd-carousel-track:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 
@@ -10365,10 +10703,13 @@ so
   inline-size: var(--noctua-space-4);
 }
 
+/* WITH THE FOCUS ITS CORNERS ARE A PILL, as the controls beside it are, so the
+   ring is the dot's shape, in this rule, as 0.4.0 wrote it (`base.css` says
+   why). At rest it has none, so a glass dot's pane is square, as in 0.4.0. */
 .nd-carousel-dot:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-pill);
+  border-radius: var(--noctua-radius-pill); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-carousel-counter {
@@ -10449,10 +10790,13 @@ so
   text-underline-offset: var(--noctua-space-1);
 }
 
+/* The link draws no box, so it has no corners at rest, as in 0.4.0. With the
+   focus it takes a control's, so its ring is rounded, in this rule, as 0.4.0
+   wrote it (`base.css` says why). */
 .nd-error-summary-link:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 /* --- crates/noctua-design-styles/src/divider.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
@@ -11347,8 +11691,21 @@ because a specimen of a `needs_name` component must not render a
   padding-block-start: var(--noctua-space-4);
 }
 
+/* A PANEL IS MARKED OFF ITS OWN BOX, AS 0.4.0 MARKED IT, square as a region
+ * is (`base.css`), and in the accent, as every region's ring is. It holds what
+ * a page puts in it, and an outline inside a box is painted under every box it
+ * holds that is placed or lifted, or that an engine draws itself: a block of
+ * code or a table's sticky header taken to the panel's edge hid a ring drawn
+ * inside it there. Off the box, nothing the panel holds covers it. What holds a
+ * panel and cuts what stands past its edges, as a window's drawer does, cuts
+ * this ring as it cut 0.4.0's, and gives the panel that much room or draws its
+ * own. No script reads anything for the ring. The rule weighs what 0.4.0's
+ * did, a class and a state, so a page's rule for whatever has the focus does
+ * not outweigh it, and a page's own rule for its panel, linked after this
+ * sheet, does. `dist/tabs.js` makes a panel a stop and a `role="tabpanel"`
+ * together. */
 .nd-tab-panel:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 
@@ -12204,6 +12561,34 @@ because a specimen of a `needs_name` component must not render a
   column-gap: var(--noctua-space-6);
 }
 
+/* A COLUMN AS WIDE AS ITS WIDEST OPTION, WHERE THE LIST ASKS FOR IT, and never
+ * under the floor. `fit` writes `data-nd-fit="true"`, `dist/option-list.js`
+ * measures the widest option of such a list on one line and writes it on the
+ * root as `--nd-option-column`, and the column is the larger of it and the
+ * floor. The floor is declared on the list that asks, so it is the floor until
+ * the script has measured, and with no script. A list that does not ask is
+ * drawn by the rule above alone, as in 0.4.0. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] {
+  --nd-option-column: var(--noctua-space-64);
+}
+
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items {
+  column-width: max(var(--noctua-space-64), var(--nd-option-column));
+}
+
+/* While the script reads it, a list that fits is one column as wide as its
+   widest option, where it stands. Taken off in the same task, so it is never
+   drawn, and laid out in a layout of its own, so the page keeps its place:
+   Chromium keeps the rows a reader sees in place as options above them change,
+   but not through a layout that also changed the size of a box around them.
+   The script holds the list at the block size it was drawn at, since a list
+   whose names wrap is shorter on one line, and what scrolls it would take back
+   the room a reader scrolled into. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
+  column-width: auto;
+  inline-size: max-content;
+}
+
 .nd-option-item {
   display: flex;
   align-items: center;
@@ -12460,8 +12845,9 @@ because a specimen of a `needs_name` component must not render a
 }
 
 /* ONE LINE, AND WHAT DOES NOT FIT IS CUT. The box has the line's height and
-   not its content's, and its children keep their own widths, so the last of
-   them is cut at the line's end and nothing wraps under it. */
+   not its content's, and its children keep their own widths, so what reaches
+   past the line's end is cut there and nothing wraps under it. On an `info`
+   line the last part it lays out gives way first (below). */
 .nd-footer-line-content {
   display: flex;
   flex: 1 1 auto;
@@ -12473,6 +12859,103 @@ because a specimen of a `needs_name` component must not render a
   padding-inline: var(--noctua-space-2);
   overflow: clip;
   white-space: nowrap;
+}
+
+/* WHERE AN INFO LINE CUTS ITS WORDS, IT SAYS SO.
+ *
+ * An engine ends only a box of lines of text with an ellipsis, never a row of
+ * boxes. So the row stays the row it was, and the ellipsis goes where words
+ * are laid out as text:
+ *
+ *   * Words alone, with no element around them, are laid out as one line of
+ *     text on a line that is cut, and the line ends them (below).
+ *   * Otherwise the last part the line lays out gives way before the others,
+ *     where it is an element, and where it lays its words out as text, at any
+ *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
+ *     `data-nd-gives-way`. Words after an element are a run of their own that
+ *     no rule can narrow, and the element before them gave way in their
+ *     place, squeezed to nothing: so where words come last no part gives way,
+ *     and the line cuts them at its own edge as it always did. A part out of
+ *     the flow, a name kept for a screen reader alone, is no part of the row.
+ *     A control or a glyph never gives way, and a part laid out as a row or a
+ *     grid of its own is cut with no ellipsis. A part laid out as
+ *     `display: contents` draws no box to give way with, so what it holds is
+ *     cut at the line's edge, as what comes before it is.
+ *
+ * Anything before the part that gives way is cut as it always was. `clip`
+ * and not `hidden`, so neither box is one that a focus or a search scrolls
+ * sideways. A modeline is a row of controls, and what gives way in it is the
+ * caller's to cut.
+ *
+ * THE PART GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
+ * advance: an italic f's hook past the last letter, a J's tail before the
+ * first, and the marks Devanagari, Thai, Arabic and Vietnamese stack above and
+ * below a letter. A box cut at the edges of its own words cut those off a line
+ * with nothing to cut. So the part cuts only where `dist/footer-line.js` has
+ * written `data-nd-cut`, and then only across the line: a mark above or below
+ * its letter stays whole. It is narrowed to the room left there too, and
+ * nowhere else: narrowed and not cut, the words of a part that draws a box of
+ * its own, a key's chip or a fragment of code's veil, ran out past its border
+ * on a line with no script. The script reads the line with the part narrowed
+ * (`data-nd-measuring`), where the ellipsis would be drawn, so its answer is
+ * the same whether the line was cut before or not. A line that fits, and
+ * every line with no script, is drawn as 0.4.0 drew it, every part whole and
+ * cut at the line's own edge.
+ *
+ * AND WORDS ALONE ARE A LINE OF TEXT ONLY THERE TOO. An ellipsis needs one,
+ * so on a line the script cuts, and while it reads one, the content is a
+ * block whose words end in an ellipsis where the script reads the cut, as a
+ * part that gives way ends its words. Everywhere else the content is 0.4.0's
+ * row, and the words are a part as wide as themselves in it. A block on every
+ * line drew 0.4.0's markup another way. Its ellipsis, at the content edge, a
+ * padding's width before the edge the line cuts at, cut words that reached
+ * into the end padding, "before it." becoming "befor…". It took the
+ * `text-align-last` the page set, and not the page's `justify-content` or
+ * `align-items` for the row. And it drew words taller than the line from
+ * their top.
+ *
+ * CUT, THE WORDS START AT THE LINE'S START, where the ellipsis can end them,
+ * whatever the page aligns its text to: its last line's alignment too, which
+ * words taller than the line and no wider would otherwise take. They stand in
+ * the middle of the line as the row's parts do, taller ones cut above and
+ * below: `unsafe`, because a block's `center` is a safe one in Chromium, and
+ * drew them from their top.
+ *
+ * UNDER A NOTICE THEY ARE PUT AWAY, cut or read, as the rest of the content is
+ * (below). This rule weighs more than the one that puts them away, so it
+ * leaves a line with a notice out: matched there, the script's reading drew
+ * the words beside the notice, measured them there and cut the line on them,
+ * and the notice was squeezed to an ellipsis before words it had put away. */
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"], [data-nd-notice="true"])
+  > .nd-footer-line-content:not(:has(> *)) {
+  display: block;
+  align-content: unsafe center;
+  text-align: start;
+  text-align-last: auto;
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-content
+  > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+/* A PART THAT CUTS ITSELF KEEPS ITS OWN CUT. Cut across the line only, a box
+   keeps no rounded corners in Chromium, so an `Avatar` last on a cut line drew
+   its initials and its picture square where its own `overflow: hidden` cuts
+   them to its circle. So the line's cut is written in the layer every rule
+   outside it beats (`base.css`): whatever says how a part cuts what it holds,
+   the part's own rule or the page's, in a layer of its own or in none, wins
+   over it, and a part that says nothing is cut across the line. */
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
+    > .nd-footer-line-content
+    > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
@@ -12530,6 +13013,26 @@ because a specimen of a `needs_name` component must not render a
   min-inline-size: 0;
 }
 
+/* One line tall, the words that do not fit end in an ellipsis, on a line of
+   any kind, and they too are cut only on a line found cut, and only across
+   it: a notice that fits keeps every mark its letters draw (above).
+
+   THE ELLIPSIS TOO IS ONLY THERE, and where the script reads the line, so it
+   reads the words where the ellipsis would end them. 0.4.0 wrote none, so a
+   page that cut the words with an `overflow` of its own had them cut at their
+   edge; written on every line, it ended them in an ellipsis on that page with
+   no script, "The setting" drawn "The sett…". */
+.nd-footer-line:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-notice
+  > .nd-footer-line-said {
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-cut="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
 .nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
   flex: 1 1 auto;
   block-size: var(--noctua-shell-line);
@@ -12542,7 +13045,13 @@ because a specimen of a `needs_name` component must not render a
 
 /* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
    two columns, so the control that expands the line keeps the first line's
-   end, as it does on a line with no notice. */
+   end, as it does on a line with no notice.
+
+   The notice itself is 0.4.0's row, its glyph centred against all its words,
+   so beside the middle one once they wrap. A grid that held the glyph on the
+   first line drew 0.4.0's markup otherwise in a patch release, and a page's
+   own rules for the row stopped placing what they placed. `footer.spec.js`
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -12610,7 +13119,10 @@ because a specimen of a `needs_name` component must not render a
  * order, and reaching it shows it.
  *
  * An expanded line keeps it showing, because the way back is not something a
- * reader should have to find again. */
+ * reader should have to find again. A cut line shows it too: `data-nd-cut` is
+ * written by `dist/footer-line.js` while what the line holds does not all
+ * show, so a reader sees there is more without first finding the control.
+ * With no script the attribute never comes, and the control shows as it did. */
 @media (hover: hover) {
   .nd-footer-line-toggle {
     opacity: 0;
@@ -12619,7 +13131,8 @@ because a specimen of a `needs_name` component must not render a
 
 .nd-footer-line:is(:hover, [data-nd-seat-hover]) > .nd-footer-line-toggle,
 .nd-footer-line:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) > .nd-footer-line-toggle,
-.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle {
+.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle,
+.nd-footer-line[data-nd-cut="true"] > .nd-footer-line-toggle {
   opacity: 1;
 }
 
@@ -12922,8 +13435,10 @@ because a specimen of a `needs_name` component must not render a
   flex-basis: 0;
   box-sizing: border-box;
   /* Read wherever the factor above is not: in a block box the drawer is this
-     share of the box, under the same ceiling, and in a grid this share of its
-     own row. */
+     share of the box, and in a grid this share of its own row. The ceiling
+     below is read in a flex column alone: Chromium and WebKit read no
+     `max-content` on a height in a block box, so a drawer there with no share
+     stands at the cap whatever is in it. */
   block-size: calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%);
   min-inline-size: 0;
   /* A flex item is otherwise never smaller than what is in it, and a drawer
@@ -12951,6 +13466,17 @@ because a specimen of a `needs_name` component must not render a
   max-block-size: none;
 }
 
+/* UNLESS THE SHARE IS A CEILING. Then the content is the ceiling again, under
+   the share as it is under the cap with no share, so a list is as tall as its
+   rows and never taller than the share the caller keeps. The factor is the
+   share's, so in a flex column what the drawer leaves goes back to the work.
+   A block box reads no such ceiling, so there the drawer is the share of the
+   box, as without one. A drawer at a side is as tall as its side, so this is
+   the bottom's alone. */
+.nd-drawer[data-nd-share][data-nd-ceiling="true"]:not([data-nd-side="start"], [data-nd-side="end"]) {
+  max-block-size: max-content;
+}
+
 /* A drawer at a side grows across the window and is as tall as its side.
 
    IT STANDS ON THE SUBTLE SURFACE. A drawer at the bottom is under a footer,
@@ -12975,6 +13501,16 @@ because a specimen of a `needs_name` component must not render a
 /* And given a share, a drawer at a side is that share of the row across. */
 .nd-drawer[data-nd-share]:is([data-nd-side="start"], [data-nd-side="end"]) {
   inline-size: calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%);
+}
+
+/* A share that is a ceiling across: as wide as its content, as with no share,
+   and never wider than that share of the row, held to the cap. */
+.nd-drawer[data-nd-share][data-nd-ceiling="true"]:is([data-nd-side="start"], [data-nd-side="end"]) {
+  inline-size: auto;
+  max-inline-size: min(
+    var(--noctua-shell-drawer-max),
+    calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%)
+  );
 }
 
 /* AND IT STANDS AT THE SIDE IT NAMES, in the row it is in, wherever it is
@@ -13021,8 +13557,16 @@ because a specimen of a `needs_name` component must not render a
   grid-template-columns: 0fr;
 }
 
-/* A share at a side is a size of its own, so shut it is told to be nothing. */
-.nd-drawer[data-nd-collapsed="true"][data-nd-share]:is([data-nd-side="start"], [data-nd-side="end"]) {
+/* A share at a side is a size of its own, so shut it is told to be nothing.
+   A share that is a ceiling is not: the drawer is as wide as its content, and
+   the track closes on that as it does with no share. Told to be nothing, it
+   went from `auto` to none on the first frame, which no engine slides. The
+   exception weighs nothing, so the rule weighs what 0.4.0's did, and a page's
+   own rule of that weight linked after it still wins. */
+.nd-drawer[data-nd-collapsed="true"][data-nd-share]:where(:not([data-nd-ceiling="true"])):is(
+    [data-nd-side="start"],
+    [data-nd-side="end"]
+  ) {
   inline-size: 0;
 }
 
@@ -13602,9 +14146,13 @@ because a specimen of a `needs_name` component must not render a
   overflow-anchor: none;
 }
 
-/* The ring is drawn inside the region, whose edges the box around it may cut. */
+/* The ring is drawn inside the region, whose edges the box around it may cut,
+   and in the accent, as every region's is (`base.css` says why). It is the
+   log's own rule, a class and a state, as in 0.4.0, so a page's rule for
+   whatever has the focus does not outweigh it: `base.css` draws a region's
+   ring at the weight of the state alone. */
 .nd-log-lines:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: calc(-1 * var(--noctua-focus-width));
 }
 

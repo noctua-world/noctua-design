@@ -1,0 +1,20 @@
+# What a `Code` has to draw, in both languages, in a real browser.
+#
+# It answers no key and holds no state. These are here because a fragment of
+# code is its words and nothing beside them: one element, its class and its
+# tone, with the words as its only content. `code.spec.js` measures that no
+# room is drawn beside them.
+
+[[case]]
+name = "it is a code element whose words are all it holds"
+note = "A fragment of code is the platform's own element, so a screen reader and a copy take it as code, and nothing but its words is in it."
+props = {}
+children = "--nc-color-accent"
+expect = { attrs = { class = "nd-code-inline", "data-nd-tone" = "default" }, text = "--nc-color-accent", hidden = ["*"] }
+
+[[case]]
+name = "the quieter tone is written beside it"
+note = "`subtle` is the quieter of the two tones, and the stylesheet reads it off the attribute."
+props = { tone = "subtle" }
+children = "flex: 1 1 0"
+expect = { attrs = { "data-nd-tone" = "subtle" }, text = "flex: 1 1 0" }

@@ -11,12 +11,19 @@
 
 import { createElement as h } from "react";
 
-export function Prose({ measure, flow, className, children, ...rest }) {
-  const measure_ = measure ?? "default";
-  const flow_ = flow ?? "false";
+export function Prose({ measure, flow, wide, className, children, ...rest }) {
   const root = ["nd-prose-block", className].filter(Boolean).join(" ");
-  const props = { className: root, ...rest };
-  if (measure_ !== undefined) props["data-nd-measure"] = String(measure_);
-  if (flow_ !== undefined) props["data-nd-flow"] = String(flow_);
-  return h("div", props, children);
+
+  return h(
+    "div",
+    {
+      className: root,
+      ...rest,
+      "data-nd-measure": String(measure ?? "default"),
+      "data-nd-flow": String(flow ?? false),
+      // See the Dioxus half: written only when on.
+      "data-nd-wide": wide ? "true" : undefined,
+    },
+    children,
+  );
 }

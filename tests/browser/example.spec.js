@@ -416,11 +416,11 @@ test("the call's band reaches both edges of its stage", async ({ page }) => {
 test("every line of the call starts on the same column", async ({ page }) => {
   // THE DEFECT: the first character of the first line looked like a space.
   //
-  // `.nd-code-inline` is a pill — a tint with `0 var(--noctua-space-1)` around
-  // it — which is right for a token name inside a sentence. On the band the
-  // `subtle` tone already drops the tint, so all that survived was the padding,
-  // and under `pre-wrap` only the FIRST line is inside it. Every call on the
-  // site opened four pixels further in than its own second line.
+  // `.nd-code-inline` had a step of the scale at each side. On the band the
+  // `subtle` tone drops the tint, so all that survived was the padding, and
+  // under `pre-wrap` only the FIRST line is inside it. Every call on the site
+  // opened four pixels further in than its own second line. The fragment keeps
+  // no room beside its words now (`code.spec.js`), and this holds the column.
   //
   // Measured on the rendered text rather than on the box, because the box was
   // never wrong: the run began where it should and the glyphs did not.

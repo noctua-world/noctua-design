@@ -933,6 +933,30 @@ const BLIND = [
   // heavier and names another: while the control can be hovered at all, this
   // rule decides nothing.
   ".nd-select-clear:hover",
+  // A table's box is a stop of the component's only where it scrolls across,
+  // and then it is a region, which the region's rule marks inside: this rule
+  // stands the ring outside again. At the width the sweeps take no example
+  // scrolls across. The box they reach scrolls down, a stop Chrome makes with
+  // no role, and there the ring of every focused element already stands where
+  // this one does. `focus.spec.js` holds the region, at 480 pixels.
+  ".nd-table-scroll:focus-visible",
+  // A tab's panel's ring, off its box in the accent, as 0.4.0's own rule for
+  // the panel stood it off, written again at that rule's weight, so a page's
+  // rule for whatever has the focus does not outweigh it: with it gone the
+  // sheet's rule for the bare state draws the same outline in the same place.
+  // `focus.spec.js` writes such a rule of the page's own, and reads the ring
+  // off the box.
+  ".nd-tab-panel:focus-visible",
+  // A log's ring, the region's ring written again at the weight 0.4.0's own
+  // rule for the log had, so a page's rule for whatever has the focus does not
+  // outweigh it: the region's rule, at the weight of the state alone, draws it
+  // in the same pixels.
+  ".nd-log-lines:focus-visible",
+  // A carousel's track's ring, off its box in the accent, as 0.4.0's own rule
+  // for the track stood it off, written again at that rule's weight: the
+  // sheet's rule for the bare state draws the same outline in the same place.
+  // `focus.spec.js` reads it off the box, over slides placed and dimmed.
+  ".nd-carousel-track:focus-visible",
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

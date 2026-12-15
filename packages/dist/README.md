@@ -30,12 +30,32 @@ that list, generated, in the one order that works:
 ```
 
 **Two things fail silently if you skip them.** The order is load-bearing —
-`components.css` last, so your own stylesheet linked after it still wins. And
+`components.css` last, so your own stylesheet linked after it still wins. (The
+one rule the system writes in a cascade layer, `noctua-defaults`, is the cut a
+footer line makes once `footer-line.js` runs, which a rule of yours on the part
+it cuts beats, in a layer named after these links or in none. The margins a
+browser gives a component's paragraph, heading or list are your page's, as in
+0.4.0.) And
 `bootstrap.html` has to run inline in `<head>`: it stamps the theme attributes
 before the first paint, and without it the page has **no palette at all**,
 because this system's default palette is scope-anchored. (Writing
 `<body data-palette="blue-balanced" data-theme="dark">` yourself does the same
 job for a page with no theme switcher.)
+
+**A page WebKit zooms says so.** WebKit does not zoom a font size declared on
+an SVG, and it zooms the stroke width on one while the lines inside draw it in
+the drawing's own units. So where it zooms a page, as WebKitGTK does by the
+screen's resolution over 96, every icon is drawn at its size over that zoom,
+and its lines that zoom times as heavy. A page that knows the zoom writes
+`<html data-nd-page-zoom style="--nd-page-zoom: 1.25">`, with its own zoom. An
+icon's box is then `1em` times it, and the stroke width of an icon and of a
+`Checkbox`'s tick is its weight over it, which WebKit zooms back to the weight.
+Only there: elsewhere a declared font size and a stroke width are zoomed, and
+an icon said to be zoomed is drawn that much larger and its lines that much
+lighter. A page that says nothing draws every icon as 0.4.0 did, and the
+attribute with no zoom reaching it, as where a policy refuses that inline style,
+is a zoom of 1. This is for a page's zoom only, not a CSS `zoom` on an element,
+under which WebKit draws an icon as 0.4.0 did.
 
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
@@ -69,6 +89,16 @@ stylesheet:
 @import "tailwindcss";
 @import "./static/dist/tailwind/bridge.css";
 ```
+
+**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
+`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
+where it is first named. Named before `components.css`, they rank under
+`noctua-defaults`, and the cut a footer line makes across the part of yours that
+gives way beats an overflow utility on that part. A bundler that injects the
+entry stylesheet decides where it lands. Nothing else of the system's is in a
+layer, so a page that does not load that script may link its sheets in either
+order, as with 0.4.0, and Tailwind's preflight, in its `base` layer, takes the
+browser's margins off a component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,

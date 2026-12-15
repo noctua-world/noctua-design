@@ -1,6 +1,7 @@
 guidance = """
 Use a footer line for one line of a `Footer`. `kind` says which of the three it
-is, and the kind decides its shade and whether it stays one line tall.
+is, and the kind decides its shade and whether it stays one line tall. Put a
+status's words last, in a `Text` or a span, so a cut ends them in an ellipsis.
 """
 
 [meta]
@@ -16,12 +17,50 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # their content is cut at the line's end. An `info` line that is `expanded`
 # wraps and grows, and a `prompt` line is as tall as the `Prompt` inside it.
 #
+# A CUT SAYS IT IS ONE, AND THE ROW STAYS THE ROW IT WAS. An engine ends only a
+# box of lines of text with an ellipsis, so a one-line `info` line puts it where
+# its words are laid out as text: words alone, or the last part the line lays
+# out, where that is an element, which gives way before the others.
+# `dist/footer-line.js` names that part, `data-nd-gives-way`. Words after an
+# element are a run of their own that no rule can narrow, and the element
+# before them gave way in their place, squeezed to nothing: where words come
+# last, no part gives way, and the line cuts them at its own edge as 0.4.0 did.
+# `children` says which markup ends in one. A notice's words end in one on a
+# line of any kind. A `modeline` is a row of controls, and what gives way in it
+# is the caller's to cut.
+#
+# A LINE THAT FITS CUTS NOTHING. A glyph draws past its advance, an italic f's
+# hook or a mark above a letter, so the part that gives way and a notice's
+# words are cut, and end in an ellipsis, only on a line `dist/footer-line.js`
+# has marked cut, and then across the line only. A line that fits, and every
+# line with no script, draws them as 0.4.0 did, cut at the line's own edge.
+# Words alone are laid out as a line of text, which an ellipsis needs, only
+# there too. Everywhere else they are a part of 0.4.0's row, so the page's own
+# alignment for the row holds: a line of text on every line cut words that
+# reached into the padding, where its ellipsis is drawn, took the page's
+# `text-align-last`, and drew words taller than the line from their top. Cut,
+# they start at the line's start and stand at the middle of its height, as
+# before. Under a notice they are put away, cut or read, as the rest of what
+# the line holds is. A part that gives way and cuts itself keeps its own cut: an `Avatar`
+# cut across only lost its circle in Chromium, so the line's cut is the one
+# every other rule beats.
+#
 # THE TOGGLE IS A BARE `<button>` AND NOT A `Button`. It has to say
 # `aria-expanded="false"` while the line is one line tall, and `Button` writes
 # `aria-expanded` only when it is true.
 #
-# THE CALLER TURNS IT. The line ships no script: `expanded` is a prop, and the
-# press reaches the caller through `action`.
+# THE CALLER TURNS IT. `expanded` is a prop, and the press reaches the caller
+# through `action`.
+#
+# THE SCRIPT ONLY MEASURES. `dist/footer-line.js` writes `data-nd-cut` while
+# what the line holds, or its notice, does not all show, and measures again as
+# the line resizes, changes or loads a face. The control shows while it is
+# there, so a reader sees there is more without hovering. It turns nothing, and
+# with no script the control shows under a pointer and the focus alone. It
+# reads where the words are drawn, in fractions of a pixel, because a box's
+# whole-pixel widths are each rounded on their own, and holds them to edges
+# scaled as the line is drawn, so a zoom or a `scale()` around the footer marks
+# no line cut that fits.
 #
 # TWO PARTS, AND ONLY THE NOTICE IS ANNOUNCED. What a pointer or a keyboard is
 # on changes with every movement and is not a notice, so the line's content is
@@ -44,13 +83,13 @@ doc = "Which line this is: `modeline`, for controls, `info`, for status, or `pro
 [prop.expandable]
 type = "bool"
 default = "false"
-doc = "Whether the line ends in a control that expands it. The control shows while a pointer is over the line or the focus is inside it. On a touch screen it always shows."
+doc = "Whether the line ends in a control that expands it. It shows under a pointer or the focus, and always on a touch screen. Where `dist/footer-line.js` runs, it also shows while the line is cut."
 
 [prop.expanded]
 type = "bool"
 default = "false"
 attribute = "data-nd-expanded"
-doc = "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit."
+doc = "Whether the line wraps and grows to show all its content. Off, the line is one line tall and its content is cut to fit. On an `info` line the cut words end in an ellipsis where `children` says."
 
 [prop.expand_label]
 type = "text"
@@ -75,11 +114,19 @@ doc = "A notice, such as *The setting was saved.* It takes a line of one line fr
 
 [prop.children]
 type = "children"
-doc = "What the line holds. Every drawing in it is an `Icon`."
+doc = "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, where `dist/footer-line.js` runs, cut words alone end in an ellipsis, and so do the words of a last element laid out as text. Words after an element end in none."
 
 [state.noticed]
 attribute = "data-nd-notice"
 doc = "Set while `notice` holds one. On a line of one line the content is put away until the notice is gone."
+
+[state.cut]
+attribute = "data-nd-cut"
+doc = "Set by `dist/footer-line.js` while what the line holds, or its notice, does not all show. On a `prompt` line only the notice is measured. While it is set, the control that expands the line shows, and the part that gives way and the notice are cut."
+
+[state.gives_way]
+attribute = "data-nd-gives-way"
+doc = "Set by `dist/footer-line.js` on the part of an `info` line that gives way: the last part the line lays out, where that is an element. Absent where words come last, so the line cuts them at its own end."
 
 [a11y]
 notes = """

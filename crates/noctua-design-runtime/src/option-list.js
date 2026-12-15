@@ -54,6 +54,90 @@
 //    already active when the list is enhanced is left where the page put it.
 // 6. It never answers a key an input method is using, or a key with Shift or
 //    Alt held on a control that names the list.
+//
+// AND, WHERE A LIST ASKS, IT MEASURES ONE THING: HOW WIDE A COLUMN HAS TO BE.
+// A list in `columns` is as many columns as the width holds, and a column the
+// stylesheet sizes alone is a fixed floor, so a name longer than the floor
+// wraps while fewer, wider columns would hold it on one line. A list that
+// carries `data-nd-fit="true"` when it is enhanced (`fit`) has its widest
+// option, laid out on one line, written on its root as `--nd-option-column`,
+// and the stylesheet takes the larger of it and the floor. It is measured again
+// when the options change, a name renamed where it stands among them, when the
+// list's size, layout, `fit` or class changes, when the list changes size, and
+// when a face finishes loading. Words an option draws in a shadow root are
+// counted as they are drawn when it measures, but a change inside a shadow
+// root is heard only where it changes the list's size: no observer hears into
+// one.
+//
+// A LIST THAT DOES NOT ASK IS ENHANCED AS 0.4.0 ENHANCED IT. Measured
+// whether it asked or not, a list in `columns` made for 0.4.0 changed under
+// each way of measuring tried: a copy connected for the read changed what its
+// options hold, a read stopped a reader's scroll anchoring, a read clamped a
+// scroll offset. So without `fit` nothing here
+// measures it, observes its size or its root, listens for faces, or writes an
+// attribute or a style of a measure's, and its observer hears what 0.4.0's
+// heard. `fit` is read once, as the list is enhanced: a list given it later is
+// measured from its next enhancement, and one that loses it has its column
+// taken off at once.
+//
+// EACH MEASURE LAYS THE WHOLE LIST OUT TWICE MORE, as one column for the read
+// and back as it was, so a change to the options of a list that fits costs
+// layouts that grow with the list, where 0.4.0 measured nothing: in Chromium,
+// a list of a thousand options filtered by `hidden` at each keystroke spent
+// between two and three times what 0.4.0 spent. So a list that fits is a short
+// one, a menu of shortcuts, and the contract says so.
+//
+// WHAT A MEASURE DOES NOT HOLD. Only the list's block size is held through a
+// read (below). A list that scrolls itself runs over along its columns, and a
+// read puts it back at its start that way, since on one line it has nothing
+// to scroll there. A box that takes its width from the list is as wide as the
+// engine sizes a list in columns, whatever column is written, and takes the
+// list's width on one line for the moment of a read.
+//
+// THE LIST IS MEASURED WHERE IT STANDS, AND NOTHING IS ADDED TO THE PAGE. A
+// copy of it connected for the read was a copy of all its options hold: a
+// radio checked in the copy took the check from the page's own, an element of
+// the page's own was connected again, and the words an element draws in a
+// shadow root, which no copy carries, were not counted, so their option
+// wrapped in a column too narrow for it.
+//
+// AND IN LAYOUTS OF ITS OWN, SO THE PAGE KEEPS ITS PLACE. An engine that
+// anchors its scrolling, as Chromium does, keeps the rows a reader sees where
+// they were when options above them change, and does not through a layout
+// that also changed the size of a box around those rows. So the change heard
+// is laid out before the list is laid out as one column for the read, and the
+// list is laid back out as it was before the read returns. Read in the layout
+// that laid the change out, or leaving its way back to the layout of the next
+// change made in the same task, the measure moved the rows on screen by every
+// row removed, added or hidden above them.
+//
+// AND HELD AT ITS SIZE THROUGH THE READ, SO A READER STAYS WHERE THEY SCROLLED
+// TO. A list whose names wrap where it is drawn is shorter as one column on
+// one line, so for the moment of the read what scrolls it, the window or a
+// box, had less to scroll: it took back the room a reader had scrolled into,
+// and did not give it back once the list stood at its size again. A reader at
+// the end of a page or of a drawer was moved up by every line the wrapped
+// names took, at any change heard, a name written again as it was among them.
+// So the list keeps the block size it was laid out at, a `min-block-size`
+// written over the page's own, which is given back as it was, and no `style`
+// is left on a list the page gave none. It is written through the object
+// model, as the column is: a style written as an attribute is one a page's
+// policy may refuse, as Noctua's own window does, and a hold refused there
+// held nothing. And it is the list that is held, not its root: the root's
+// last child is the note, whose margins a page with no reset leaves to the
+// browser, and a root held at a size no longer lets them pass through its
+// edge, which moved what follows it by as much.
+//
+// A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
+// while it was not drawn is measured when its size is first heard, and the
+// column written there makes it shorter in the same frame. An engine that
+// sees a size change inside the delivery it was heard in, and not delivered,
+// says so on the window ("ResizeObserver loop completed with undelivered
+// notifications") although the columns come out right, and a page that counts
+// its errors counts it. So where it writes there, the list stops being heard
+// for the rest of the frame and is heard again from the next, which tells its
+// size then as a new observation does. Written a frame later instead, the
+// first frame drew every name longer than the floor on two lines.
 
 /** Every enhanced list, by its root. */
 const lists = new Map();
@@ -63,6 +147,15 @@ const LIST = "[data-nd-option-list]";
 
 /** How long a run of keystrokes counts as one word, in milliseconds. */
 const TYPING = 700;
+
+/** The width of a column, as this file writes it for the stylesheet. */
+const COLUMN = "--nd-option-column";
+
+/** The attribute the stylesheet lays a list out on one line by, for the moment it is read. */
+const MEASURING = "data-nd-measuring";
+
+/** What holds a list at its size for the moment it is read. */
+const HOLD = "min-block-size";
 
 export function enhanceOptionLists(root = document) {
   for (const root_ of root.querySelectorAll(LIST)) {
@@ -85,6 +178,11 @@ export function releaseOptionLists(root = document) {
     if (!state) continue;
     state.binding.abort();
     state.observer.disconnect();
+    if (state.fits) {
+      state.resized.disconnect();
+      state.watched.disconnect();
+      element.style.removeProperty(COLUMN);
+    }
     lists.delete(element);
   }
 }
@@ -106,6 +204,10 @@ function buildList(root_) {
     typed: "",
     typedAt: 0,
     observer: null,
+    // Whether the list asked for its columns to be measured, read once, here.
+    fits: root_.dataset.ndFit === "true",
+    resized: null,
+    watched: null,
   };
 
   // IT READS PRINTABLE KEYS, AND SAYS SO: `search.js` leaves `/` alone on
@@ -126,20 +228,146 @@ function buildList(root_) {
     choose(state);
   }, { signal });
 
-  state.observer = new MutationObserver(() => adopt(state, true));
-  state.observer.observe(list, {
+  // A NAME RENAMED WHERE IT STANDS IS HEARD TOO, on a list that fits its
+  // columns. Dioxus and React write a text that changed into the text the
+  // option already holds, which says nothing to a list heard only for its
+  // children, and its column stayed as wide as the old name while the new one
+  // wrapped in it. A list that does not fit is heard as 0.4.0 heard it.
+  state.observer = new MutationObserver(() => {
+    adopt(state, true);
+    if (state.fits) measureColumns(state);
+  });
+  const heard = {
     childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: ["data-nd-active", "hidden"],
-  });
+  };
+  if (state.fits) heard.characterData = true;
+  state.observer.observe(list, heard);
 
   // THE PAGE IS WHERE ITS READER LEFT IT. An option the caller rendered as
   // active is the active one from the start, and it is not brought into view:
   // a list enhanced as a page loads would otherwise scroll the page to itself.
   adopt(state, false);
+
+  if (state.fits) fitColumns(state);
+
   root_.dataset.ndEnhanced = "true";
   return state;
+}
+
+/**
+ * Measures a list that asked for it, now and at every change that can widen
+ * its widest option. A list that did not ask gets none of it (above).
+ *
+ * THE LIST CHANGES SIZE when it is shown, and its options take another width
+ * with its own `size` or `layout`. Told after layout, and only the root's own
+ * attributes: the measure's attribute and the width it writes are this
+ * file's, and are not heard, and the list stands back at its size before any
+ * size is told. Where a size heard here is answered with a width, the list is
+ * not heard again until the next frame (above), and not then if it was
+ * released in between: heard again, a released list was kept by its observer
+ * and had its column written back. `fit` is heard as well, so a list that
+ * stops asking has its column taken off.
+ *
+ * A FACE THAT ARRIVES LATE draws every name at another width, and no box
+ * changes size for it: a list is as wide as what holds it. Heard for each list
+ * that fits, and let go with the list.
+ */
+function fitColumns(state) {
+  const { root: root_, signal } = state;
+  state.resized = new ResizeObserver(() => {
+    if (!measureColumns(state)) return;
+    state.resized.unobserve(root_);
+    requestAnimationFrame(() => {
+      if (lists.get(root_) === state) state.resized.observe(root_);
+    });
+  });
+  state.resized.observe(root_);
+  state.watched = new MutationObserver(() => measureColumns(state));
+  state.watched.observe(root_, {
+    attributes: true,
+    attributeFilter: ["data-nd-layout", "data-nd-size", "data-nd-fit", "class"],
+  });
+  document.fonts?.addEventListener("loadingdone", () => measureColumns(state), { signal });
+  measureColumns(state);
+}
+
+/**
+ * Writes how wide a column has to be for its widest option to stay on one
+ * line, on a list in `columns` that fits, and takes it off a list in rows or
+ * one that stopped asking. Says whether it wrote anything. Called only for a
+ * list that asked when it was enhanced.
+ *
+ * READ FROM THE LAYOUT, NOT ADDED UP. For the moment of one read the list is
+ * one column as wide as its widest option (`option-list.css`), so the key, the
+ * name, a detail, a tick, the padding, the bar's room and whatever an option
+ * draws in a shadow root are all counted by the engine that draws them. It is
+ * laid out alone for that read, between a layout of what changed before it and
+ * one of the list as it was after it, held at the block size it had, and
+ * stands at its own size again before a frame is drawn or an observer is
+ * told, so the page keeps its place and a reader where they scrolled to
+ * (above).
+ *
+ * Rounded up to the engine's own step, a sixty-fourth of a pixel, so a column
+ * is never a fraction too narrow: read as the few decimals an engine writes a
+ * width in, it may be one step wider. A list that is not drawn has no width,
+ * and keeps the one it had.
+ *
+ * AND IN THE LIST'S OWN PIXELS, which are what the width is written in. A
+ * box's rectangle is where it is drawn, scaled by every transform and zoom
+ * around it, so a list measured in a popover that opens from 60% wrote a
+ * column 60% as wide, and kept it once the popover stood at its size: a
+ * transform changes no size, so nothing measured it again, and its widest
+ * names wrapped. Measured where it opens from nothing, it wrote nothing. The
+ * width the layout gave the list is the one no transform or zoom scales.
+ */
+function measureColumns(state) {
+  const { root: root_, list } = state;
+  if (root_.dataset.ndLayout !== "columns" || root_.dataset.ndFit !== "true") {
+    if (!root_.style.getPropertyValue(COLUMN)) return false;
+    root_.style.removeProperty(COLUMN);
+    return true;
+  }
+  // What changed is laid out, and the page keeps its place for it.
+  list.getBoundingClientRect();
+  const style = getComputedStyle(list);
+  // And it keeps the block size it was laid out at through the read, over
+  // the page's own and given back as it was, through the object model, which
+  // a policy that refuses inline style still lets a script write.
+  const bare = list.getAttribute("style") === null;
+  const own = [list.style.getPropertyValue(HOLD), list.style.getPropertyPriority(HOLD)];
+  list.style.setProperty(HOLD, style.blockSize);
+  list.setAttribute(MEASURING, "");
+  const width = laidOut(style);
+  list.removeAttribute(MEASURING);
+  list.style.setProperty(HOLD, ...own);
+  // A style emptied that way is left as an empty attribute, which is read
+  // before it is taken off: an engine writes it out only when it is read.
+  if (bare && list.getAttribute("style") === "") list.removeAttribute("style");
+  // And the list as it was, so no change made after this one is laid out
+  // with the way back from the read.
+  list.getBoundingClientRect();
+  if (!width) return false;
+  const value = `${Math.ceil(width * 64) / 64}px`;
+  if (root_.style.getPropertyValue(COLUMN) === value) return false;
+  root_.style.setProperty(COLUMN, value);
+  return true;
+}
+
+/**
+ * The width the layout gave a box, border to border, in its own pixels: the
+ * used width an engine reports for a box it draws, with its padding and border
+ * where the width leaves them out. Nothing for a box it does not draw, whose
+ * width it reports as `auto`.
+ */
+function laidOut(style) {
+  const width = Number.parseFloat(style.width);
+  if (!width) return 0;
+  if (style.boxSizing === "border-box") return width;
+  const sides = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"];
+  return sides.reduce((sum, side) => sum + (Number.parseFloat(style[side]) || 0), width);
 }
 
 /** Every option a reader can see, in the order they see them. */

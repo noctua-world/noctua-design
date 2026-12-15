@@ -21,7 +21,8 @@ summary = "Open a panel along one edge of a window, beside the work and never ov
 # HOW FAR IT OPENS. Along the edge it opens from, a drawer is as large as what
 # is in it and never larger than its cap, `--noctua-shell-drawer-max` of the
 # room it divides with the work. With `share` it is that share of the room
-# exactly, held to the same cap. Below a footer the room is what the footer
+# exactly, held to the same cap, and with `ceiling` as well it is as large as
+# what is in it, up to that share. Below a footer the room is what the footer
 # leaves, so a drawer is shorter than the work above it in a window of any
 # height. The element around a drawer needs a size of its own on that axis: a
 # window is one, and a box as tall as its content is not. Past its size, the
@@ -33,8 +34,9 @@ summary = "Open a panel along one edge of a window, beside the work and never ov
 # how it is a share of what the footer leaves and not of the whole window.
 #
 # AND WHAT ANY OTHER WINDOW GETS. A block box with a height of its own reads no
-# factor, so there the drawer is its share of the whole box, under the same
-# ceiling of its content. A grid gives it that share of its own row and never
+# factor, so there the drawer is its share of the whole box. Its content is no
+# ceiling there: Chromium and WebKit read none on a height outside a flex
+# column, so a drawer with no share stands at the cap. A grid gives it that share of its own row and never
 # of the window, since a percentage in a grid item is of the item's row: a
 # grid is no window for a drawer at the bottom, and the reader is told so. A flex column whose work starts
 # from its content (`flex: 1 1 auto`) can leave nothing to hand out, and there
@@ -105,6 +107,23 @@ doc = "The edge it opens from: `bottom`, `start` or `end`. At the bottom it grow
 type = "text"
 attribute = "data-nd-share"
 doc = "A whole percentage from `1` to `100`, held to `--noctua-shell-drawer-max`. It is of the room a footer leaves, in a flex column whose work has `flex: 1 1 0`. In a block box it is of the box, and in a grid of its row. Without it, the content sizes it."
+
+# THE SHARE AS A CEILING. An interface that keeps a share for a drawer a reader
+# resizes may open a short list in it, and a list is as tall as its rows. Given
+# the share it stood at the whole share with empty room under it, and given no
+# share it grew to the cap, past the share the reader chose. With `ceiling`
+# the share is the most the drawer takes: in the flex column a window owes it,
+# it is as large as its content, up to that share, held to the same cap. At a
+# side it is as wide as its content, up to that share of the row. A block box
+# reads no ceiling of content, so there it is the share, as without one.
+#
+# Written only when it is on, so a drawer that does not ask for it is the
+# markup it was, and a share with no ceiling is still the height it was.
+[prop.ceiling]
+type = "bool"
+default = "false"
+attribute = "data-nd-ceiling"
+doc = "Whether `share` is the most the drawer takes rather than what it takes. On, the drawer is as large as its content, up to its share, as it is up to the cap without `share`. A block box reads no ceiling of content, so there it is the share."
 
 [prop.collapsed]
 type = "bool"

@@ -274,6 +274,39 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Checkbox",
+        "case-checkbox-7",
+        &[Node::Component {
+            name: "Checkbox",
+            props: &[
+                ("divider", Value::Data("or")),
+                ("exclusive", Value::Bool(true)),
+                ("label", Value::Data("None of these")),
+                ("name", Value::Data("diet")),
+                ("value", Value::Data("none")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Code",
+        "case-code-0",
+        &[Node::Component {
+            name: "Code",
+            props: &[],
+            children: &[Node::Text(Value::Data("--nc-color-accent"))],
+        }],
+    ),
+    (
+        "Code",
+        "case-code-1",
+        &[Node::Component {
+            name: "Code",
+            props: &[("tone", Value::Text("subtle"))],
+            children: &[Node::Text(Value::Data("flex: 1 1 0"))],
+        }],
+    ),
+    (
         "CodeBlock",
         "case-code-block-0",
         &[Node::Component {
@@ -294,6 +327,31 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("code", Value::Data("let x = 1;")),
                 ("language", Value::Data("rust")),
                 ("max_lines", Value::Data("3")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "CodeBlock",
+        "case-code-block-2",
+        &[Node::Component {
+            name: "CodeBlock",
+            props: &[
+                ("code", Value::Data("let x = 1;")),
+                ("filename", Value::Data("x.rs")),
+                ("language", Value::Data("rust")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "CodeBlock",
+        "case-code-block-3",
+        &[Node::Component {
+            name: "CodeBlock",
+            props: &[
+                ("code", Value::Data("plain words")),
+                ("language", Value::Data("plain")),
             ],
             children: &[],
         }],
@@ -713,6 +771,33 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Drawer",
+        "case-drawer-10",
+        &[Node::Component {
+            name: "Drawer",
+            props: &[
+                ("ceiling", Value::Bool(true)),
+                ("label", Value::Data("Drawer")),
+                ("name", Value::Data("pages")),
+                ("share", Value::Data("20")),
+            ],
+            children: &[Node::Text(Value::Data("Commands"))],
+        }],
+    ),
+    (
+        "Drawer",
+        "case-drawer-11",
+        &[Node::Component {
+            name: "Drawer",
+            props: &[
+                ("label", Value::Data("Drawer")),
+                ("name", Value::Data("pages")),
+                ("share", Value::Data("20")),
+            ],
+            children: &[Node::Text(Value::Data("Commands"))],
+        }],
+    ),
+    (
         "ErrorSummary",
         "case-error-summary-0",
         &[Node::Component {
@@ -754,6 +839,26 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("title", Value::Data("There are two problems")),
             ],
             children: &[],
+        }],
+    ),
+    (
+        "ErrorSummary",
+        "case-error-summary-3",
+        &[Node::Component {
+            name: "ErrorSummary",
+            props: &[
+                (
+                    "description",
+                    Value::Data("Correct them and send the form again."),
+                ),
+                ("name", Value::Data("signup")),
+                ("title", Value::Data("There are two problems")),
+            ],
+            children: &[Node::Component {
+                name: "ErrorSummaryItem",
+                props: &[("control", Value::Data("email"))],
+                children: &[Node::Text(Value::Data("Say where to write to you."))],
+            }],
         }],
     ),
     (
@@ -841,6 +946,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
             name: "Fieldset",
             props: &[
                 ("error", Value::Data("Choose a size.")),
+                ("legend", Value::Data("Size")),
+                ("name", Value::Data("size")),
+            ],
+            children: &[Node::Text(Value::Data("Answers go here."))],
+        }],
+    ),
+    (
+        "Fieldset",
+        "case-fieldset-3",
+        &[Node::Component {
+            name: "Fieldset",
+            props: &[
+                ("heading", Value::Bool(true)),
+                ("hint", Value::Data("One per order.")),
                 ("legend", Value::Data("Size")),
                 ("name", Value::Data("size")),
             ],
@@ -1043,6 +1162,28 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         &[Node::Component {
             name: "FooterLine",
             props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("expanded", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+                ("live", Value::Bool(true)),
+                (
+                    "notice",
+                    Value::Data(
+                        "Saved. The change is kept, and this line says so until the next one arrives.",
+                    ),
+                ),
+            ],
+            children: &[Node::Text(Value::Data("Ready"))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-9",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
                 ("kind", Value::Text("info")),
                 ("notice", Value::Data("Saved.")),
             ],
@@ -1051,7 +1192,7 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-9",
+        "case-footer-line-10",
         &[Node::Component {
             name: "FooterLine",
             props: &[("kind", Value::Text("info")), ("notice", Value::Data(""))],
@@ -1060,11 +1201,95 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
     ),
     (
         "FooterLine",
-        "case-footer-line-10",
+        "case-footer-line-11",
         &[Node::Component {
             name: "FooterLine",
             props: &[("kind", Value::Text("info"))],
             children: &[Node::Text(Value::Data("Saved."))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-12",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[Node::Text(Value::Data(
+                "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else.",
+            ))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-13",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[Node::Text(Value::Data("Saved."))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-14",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "Icon",
+                    props: &[
+                        ("icon", Value::Data("info")),
+                        ("size", Value::Text("small")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "Text",
+                    props: &[],
+                    children: &[Node::Text(Value::Data(
+                        "Close the page and every page it opened, then open the help for whatever page the focus is on after that, and say which one it was, in the language the interface is in, without moving the pointer or the keyboard anywhere else.",
+                    ))],
+                },
+            ],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-15",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+            ],
+            children: &[
+                Node::Text(Value::Data("Saved.")),
+                Node::Component {
+                    name: "Button",
+                    props: &[
+                        ("label", Value::Data("Undo")),
+                        ("size", Value::Text("small")),
+                    ],
+                    children: &[],
+                },
+            ],
         }],
     ),
     (
@@ -1173,6 +1398,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("label", Value::Data("Subject")),
                 ("name", Value::Data("subject")),
                 ("value", Value::Data("Publish")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Input",
+        "case-input-5",
+        &[Node::Component {
+            name: "Input",
+            props: &[
+                ("counter", Value::Bool(true)),
+                ("label", Value::Data("Subject")),
+                ("maxlength", Value::Data("40")),
+                ("name", Value::Data("subject")),
             ],
             children: &[],
         }],
@@ -2344,6 +2583,71 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "OptionList",
+        "case-option-list-15",
+        &[Node::Component {
+            name: "OptionList",
+            props: &[
+                ("fit", Value::Bool(true)),
+                ("label", Value::Data("Shortcuts")),
+                ("layout", Value::Text("columns")),
+                ("name", Value::Data("menu")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Show, focus or hide the sidebar")),
+                        ("shortcut", Value::Data("Space")),
+                        ("value", Value::Data("sidebar")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Open settings")),
+                        ("shortcut", Value::Data("s")),
+                        ("value", Value::Data("settings")),
+                    ],
+                    children: &[],
+                },
+            ],
+        }],
+    ),
+    (
+        "OptionList",
+        "case-option-list-16",
+        &[Node::Component {
+            name: "OptionList",
+            props: &[
+                ("label", Value::Data("Shortcuts")),
+                ("layout", Value::Text("columns")),
+                ("name", Value::Data("menu")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Show, focus or hide the sidebar")),
+                        ("shortcut", Value::Data("Space")),
+                        ("value", Value::Data("sidebar")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Open settings")),
+                        ("shortcut", Value::Data("s")),
+                        ("value", Value::Data("settings")),
+                    ],
+                    children: &[],
+                },
+            ],
+        }],
+    ),
+    (
         "OtpField",
         "case-otp-field-0",
         &[Node::Component {
@@ -2411,6 +2715,22 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("name", Value::Data("invoices")),
                 ("page", Value::Data("2")),
                 ("pages", Value::Data("9")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Pagination",
+        "case-pagination-2",
+        &[Node::Component {
+            name: "Pagination",
+            props: &[
+                ("href", Value::Data("?page={page}")),
+                ("label", Value::Data("Invoices")),
+                ("name", Value::Data("invoices")),
+                ("page", Value::Data("2")),
+                ("pages", Value::Data("9")),
+                ("summary", Value::Data("Results 11 to 20 of 90")),
             ],
             children: &[],
         }],
@@ -2637,6 +2957,36 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("send_label", Value::Data("Send")),
             ],
             children: &[],
+        }],
+    ),
+    (
+        "Prose",
+        "case-prose-0",
+        &[Node::Component {
+            name: "Prose",
+            props: &[],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
+        }],
+    ),
+    (
+        "Prose",
+        "case-prose-1",
+        &[Node::Component {
+            name: "Prose",
+            props: &[("flow", Value::Bool(true)), ("wide", Value::Bool(true))],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
+        }],
+    ),
+    (
+        "Prose",
+        "case-prose-2",
+        &[Node::Component {
+            name: "Prose",
+            props: &[
+                ("measure", Value::Text("lead")),
+                ("wide", Value::Bool(false)),
+            ],
+            children: &[Node::Text(Value::Data("A paragraph of prose."))],
         }],
     ),
     (
@@ -4052,6 +4402,20 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
                 ("name", Value::Data("notes")),
                 ("readonly", Value::Bool(true)),
                 ("value", Value::Data("Two lines")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "Textarea",
+        "case-textarea-4",
+        &[Node::Component {
+            name: "Textarea",
+            props: &[
+                ("counter", Value::Bool(true)),
+                ("label", Value::Data("Notes")),
+                ("maxlength", Value::Data("200")),
+                ("name", Value::Data("notes")),
             ],
             children: &[],
         }],

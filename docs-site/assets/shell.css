@@ -644,7 +644,7 @@ a {
 
 /* A HEADING'S TOP MARGIN IS PROSE RHYTHM, AND THE TOP OF A PANEL IS NOT PROSE.
  *
- * `.nd-heading` carries `margin-block-start: var(--noctua-space-heading)` — the
+ * `.nd-heading` carries a top margin of `var(--noctua-space-heading)` — the
  * gap between a heading and the text ABOVE it, which is right in an article and
  * meaningless where there is nothing above. This said `margin: 0` and lost:
  * both rules are one class, and the heading's is later in the file. 32px of
@@ -1484,14 +1484,11 @@ a {
  * instead of pushing the page sideways. */
 .nd-example-source .nd-code-inline {
   white-space: pre-wrap;
-  /* NO CHIP INSIDE THE BAND. `.nd-code-inline` is a pill: a tinted background
-     with `0 var(--noctua-space-1)` around it, which is right for a token name
-     sitting in a sentence. The `subtle` tone already drops the tint, so on the
-     band all that was left of the pill was its padding — and with `pre-wrap`
-     only the FIRST line gets it. Every call on the site opened four pixels
-     further in than its own second line, which reads as a stray space before
-     the first character. The band supplies the inset for every line at once. */
-  padding-inline: 0;
+  /* NO ROOM BESIDE THE WORDS, which `.nd-code-inline` no longer keeps either.
+     It had a step of the scale at each side, and with `pre-wrap` only the
+     FIRST line got it: every call on the site opened four pixels further in
+     than its own second line. The band supplies the inset for every line at
+     once, and `example.spec.js` measures the column. */
   /* A step down from `small`, which is what `Code` sets everywhere. This is a
      `<figcaption>` and `caption` is the size the scale has for one: the header
      is chrome naming the example, and it was competing with it. */
@@ -1603,15 +1600,36 @@ a {
   margin-inline-start: auto;
 }
 
-/* A glyph and the sentence it marks, kept together when a line wraps. It
-   keeps its own width, so a line of one line cuts it at the line's end, and it
-   is never wider than the line, so an expanded line wraps the sentence. */
+/* A glyph and the sentence it marks. A box of its own, never wider than the
+   line, so on an expanded line the sentence wraps beside its glyph. */
 .nd-example-run {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--noctua-space-2);
   max-inline-size: 100%;
+}
+
+/* SEVERAL RUNS AS ONE PART, the last of an info line, which is the part the
+   line ends in an ellipsis where it cuts it. On a line of one line its runs
+   are text, so their words run on and end in one at the line's end, where a
+   run laid out as a row would be cut with none. Expanded, the part is no box,
+   and each run is one of the line's own. */
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run {
+  display: inline;
+}
+
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run + .nd-example-run {
+  margin-inline-start: var(--noctua-space-2);
+}
+
+.nd-footer-line:not([data-nd-expanded="true"]) .nd-example-runs > .nd-example-run > .nd-icon-glyph {
+  margin-inline-end: var(--noctua-space-2);
+  vertical-align: middle;
+}
+
+.nd-footer-line[data-nd-expanded="true"] .nd-example-runs {
+  display: contents;
 }
 
 /* A flow of tasks the page keeps (`enhanceTaskFlowHosts` in `shell.js`). It
@@ -1641,6 +1659,16 @@ a {
 .nd-example-expand {
   align-self: stretch;
   min-inline-size: 0;
+}
+
+/* A reading column that lets its wide blocks take its width (`Prose`'s
+   `wide`). It takes the stage's width, as the page it stands in would give
+   it: standing in the stage alone it would be sized to what it holds, and a
+   block of code that may pass the measure holds its longest line. In the
+   React half the column stands in the slot, so the slot is what stretches. */
+.nd-example-column,
+[data-nd-react-slot]:has(> .nd-example-column) {
+  align-self: stretch;
 }
 
 /* A WINDOW, FOR WHAT IS MEASURED AGAINST ONE. A `Drawer` opens to a share of
@@ -1875,11 +1903,14 @@ a {
 /* `/tables/` used to stack six whole references end to end. Folded, the page
    is its model and a list of its parts, and each part opens onto exactly what
    a page of its own would have shown. */
+/* Square, because it draws a rule across the page: a control's corners would
+   bend the rule's ends, and the ring follows the row the rule tops. */
 .nd-doc-part > .nd-disclosure-summary {
   padding-block: var(--noctua-space-3);
   inline-size: 100%;
   justify-content: space-between;
   border-block-start: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-radius: 0;
 }
 
 .nd-doc-part > .nd-disclosure-summary > .nd-disclosure-text {

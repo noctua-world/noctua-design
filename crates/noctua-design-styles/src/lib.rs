@@ -17,18 +17,42 @@
 //!
 //! `base.css` reaches past this system's own components, and deliberately:
 //!
-//! - `box-sizing: border-box` on `*`, which every rule here is written in.
-//! - `margin: 0` on `h1`–`h4`, `p`, `ul` and `figure`, on top of which each
-//!   component sets its own spacing.
 //! - `[hidden] { display: none !important }`, the one `!important` here.
 //! - a `:focus-visible` ring, which is every component's focus ring, and the
 //!   same ring on `[data-nd-seat-focus]`, which is a second seat's.
+//! - a control's corners on whatever has the focus, as in 0.4.0, so the ring
+//!   of a link or a button that draws no box is rounded, a page's own
+//!   included, but on a region and on a segment of a joined group.
+//! - the same ring drawn inside a region, a list of choices, a log, a grid and
+//!   a tree, whatever their markup. A tab's panel is left out: its ring stands
+//!   off its box, as in 0.4.0, where nothing it holds covers it.
 //!
-//! All four are low specificity and a consumer's own rules beat them. They are
+//! All four are low specificity and a consumer's own rules beat them: the
+//! corners and the ring inside a region ask for what they leave out and for
+//! the roles in `:where()`, so they weigh what the state alone does, and a
+//! page's own `:focus-visible`, linked after, still shapes and places the
+//! ring, as in 0.4.0. They are
 //! written down because they are the price of the components looking right, and
 //! a consumer should meet them here rather than discover them.
 //!
-//! `base.css` also declares the eight `--nd-*` custom properties that shipped
+//! **No reset ships.** A component sets the margins it spaces a block with,
+//! and the zeros 0.4.0 shipped. The margins a browser gives a paragraph, a
+//! heading or a list it leaves to the page, as 0.4.0 did: a zero written for
+//! them takes a page's own spacing away, every layered utility of the page's
+//! if it is written outside any layer, and the utilities in a layer the page
+//! names before the system's sheets if it is written in one
+//! (`tests/browser/margins.spec.js`). So a page with no reset of its own draws
+//! those blocks with the browser's margins. The `noctua-defaults` cascade layer
+//! `base.css` names first holds only the cut `dist/footer-line.js` asks for,
+//! which every rule of the page's beats, in a layer named after the system's
+//! sheets or in none. A control that draws no box of its own has no corners at
+//! rest, and takes a control's with the focus, outside any layer, as in 0.4.0,
+//! so its ring is rounded under a page's layered reset. The sizes are written
+//! for `box-sizing: border-box`. The site's shell sets it on everything, and a
+//! component declares it only where it measured a need, so a page that leaves
+//! it unset draws some boxes larger by their padding and border.
+//!
+//! `base.css` also declares the `--nd-*` custom properties that shipped
 //! rules read. That makes `--nd-*` a public name after being an internal one;
 //! moving them into `spec/tokens.toml` as `--noctua-*` is the tidier answer and
 //! it is a rename, not a move, so it is not done here.

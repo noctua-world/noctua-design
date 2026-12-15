@@ -307,6 +307,7 @@ of these carries measured rules, not description:
 | a component that hosts an `AILabel`, or the mark itself | `crates/noctua-design-emit/src/controls.rs` (`graft`), `crates/noctua-design-spec/src/component.rs` (`AI_PROPS`) |
 | a variant grid or a specimen | `crates/noctua-design-emit/src/specimens.rs` |
 | an icon, a source, the payload rules | `crates/noctua-design-emit/src/icons.rs` |
+| a glyph's size, or its box and its lines' weight at a WebKit zoom a page says | `crates/noctua-design-styles/src/icon-glyph.css` |
 | a `tone` | `crates/noctua-design-emit/src/tones.rs` |
 | glass, the backdrop, any appearance setting | `crates/noctua-design-emit/src/appearance.rs` |
 | the Tailwind bridge, or the name of a utility | `crates/noctua-design-emit/src/tailwind.rs` |
@@ -326,6 +327,7 @@ of these carries measured rules, not description:
 | a split: the line between two panes, its keys and its drag | `crates/noctua-design-runtime/src/split.js` |
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
+| a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -593,6 +595,40 @@ installed into, so `--noctua-font-ui` and `--noctua-font-display` are handles th
 component names a face only where its content needs that one, as code needs the mono face, and
 always through `var(--noctua-font-*)` (invariant 3).
 
+**No component leans on the page's reset for what it spaces, and none takes away what a page
+spaces.** A paragraph, a heading, a list, a figure and a quotation come with margins of their
+own, and the site's shell takes them away on bare tags. A component sets the margins it spaces a
+part with, and the zeros 0.4.0 shipped, so such a part is drawn the same on a page with no reset.
+**What 0.4.0 left to the page stays the page's**: the margins a browser gives a component's
+paragraph, heading or list, a choice's hint or a list's note, which a page with no reset of its own
+draws with the browser's, as it did with 0.4.0. **A zero for one of those is a change a caller
+must act on.** Written outside any layer it beats every rule of a page's in a layer, whatever its
+weight, so it undoes `mt-4` or `space-y-4` wherever the page's utilities are layered, as
+Tailwind's are; written in a layer it ranks over every layer a page names before the system's
+sheets, as an entry stylesheet with `@import "tailwindcss"` linked before `components.css` names
+them. Either took from a page made for 0.4.0 the spacing it gave a paragraph or a heading, so it
+ships in a release marked breaking, with what a caller does (see "Publishing"), and never in a
+patch. `margins.spec.js` holds both halves: each part is measured with the site's reset taken away
+and again under a consumer's, on every page, on the conformance page, which loads no stylesheet of
+the site's, and for every part either half or a script can build, read off the generated sources,
+on its own, and only the sides `LEFT_TO_THE_PAGE` names by class may differ; and each part is drawn
+under a rule in a layer of the page's spacing every side, named after the system's sheets and
+named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
+`UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
+Tailwind's four layers named first.
+**`@layer noctua-defaults` holds one rule**: the cut a `FooterLine` makes across the part of the
+page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for. Written in the
+layer, the part's own overflow and the page's beat it (see "The window's footer"), in a layer the
+page names after the system's sheets or in none. `base.css` names the layer before any rule; a
+page that loads the script and names its own layers first ranks the layer over them, and its
+layered overflow on that part loses to the cut, which the three READMEs say where a page imports
+Tailwind. The corners a control that draws no box of its own rounds its ring with are not in the
+layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
+of what it marks"). No check of this repository can see a consumer's page, so a release that
+changes what is in the layer says so in its notes.
+**`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
+everything, and a component declares it only where it measured a need.
+
 **Every duration is a pair.** `spec/tokens.toml` declares each duration with its reduced-motion
 collapse, and the emitter writes the value at `:root` and the collapse inside
 `@media (prefers-reduced-motion: reduce)`, so forgetting the preference is impossible rather than
@@ -672,6 +708,74 @@ asks it of a list's active option, a split's line and a rail's chosen tab, in pi
 under forced colours calls `forceColours` (`tests/browser/pages.js`) after each navigation, because
 the emulation can miss the page it loads (see "The platform's silent failures").
 
+**A ring follows the shape of what it marks, and the focus rounds what 0.4.0 rounded.** An
+outline takes the corners of the box it is drawn round. `base.css` gives whatever has the focus a
+control's corners, at the weight of the state alone, as 0.4.0 did, so a control that draws no box
+of its own has a rounded ring: a link, a bare button, a switch's row, a menu's item, a split's
+handle, a `Lineage` piece, whose card is what a reader sees, the rest `CORNERS_FOCUSED` in
+`focus.spec.js` names, and every link and button of a page's own. Written for fifteen of the
+system's controls alone, every other one, and every one of a page's, had a square ring where 0.4.0
+drew a rounded one, and a page had to give each its corners itself. **It leaves two things as they
+are**: a region, a list of choices, a tab's panel, a log, a grid and a tree, which rounded were a
+frame round the page, and a segment inside a joined group, which rounded stood apart from its
+neighbours where they meet. A component's own rule that sets corners, heavier or later, decides
+them, as 0.4.0's did, a carousel dot's pill or a tree row's corners among them. Any other rule that
+asks for the focus sets no radius (`gates::focus_corners` refuses one): the corners 0.4.0 set with
+the focus carry `allow-literal:` for the gate on the line that sets them, with its reason, and a
+marker anywhere else in the rule excuses nothing.
+Declared at rest, those corners rounded a page's fill on the control, the pane a glass dot draws
+and a pointer's fill under a footer line's control; written in `@layer noctua-defaults` so a page's
+own could win, they lost to a reset a page keeps in a layer, and Tailwind's preflight, which squares
+every button and input in `@layer base`, squared the ring of a switch, a dot or a stepper. Set with
+the focus, outside any layer, they round the ring under such a reset and nothing at rest. The
+corners 0.4.0 shipped at rest outside any layer on such a control (a close button, a search field)
+stay there, which `CORNERS_UNLAYERED` in `focus.spec.js` holds by rule, and moving one into the
+layer is a change of its own. **A region is marked inside itself.** A
+region, a list of choices, a log, a grid and a tree are as wide as what holds them, so `base.css`
+draws their ring inside their box for each of those roles, square as they are, and in the accent,
+which stands at 3:1 against the page in both modes where `--nc-color-ring` does not on a light
+page. **That rule weighs what the state alone weighs**, the roles asked in `:where()`: in 0.4.0 a
+region of no component took its ring from the rule for the focus alone, so a page's own
+`:focus-visible`, linked after the system's sheets, placed the ring of a list of choices or of a
+region of its own, and the roles asked in `:is()` outweighed it. A component's own rule for its
+region is a class and a state, as the log's and a tab panel's were in 0.4.0, and still decides its
+ring over such a page rule. **An outline inside a box is painted under every placed box it holds**
+(positioned, or lifted by a transform, an opacity, a z-index or any other property that makes a
+stacking context), so a fill such a box takes to the edge hides the ring there. **And one engine
+paints some boxes over it that the other paints under it**: a video, a canvas and a box that
+scrolls what it holds in WebKitGTK, a meter and a player in Chromium. A `CodeBlock`'s surface draws
+its ring as a box over its code, because numbered lines are placed boxes and a marked line's fill
+lay over a ring of the code's own, and its fade keeps the ring's edges while the code has the
+focus. **That box takes no pointer**, `pointer-events: none`: it lies over the whole of the code,
+and one that took the pointer took a press on the code, which left the code without the focus.
+**A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
+marked it, square and in the accent: a `Table`, whose header and frozen columns stick to the edges
+of the box that scrolls, a `Carousel`'s track, whose slides a page places for a caption or dims
+with an opacity, and a tab's panel. **A `TabPanel` is the box 0.4.0 drew**, its ring its own
+outline off its box at 0.4.0's offset and weight, a class and a state, and the focus places and
+lifts nothing; any `role="tabpanel"` is left out of the roles `base.css` marks inside, and keeps
+its own corners as a region does. **No script reads what a panel holds to draw its ring**: which
+boxes an engine paints over an outline inside a box is not something a script can read whole, and
+every box a reading missed was a ring hidden beside it. What holds a panel and cuts what stands
+past its edges, as a window's drawer does, gives the panel that room or draws a ring of its own. A
+ring inside a region lies over the outermost ring's width of what the region holds while it has
+the focus. `tests/browser/focus.spec.js` asks every element that can take the focus, on every
+page, whether a corner changes, which only its own may, on all four corners and never on a region
+or a joined segment, and whether every stop the rule for the focus reaches at its weight is
+rounded by it; a page's own link and button whether they are rounded with the focus and its region
+whether it is not; and with a page's layered reset whether a corner of the system's stands at rest
+and whether the ring 0.4.0 rounded with the focus is square; whether one that draws no box round a
+rounded box as large as itself has a rounded ring; whether a glass dot's pane is square at rest;
+and it reads each region's ring in pixels, in both modes and under forced colours, and off the box
+a table's, beside its header and once it has stuck, a carousel's track's over placed and dimmed
+slides, and a tab panel's, still, scrolled to its end, and holding a block of code or a table
+whose header sticks, and a page's own panel's beside a fill at its edge; it holds a panel the box
+in the flow 0.4.0 drew, under a page's own header and moving nothing it holds, at rest and with
+the keyboard's or a seat's focus; it presses through the box a block of code's ring is drawn as,
+with the keyboard's focus and a seat's, to the code, which keeps the focus; and it holds a page's
+rule for whatever has the focus placing the ring of a list of choices and of a region of its own,
+and not a log's or a panel's.
+
 **Two places take no twin at all, and the gate refuses both.** `:focus-within` is never written
 inside `:has(`, twinned or bare: `:has()` does not nest, so an engine drops the
 `:has([data-nd-seat-focus])` branch and a seat's focus stops reaching the ancestor; restructure
@@ -712,8 +816,12 @@ lists the element at rest beside the element in the state (`.x, .x:hover`, the s
 its weight), the first still draws every declaration. A selector blind on its sample is given a
 longer one in `DEEPER` — the attached button group's focus rule, which lifts a button and shows
 on the third — or, where no element shows it at all, a line with its reason in `BLIND`, which the
-test holds exactly as it holds `UNSEEN`: eight selectors today, six of them the hover half of such
-a rule on a glass button or a glass switch. `seat_twin` alone holds those twins.
+test holds exactly as it holds `UNSEEN`: twelve selectors today, six of them the hover half of such
+a rule on a glass button or a glass switch, one the focus rule of a log's lines, which puts back
+what the region's rule would draw, and three the focus rules of a table's box, a tab's panel and a
+carousel's track, which stand the ring off the box as the rule for the bare state draws it: no
+swept example shows the difference.
+`seat_twin` alone holds those twins.
 **The page's clock is stopped before anything is photographed.** An example that keeps time — a
 toast counting its seconds down — differs from itself between the two pictures, so the spec takes
 back every timer and frame callback a page has waiting once it is prepared and refuses the rest;
@@ -917,7 +1025,64 @@ itself**: an interface that is a view renders `OptionItem { active }`, and the s
 option that gained the attribute last as the active one. Where the keyboard is and what was chosen
 are drawn apart, a bar and a fill against a tick, and the fill is the neutral raised surface so the
 marked letters in the row stay legible on it. The empty sentence is shown by the stylesheet alone,
-from `:has()`, so a list a framework re-renders says it with no script noticing.
+from `:has()`, so a list a framework re-renders says it with no script noticing. **A column
+is as wide as its widest option where the list asks for it, and only there**: `fit` writes
+`data-nd-fit="true"`, and on such a list in `columns`, `dist/option-list.js` lays the list out on one
+line, where it stands, for the moment of one read, writes the widest option's width as
+`--nd-option-column` on the list's root, and the stylesheet takes the larger of it and the floor,
+`--noctua-space-64`, declared on that list. **A list that does not ask is 0.4.0's list**: its column is
+the floor and a longer name wraps in it, as in 0.4.0, and the script enhances it exactly as 0.4.0's
+did, with no observer of its size or its root, no listener for faces, no attribute or style of a
+measure's, and its options heard as 0.4.0 heard them. Measuring every list in `columns` changed, at
+each way it was tried, what a page made for 0.4.0 saw, so measuring is asked for: a patch keeps
+0.4.0's markup doing what it did. `fit` is read once, as the list is enhanced, so a list given it
+later is measured from its next enhancement, and one that loses it has its column taken off at once.
+On a list that fits, it measures again as the options, the list's `size`, `layout`, `fit` or classes,
+its width or a face change, and as a name is renamed where it stands, which Dioxus and React do by
+writing the text an option holds and which a list heard only for its children never heard. Words an
+option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
+shadow root is heard only where it changes the list's size, since no observer hears into one.
+**Each measure lays the whole list out twice more**, as one column for the read and back as it was,
+so a list that fits is a short list, a menu of shortcuts, as the contract says: a list of a thousand
+options filtered at each keystroke spent between two and three times what 0.4.0 did, which measured
+nothing. **What a measure does not hold**: only the list's block size is held through a read. A list
+that scrolls itself, an `overflow` and a block size of the page's on the listbox, runs over along its
+columns, and each read puts it back at its start that way, since on one line it has nothing to scroll
+there. A box that takes its width from the list, a float, an inline block or a `fit-content` box, is
+as wide as the engine sizes a list in columns whatever column is written, and takes the list's width
+on one line for the moment of a read; WebKitGTK at a fractional zoom sizes it a fraction narrower than
+the widest name, which wraps there with `fit` as without it. **The list is measured where it stands, and nothing is added
+to the page**: a copy of it connected for the read was a copy of all its options hold, so a radio
+checked in the copy took the check from the page's own, an element of the page's own was connected
+again, and words drawn in a shadow root, which no copy carries, were not counted. **And in layouts
+of its own**: an engine that anchors its scrolling, as Chromium does, keeps the rows a reader sees in
+place as options above them change, but not through a layout that also changed the size of a box
+around them. So the change heard is laid out before the list is laid out as one column, and the list
+is laid back out as it was before the read returns; read in the layout of the change, or leaving its
+way back to the layout of the next change made in the same task, the measure moved the rows on screen
+by every row removed, added or hidden above them. **And held at its size through the read**: a list
+whose names wrap where it is drawn is shorter as one column on one line, so for the read what scrolls
+it, the window or a drawer, had less to scroll, took back the room a reader had scrolled into, and did
+not give it back; a reader at the end was moved up by every wrapped line at any change heard, a name
+written again as it was among them. So the list keeps the block size it was laid out at, a
+`min-block-size` written over the page's own, which is given back as it was, with no `style` left on a
+list the page gave none. It is written through the object model, as the column is: a style written as
+an attribute is one a page's policy may refuse, as Noctua's own window's `style-src 'self'` does, and a
+hold refused there held nothing. And the list is held, not its root, whose last child is the note: on a
+page with no reset its margins are the browser's, and a root held at a size stops them passing through
+its edge, which moved what follows by as much. **A width written where a size is heard is not heard on**: the column it writes from a
+size it heard changes that size, and an engine says a change left unheard in that delivery on the
+window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
+it stops hearing the list until the next frame, which tells the size then. Written a frame later
+instead, the first frame a list is drawn in wrapped every name longer than the floor. **And it
+reads the width the layout gave the list, not its rectangle**: a rectangle is where a box is drawn,
+scaled by every transform and zoom around it, and the width is written in the list's own pixels.
+Read off the rectangle in a popover that opens from 60%, the column was written 60% as wide and
+kept once the popover stood at its size, since a transform changes no size and nothing measured it
+again; read where it opens from nothing, none was written. So it reads the computed `width` and adds
+the padding and border where `box-sizing` leaves them out. An engine writes that width to a few
+decimals, so the column rounded up to a sixty-fourth may be one sixty-fourth wider than the
+rectangle was.
 
 ### Rails
 
@@ -956,14 +1121,78 @@ line's end, and only an `expanded` line or a `prompt` line grows. Every ring ins
 drawn inside its control, because the lines touch and each paints over what the one above it
 hangs out.
 
-**The footer ships no script, and the caller turns every state.** `expanded` and `shown` are
-props, and the control that expands a line reaches the caller through `action`. Its one chevron is
-turned by the stylesheet from `aria-expanded`, so the glyph is drawn from the attribute that says
-the state. On this site the page is the caller and turns a line in an example marked
-`nd-example-expand`, which carries the control's two names (`shell.js`). That control is a
+**A cut says it is one, and the row stays the row it was.** An engine ends only a box of lines of
+text with an ellipsis, never a row of boxes, so a one-line `info` line keeps the row 0.4.0 laid out
+and puts the ellipsis where its words are laid out as text. Words alone, with no element around
+them, are laid out as one line of text on a cut line, and end in one there, at the line's start
+and the middle of its height. Otherwise the last part the line lays out gives way
+before the others, where it is an element, and where it lays its words out as text, at any depth
+of inline elements, they end in one. **Words after an element give nothing way**: they are a run
+of their own that no rule can narrow, and the element before them, picked by `:last-child`, which
+skips text, gave way in their place and was squeezed to nothing, a label before a path or a file's
+name in a sentence. So `dist/footer-line.js` names the part, `data-nd-gives-way`, only where
+nothing but white space comes after it, and where words come last it names none and the line is
+cut at its own edge as 0.4.0 cut it. A part out of the flow or not drawn, a name kept for a screen
+reader alone, is no part of the row, and the one before it is the last. A control or a glyph never
+gives way, a part laid out as a row or a grid is cut with none, and what comes before the part is
+cut as it always was. A last part laid out as `display: contents` draws no box, so it gives
+nothing way and the script walks through it: its
+rectangle is nothing at the page's corner, and read as an edge it marked a line that fits as cut.
+A notice's words end in one on a line of any kind. Both boxes cut with `clip`, so neither is one a
+focus or a search scrolls sideways. **A part that cuts itself keeps its own cut**: cut across the
+line only, a box keeps no rounded corners in Chromium, and an `Avatar` last on a cut line drew its
+initials and its picture square. So the part's cut is written in `@layer noctua-defaults`,
+and the part's own `overflow`, or the page's in a layer or in none, wins over it. A `modeline` is a row of controls, so what gives way there is
+the caller's to cut. **A line that fits cuts nothing.** A glyph draws past its advance, an italic
+f's hook, a J's tail, a mark above or below a letter, and a box cut at the edges of its own words
+cut that ink off a line with nothing to cut. So the part that gives way and a notice's words cut
+only where `dist/footer-line.js` has written `data-nd-cut`, and across the line only. **A notice's
+words end in an ellipsis only there too**, and while the script reads the line: 0.4.0 wrote none on
+them, and written on every line it ended the words of a page that cuts them with an `overflow` of
+its own in an ellipsis with no script, where 0.4.0 cut them at their edge. `footer.spec.js` holds
+that line, with no script, to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). **The part is
+narrowed to the room left only there too**: narrowed and not cut, the words of one that draws a
+box of its own, a `Kbd`'s chip or a `Code`'s veil, ran out past its border on a page with no
+script. The script reads a line with `data-nd-measuring` on it, which narrows the part as a
+cut does, and measures it where the ellipsis would be drawn whether it cuts yet or not, so its
+answer does not move once it does, and is the same whichever width the line came from. A line that
+fits, and every line where no script runs, draws them as 0.4.0 did, every part whole and cut
+at the line's own edge, and so it draws words alone: **a line of text only where the line is cut
+or read**, and everywhere else a part of 0.4.0's row as wide as its words. A line of text on every
+line drew 0.4.0's markup another way: its ellipsis, at the content edge, cut words that reached
+into the end padding, which 0.4.0 drew whole; it took the page's `text-align-last` and dropped the
+page's own `justify-content` and `align-items` for the row; and it drew words taller than the line
+from their top. Cut, they start at the line's start with `text-align: start` and
+`text-align-last: auto`, where the ellipsis can end them whatever the page aligns its text or its
+last line to, words taller than the line and no wider included, and stand at the middle of its height
+with `align-content: unsafe center`, as the row's parts do, because a block's plain `center` is a
+safe one in Chromium. On this site the cut example's runs are one last part,
+`nd-example-runs`, inline on a line of one line (`shell.css`).
+
+**The caller turns every state, and the footer's one script only measures.** `expanded` and
+`shown` are props, and the control that expands a line reaches the caller through `action`. Its
+one chevron is turned by the stylesheet from `aria-expanded`, so the glyph is drawn from the
+attribute that says the state. On this site the page is the caller and turns a line in an example
+marked `nd-example-expand`, which carries the control's two names (`shell.js`). That control is a
 bare `<button>` because it says `aria-expanded="false"`, which `Button` never writes. It is hidden
 only behind `@media (hover: hover)`, and a pointer on the line or the focus inside it shows it,
-so a touch screen and a keyboard both reach it.
+so a touch screen and a keyboard both reach it. **And a cut line shows it, where the page runs
+the script**: `dist/footer-line.js` writes `data-nd-cut` while what the line holds, or its notice,
+does not all show, counting a box of the caller's own inside the line that cuts its words, and
+measures again as the line resizes, changes or loads a face. A consumer imports
+`enhanceFooterLines` and `releaseFooterLines` from it, and with no script the control shows as it
+did before. **It reads where the words are drawn, in fractions of a pixel**, and never compares
+`scrollWidth` with `clientWidth`: each is rounded on its own, and WebKit at a scale of 1.25 counts
+a box that holds *Saved.* a pixel wider than it shows. Words count on both axes and a box across
+the line only, so a small `Button`, a pixel taller than the line above and below, is no cut. **And
+it holds them to edges drawn in the same space**: a rectangle is scaled by a zoom or a `scale()`
+around the footer, and a border or a padding is a length in the box's own pixels, so the script
+scales those by the line's rectangle over the width the layout gave it. Taken off as they were, a
+line that fits was cut under a zoom under 1 or in a panel that opens from 90%, and stayed cut once
+the panel stood at its size, since a transform changes no size. A line under `scale(0)` is read
+nowhere and keeps the answer it had. A `prompt` line's notice is measured and what it holds is
+not, because it grows. A line found off the page is let go, and the lines kept for a loaded face
+are held weakly.
 
 **A hover is never announced, and a notice is.** What a pointer or a keyboard is on changes with
 every movement and is not a notice, so a line's content is never a live region. A notice is
@@ -972,7 +1201,17 @@ every movement and is not a notice, so a line's content is never a live region. 
 it later is announced. **A notice takes the line** (`NOCTUA.md §12.6`): on a line of one line the
 content is put away by `data-nd-notice` until the notice is gone, and an expanded line shows the
 notice first and the content under it, which then leaves out an info glyph of its own.
-`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree.
+`tests/browser/footer.spec.js` reads both from the engine's own accessibility tree. Words alone are
+put away too on a line the script cuts or reads: the rule that lays them out as a line of text
+there weighs more than the one that puts the content away, so it leaves a line with a notice out,
+and matched there it drew them beside the notice and cut the line on them. **An expanded notice
+is laid out as 0.4.0 laid it out**: a flex row whose glyph is centred against all its words, so
+beside the middle one once they wrap. A grid that held the glyph on the first line changed how
+0.4.0's markup is drawn with nothing asking for it, and a page's own rules for the row stopped
+placing what they placed, in a patch release. `footer.spec.js` holds the notice's boxes and its
+computed styles to 0.4.0's rules (`tests/browser/footer-0.4.0.css`), with a page's own rules on
+the notice, its glyph and its words, and holds a glyph a WebKit zoom is said around to its box and
+its place at a zoom of 1.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
@@ -1105,6 +1344,20 @@ A stylesheet cannot read a number out of an attribute in every engine, a page se
 drawer's height after its first frame. Both bodies write the attribute only for a whole number
 from 1 to 100, as that number, because its presence is what takes the content's ceiling away. A
 test beside `sources()` holds the file to exactly those hundred rules.
+
+**`ceiling` makes the share the most a drawer takes, and is written only when it is on.** An
+interface that keeps a share for a drawer a reader resizes may open a short list in it. At the
+share the list stood over empty room, and with no share it grew to the cap, past the share the
+reader chose. `ceiling` is `data-nd-ceiling`, and with it the content is the ceiling again, under
+the share: in the flex column the rest goes back to the work, and at a side the drawer is as wide
+as its content, up to the share of its row. A block box reads no ceiling of content on a height,
+in Chromium or in WebKit, with `share` or without it: a drawer there with no share stands at the
+cap whatever is in it, and one with a ceiling at its share. The docs say so rather than promise
+it. A drawer that does not ask for a ceiling is the markup it was, and a share without one is the
+exact height it was. **And weighs what it did**: shut, a drawer at a side with a share is told to be
+nothing, and one with a ceiling is not, so that it slides; the exception is asked in `:where()`, so
+the rule weighs what 0.4.0's did and a page's own rule of that weight, linked after the sheets,
+still wins. `tests/browser/drawer.spec.js` holds the three windows, and the page's rule.
 
 **It slides by a grid track, and the hiding is the stylesheet's.** No engine moves a box between
 nothing and the size of its content, so the root is a grid of one track and `.nd-drawer-panel` is
@@ -1505,6 +1758,32 @@ first or second level heading and a heading's above a deeper one, a gap's under 
 nothing above the first block, and at least a paragraph's room around a break. The last example
 on `/prose/` is every construct of the subset, and `tests/browser/prose.spec.js` holds it to that.
 
+**`wide` lets what is wider than a line take the column, and is written only when it is on.** The
+measure is a line's, and a help page's table of many columns scrolled sideways in its own box
+beside empty room. `Prose { wide }` writes `data-nd-wide`, and under the `default` or `lead`
+measure the blocks directly inside it that are a `Table`, a `CodeBlock` or an `Image` leave the
+measure. A table's frame takes the column, and its `width` decides what fills it: its query
+container cannot be sized by what it holds. A picture fills the column and its caption keeps the
+measure. A block of code is as wide as its longest line, from the measure up to the column, so a
+short one stands where it stood. Every other block keeps the measure, a block of code inside a
+list item or a quotation among them, and under `none` nothing moves. **A wide column needs a
+width of its own.** A block of code that may pass the measure asks for its longest line as its
+narrowest, as it does outside a `Prose`, so in a box sized to what it holds the column grows to
+that line: the site stretches its example's `.nd-example-column`, and in the React half the slot
+around it, for that reason. The body is written in `controls.rs` for that one attribute, so a
+column that does not ask is the markup 0.4.0 wrote, which `spec/components/prose.cases.toml`
+holds in both halves.
+`tests/browser/prose.spec.js` holds every block at 1000 and 1460 pixels, under the lead measure,
+under `none`, with the attribute taken away, and in the React half where the Dioxus half puts it.
+
+**A fragment of `Code` is its words, with no room beside them.** It was a chip, a fill with a step
+of the scale at each side, and the fill is the code's veil, there so a background pattern does not
+run behind a monospaced face. It stands at 1.06:1 against a light page and 1.04:1 against a dark
+one, so what a reader saw of the chip was its padding, a space before and after the fragment that
+the sentence does not have. A chip that shows is a box drawn round words, which `NOCTUA.md §9.7`
+does not draw, and the face already says the words are code. So the padding went and the veil
+stayed, and `tests/browser/code.spec.js` measures every fragment on every page against its words.
+
 ### Tones, bars, carousels, spectra
 
 **A tone is a name, not a list of four.** The vendored palette declares hundreds of semantic
@@ -1654,6 +1933,10 @@ How the icon set is built, and why its shape is what it is (`NOCTUA.md §9.5`).
   In a source that is not swept, a drawing nothing declares fails the build.
 - **An icon carries upstream's name unless this system renamed it on purpose**, and every rename
   records its reason in the spec.
+- **The weight is `spec/icons.toml`'s `stroke_width`.** Both `Icon` bodies write it as an
+  attribute, and `icon-glyph.css` names it twice, in the rule for a WebKit zoom a page says, which
+  is keyed on that attribute. `the_weight_at_a_zoom_a_page_says_is_the_spec_s` holds the sheet to
+  the spec, so a weight changed in one place alone fails `check`.
 - **`Icon` takes a drawing.** In Rust it is an associated `const`, `IconDrawing::CHEVRON_DOWN`; in
   JavaScript it is one module per icon,
   `import { chevronDown } from "@noctua-world/design-tokens/icons/chevron-down.js"`. A typo is a
@@ -2095,6 +2378,40 @@ anything.
 - **A control whose height is not declared is its font size, line height and padding added up**,
   so two controls side by side agree only by accident, and a screenshot of either one cannot show
   it. Declare the height on the row, and measure the row rather than the control.
+- **WebKit does not zoom a font size declared on an SVG element.** WebKitGTK zooms a page by the
+  screen's dots per inch over 96, Noctua Central's window included where a person scales their
+  text, and there a `<span>` and an `<svg>` given one `font-size` differ by that factor,
+  `inherit`, `unset` and `revert` alike (Safari is the same engine, and was not measured). An SVG
+  that declares none inherits a zoomed one, and `rem` and `px` are zoomed. Chromium zooms them
+  all, so nothing the suite runs shows it: every glyph on every page was drawn at 1/1.75 of its
+  text at a zoom of 1.75. **And it zooms the stroke width on the outermost SVG**, which the shapes
+  inside draw in the drawing's own units, so every line was 1.75 times its weight there and a
+  `Checkbox`'s tick a wedge. No stylesheet can read the zoom, so a page WebKit zooms says it, with
+  `data-nd-page-zoom` and `--nd-page-zoom`; a glyph's box is then `1em` times it, and its stroke
+  width, and the tick's, its weight over it (`icon-glyph.css`, `checkbox.css`). A component that
+  gives a glyph a weight of its own says it over the zoom beside its rule, at that rule's weight
+  and after it, so a page's own rule that beat it still does. Nothing reads `--nd-page-zoom`
+  without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
+  `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
+  refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
+  `unset` there, a box of `auto` and a line of 1. Not `--nd-zoom`, a `Lineage` camera's, and not
+  a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and its lines
+  heavier. `icon.spec.js` plays both rules in Chromium on
+  every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
+  at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
+  WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`
+  plays the tick's, said on each element around it; and each asks that a page's own weight outside
+  a cascade layer that won in 0.4.0 still wins where the zoom is said. **Play a zoom under 1 as
+  well as one over it**: WebKit's unzoomed `em` is under the step over a zoom of 1 and over it
+  under 1, so a rule that reads the smaller of the two reads the `em` at 1.75 alone. A glyph's
+  margin once read so with the attribute alone, and stood the glyph 2.67 pixels off its place in
+  WebKitGTK 2.52 at 0.75, the zoom an X11 screen of 72 dots an inch gets, while every play at 1.75
+  passed. **The play is not exact**: Chromium holds a font size over 1.75 as a float, so `1em`
+  times the zoom is a hair over the step, and a margin read off it by subtraction fell a
+  sixty-fourth of a pixel short, which the walk, holding a move to 0.01, calls a move. WebKit,
+  which keeps the unzoomed size, is exact. **So place a glyph without reading its box**: a glyph
+  a row centres stays centred whatever zoom, font size or width a page gives it, where each of
+  them moved a margin read off the box.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

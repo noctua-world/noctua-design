@@ -4,14 +4,15 @@
 //!
 //! Edits to this file will be overwritten. Change the spec instead.
 //!
-//! Draw one of the declared icons, at the size of the text it stands beside.
+//! Draw one of the declared icons, at a step of the type scale.
 
 use dioxus::prelude::*;
 use noctua_design_icons::{IconDrawing, STROKE_WIDTH};
 
-/// The rendered box, as a step of the type scale: the small step, the body step and
-/// the h3 step. The drawing is `1em`, so an icon with no size takes the size of the
-/// text around it.
+/// The rendered box, as a step of the type scale: the small, body or h3 step,
+/// whatever the text around it. A font size given to the icon itself sizes it
+/// instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and
+/// `--nd-page-zoom`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconSize {
     /// `small`
@@ -38,7 +39,7 @@ impl IconSize {
     }
 }
 
-/// Draw one of the declared icons, at the size of the text it stands beside.
+/// Draw one of the declared icons, at a step of the type scale.
 ///
 /// # Accessibility
 ///
@@ -53,9 +54,10 @@ pub fn Icon(
     /// which is right beside a word that already says it. Give one only where the
     /// drawing carries the whole message.
     label: Option<String>,
-    /// The rendered box, as a step of the type scale: the small step, the body step and
-    /// the h3 step. The drawing is `1em`, so an icon with no size takes the size of the
-    /// text around it.
+    /// The rendered box, as a step of the type scale: the small, body or h3 step,
+    /// whatever the text around it. A font size given to the icon itself sizes it
+    /// instead. A page `WebKit` zooms says its zoom with `data-nd-page-zoom` and
+    /// `--nd-page-zoom`.
     #[props(default)]
     size: IconSize,
     /// Extra classes for the root element.
@@ -72,15 +74,18 @@ pub fn Icon(
             "data-nd-icon": icon.name,
             "data-nd-size": size.as_str(),
             view_box: icon.view_box,
-            // `1em`, so the box comes from whatever contains it and one class
-            // covers every context. `data-nd-size` sets that `em`.
+            // `1em`, so the box is the glyph's own font size: the step
+            // `data-nd-size` names in `icon-glyph.css`, whatever the text
+            // around it, or a size a component or a page gives the glyph.
+            // That sheet's rule for a zoom a page says matches this `1em`.
             width: "1em",
             height: "1em",
             fill: if icon.filled { "currentColor" } else { "none" },
             stroke: if icon.filled { "none" } else { "currentColor" },
             // FROM THE SPEC, NOT FROM HERE. `spec/icons.toml` decides the
             // weight, and three places draw it: this body, the React one, and
-            // the documentation page's variant grid.
+            // the documentation page's variant grid. `icon-glyph.css`'s rule
+            // for a zoom a page says is keyed on this attribute's value.
             stroke_width: STROKE_WIDTH,
             stroke_linecap: "round",
             stroke_linejoin: "round",

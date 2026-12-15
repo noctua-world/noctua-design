@@ -22,6 +22,13 @@ summary = "Hold the content one tab names, and show it when that tab is chosen."
 # A Dioxus component cannot look inside its own children, so a `Tabs` taking
 # both could not have separated them at render either. `CodeBlock` hit the same
 # wall over line numbers, and `Lineage` over its graph.
+#
+# ITS RING STANDS OFF ITS BOX, AS IN 0.4.0, square as a region's is, in the
+# accent (`otp-field.css`). It holds what a page puts in it, and a ring inside
+# it is painted under any box at its edge that is placed or lifted, or that an
+# engine draws itself, as a block of code or a table's sticky header is. No
+# script reads what it holds for the ring: what holds a panel and cuts what
+# stands past its edges gives it that room, or draws a ring of its own.
 
 [prop.name]
 type = "text"

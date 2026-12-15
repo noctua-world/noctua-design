@@ -29,6 +29,7 @@ import { enhanceDrawers, releaseDrawers } from "../assets/drawer.js";
 import { enhanceSplits, releaseSplits } from "../assets/split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "../assets/key-capture.js";
 import { enhanceLogs, releaseLogs } from "../assets/log.js";
+import { enhanceFooterLines, releaseFooterLines } from "../assets/footer-line.js";
 import { enhanceTaskFlows, releaseTaskFlows } from "../assets/task-flow.js";
 import { releaseTabs, enhanceTabs } from "../assets/tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "../assets/date-input.js";
@@ -61,6 +62,7 @@ export function enhance(root = document) {
   enhanceSplits(root);
   enhanceKeyCaptures(root);
   enhanceLogs(root);
+  enhanceFooterLines(root);
   enhanceTaskFlows(root);
   enhanceTabs(root);
   enhanceDateInputs(root);
@@ -96,6 +98,7 @@ export function release(root = document) {
   releaseSplits(root);
   releaseKeyCaptures(root);
   releaseLogs(root);
+  releaseFooterLines(root);
   releaseTaskFlows(root);
   releaseTabs(root);
   releaseDateInputs(root);

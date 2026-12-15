@@ -11,7 +11,7 @@
 
 import { createElement as h } from "react";
 
-export function Drawer({ name, id, label, side, share, collapsed, className, children, ...rest }) {
+export function Drawer({ name, id, label, side, share, ceiling, collapsed, className, children, ...rest }) {
   const root = ["nd-drawer", className].filter(Boolean).join(" ");
   // See the Dioxus half: a whole percentage from 1 to 100, written back as
   // the number, or no attribute at all.
@@ -30,6 +30,8 @@ export function Drawer({ name, id, label, side, share, collapsed, className, chi
       "data-nd-side": side ?? "bottom",
       "data-nd-collapsed": String(collapsed ?? false),
       "data-nd-share": share_,
+      // See the Dioxus half: written only when on.
+      "data-nd-ceiling": ceiling ? "true" : undefined,
       ...rest,
     },
     // See the Dioxus half: the one thing in the track that slides.

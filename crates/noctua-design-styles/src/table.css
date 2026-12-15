@@ -41,8 +41,16 @@
   border-radius: 0;
 }
 
+/* A REGION MARKED OUTSIDE ITSELF. Its header sticks to the top of the box
+   that scrolls and its frozen columns to its start, each on a fill of its own,
+   and an outline inside the box is painted under them: the ring's sides were
+   gone beside the header row, and its top and start under them once stuck.
+   A ring drawn over what the box holds would scroll away with it. So the ring
+   stands off the box as a control's does, whole over anything the table
+   holds, square as the box is, and in the accent, as every region's ring is
+   (`base.css` says why). What holds a table gives it that much room. */
 .nd-table-scroll:is(:focus-visible, [data-nd-seat-focus]) {
-  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
 }
 
@@ -525,10 +533,13 @@
   color: var(--nc-color-fg);
 }
 
+/* The control draws no box, so it has no corners at rest, as in 0.4.0. With
+   the focus it takes a control's, so its ring is rounded, in this rule, as
+   0.4.0 wrote it (`base.css` says why). */
 .nd-table-sort:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 /* The glyph is drawn rather than iconised: three states out of one box, and it
@@ -842,10 +853,12 @@
   cursor: pointer;
 }
 
+/* The same corners as the sort control, with the focus, for the same
+   reasons. */
 .nd-table-group-button:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
 }
 
 .nd-table-group-glyph {

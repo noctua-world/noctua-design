@@ -512,6 +512,117 @@ test("the tick is drawn heavily enough to read as a mark, at all three sizes", a
   }
 });
 
+/**
+ * The zoom WebKit drew Noctua Central's window at, as `icon.spec.js` plays it:
+ * a screen of 168 dots an inch, which WebKitGTK zooms every page by over 96.
+ */
+const WEBKIT_ZOOM = 1.75;
+
+test("the tick keeps its weight at a WebKit zoom said on any element around it", async ({ page }) => {
+  // WEBKIT ZOOMS THE STROKE WIDTH ON THE OUTERMOST SVG, and the tick's shape
+  // draws what it inherits in units of its own grid, so in WebKitGTK 2.52 at a
+  // zoom of 1.75 the tick was 8.75 units where its rule says 5: a wedge, its
+  // notch filled. WEBKIT'S RULE PLAYED, as `icon.spec.js` plays it, since
+  // nothing this suite runs is WebKit: the glyph is given its font size over
+  // the zoom and its stroke width times it, both read before either is
+  // written. Said on the root, on the choice and on the box itself, since a
+  // page says its zoom on any element around a glyph (`icon-glyph.css`).
+  await page.goto(url(PAGE.checkbox));
+  await showParts(page);
+  const row = page.locator('.nd-checkbox[data-nd-size="large"]:has(.nd-choice-input)').first();
+  await expect(row, "no real large checkbox on the page").toHaveCount(1);
+  await row.locator(".nd-choice-input").check();
+  const glyph = row.locator(".nd-choice-box .nd-icon-glyph").first();
+  const plain = await marked(page, glyph);
+  for (const where of ["the root", "the choice", "the box"]) {
+    await glyph.evaluate(
+      (el, [place, zoom]) => {
+        const around = {
+          "the root": document.documentElement,
+          "the choice": el.closest(".nd-choice"),
+          "the box": el.parentElement,
+        }[place];
+        around.setAttribute("data-nd-page-zoom", "");
+        around.style.setProperty("--nd-page-zoom", String(zoom));
+        const size = Number.parseFloat(getComputedStyle(el).fontSize);
+        const weight = Number.parseFloat(getComputedStyle(el).getPropertyValue("stroke-width"));
+        el.style.setProperty("font-size", `${size / zoom}px`, "important");
+        el.style.setProperty("stroke-width", `${weight * zoom}px`, "important");
+      },
+      [where, WEBKIT_ZOOM],
+    );
+    const covered = await marked(page, glyph);
+    await glyph.evaluate((el) => {
+      for (const around of [document.documentElement, el.closest(".nd-choice"), el.parentElement]) {
+        around.removeAttribute("data-nd-page-zoom");
+        around.style.removeProperty("--nd-page-zoom");
+      }
+      el.style.removeProperty("font-size");
+      el.style.removeProperty("stroke-width");
+    });
+    expect(covered, `said on ${where}, the tick has closed up into a wedge`).toBeLessThan(0.35);
+    expect(covered, `said on ${where}, the tick is not the weight it is at no zoom`).toBeCloseTo(plain, 1);
+  }
+});
+
+test("a page's own weight on the tick wins at a zoom it says, as it won over 0.4.0's", async ({ page }) => {
+  // THE SAID WEIGHT WEIGHS WHAT THE TICK'S RULE WEIGHS, AND COMES AFTER IT
+  // (`checkbox.css`), so a page's own rule that beat 0.4.0's tick beats the
+  // said one too. The page's rule here is the tick rule's own selector, after
+  // the sheets: the weakest that beats 0.4.0's, so a said rule any heavier, as
+  // `:is()` in place of its `:where()` would make it, takes the tick back from
+  // the page the moment the zoom is said. Read as the computed width, as
+  // `icon.spec.js` reads a page's weight on a glyph: which rule wins is the
+  // question, and what WebKit draws of the winner is the test above's.
+  await page.goto(url(PAGE.checkbox));
+  await showParts(page);
+  const row = page.locator('.nd-checkbox[data-nd-size="large"]:has(.nd-choice-input)').first();
+  await expect(row, "no real large checkbox on the page").toHaveCount(1);
+  const glyph = row.locator(".nd-choice-box .nd-icon-glyph").first();
+  const weights = await glyph.evaluate((el, zoom) => {
+    const read = () => Number.parseFloat(getComputedStyle(el).getPropertyValue("stroke-width"));
+    const own = read();
+    const style = document.createElement("style");
+    style.textContent =
+      ".nd-choice-box > .nd-icon-glyph[data-nd-size] { stroke-width: var(--noctua-border-strong); }";
+    document.head.append(style);
+    // The token's length off a box that tall, so no number here is a copy of it.
+    const probe = document.createElement("div");
+    probe.style.blockSize = "var(--noctua-border-strong)";
+    document.body.append(probe);
+    const pages = probe.getBoundingClientRect().height;
+    probe.remove();
+    const unsaid = read();
+    const said = {};
+    for (const [where, around] of [
+      ["the root", document.documentElement],
+      ["the choice", el.closest(".nd-choice")],
+      ["the box", el.parentElement],
+    ]) {
+      around.setAttribute("data-nd-page-zoom", "");
+      around.style.setProperty("--nd-page-zoom", String(zoom));
+      said[where] = read();
+      around.removeAttribute("data-nd-page-zoom");
+      around.style.removeProperty("--nd-page-zoom");
+    }
+    return { own, pages, unsaid, said };
+  }, WEBKIT_ZOOM);
+  // Neither the tick's own weight nor that over the zoom, or a said rule that
+  // won would read the same as the page's.
+  expect(weights.pages, "the page's weight is the tick's own").not.toBeCloseTo(weights.own, 1);
+  expect(weights.pages, "the page's weight is the tick's over the zoom").not.toBeCloseTo(
+    weights.own / WEBKIT_ZOOM,
+    1,
+  );
+  expect(weights.unsaid, "with no zoom said, the page's rule does not weigh the tick").toBeCloseTo(
+    weights.pages,
+    2,
+  );
+  for (const [where, weight] of Object.entries(weights.said)) {
+    expect(weight, `said on ${where}, the page's rule does not weigh the tick`).toBeCloseTo(weights.pages, 2);
+  }
+});
+
 test("the rule down a refused group covers the whole of its first line", async ({ page }) => {
   // A `<legend>` STRADDLES ITS FIELDSET'S BLOCK-START BORDER. Every engine
   // paints a fieldset's borders from the legend's own middle downwards, so the

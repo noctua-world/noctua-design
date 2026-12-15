@@ -64,6 +64,46 @@ fn prose_owns_the_measure() {
     assert!(html.contains("data-nd-measure=\"default\""), "{html}");
 }
 
+/// ROOM FOR WIDE BLOCKS IS WRITTEN ONLY WHEN IT IS ASKED FOR.
+///
+/// A column that does not ask is the element 0.4.0 wrote, byte for byte, so
+/// no stylesheet and no consumer's selector sees a difference. One that asks
+/// carries the attribute the stylesheet lets its table, code and picture out
+/// by.
+#[test]
+fn a_column_writes_wide_only_when_it_is_on() {
+    fn plain() -> Element {
+        rsx! {
+            Prose { flow: true, Paragraph { "long text" } }
+        }
+    }
+    fn off() -> Element {
+        rsx! {
+            Prose { flow: true, wide: false, Paragraph { "long text" } }
+        }
+    }
+    fn on() -> Element {
+        rsx! {
+            Prose { flow: true, wide: true, Paragraph { "long text" } }
+        }
+    }
+    const AS_IT_WAS: &str =
+        "<div class=\"nd-prose-block\" data-nd-measure=\"default\" data-nd-flow=\"true\"><p ";
+    for app in [plain as fn() -> Element, off] {
+        let html = render(app);
+        assert!(html.starts_with(AS_IT_WAS), "{html}");
+        assert!(!html.contains("data-nd-wide"), "{html}");
+    }
+    let html = render(on);
+    assert!(
+        html.starts_with(
+            "<div class=\"nd-prose-block\" data-nd-measure=\"default\" data-nd-flow=\"true\" \
+             data-nd-wide=\"true\"><p "
+        ),
+        "{html}"
+    );
+}
+
 /// A truncated value stays whole in the accessible tree.
 #[test]
 fn truncate_keeps_the_full_value() {

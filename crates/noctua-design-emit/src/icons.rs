@@ -606,4 +606,31 @@ mod tests {
         let rust = names(&icons.meta, &resolved);
         assert!(!rust.contains("pub const REPOSITORY"));
     }
+
+    /// Where a page says its `WebKit` zoom, a glyph's lines are this weight.
+    ///
+    /// `icon-glyph.css` is hand-written and copied, so it cannot read the
+    /// spec, and it names the weight twice: as the attribute `Icon` writes,
+    /// which its rule is keyed on, and over the zoom, which `WebKit` zooms back.
+    /// A weight changed here and not there gives every glyph of a page that
+    /// says its zoom no correction, or the old weight.
+    #[test]
+    fn the_weight_at_a_zoom_a_page_says_is_the_spec_s() {
+        let (icons, _) = shipped();
+        let weight = &icons.meta.stroke_width;
+        let sheet = noctua_design_styles::sources()
+            .into_iter()
+            .find(|(path, _)| path.ends_with("/icon-glyph.css"))
+            .map(|(_, text)| text)
+            .expect("icon-glyph.css is a source");
+        for wanted in [
+            format!(":where([data-nd-page-zoom] .nd-icon-glyph[stroke-width=\"{weight}\"])"),
+            format!("stroke-width: calc({weight}px / var(--nd-page-zoom, 1));"),
+        ] {
+            assert!(
+                sheet.contains(&wanted),
+                "icon-glyph.css does not say `{wanted}`, from spec/icons.toml's stroke_width"
+            );
+        }
+    }
 }

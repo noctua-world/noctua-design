@@ -106,8 +106,9 @@
 }
 
 /* ONE LINE, AND WHAT DOES NOT FIT IS CUT. The box has the line's height and
-   not its content's, and its children keep their own widths, so the last of
-   them is cut at the line's end and nothing wraps under it. */
+   not its content's, and its children keep their own widths, so what reaches
+   past the line's end is cut there and nothing wraps under it. On an `info`
+   line the last part it lays out gives way first (below). */
 .nd-footer-line-content {
   display: flex;
   flex: 1 1 auto;
@@ -119,6 +120,103 @@
   padding-inline: var(--noctua-space-2);
   overflow: clip;
   white-space: nowrap;
+}
+
+/* WHERE AN INFO LINE CUTS ITS WORDS, IT SAYS SO.
+ *
+ * An engine ends only a box of lines of text with an ellipsis, never a row of
+ * boxes. So the row stays the row it was, and the ellipsis goes where words
+ * are laid out as text:
+ *
+ *   * Words alone, with no element around them, are laid out as one line of
+ *     text on a line that is cut, and the line ends them (below).
+ *   * Otherwise the last part the line lays out gives way before the others,
+ *     where it is an element, and where it lays its words out as text, at any
+ *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
+ *     `data-nd-gives-way`. Words after an element are a run of their own that
+ *     no rule can narrow, and the element before them gave way in their
+ *     place, squeezed to nothing: so where words come last no part gives way,
+ *     and the line cuts them at its own edge as it always did. A part out of
+ *     the flow, a name kept for a screen reader alone, is no part of the row.
+ *     A control or a glyph never gives way, and a part laid out as a row or a
+ *     grid of its own is cut with no ellipsis. A part laid out as
+ *     `display: contents` draws no box to give way with, so what it holds is
+ *     cut at the line's edge, as what comes before it is.
+ *
+ * Anything before the part that gives way is cut as it always was. `clip`
+ * and not `hidden`, so neither box is one that a focus or a search scrolls
+ * sideways. A modeline is a row of controls, and what gives way in it is the
+ * caller's to cut.
+ *
+ * THE PART GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
+ * advance: an italic f's hook past the last letter, a J's tail before the
+ * first, and the marks Devanagari, Thai, Arabic and Vietnamese stack above and
+ * below a letter. A box cut at the edges of its own words cut those off a line
+ * with nothing to cut. So the part cuts only where `dist/footer-line.js` has
+ * written `data-nd-cut`, and then only across the line: a mark above or below
+ * its letter stays whole. It is narrowed to the room left there too, and
+ * nowhere else: narrowed and not cut, the words of a part that draws a box of
+ * its own, a key's chip or a fragment of code's veil, ran out past its border
+ * on a line with no script. The script reads the line with the part narrowed
+ * (`data-nd-measuring`), where the ellipsis would be drawn, so its answer is
+ * the same whether the line was cut before or not. A line that fits, and
+ * every line with no script, is drawn as 0.4.0 drew it, every part whole and
+ * cut at the line's own edge.
+ *
+ * AND WORDS ALONE ARE A LINE OF TEXT ONLY THERE TOO. An ellipsis needs one,
+ * so on a line the script cuts, and while it reads one, the content is a
+ * block whose words end in an ellipsis where the script reads the cut, as a
+ * part that gives way ends its words. Everywhere else the content is 0.4.0's
+ * row, and the words are a part as wide as themselves in it. A block on every
+ * line drew 0.4.0's markup another way. Its ellipsis, at the content edge, a
+ * padding's width before the edge the line cuts at, cut words that reached
+ * into the end padding, "before it." becoming "befor…". It took the
+ * `text-align-last` the page set, and not the page's `justify-content` or
+ * `align-items` for the row. And it drew words taller than the line from
+ * their top.
+ *
+ * CUT, THE WORDS START AT THE LINE'S START, where the ellipsis can end them,
+ * whatever the page aligns its text to: its last line's alignment too, which
+ * words taller than the line and no wider would otherwise take. They stand in
+ * the middle of the line as the row's parts do, taller ones cut above and
+ * below: `unsafe`, because a block's `center` is a safe one in Chromium, and
+ * drew them from their top.
+ *
+ * UNDER A NOTICE THEY ARE PUT AWAY, cut or read, as the rest of the content is
+ * (below). This rule weighs more than the one that puts them away, so it
+ * leaves a line with a notice out: matched there, the script's reading drew
+ * the words beside the notice, measured them there and cut the line on them,
+ * and the notice was squeezed to an ellipsis before words it had put away. */
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"], [data-nd-notice="true"])
+  > .nd-footer-line-content:not(:has(> *)) {
+  display: block;
+  align-content: unsafe center;
+  text-align: start;
+  text-align-last: auto;
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-content
+  > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+/* A PART THAT CUTS ITSELF KEEPS ITS OWN CUT. Cut across the line only, a box
+   keeps no rounded corners in Chromium, so an `Avatar` last on a cut line drew
+   its initials and its picture square where its own `overflow: hidden` cuts
+   them to its circle. So the line's cut is written in the layer every rule
+   outside it beats (`base.css`): whatever says how a part cuts what it holds,
+   the part's own rule or the page's, in a layer of its own or in none, wins
+   over it, and a part that says nothing is cut across the line. */
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
+    > .nd-footer-line-content
+    > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
@@ -176,6 +274,26 @@
   min-inline-size: 0;
 }
 
+/* One line tall, the words that do not fit end in an ellipsis, on a line of
+   any kind, and they too are cut only on a line found cut, and only across
+   it: a notice that fits keeps every mark its letters draw (above).
+
+   THE ELLIPSIS TOO IS ONLY THERE, and where the script reads the line, so it
+   reads the words where the ellipsis would end them. 0.4.0 wrote none, so a
+   page that cut the words with an `overflow` of its own had them cut at their
+   edge; written on every line, it ended them in an ellipsis on that page with
+   no script, "The setting" drawn "The sett…". */
+.nd-footer-line:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-notice
+  > .nd-footer-line-said {
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-cut="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
 .nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
   flex: 1 1 auto;
   block-size: var(--noctua-shell-line);
@@ -188,7 +306,13 @@
 
 /* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
    two columns, so the control that expands the line keeps the first line's
-   end, as it does on a line with no notice. */
+   end, as it does on a line with no notice.
+
+   The notice itself is 0.4.0's row, its glyph centred against all its words,
+   so beside the middle one once they wrap. A grid that held the glyph on the
+   first line drew 0.4.0's markup otherwise in a patch release, and a page's
+   own rules for the row stopped placing what they placed. `footer.spec.js`
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -256,7 +380,10 @@
  * order, and reaching it shows it.
  *
  * An expanded line keeps it showing, because the way back is not something a
- * reader should have to find again. */
+ * reader should have to find again. A cut line shows it too: `data-nd-cut` is
+ * written by `dist/footer-line.js` while what the line holds does not all
+ * show, so a reader sees there is more without first finding the control.
+ * With no script the attribute never comes, and the control shows as it did. */
 @media (hover: hover) {
   .nd-footer-line-toggle {
     opacity: 0;
@@ -265,6 +392,7 @@
 
 .nd-footer-line:is(:hover, [data-nd-seat-hover]) > .nd-footer-line-toggle,
 .nd-footer-line:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) > .nd-footer-line-toggle,
-.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle {
+.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle,
+.nd-footer-line[data-nd-cut="true"] > .nd-footer-line-toggle {
   opacity: 1;
 }

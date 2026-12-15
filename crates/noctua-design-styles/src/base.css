@@ -1,5 +1,31 @@
 
 
+/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+ *
+ * This layer holds one rule: the cut a `FooterLine` makes across the line, on
+ * the part of a page's that gives way, which `dist/footer-line.js` asks for
+ * (`footer.css`). Written in it, the part's own overflow and the page's beat
+ * it, in a layer of the page's own or in none. A layer is ordered by where it
+ * is first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there a page's
+ * layered overflow on that part loses to the cut. 0.4.0 had neither the script
+ * nor the layer, so a page made for 0.4.0 meets neither.
+ *
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The corners a control that draws no box of its own rounds its ring with are
+ * not here: they are set with the focus, outside any layer, as 0.4.0 set them
+ * (below). */
+@layer noctua-defaults;
+
 :root {
   --nd-header-h: var(--noctua-space-16);
   /* How much of a content surface survives, so the background pattern reads
@@ -59,8 +85,90 @@
   display: none !important;
 }
 
+/* THE RING IS EVERY FOCUSED ELEMENT'S, AND A CONTROL'S IS ROUNDED, AS 0.4.0
+ * DREW BOTH.
+ *
+ * The rule for the focus draws the ring, and a second rule at its weight, a
+ * state alone, gives what has the focus a control's corners, which an outline
+ * takes. A link, a bare button, a stepper, a menu's item and a split's handle
+ * draw no box of their own, so those corners shape their ring and nothing
+ * else, on the system's controls and on a page's own: written for fifteen of
+ * the system's controls alone, every other one, and every link and button of a
+ * page's, had a square ring where 0.4.0 drew a rounded one. A rule of a
+ * component's own that sets its corners, heavier or later, decides them, as in
+ * 0.4.0; one written in a layer of the page's does not, as in 0.4.0, so a
+ * reset a page keeps in one, as Tailwind's preflight is, leaves the ring
+ * rounded.
+ *
+ * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
+ * a log, a grid and a tree are as wide as what holds them, and rounded they
+ * were a frame round the page, so they keep their own corners, and all but a
+ * tab's panel are marked inside themselves (below). And a segment inside a
+ * joined group shares its edges with its neighbours, so rounded it stood apart
+ * from them where they meet. `gates::focus_corners` lets a radius into a rule
+ * for the focus only on a line that says why. */
 :is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-accent);
   outline-offset: var(--noctua-focus-offset);
-  border-radius: var(--noctua-radius-control);
+}
+
+:is(:focus-visible, [data-nd-seat-focus]):where(
+    :not(
+      [role="region"],
+      [role="listbox"],
+      [role="tabpanel"],
+      [role="log"],
+      [role="grid"],
+      [role="treegrid"],
+      [role="tree"],
+      .nd-segmented:not([data-nd-appearance="spread"]) > .nd-segmented-item
+    )
+  ) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
+}
+
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a log, a
+ * grid and a tree are as wide as the space they stand in, so a ring outside
+ * them is a frame round the page, and whatever holds them cuts it to its
+ * corners. Drawn inside, nothing that holds the region cuts the ring, and it
+ * is square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on.
+ *
+ * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
+ * region holds that is placed (positioned, or lifted by a transform, an
+ * opacity, a z-index or any other property that makes a stacking context), so
+ * a fill such a box takes to the region's edge hides the ring there: a block
+ * of code, a table's header that sticks. One engine paints some boxes over it
+ * that the other paints under it: a video, a canvas and a box that scrolls
+ * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
+ * region has the focus the ring lies over the outermost ring's width of what it
+ * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
+ * its own over the code, whose lines it lays out itself. A box whose edges
+ * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
+ * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
+ * panel, any `role="tabpanel"`, which is left out of the roles here. No
+ * script reads what a panel holds to draw its ring over it: which boxes an
+ * engine paints over an outline is not something a script can read whole, and
+ * each one a reading missed was a ring hidden. A page's own region that holds
+ * a placed box with a fill at its edge gives that box room, or marks the
+ * region off its box the same way.
+ *
+ * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
+ * `:where()`. In 0.4.0 a region of no component took its ring from that rule
+ * alone, so a page's own rule for whatever has the focus, linked after these
+ * sheets, placed the ring of a list of choices or a region of its own. Asked
+ * in `:is()`, the roles made this rule heavier than the page's, which lost on
+ * every element with one of them. A component's own rule for its region, a
+ * class and a state (a log's, a tab panel's, a table's), still decides its
+ * ring over a page's rule for whatever has the focus, as it did in 0.4.0. */
+:where(
+    [role="region"],
+    [role="listbox"],
+    [role="log"],
+    [role="grid"],
+    [role="treegrid"],
+    [role="tree"]
+  ):is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
 }

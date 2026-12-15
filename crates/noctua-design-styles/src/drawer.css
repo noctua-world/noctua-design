@@ -83,8 +83,10 @@
   flex-basis: 0;
   box-sizing: border-box;
   /* Read wherever the factor above is not: in a block box the drawer is this
-     share of the box, under the same ceiling, and in a grid this share of its
-     own row. */
+     share of the box, and in a grid this share of its own row. The ceiling
+     below is read in a flex column alone: Chromium and WebKit read no
+     `max-content` on a height in a block box, so a drawer there with no share
+     stands at the cap whatever is in it. */
   block-size: calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%);
   min-inline-size: 0;
   /* A flex item is otherwise never smaller than what is in it, and a drawer
@@ -112,6 +114,17 @@
   max-block-size: none;
 }
 
+/* UNLESS THE SHARE IS A CEILING. Then the content is the ceiling again, under
+   the share as it is under the cap with no share, so a list is as tall as its
+   rows and never taller than the share the caller keeps. The factor is the
+   share's, so in a flex column what the drawer leaves goes back to the work.
+   A block box reads no such ceiling, so there the drawer is the share of the
+   box, as without one. A drawer at a side is as tall as its side, so this is
+   the bottom's alone. */
+.nd-drawer[data-nd-share][data-nd-ceiling="true"]:not([data-nd-side="start"], [data-nd-side="end"]) {
+  max-block-size: max-content;
+}
+
 /* A drawer at a side grows across the window and is as tall as its side.
 
    IT STANDS ON THE SUBTLE SURFACE. A drawer at the bottom is under a footer,
@@ -136,6 +149,16 @@
 /* And given a share, a drawer at a side is that share of the row across. */
 .nd-drawer[data-nd-share]:is([data-nd-side="start"], [data-nd-side="end"]) {
   inline-size: calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%);
+}
+
+/* A share that is a ceiling across: as wide as its content, as with no share,
+   and never wider than that share of the row, held to the cap. */
+.nd-drawer[data-nd-share][data-nd-ceiling="true"]:is([data-nd-side="start"], [data-nd-side="end"]) {
+  inline-size: auto;
+  max-inline-size: min(
+    var(--noctua-shell-drawer-max),
+    calc(min(var(--nd-drawer-share), var(--noctua-shell-drawer-share-max)) * 1%)
+  );
 }
 
 /* AND IT STANDS AT THE SIDE IT NAMES, in the row it is in, wherever it is
@@ -182,8 +205,16 @@
   grid-template-columns: 0fr;
 }
 
-/* A share at a side is a size of its own, so shut it is told to be nothing. */
-.nd-drawer[data-nd-collapsed="true"][data-nd-share]:is([data-nd-side="start"], [data-nd-side="end"]) {
+/* A share at a side is a size of its own, so shut it is told to be nothing.
+   A share that is a ceiling is not: the drawer is as wide as its content, and
+   the track closes on that as it does with no share. Told to be nothing, it
+   went from `auto` to none on the first frame, which no engine slides. The
+   exception weighs nothing, so the rule weighs what 0.4.0's did, and a page's
+   own rule of that weight linked after it still wins. */
+.nd-drawer[data-nd-collapsed="true"][data-nd-share]:where(:not([data-nd-ceiling="true"])):is(
+    [data-nd-side="start"],
+    [data-nd-side="end"]
+  ) {
   inline-size: 0;
 }
 

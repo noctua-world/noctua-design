@@ -827,8 +827,9 @@ const ICON: &[Example] = &[
         r"Icon { size: Small | Medium | Large }",
         Key::ExampleIconNoteSize
     ),
-    // The box is `1em`, which is the whole reason one class covers every
-    // context: a heading and a caption size their own icon.
+    // THE STEP, NOT THE TEXT AROUND IT. With no `size` the icon is the body
+    // step in a heading and in a caption alike, as it always drew: the step is
+    // a font size given to the glyph itself, and the box is that font size.
     example!(
         r"Icon { … } inside a Heading and inside a caption",
         Key::ExampleIconNoteInherit
@@ -2450,6 +2451,12 @@ const DRAWER: &[Example] = &[
         r#"Footer { … } above Drawer { share: "30", … }"#,
         Key::ExampleDrawerShare
     ),
+    // THE SAME SHARE AS A CEILING. Little in it, so the drawer is its content
+    // and the rest of the share goes back to the work.
+    example!(
+        r#"Footer { … } above Drawer { share: "30", ceiling: true, … }"#,
+        Key::ExampleDrawerCeiling
+    ),
 ];
 
 const DRAWER_RAIL: &[Example] = &[
@@ -2632,7 +2639,7 @@ const OPTION_LIST: &[Example] = &[
         Key::ExampleOptionListWalk
     ),
     example!(
-        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small }",
+        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small, fit: true }",
         Key::ExampleOptionListColumns
     ),
     example!(r"OptionList { size: OptionListSize::Large }"),
@@ -2749,6 +2756,15 @@ const PROSE: &[Example] = &[
     example!(
         r"Prose { flow: true, … } — every construct of the Markdown subset",
         Key::ExampleProseNoteFlow
+    ),
+    // ROOM FOR WHAT IS WIDER THAN A LINE: a table of more columns than the
+    // measure holds, a line of code longer than it, a short block that stays
+    // at it, and a picture with a sentence under it. The column stands in a
+    // box that takes the stage's width, because a wide column needs a width
+    // of its own and a stage gives its children theirs.
+    example!(
+        r"Prose { wide: true, flow: true, … }",
+        Key::ExampleProseNoteWide
     ),
 ];
 const SEARCH: &[Example] = &[

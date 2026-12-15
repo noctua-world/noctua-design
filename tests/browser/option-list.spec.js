@@ -5,6 +5,8 @@
 // and keeps the focus, the two events, a caller moving the active option,
 // columns, and what the active row looks like with marked letters in it.
 
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { PAGE, showParts, url } from "./pages.js";
@@ -182,6 +184,1496 @@ test("in columns the arrows across move to the option beside", async ({ page }) 
   const under = await active(page, "leader").boundingBox();
   expect(Math.round(under.x)).toBe(Math.round(first.x));
   expect(under.y).toBeGreaterThan(first.y);
+});
+
+// THE LEADER MENU OF `NOCTUA.md §12.9`, as an interface draws it: each entry a
+// key and the name of what it runs, in both languages. Its longest names are
+// longer than the floor a column has, and wrapped inside it in 0.4.0. The
+// site's list in columns asks to fit (`fit: true`), so every test below that
+// measures it measures a list that asked.
+const MENU = {
+  en: [
+    ["Space", "Show, focus or hide the sidebar"],
+    ["S", "Open settings"],
+    ["H", "Open help"],
+    ["D", "Open the dev pages"],
+    ["/", "Open the page's shortcuts"],
+    ["W", "Open the window's actions"],
+    ["Q", "Close a page"],
+  ],
+  "pt-BR": [
+    ["Space", "Mostrar, focar ou esconder a barra"],
+    ["S", "Abrir as configurações"],
+    ["H", "Abrir a ajuda"],
+    ["D", "Abrir as páginas de dev"],
+    ["/", "Abrir os atalhos da página"],
+    ["W", "Abrir as ações da janela"],
+    ["Q", "Fechar uma página"],
+  ],
+};
+
+/** The widest option of the list `one` holds, on one line, read from a copy no script holds. */
+function widest(one) {
+  const copy = one.cloneNode(true);
+  copy.removeAttribute("data-nd-option-list");
+  copy.style.position = "absolute";
+  copy.style.visibility = "hidden";
+  const copied = copy.querySelector(".nd-option-list-items");
+  copied.removeAttribute("id");
+  copied.style.columnWidth = "auto";
+  copied.style.inlineSize = "max-content";
+  one.parentElement.append(copy);
+  const width = copied.getBoundingClientRect().width;
+  copy.remove();
+  return width;
+}
+
+for (const width of [1000, 1460]) {
+  for (const locale of ["en", "pt-BR"]) {
+    test(`in columns no name wraps while fewer columns would hold it, ${locale} at ${width}`, async ({ page }) => {
+      // A COLUMN IS AS WIDE AS ITS WIDEST OPTION, and never under the floor.
+      // The menu stands as wide as the drawer of a window this wide, its two
+      // rails taken off, and is drawn at the list's own size.
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, locale);
+      const root = list(page, "leader");
+      await expect(root, "the site's list in columns does not ask to fit").toHaveAttribute("data-nd-fit", "true");
+      const floor = await root.evaluate((one) => {
+        const probe = document.createElement("div");
+        probe.style.inlineSize = "var(--noctua-space-64)";
+        one.append(probe);
+        const size = probe.getBoundingClientRect().width;
+        probe.remove();
+        return size;
+      });
+      expect(floor, "the page declares no floor").toBeGreaterThan(0);
+      // The site's own menu: its widest option, or the floor where every
+      // option is narrower.
+      const before = await root.evaluate(widest);
+      const drawn = await box(page, "leader").evaluate((one) => Number.parseFloat(getComputedStyle(one).columnWidth));
+      expect(drawn, `${locale}: the site's menu is not as wide as its widest option`).toBeCloseTo(
+        Math.max(floor, before),
+        1,
+      );
+
+      await root.evaluate(
+        (one, [entries, inline]) => {
+          one.dataset.ndSize = "medium";
+          one.style.inlineSize = `${inline}px`;
+          const items = one.querySelector(".nd-option-list-items");
+          const model = items.querySelector(".nd-option-item");
+          items.replaceChildren(
+            ...entries.map(([key, name], at) => {
+              const item = model.cloneNode(true);
+              item.removeAttribute("id");
+              item.removeAttribute("data-nd-active");
+              item.dataset.ndValue = `entry-${at}`;
+              item.querySelector(".nd-option-item-shortcut").textContent = key;
+              item.querySelector(".nd-option-item-label").textContent = name;
+              return item;
+            }),
+          );
+        },
+        [MENU[locale], width - 49],
+      );
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+      const most = await root.evaluate(widest);
+      const facts = await root.evaluate((one) => {
+        const items = one.querySelector(".nd-option-list-items");
+        const style = getComputedStyle(items);
+        const range = document.createRange();
+        const lines = [...items.querySelectorAll(".nd-option-item-label")].map((label) => {
+          range.selectNodeContents(label);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        });
+        return {
+          inline: items.getBoundingClientRect().width,
+          gap: Number.parseFloat(style.columnGap),
+          columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          wrapped: lines.filter((count) => count > 1).length,
+        };
+      });
+      const column = Math.max(floor, most);
+      const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (column + facts.gap)));
+      expect(most, `${locale}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+      expect(facts.wrapped, `${locale} at ${width}: a name wraps in a column`).toBe(0);
+      expect(facts.columns, `${locale} at ${width}: not as many columns as hold every name`).toBe(Math.min(fit, 7));
+    });
+  }
+}
+
+test("in columns a list that does not ask to fit is enhanced as 0.4.0 enhanced it, and never measured", async ({
+  page,
+}) => {
+  // MEASURING IS ASKED FOR. A list in `columns` with no `fit` is 0.4.0's list:
+  // its column is the floor and a longer name wraps in it, and the script
+  // enhances it with nothing of a measure's. No observer of its size or of its
+  // root, no listener for faces, its options heard as 0.4.0 heard them, and no
+  // attribute or style written on it, at every change a list that fits is
+  // measured again at. Measured all the same, a list made for 0.4.0 changed
+  // under each way of measuring: a copy connected for the read, a reader's
+  // scroll anchoring, a scroll offset clamped during the read. The module is
+  // imported afresh with the spies in place, so what it does as it is
+  // imported is heard as well.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  const facts = await root.evaluate(
+    async (one, [entries, inline, floor]) => {
+      const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const shipped = await import("../../assets/option-list.js");
+      shipped.releaseOptionLists(document);
+      delete one.dataset.ndFit;
+      delete one.dataset.ndEnhanced;
+      one.style.removeProperty("--nd-option-column");
+      one.dataset.ndSize = "medium";
+      const holder = document.createElement("div");
+      holder.style.inlineSize = `${inline}px`;
+      one.before(holder);
+      holder.append(one);
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      const item = ([key, name], value) => {
+        const made = model.cloneNode(true);
+        made.removeAttribute("id");
+        made.removeAttribute("data-nd-active");
+        made.dataset.ndValue = value;
+        made.querySelector(".nd-option-item-shortcut").textContent = key;
+        made.querySelector(".nd-option-item-label").textContent = name;
+        return made;
+      };
+      items.replaceChildren(...entries.map((entry, at) => item(entry, `entry-${at}`)));
+      await document.fonts.ready;
+      await frames();
+
+      // What the script does to this list, heard from before it is imported.
+      const mine = (node) => node === one || one.contains(node);
+      const heard = { sized: [], observed: [], faces: 0, styles: [], computed: 0, written: [] };
+      const restore = [];
+      const spy = (owner, name, wrap) => {
+        const original = owner[name];
+        owner[name] = wrap(original);
+        restore.push(() => {
+          owner[name] = original;
+        });
+      };
+      spy(ResizeObserver.prototype, "observe", (original) =>
+        function (target, ...rest) {
+          if (mine(target)) heard.sized.push(target.className);
+          return original.call(this, target, ...rest);
+        },
+      );
+      spy(MutationObserver.prototype, "observe", (original) =>
+        function (target, options) {
+          if (mine(target)) heard.observed.push([target.className, options]);
+          return original.call(this, target, options);
+        },
+      );
+      spy(EventTarget.prototype, "addEventListener", (original) =>
+        function (type, ...rest) {
+          if (this === document.fonts) heard.faces += 1;
+          return original.call(this, type, ...rest);
+        },
+      );
+      spy(CSSStyleDeclaration.prototype, "setProperty", (original) =>
+        function (name, ...rest) {
+          if (this === one.style || this === items.style) heard.styles.push(name);
+          return original.call(this, name, ...rest);
+        },
+      );
+      spy(window, "getComputedStyle", (original) => (element, ...rest) => {
+        if (mine(element)) heard.computed += 1;
+        return original.call(window, element, ...rest);
+      });
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) {
+          if (["style", "data-nd-measuring"].includes(record.attributeName) && record.target !== holder) {
+            heard.written.push(`${record.target.className}: ${record.attributeName}`);
+          }
+        }
+      });
+      watcher.observe(holder, { subtree: true, attributes: true });
+
+      // A module of its own, so what it does as it is imported is heard too.
+      const fresh = await import(`../../assets/option-list.js?unfitted=${Date.now()}`);
+      fresh.enhanceOptionLists(holder);
+      await frames();
+      const labels = () => one.querySelectorAll(".nd-option-item-label");
+      const options = () => one.querySelectorAll(".nd-option-item");
+      const changes = [
+        () => {
+          labels()[1].textContent = "Open settings, and every page of settings the window holds";
+        },
+        () => {
+          labels()[2].firstChild.data = "Open help, and every page of help the window holds, beside the one open";
+        },
+        () => {
+          options()[0].hidden = true;
+        },
+        () => {
+          options()[0].hidden = false;
+        },
+        () => options()[6].remove(),
+        () => items.append(item(["Q", "Close a page, or every page of the window at once"], "entry-added")),
+        () => {
+          one.dataset.ndSize = "small";
+        },
+        () => one.classList.add("nd-probe-unfitted"),
+        () => {
+          one.dataset.ndLayout = "rows";
+        },
+        () => {
+          one.dataset.ndLayout = "columns";
+        },
+        () => {
+          holder.style.inlineSize = `${inline * 0.75}px`;
+        },
+        () => {
+          holder.hidden = true;
+        },
+        () => {
+          holder.hidden = false;
+        },
+        () => document.fonts.dispatchEvent(new Event("loadingdone")),
+      ];
+      for (const change of changes) {
+        change();
+        await frames();
+      }
+      watcher.disconnect();
+      for (const undo of restore) undo();
+
+      const range = document.createRange();
+      const wrapped = () =>
+        [...labels()].filter((label) => {
+          range.selectNodeContents(label);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+        }).length;
+      const unfitted = {
+        column: one.style.getPropertyValue("--nd-option-column"),
+        style: items.getAttribute("style"),
+        drawn: Number.parseFloat(getComputedStyle(items).columnWidth),
+        wrapped: wrapped(),
+        enhanced: one.dataset.ndEnhanced,
+      };
+      // A width a page writes under the name is nothing to a list that does
+      // not ask, as it was nothing to 0.4.0's.
+      one.style.setProperty("--nd-option-column", `${floor * 3}px`);
+      unfitted.paged = Number.parseFloat(getComputedStyle(items).columnWidth);
+      one.style.removeProperty("--nd-option-column");
+
+      // The same list, asking, is measured: so the spies above could hear one.
+      fresh.releaseOptionLists(holder);
+      one.dataset.ndFit = "true";
+      fresh.enhanceOptionLists(holder);
+      await frames();
+      const fitted = { column: one.style.getPropertyValue("--nd-option-column"), wrapped: wrapped() };
+      // And one that stops asking has its column taken off at once, in a
+      // drawer that holds its size, so no size it takes tells it so.
+      one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+      one.style.overflow = "clip";
+      await frames();
+      delete one.dataset.ndFit;
+      await frames();
+      const dropped = {
+        column: one.style.getPropertyValue("--nd-option-column"),
+        drawn: Number.parseFloat(getComputedStyle(items).columnWidth),
+      };
+      fresh.releaseOptionLists(holder);
+      return { heard, unfitted, fitted, dropped };
+    },
+    [MENU.en, 1000 - 49, floor],
+  );
+
+  expect(facts.unfitted.enhanced, "the list was not enhanced, so this asks nothing").toBe("true");
+  expect(facts.heard.sized, "a list that does not fit is observed for its size").toEqual([]);
+  expect(facts.heard.observed, "a list that does not fit is heard otherwise than 0.4.0 heard it").toEqual([
+    [
+      "nd-option-list-items",
+      { childList: true, subtree: true, attributes: true, attributeFilter: ["data-nd-active", "hidden"] },
+    ],
+  ]);
+  expect(facts.heard.faces, "the script listens for faces with no list that fits").toBe(0);
+  expect(facts.heard.styles, "a style is written on a list that does not fit").toEqual([]);
+  expect(facts.heard.computed, "a list that does not fit is read for a measure").toBe(0);
+  expect(facts.heard.written, "an attribute of a measure's is written on a list that does not fit").toEqual([]);
+  expect(facts.unfitted.column, "a column is written on a list that does not fit").toBe("");
+  expect(facts.unfitted.style, "a style is left on a list that does not fit").toBeNull();
+  expect(facts.unfitted.drawn, "a list that does not fit is not drawn at the floor").toBeCloseTo(floor, 1);
+  expect(facts.unfitted.wrapped, "no name wraps at the floor, so this asks nothing").toBeGreaterThan(0);
+  expect(facts.unfitted.paged, "a page's own width under the name widens a list that does not fit").toBeCloseTo(floor, 1);
+  expect(facts.fitted.column, "the same list asking to fit is not measured, so this asks nothing").not.toBe("");
+  expect(facts.fitted.wrapped, "the same list asking to fit wraps a name").toBe(0);
+  expect(facts.dropped.column, "a list that stops asking keeps its column").toBe("");
+  expect(facts.dropped.drawn, "a list that stops asking is not drawn at the floor").toBeCloseTo(floor, 1);
+});
+
+test("in columns a face that arrives late is measured again, and no name wraps", async ({ page }) => {
+  // THE SAME NAMES AT ANOTHER WIDTH, and no box changes size for it: the menu
+  // stands as wide as the drawer of a window this wide, its two rails taken
+  // off, and as tall as the drawer holds it, whatever face its names are drawn
+  // in. The face is held back until the list has been measured in the one
+  // before it, then let in.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.route("**/nd-probe-late-option.woff2", async (route) => {
+    await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page, "pt-BR");
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      // A mark of the test's own, which the copy `widest` measures keeps.
+      one.dataset.ndProbeLate = "";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU["pt-BR"], 1460 - 49],
+  );
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // A drawer's height: the list's own, held, so the names that wrap under a
+  // stale column grow nothing a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await page.evaluate(() => {
+    const sheet = document.createElement("style");
+    sheet.textContent =
+      '@font-face { font-family: "NdProbeLateOption"; src: url("/nd-probe-late-option.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
+      "font-display: block; size-adjust: 160%; }\n" +
+      '[data-nd-probe-late] .nd-option-item-label { font-family: "NdProbeLateOption", sans-serif; }'; // allow-literal: the face held back, then the fallback
+    document.head.append(sheet);
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  const before = await column();
+  expect(before, "the list was not measured before the face arrived, so this asks nothing").toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => document.fonts.check('16px "NdProbeLateOption"')), // allow-literal: a size to ask the engine about the face with, which draws nothing
+    "the face arrived before the list was measured, so this asks nothing",
+  ).toBe(false);
+  arrive();
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  const most = await root.evaluate(widest);
+  expect(most, "the face draws the names no wider, so this asks nothing").toBeGreaterThan(before + 1);
+  expect(await column(), "a face that arrived late is not measured").toBeCloseTo(most, 1);
+  const facts = await root.evaluate((one) => {
+    const items = one.querySelector(".nd-option-list-items");
+    const range = document.createRange();
+    return {
+      inline: items.getBoundingClientRect().width,
+      gap: Number.parseFloat(getComputedStyle(items).columnGap),
+      columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length,
+    };
+  });
+  const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+  expect(facts.wrapped, "a name wraps in a column measured in the face before").toBe(0);
+  expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
+});
+
+test("in columns a name a caller relabels in place is measured again, and no name wraps", async ({ page }) => {
+  // THE SAME OPTIONS, ONE OF THEM RENAMED WHERE IT STANDS, and no box changes
+  // size for it: the menu stands as wide as the drawer of a window this wide,
+  // its two rails taken off, and as tall as the drawer holds it. Only the
+  // options changing says the widest one did. A caller renames an option two
+  // ways: by its element's text, which puts a new text in it, and by the text
+  // it already holds, as Dioxus and React write a text that changed.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1460 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // A drawer's height: the list's own, held, so the names that wrap under a
+  // stale column grow nothing a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  let before = await column();
+  expect(before, "the list was not measured before it was renamed, so this asks nothing").toBeGreaterThan(0);
+
+  for (const [way, at, name] of [
+    ["its element's text", 1, "Open settings, and every page of settings the window holds"],
+    ["the text it holds", 2, "Open help, and every page of help the window holds, beside the one open"],
+  ]) {
+    await root.evaluate(
+      (one, [way, at, name]) => {
+        const label = one.querySelectorAll(".nd-option-item-label")[at];
+        if (way === "the text it holds") label.firstChild.data = name;
+        else label.textContent = name;
+      },
+      [way, at, name],
+    );
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const most = await root.evaluate(widest);
+    expect(most, `renamed by ${way}, the names are no wider, so this asks nothing`).toBeGreaterThan(before + 1);
+    expect(await column(), `a name renamed by ${way} is not measured`).toBeCloseTo(most, 1);
+    const facts = await root.evaluate((one) => {
+      const items = one.querySelector(".nd-option-list-items");
+      const range = document.createRange();
+      return {
+        inline: items.getBoundingClientRect().width,
+        gap: Number.parseFloat(getComputedStyle(items).columnGap),
+        columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+        wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+          range.selectNodeContents(label);
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+        }).length,
+      };
+    });
+    const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+    expect(facts.wrapped, `a name wraps in a column measured before it was renamed by ${way}`).toBe(0);
+    expect(facts.columns, `not as many columns as hold every name, renamed by ${way}`).toBe(Math.min(fit, 7));
+    before = most;
+  }
+});
+
+test("a list turned from rows to columns is measured again, and no name wraps", async ({ page }) => {
+  // THE LAYOUT CHANGES, and no box changes size for it: the menu stands as
+  // wide as the drawer of a window this wide and as tall as the drawer holds
+  // it. A list in rows is never measured, and an option renamed there takes
+  // the column it had away; turned back to columns, only the layout changing
+  // says a column has to be measured, and one left at the floor wrapped the
+  // name that outgrew it.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1460 - 49],
+  );
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(() => document.fonts.ready);
+  await frames();
+  // A drawer's height: the list's own, held, so neither the layout nor a
+  // name that wraps grows anything a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await frames();
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  const before = await column();
+  expect(before, "the list was not measured in columns, so this asks nothing").toBeGreaterThan(0);
+
+  await root.evaluate((one) => {
+    one.dataset.ndLayout = "rows";
+  });
+  await frames();
+  await root.evaluate((one) => {
+    one.querySelectorAll(".nd-option-item-label")[2].textContent =
+      "Open help, and every page of help the window holds, beside the one open";
+  });
+  await frames();
+  await root.evaluate((one) => {
+    one.dataset.ndLayout = "columns";
+  });
+  await frames();
+  const most = await root.evaluate(widest);
+  expect(most, "renamed in rows, the names are no wider, so this asks nothing").toBeGreaterThan(before + 1);
+  expect(await column(), "a list turned back to columns is not measured").toBeCloseTo(most, 1);
+  const wrapped = await root.evaluate((one) => {
+    const range = document.createRange();
+    return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+      range.selectNodeContents(label);
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+    }).length;
+  });
+  expect(wrapped, "a name wraps in a list turned back to columns").toBe(0);
+});
+
+test("in columns a list given another size or class is measured again, and no name wraps", async ({ page }) => {
+  // A SIZE OR A CLASS WIDENS THE NAMES, and no box changes size for it: the
+  // menu stands as wide as the drawer of a window this wide and as tall as
+  // the drawer holds it. Dioxus and React write a `size` or a `class` a
+  // caller renders anew into the root that already stands, so only the
+  // root's own attributes say a column has to be measured, and a column left
+  // at the old width wrapped every name that outgrew it. The class is a
+  // page's own, which sets the list's font size.
+  await page.setViewportSize({ width: 1460, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await page.addStyleTag({ content: ".nd-option-list.probe-roomy { font-size: var(--noctua-size-lead); }" });
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "small";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1460 - 49],
+  );
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.evaluate(() => document.fonts.ready);
+  await frames();
+  // A drawer's height: the list's own, held, so neither the new size nor a
+  // name that wraps grows anything a resize would be heard from.
+  await root.evaluate((one) => {
+    one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+    one.style.overflow = "clip";
+  });
+  await frames();
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  let before = await column();
+  expect(before, "the list was not measured in columns, so this asks nothing").toBeGreaterThan(0);
+
+  for (const way of ["its size", "a class"]) {
+    await root.evaluate((one, how) => {
+      if (how === "its size") one.dataset.ndSize = "medium";
+      else one.classList.add("probe-roomy");
+    }, way);
+    await page.evaluate(() => document.fonts.ready);
+    await frames();
+    const most = await root.evaluate(widest);
+    expect(most, `given ${way}, the names are no wider, so this asks nothing`).toBeGreaterThan(before + 1);
+    expect(await column(), `a list given ${way} is not measured`).toBeCloseTo(most, 1);
+    const wrapped = await root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    });
+    expect(wrapped, `a name wraps in a list given ${way}`).toBe(0);
+    before = most;
+  }
+});
+
+test("in columns a list enhanced while hidden is measured once it is shown, and no name wraps", async ({ page }) => {
+  // A LIST THAT IS NOT DRAWN HAS NO WIDTH, and keeps none: a menu or a drawer
+  // that is shut, a tab that is not chosen. Only its size changing says it is
+  // drawn, and nothing else is heard then: its options, its attributes and
+  // every face it draws in are as they were. The names and their faces are
+  // drawn once before the list is hidden, so no face arrives late to measure it
+  // again.
+  //
+  // AND IN THE FRAME IT IS FIRST DRAWN IN, WITH NOTHING SAID ON THE WINDOW. The
+  // column is written where its size is heard, and changes that size: written
+  // there and heard on, the engine said on the window that a size was left
+  // unheard, which every page that counts its errors counted, and written a
+  // frame later, the first frame drew every long name on two lines.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const most = await root.evaluate(widest);
+
+  const column = () => root.evaluate((one) => one.style.getPropertyValue("--nd-option-column"));
+  await root.evaluate(async (one) => {
+    const shut = document.createElement("div");
+    shut.id = "nd-probe-shut";
+    shut.hidden = true;
+    one.before(shut);
+    shut.append(one);
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    enhanceOptionLists(document);
+  });
+  await expect(root, "the list was not enhanced again while hidden").toHaveAttribute("data-nd-enhanced", "true");
+  expect(await column(), "a hidden list was measured, so this asks nothing").toBe("");
+
+  // Frames go by with the list hidden, as they do before a reader opens what
+  // holds it, so nothing its enhancement put in train is left to run once it
+  // is shown.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await column(), "a hidden list was measured, so this asks nothing").toBe("");
+  await page.evaluate(() => {
+    window.ndProbeErrors = [];
+    window.addEventListener("error", (event) => window.ndProbeErrors.push(event.message));
+  });
+  // The first frame the list is drawn in runs this callback first and hears
+  // its size after it, so what that frame drew with is read at the start of
+  // the next.
+  const first = await root.evaluate(async (one) => {
+    document.getElementById("nd-probe-shut").hidden = false;
+    await new Promise((done) => requestAnimationFrame(done));
+    await new Promise((done) => requestAnimationFrame(done));
+    return one.style.getPropertyValue("--nd-option-column");
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await page.evaluate(() => window.ndProbeErrors), "showing the list said an error on the window").toEqual([]);
+  expect(first, "the first frame the list is drawn in draws it with no column").not.toBe("");
+  expect(most, "every name fits the floor, so this asks nothing").toBeGreaterThan(
+    await root.evaluate((one) => {
+      const probe = document.createElement("div");
+      probe.style.inlineSize = "var(--noctua-space-64)";
+      one.append(probe);
+      const size = probe.getBoundingClientRect().width;
+      probe.remove();
+      return size;
+    }),
+  );
+  expect(Number.parseFloat(await column()), "a list shown after it was enhanced is not measured").toBeCloseTo(most, 1);
+  const facts = await root.evaluate((one) => {
+    const items = one.querySelector(".nd-option-list-items");
+    const range = document.createRange();
+    return {
+      inline: items.getBoundingClientRect().width,
+      gap: Number.parseFloat(getComputedStyle(items).columnGap),
+      columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length,
+    };
+  });
+  const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+  expect(facts.wrapped, "a name wraps in a column measured while the list was hidden").toBe(0);
+  expect(facts.columns, "not as many columns as hold every name").toBe(Math.min(fit, 7));
+
+  // AND HEARD AGAIN AFTER IT WROTE. Hidden once more, given longer names it
+  // cannot measure while it is not drawn, and shown, it is measured again.
+  await root.evaluate(async (one, entries) => {
+    document.getElementById("nd-probe-shut").hidden = true;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (const [at, label] of [...one.querySelectorAll(".nd-option-item-label")].entries()) {
+      label.textContent = entries[at][1];
+    }
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    document.getElementById("nd-probe-shut").hidden = false;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, MENU["pt-BR"]);
+  const longer = await root.evaluate(widest);
+  expect(longer, "the names are no wider, so this asks nothing").toBeGreaterThan(most + 1);
+  expect(Number.parseFloat(await column()), "a list shown again after it wrote is not measured").toBeCloseTo(longer, 1);
+  expect(await page.evaluate(() => window.ndProbeErrors), "showing the list again said an error on the window").toEqual([]);
+});
+
+test("in columns a list released before the frame it is heard again in is not heard again", async ({ page }) => {
+  // A RELEASED LIST IS LET GO. Where the list answers a size it heard with a
+  // width, it is heard again from the next frame, and only if it is still
+  // enhanced then: a list released in between, as a consumer does with what
+  // it takes off the page, was heard again, kept alive by its observer, and
+  // had its column written back after it was released and at every size it
+  // took. A list enhanced while hidden and then shown is one that answers a
+  // size; it is released in the same frame, after it wrote.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  const facts = await root.evaluate(async (one) => {
+    const frames = async (count) => {
+      for (let at = 0; at < count; at += 1) await new Promise((done) => requestAnimationFrame(done));
+    };
+    const column = () => one.style.getPropertyValue("--nd-option-column");
+    const shut = document.createElement("div");
+    shut.hidden = true;
+    one.before(shut);
+    shut.append(one);
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    enhanceOptionLists(document);
+    await frames(2);
+    const hidden = column();
+    // Heard after the list's own observer, which was made first, in the same
+    // delivery: the list has written its column and waits for the next frame.
+    const written = await new Promise((done) => {
+      new ResizeObserver((_, observer) => {
+        observer.disconnect();
+        const wrote = column();
+        releaseOptionLists(document);
+        done(wrote);
+      }).observe(one);
+      shut.hidden = false;
+    });
+    const released = column();
+    await frames(4);
+    const later = column();
+    one.style.inlineSize = `${one.getBoundingClientRect().width / 2}px`;
+    await frames(4);
+    return { hidden, written, released, later, resized: column() };
+  });
+  expect(facts.hidden, "a hidden list was measured, so this asks nothing").toBe("");
+  expect(facts.written, "the list wrote no column as it was shown, so this asks nothing").not.toBe("");
+  expect(facts.released, "a released list keeps its column").toBe("");
+  expect(facts.later, "a list released before the next frame had its column written back").toBe("");
+  expect(facts.resized, "a released list is heard as its size changes").toBe("");
+});
+
+test("in columns a released list is measured no more as its options, size, class, layout or `fit` change, or a face loads", async ({
+  page,
+}) => {
+  // A RELEASED LIST IS LET GO BY EVERY OBSERVER A MEASURE HEARS IT BY. A list
+  // that fits is heard for its options and for its root's own attributes as
+  // well as for its size, and one released with either still listening went
+  // on being measured at every change it heard: a router or a theme that turns
+  // a class on a node it reuses, or a caller that renders it again in another
+  // size, had the measure's attribute and its hold written on a list the page
+  // had taken back, and its column written back on the root, where nothing
+  // takes it off again. So each change is made while the list is enhanced,
+  // where it is measured, and made again once it is released, where nothing of
+  // a measure's may be written. And it is heard for the faces the page loads,
+  // by a listener on the page's set of faces, which outlives the list: one left
+  // there measured a released list at every face that loaded.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await expect(root, "the list does not ask to fit, so this asks nothing").toHaveAttribute("data-nd-fit", "true");
+  await page.evaluate(() => document.fonts.ready);
+  const facts = await root.evaluate(async (one) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const items = one.querySelector(".nd-option-list-items");
+    const column = () => one.style.getPropertyValue("--nd-option-column");
+    await frames();
+    const written = [];
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) written.push(`${record.target.className}: ${record.attributeName}`);
+    });
+    watcher.observe(one, { subtree: true, attributes: true, attributeFilter: ["style", "data-nd-measuring"] });
+    const changes = [
+      [
+        "a name written again",
+        (when) => {
+          items.querySelector(".nd-option-item-label").textContent = `Show, focus or hide the sidebar, ${when}`;
+        },
+      ],
+      [
+        "another size",
+        () => {
+          one.dataset.ndSize = one.dataset.ndSize === "small" ? "medium" : "small";
+        },
+      ],
+      ["another class", () => one.classList.toggle("nd-probe-released")],
+      [
+        "a layout in rows",
+        () => {
+          one.dataset.ndLayout = "rows";
+        },
+      ],
+      [
+        "a layout in columns again",
+        () => {
+          one.dataset.ndLayout = "columns";
+        },
+      ],
+      [
+        "`fit` taken off",
+        () => {
+          delete one.dataset.ndFit;
+        },
+      ],
+      [
+        "`fit` given back",
+        () => {
+          one.dataset.ndFit = "true";
+        },
+      ],
+      ["a face that loads", () => document.fonts.dispatchEvent(new Event("loadingdone"))],
+    ];
+    const heard = async (when) => {
+      const said = {};
+      for (const [what, change] of changes) {
+        written.length = 0;
+        change(when);
+        await frames();
+        said[what] = [...written];
+      }
+      return said;
+    };
+    const measured = column();
+    const enhanced = await heard("enhanced");
+    const { releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    await frames();
+    const released = column();
+    const after = await heard("released");
+    watcher.disconnect();
+    return { measured, enhanced, released, after, column: column(), style: items.getAttribute("style") };
+  });
+
+  expect(facts.measured, "the list was not measured, so this asks nothing").not.toBe("");
+  for (const [what, said] of Object.entries(facts.enhanced)) {
+    expect(said.length, `${what} wrote nothing on an enhanced list, so this asks nothing`).toBeGreaterThan(0);
+  }
+  expect(facts.released, "a released list keeps its column").toBe("");
+  for (const [what, said] of Object.entries(facts.after)) {
+    expect(said, `a released list is measured again at ${what}`).toEqual([]);
+  }
+  expect(facts.column, "a released list has its column written back").toBe("");
+  expect(facts.style, "a style is left on a released list").toBeNull();
+});
+
+test("in columns a released list taken off the page is let go", async ({ page }) => {
+  // NOTHING OF THE SCRIPT'S HOLDS A RELEASED LIST. A consumer that draws again
+  // releases what it drew and enhances what it draws in its place, so whatever
+  // a released list leaves behind is left again at every draw: a listener for
+  // faces left on the page's set of faces held the list, its options and its
+  // state for the life of the page. Released and taken off the page, the list
+  // is taken back by the engine.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  await expect(list(page, "leader"), "the list does not ask to fit, so this asks nothing").toHaveAttribute(
+    "data-nd-fit",
+    "true",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const measured = await page.evaluate(async () => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const one = document.querySelector('[data-nd-option-list="leader"]');
+    const column = one.style.getPropertyValue("--nd-option-column");
+    const { releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    window.ndProbeGone = new WeakRef(one);
+    one.remove();
+    return column;
+  });
+  expect(measured, "the list was not measured, so this asks nothing").not.toBe("");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("HeapProfiler.collectGarbage");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await cdp.send("HeapProfiler.collectGarbage");
+  await cdp.detach();
+  expect(
+    await page.evaluate(() => window.ndProbeGone.deref() === undefined),
+    "a released list taken off the page is kept alive",
+  ).toBe(true);
+});
+
+test("in columns a list measured inside a transform or a zoom is measured in its own pixels, and no name wraps", async ({
+  page,
+}) => {
+  // A RECTANGLE IS WHERE A BOX IS DRAWN, scaled by every transform and zoom
+  // around it, and a column is written in the list's own pixels. Measured in a
+  // popover that opens from 60%, a list wrote a column 60% as wide and kept
+  // it once the popover stood at its size: a transform changes no size, so
+  // nothing measured it again. Measured where it opens from nothing, it wrote
+  // none. Either way its widest names wrapped. And inside a zoom that stays,
+  // the column it wrote was zoomed a second time. The list is as wide as it
+  // was read before, from border to border, whichever box the page sizes it by.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.dataset.ndSize = "medium";
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...entries.map(([key, name], at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+      const holder = document.createElement("div");
+      holder.id = "nd-probe-holder";
+      holder.style.inlineSize = `${inline}px`;
+      one.before(holder);
+      holder.append(one);
+    },
+    [MENU.en, 1000 - 49],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  const wrapped = () =>
+    root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    });
+  /** Enhances the list again while what holds it is drawn with `property` at `value`, a frame on. */
+  const enhanceUnder = (property, value) =>
+    root.evaluate(
+      async (one, [name, to]) => {
+        document.getElementById("nd-probe-holder").style.setProperty(name, to);
+        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+        releaseOptionLists(document);
+        enhanceOptionLists(document);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      },
+      [property, value],
+    );
+  /** Takes `property` off what holds the list, a frame on. */
+  const settle = (property) =>
+    root.evaluate(async (one, name) => {
+      document.getElementById("nd-probe-holder").style.removeProperty(name);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, property);
+
+  const padded = "#nd-probe-holder .nd-option-list-items { padding-inline: var(--noctua-space-4); border-inline: var(--noctua-space-1) solid; }";
+  // This site sizes every box by its border, and a page with no reset sizes
+  // it by its content, so both are asked.
+  const sizing = (by) => `#nd-probe-holder .nd-option-list-items { box-sizing: ${by}; }`;
+  for (const [sized, rule] of [
+    ["by its content", sizing("content-box")],
+    ["by its content, padded and bordered", `${padded} ${sizing("content-box")}`],
+    ["by its border, padded and bordered", `${padded} ${sizing("border-box")}`],
+  ]) {
+    await page.evaluate((text) => {
+      document.querySelector('style[data-probe="rule"]')?.remove();
+      const sheet = document.createElement("style");
+      sheet.dataset.probe = "rule";
+      sheet.textContent = text;
+      document.head.append(sheet);
+    }, rule);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const most = await root.evaluate(widest);
+    expect(most, `${sized}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+
+    for (const scale of ["scale(0.6)", "scale(0)"]) {
+      await enhanceUnder("transform", scale);
+      await settle("transform");
+      expect(await column(), `${sized}, measured under ${scale}: the column is not the widest option`).toBeCloseTo(most, 1);
+      expect(await wrapped(), `${sized}, measured under ${scale}: a name wraps once the list stands at its size`).toBe(0);
+    }
+
+    // A zoom draws a border in whole device pixels of its own, so the list
+    // is not quite as wide inside it, and what is asked there is the wrap.
+    await enhanceUnder("zoom", "0.6");
+    expect(await wrapped(), `${sized}: inside a zoom, a name wraps`).toBe(0);
+    await settle("zoom");
+  }
+  await page.evaluate(() => document.querySelector('style[data-probe="rule"]')?.remove());
+});
+
+test("in columns an option changed above what a reader sees moves none of the rows they see", async ({ page }) => {
+  // THE PAGE KEEPS ITS PLACE, AS 0.4.0 KEPT IT. An option a caller removes,
+  // adds or hides above the window moves every row below it, and an engine
+  // that anchors its scrolling, as Chromium does, scrolls as far again, so the
+  // rows a reader sees stay where they were. It does not where the same change
+  // also changed the size of what holds those rows, and the list was measured
+  // by being laid out as one column for the moment of a read, in the layout
+  // that laid the change out: each change moved the rows on screen by a row,
+  // though the column came out as wide as before. And a change made in the
+  // task the last one was measured in is laid out with whatever that measure
+  // left to lay out, so each change is also made twice in one task, the list
+  // measuring the first between the two.
+  // A list of forty options in one column, with only its last rows in sight at
+  // the top of what scrolls it: the window, and a box. Out of the example's
+  // stage, a box of its own that scrolls, through which Chromium anchors no
+  // scrolling of the window.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await root.evaluate(
+    (one, inline) => {
+      one.closest(".nd-frame").after(one);
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...Array.from({ length: 40 }, (_, at) => {
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-label").textContent = `Option ${at + 1}`;
+          return item;
+        }),
+      );
+    },
+    floor * 1.5,
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(
+    await root.evaluate((one) => one.style.getPropertyValue("--nd-option-column")),
+    "the list was not measured, so this asks nothing",
+  ).not.toBe("");
+
+  /** Where the last row is in sight, from the top of what scrolls the list, and in what it scrolls. */
+  const where = (boxed) =>
+    root.evaluate((one, boxed) => {
+      const scroller = boxed ? document.getElementById("nd-probe-scroller") : document.scrollingElement;
+      const top = boxed ? scroller.getBoundingClientRect().top : 0;
+      const shown = one.querySelectorAll(".nd-option-item:not([hidden])");
+      const row = shown[shown.length - 1].getBoundingClientRect().top - top;
+      return { row, scrolled: row + scroller.scrollTop };
+    }, boxed);
+
+  for (const boxed of [false, true]) {
+    const scroller = boxed ? "a box" : "the window";
+    await root.evaluate((one, boxed) => {
+      let scroller = document.scrollingElement;
+      let top = 0;
+      if (boxed) {
+        scroller = document.createElement("div");
+        scroller.id = "nd-probe-scroller";
+        scroller.style.blockSize = `${window.innerHeight / 2}px`;
+        scroller.style.overflowY = "auto";
+        const above = document.createElement("div");
+        const below = document.createElement("div");
+        above.style.blockSize = below.style.blockSize = `${window.innerHeight}px`;
+        one.before(scroller);
+        scroller.append(above, one, below);
+        top = scroller.getBoundingClientRect().top;
+      }
+      // Its last four rows in sight, at the top.
+      const last = one.querySelector(".nd-option-item:last-child").getBoundingClientRect();
+      scroller.scrollTop += last.bottom - top - last.height * 4;
+    }, boxed);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+    for (const times of [1, 2]) {
+      for (const change of ["removed", "added", "hidden"]) {
+        const said = times === 1 ? change : `${change} twice in one task`;
+        const before = await where(boxed);
+        await root.evaluate(
+          async (one, [change, times]) => {
+            const items = one.querySelector(".nd-option-list-items");
+            for (let time = 0; time < times; time += 1) {
+              // The list's observer answers a change a microtask after it.
+              if (time > 0) await Promise.resolve();
+              const first = items.querySelector(".nd-option-item:not([hidden])");
+              if (change === "removed") first.remove();
+              else if (change === "hidden") first.hidden = true;
+              else {
+                const added = first.cloneNode(true);
+                added.removeAttribute("id");
+                added.removeAttribute("data-nd-active");
+                added.dataset.ndValue = `added-${times}-${time}`;
+                items.prepend(added);
+              }
+            }
+          },
+          [change, times],
+        );
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const after = await where(boxed);
+        expect(
+          Math.abs(after.scrolled - before.scrolled),
+          `in ${scroller}, an option ${said} above moved no row, so this asks nothing`,
+        ).toBeGreaterThan(1);
+        expect(
+          Math.abs(after.row - before.row),
+          `in ${scroller}, an option ${said} above moved the rows a reader sees`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+});
+
+test("in columns a measure keeps a reader where they scrolled to, where names wrap as drawn", async ({ page }) => {
+  // THE LIST IS HELD AT ITS SIZE WHILE IT IS READ. A list whose names wrap
+  // where it is drawn is shorter laid out as one column on one line, so for
+  // the moment of the read what scrolls it, the window or a box, had less to
+  // scroll, took back the room a reader had scrolled into, and did not give it
+  // back when the list stood at its size again. A reader at the end of a page
+  // or of a drawer was moved up by every line the wrapped names took, at any
+  // change the list heard, a name written again as it was among them, as a
+  // framework writes it. 0.4.0 measured nothing and moved nothing, and an
+  // option hidden moves a reader only as far as the end comes up to meet them.
+  // The list is the last thing on the page and in the box, so the rows at the
+  // end are its own: where the page went on below it, Chromium kept the
+  // reader's place by what was below, through the read and back.
+  //
+  // AND UNDER A POLICY THAT REFUSES INLINE STYLE, AS NOCTUA'S OWN WINDOW HAS
+  // (`style-src 'self'`): a hold written as a `style` attribute is refused
+  // there, holds nothing and is reported. The box is asked under one. And the
+  // list's note keeps the margins a browser gives a paragraph, as on a page
+  // with no reset: a hold on the root stopped them passing through its edge,
+  // and what followed the root moved by as much.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await root.evaluate(
+    (one, [entries, inline]) => {
+      one.closest(".nd-frame").after(one);
+      one.dataset.ndSize = "medium";
+      one.style.inlineSize = `${inline}px`;
+      const items = one.querySelector(".nd-option-list-items");
+      const model = items.querySelector(".nd-option-item");
+      items.replaceChildren(
+        ...Array.from({ length: 40 }, (_, at) => {
+          const [key, name] = entries[at % entries.length];
+          const item = model.cloneNode(true);
+          item.removeAttribute("id");
+          item.removeAttribute("data-nd-active");
+          item.dataset.ndValue = `entry-${at}`;
+          item.querySelector(".nd-option-item-shortcut").textContent = key;
+          item.querySelector(".nd-option-item-label").textContent = name;
+          return item;
+        }),
+      );
+      // The last option is the active one, as a reader who walked to it left it.
+      items.lastElementChild.dataset.ndActive = "true";
+      one.querySelector(".nd-option-list-note").style.marginBlock = "revert";
+      for (let at = one; at && at !== document.body; at = at.parentElement) {
+        for (let next = at.nextElementSibling; next; next = next.nextElementSibling) next.style.display = "none";
+      }
+    },
+    [MENU.en, floor * 0.75],
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(
+    await root.evaluate((one) => one.style.getPropertyValue("--nd-option-column")),
+    "the list was not measured, so this asks nothing",
+  ).not.toBe("");
+  expect(
+    await root.evaluate((one) => {
+      const range = document.createRange();
+      return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+      }).length;
+    }),
+    "no name wraps where the list is drawn, so this asks nothing",
+  ).toBeGreaterThan(0);
+
+  /** How far what scrolls the list is scrolled, and how far it can be. */
+  const where = (boxed) =>
+    root.evaluate((one, boxed) => {
+      const scroller = boxed ? document.getElementById("nd-probe-scroller") : document.scrollingElement;
+      return { scrolled: scroller.scrollTop, end: scroller.scrollHeight - scroller.clientHeight };
+    }, boxed);
+
+  // The list has no style of the page's own in the window, and a
+  // `min-block-size` of the page's own in the box, and a measure leaves each
+  // as the page wrote it.
+  const own = (boxed) =>
+    boxed
+      ? {
+          style: "min-block-size: var(--noctua-space-1) !important;",
+          value: ["var(--noctua-space-1)", "important"],
+        }
+      : { style: null, value: ["", ""] };
+  /** The list's `style` attribute, and its own `min-block-size` with its priority. */
+  const styles = () =>
+    box(page, "leader").evaluate((items) => ({
+      style: items.getAttribute("style"),
+      value: [items.style.getPropertyValue("min-block-size"), items.style.getPropertyPriority("min-block-size")],
+    }));
+  for (const boxed of [false, true]) {
+    const scroller = boxed ? "a box, under a policy that refuses inline style" : "the window";
+    // At the end of what scrolls it: the window, and a box half its height
+    // holding the list at its own end, as a drawer does.
+    await root.evaluate(
+      (one, [boxed, held]) => {
+        let scroller = document.scrollingElement;
+        if (boxed) {
+          const policy = document.createElement("meta");
+          policy.httpEquiv = "Content-Security-Policy";
+          policy.content = "style-src 'self'";
+          document.head.append(policy);
+          window.ndProbeRefused = [];
+          document.addEventListener("securitypolicyviolation", (event) => {
+            if (event.target?.closest?.(".nd-option-list")) window.ndProbeRefused.push(event.violatedDirective);
+          });
+          scroller = document.createElement("div");
+          scroller.id = "nd-probe-scroller";
+          scroller.style.blockSize = `${window.innerHeight / 2}px`;
+          scroller.style.overflowY = "auto";
+          const above = document.createElement("div");
+          above.style.blockSize = `${window.innerHeight}px`;
+          one.before(scroller);
+          scroller.append(above, one);
+          one.querySelector(".nd-option-list-items").style.setProperty("min-block-size", ...held);
+        }
+        scroller.scrollTop = scroller.scrollHeight;
+      },
+      [boxed, own(boxed).value],
+    );
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // Put in the box, the list takes another size and is measured as it
+    // settles, and that measure keeps the reader at the end too.
+    const start = await where(boxed);
+    expect(start.scrolled, `${scroller} does not scroll, so this asks nothing`).toBeGreaterThan(0);
+    expect(
+      start.end - start.scrolled,
+      `in ${scroller}, the list measured as it settled moved a reader from the end they scrolled to`,
+    ).toBeLessThanOrEqual(1);
+
+    for (const change of ["written again as it was", "marked active again", "hidden"]) {
+      const before = await where(boxed);
+      await root.evaluate((one, change) => {
+        const shown = one.querySelectorAll(".nd-option-item:not([hidden])");
+        if (change === "written again as it was") {
+          const text = shown[0].querySelector(".nd-option-item-label").firstChild;
+          text.data = `${text.data}`;
+        } else if (change === "marked active again") {
+          one.querySelector('.nd-option-item[data-nd-active="true"]').setAttribute("data-nd-active", "true");
+        } else {
+          shown[0].hidden = true;
+        }
+      }, change);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const after = await where(boxed);
+      expect(
+        Math.abs(after.scrolled - Math.min(before.scrolled, after.end)),
+        `in ${scroller}, an option ${change} moved a reader from where they scrolled to`,
+      ).toBeLessThanOrEqual(1);
+    }
+    expect(await styles(), `in ${scroller}, a measure left the list a style other than the page wrote`).toEqual(own(boxed));
+  }
+  expect(await page.evaluate(() => window.ndProbeRefused), "the page's policy refused what a measure wrote").toEqual([]);
+});
+
+test("in columns a measure leaves what the options hold as it was, and counts the words a shadow root draws", async ({
+  page,
+}) => {
+  // A MEASURE ADDS NOTHING TO THE PAGE AND CHANGES NOTHING IN IT. No option the
+  // components render holds a control or an element of the page's own, but a
+  // page's own markup may. A copy of the list connected for one read was a
+  // copy of each: a radio checked in it took the check from the page's own,
+  // and an element of the page's own was connected again. And the words an
+  // element draws in a shadow root, which no copy carries, were not counted,
+  // so their options wrapped in a column too narrow for them. One element here
+  // draws its words a microtask after it is connected, as a rendering library
+  // does, and one has a shadow root a script attached.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  const floor = await root.evaluate((one) => {
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const size = probe.getBoundingClientRect().width;
+    probe.remove();
+    return size;
+  });
+  await page.evaluate(() => {
+    window.ndProbeConnected = 0;
+    customElements.define(
+      "nd-probe-late",
+      class extends HTMLElement {
+        connectedCallback() {
+          window.ndProbeConnected += 1;
+          if (this.shadowRoot) return;
+          const shadow = this.attachShadow({ mode: "open" });
+          queueMicrotask(() => {
+            shadow.textContent = "Words an element draws in its own shadow root, once connected";
+          });
+        }
+      },
+    );
+    // Every node a measure adds to the page or takes off it, the list's own
+    // options aside, which are what this test changes.
+    window.ndProbeAdded = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.target.closest?.(".nd-option-list-items")) continue;
+        window.ndProbeAdded.push(...[...record.addedNodes, ...record.removedNodes].map((node) => node.nodeName));
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await root.evaluate((one, inline) => {
+    one.dataset.ndSize = "medium";
+    one.style.inlineSize = `${inline}px`;
+    const items = one.querySelector(".nd-option-list-items");
+    const model = items.querySelector(".nd-option-item");
+    const held = [
+      '<input type="radio" name="nd-probe-choice" value="first" checked> First',
+      '<input type="radio" name="nd-probe-choice" value="second"> Second',
+      "<nd-probe-late></nd-probe-late>",
+      '<span class="nd-probe-attached"></span>',
+      "Open settings",
+      "Open help",
+    ];
+    items.replaceChildren(
+      ...held.map((markup, at) => {
+        const item = model.cloneNode(true);
+        item.removeAttribute("id");
+        item.removeAttribute("data-nd-active");
+        item.dataset.ndValue = `entry-${at}`;
+        item.querySelector(".nd-option-item-label").innerHTML = markup;
+        return item;
+      }),
+    );
+    items
+      .querySelector(".nd-probe-attached")
+      .attachShadow({ mode: "open" }).textContent = "Words a script wrote in a shadow root it attached itself";
+  }, 1000 - 49);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  /** What the page holds, and how the list is drawn: its widest option on one line, laid out where it stands. */
+  const facts = () =>
+    root.evaluate((one) => {
+      const items = one.querySelector(".nd-option-list-items");
+      const heights = [...items.querySelectorAll(".nd-option-item")].map((item) => item.getBoundingClientRect().height);
+      items.style.columnWidth = "auto";
+      items.style.inlineSize = "max-content";
+      const most = items.getBoundingClientRect().width;
+      items.style.removeProperty("column-width");
+      items.style.removeProperty("inline-size");
+      return {
+        first: one.querySelector('input[value="first"]').checked,
+        second: one.querySelector('input[value="second"]').checked,
+        connected: window.ndProbeConnected,
+        added: window.ndProbeAdded,
+        column: Number.parseFloat(one.style.getPropertyValue("--nd-option-column")),
+        most,
+        tallest: Math.max(...heights),
+        line: Math.min(...heights),
+      };
+    });
+
+  for (const when of ["options changed under it", "enhanced again"]) {
+    if (when === "enhanced again") {
+      await root.evaluate(async (one) => {
+        one.querySelector('input[value="first"]').checked = true;
+        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+        releaseOptionLists(document);
+        enhanceOptionLists(document);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      });
+    }
+    const now = await facts();
+    expect(now.most, `${when}: every name fits the floor, so this asks nothing`).toBeGreaterThan(floor);
+    expect(now.first, `${when}: the radio the page checked is no longer checked`).toBe(true);
+    expect(now.second, `${when}: a radio the page did not check is checked`).toBe(false);
+    expect(now.connected, `${when}: an element of the page's own was connected again`).toBe(1);
+    expect(now.added, `${when}: a measure added to the page or took off it`).toEqual([]);
+    expect(now.column, `${when}: the column is not the widest option, words in a shadow root counted`).toBeCloseTo(now.most, 1);
+    expect(now.tallest - now.line, `${when}: an option wraps in a column`).toBeLessThanOrEqual(1);
+  }
 });
 
 test("a narrow window draws the columns as one, and nothing overflows", async ({ page }) => {
@@ -536,5 +2028,49 @@ test("with the script blocked it is a named list, and nothing is hidden", async 
   for (const option of await first.locator('[role="option"]').all()) await expect(option).toBeVisible();
   // It has options, so the sentence it would say with none stays put away.
   await expect(first.locator(".nd-option-list-empty")).toBeHidden();
+  await context.close();
+});
+
+test("with the script blocked a list in columns has columns at the floor, as many as its width holds", async ({
+  browser,
+}) => {
+  // WITH NO SCRIPT A COLUMN IS THE FLOOR, as in 0.4.0. On a list that asks to
+  // fit, a column is the larger of the floor and the width
+  // `dist/option-list.js` measures, and with no script nothing measures. So
+  // the property it writes is declared as the floor on the list that asks: a
+  // `var()` of one declared nowhere drops the whole width, and every list in
+  // columns draws as one tall column. The page's list in columns asks.
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(url(PAGE.optionList));
+  const lists = await page.locator('.nd-option-list[data-nd-layout="columns"]').evaluateAll((all) =>
+    all.map((root) => {
+      const items = root.querySelector(".nd-option-list-items");
+      const probe = document.createElement("div");
+      probe.style.inlineSize = "var(--noctua-space-64)";
+      root.append(probe);
+      const floor = probe.getBoundingClientRect().width;
+      probe.remove();
+      const style = getComputedStyle(items);
+      const gap = Number.parseFloat(style.columnGap);
+      return {
+        name: root.dataset.ndOptionList,
+        fits: root.dataset.ndFit === "true",
+        floor,
+        column: Number.parseFloat(style.columnWidth),
+        // How many columns at the floor the list's width holds.
+        holds: Math.floor((items.getBoundingClientRect().width + gap) / (floor + gap)),
+        columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+      };
+    }),
+  );
+  expect(lists.length, "the page has no list in columns, so this asks nothing").toBeGreaterThan(0);
+  expect(lists.filter((one) => one.fits).length, "no list in columns asks to fit, so this asks nothing").toBeGreaterThan(0);
+  expect(lists.filter((one) => one.holds > 1).length, "no list holds two columns, so this asks nothing").toBeGreaterThan(0);
+  for (const one of lists) {
+    expect(one.floor, `${one.name}: the page declares no floor`).toBeGreaterThan(0);
+    expect(one.column, `${one.name}: a column with no script is not the floor`).toBeCloseTo(one.floor, 1);
+    if (one.holds > 1) expect(one.columns, `${one.name}: a list that holds ${one.holds} columns draws one`).toBeGreaterThan(1);
+  }
   await context.close();
 });

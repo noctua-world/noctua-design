@@ -29,6 +29,32 @@ default = "false"
 attribute = "data-nd-flow"
 doc = """Spaces the blocks inside as a document. A heading gets more room above it than below, the first block none, and a break keeps its own. Use it for prose a program wrote, such as a page drawn from Markdown."""
 
+# ROOM FOR WHAT IS WIDER THAN A LINE. The measure is a line's (`NOCTUA.md
+# §9.7`), and a table, a block of code and a picture are not lines: held to it
+# in a wide window, a table of many columns scrolls sideways in its own box
+# beside empty room. With `wide` those three may take the width of the column,
+# and every other block keeps the measure. A block of code is as wide as its
+# longest line, from the measure up to the column, so a short one stands where
+# it stood and a long one scrolls only past the column. A table's frame is the
+# column, where `width` decides as it does anywhere: `full` fills it and `auto`
+# is as wide as the columns. A picture fills the column, and its caption keeps
+# the measure. Only the blocks directly inside are freed: a block of code in a
+# list item or a quotation stays inside that block's measure. Under
+# `measure = "none"` every block has the column already.
+#
+# THE COLUMN NEEDS A WIDTH OF ITS OWN, as a block box or a stretched flex item
+# gives it. A block of code that may pass the measure asks for its longest line
+# as its narrowest, as it does outside a `Prose`, so a box that sizes itself to
+# what it holds grows to that line.
+#
+# Written only when it is on, so a column that does not ask for it is the
+# markup it was.
+[prop.wide]
+type = "bool"
+default = "false"
+attribute = "data-nd-wide"
+doc = """Lets a table, a block of code and a picture inside take the width of the column, while the text keeps the measure. A block of code is as wide as its longest line, from the measure up. Off by default."""
+
 [prop.children]
 type = "children"
 doc = "The content."
