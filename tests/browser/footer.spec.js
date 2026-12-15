@@ -2001,10 +2001,15 @@ for (const width of [320, 1280]) {
 }
 
 /**
- * The zoom WebKit drew Noctua Central's window at, as `icon.spec.js` plays it:
- * a screen of 168 dots an inch, which WebKitGTK zooms every page by over 96.
+ * The zooms WebKit draws Noctua Central's window at, as `icon.spec.js` plays
+ * them: a screen of 168 dots an inch, which WebKitGTK zooms every page by over
+ * 96, and one under 1, as an X11 screen of 72 dots an inch, which it zooms by
+ * 0.75. WebKit's unzoomed `1em` is under a glyph's step over a zoom of 1 and
+ * over it under 1, so a rule that reads the smaller of the two is played at
+ * both.
  */
 const WEBKIT_ZOOM = 1.75;
+const WEBKIT_ZOOM_UNDER_ONE = 0.75;
 
 test("an expanded notice keeps its glyph on its first line at a WebKit zoom said on any element around it", async ({
   page,
@@ -2018,15 +2023,19 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
   // pixels against a first line at 16.
   //
   // AND WITH THE ATTRIBUTE ALONE, no zoom reaching it, which is a zoom of 1:
-  // the glyph stands where it does with nothing said. Its margin is read off
-  // its box up to the small step (`footer.css`), and its box is then the
-  // `1em` WebKit leaves unzoomed. Read off the step alone, which WebKit zooms,
-  // the glyph stood 3.44 pixels above its first line in WebKitGTK 2.52 at 168
-  // dots an inch.
+  // the glyph stands where it does with nothing said, whatever its box. Its
+  // margin is read off its `em` alone there (`footer.css`), and its box is the
+  // `em` WebKit leaves unzoomed, under the step at a zoom over 1 and over it
+  // under 1. Read off the step alone, which WebKit zooms, the glyph stood 3.44
+  // pixels above its first line in WebKitGTK 2.52 at 168 dots an inch; read
+  // off the smaller of its box and the step, 2.67 below it at 0.75, where the
+  // play at 1.75 alone passed.
   //
-  // AT A FONT SIZE OF THE PAGE'S OWN AS WELL, under the step and over it. A
-  // box at the step or under it is centred; one over it stands off the line's
-  // centre by half what it adds over the step, as `footer.css` says.
+  // AT A FONT SIZE OF THE PAGE'S OWN AS WELL, under the step and over it.
+  // Where the zoom is said, a box at the step or under it is centred, and one
+  // over it stands off the line's centre by half what it adds over the step,
+  // as `footer.css` says; with the attribute alone, it stands where it does
+  // with nothing said.
   //
   // WEBKIT'S RULE PLAYED, as `icon.spec.js` plays it, since nothing this suite
   // runs is WebKit: each glyph of the line is given its own font size over the
@@ -2043,7 +2052,7 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
     const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
     await grown.scrollIntoViewIfNeeded();
     const seen = await grown.evaluate(
-      async (root, [zoom, sizes]) => {
+      async (root, [zooms, sizes]) => {
         const said = root.querySelector(".nd-footer-line-said");
         said.textContent = Array(12).fill(said.textContent).join(" ");
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -2052,58 +2061,86 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
         if (!footer) throw new Error("the expanded line is in no footer, so the footer is not one place asked");
         const glyphs = [...root.querySelectorAll("svg.nd-icon-glyph")];
         const centre = (rect) => rect.top + rect.height / 2;
+        // Where the glyph stands under WebKit's rule at `zoom`, at a font size
+        // of the page's own or none, read in one task, before the line's
+        // observers answer any change, and put back before the next.
+        const measure = (zoom, ownSize) => {
+          if (ownSize !== null) glyph.style.setProperty("font-size", `${ownSize}px`);
+          const own = glyphs.map((one) => Number.parseFloat(getComputedStyle(one).fontSize));
+          glyphs.forEach((one, index) => {
+            one.style.setProperty("font-size", `${own[index] / zoom}px`, "important");
+          });
+          const top = root.getBoundingClientRect().top;
+          const box = glyph.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(said);
+          const at = {
+            glyph: centre(box) - top,
+            box: box.height,
+            first: centre(range.getClientRects()[0]) - top,
+          };
+          for (const one of glyphs) one.style.removeProperty("font-size");
+          return at;
+        };
+        const owns = [null, ...sizes];
+        // NOTHING SAID, the place the attribute alone is held to.
+        const unsaid = zooms.flatMap((zoom) => owns.map((own) => ({ zoom, own, ...measure(zoom, own) })));
         const places = [
           ["the root", document.documentElement],
           ["the footer", footer],
           ["the line", root],
           ["the notice", glyph.parentElement],
         ];
-        const readings = [true, false].flatMap((zoomed) => [null, ...sizes].map((own) => ({ zoomed, own })));
-        // Each place and reading in turn, read in one task, before the line's
-        // observers answer any change, and put back before the next.
-        return places.flatMap(([where, el]) =>
-          readings.map(({ zoomed, own: ownSize }) => {
+        const readings = zooms.flatMap((zoom) =>
+          [true, false].flatMap((zoomed) => owns.map((own) => ({ zoom, zoomed, own }))),
+        );
+        const sayings = places.flatMap(([where, el]) =>
+          readings.map(({ zoom, zoomed, own }) => {
             el.setAttribute("data-nd-page-zoom", "");
             if (zoomed) el.style.setProperty("--nd-page-zoom", String(zoom));
-            if (ownSize !== null) glyph.style.setProperty("font-size", `${ownSize}px`);
-            const own = glyphs.map((one) => Number.parseFloat(getComputedStyle(one).fontSize));
-            glyphs.forEach((one, index) => {
-              one.style.setProperty("font-size", `${own[index] / zoom}px`, "important");
-            });
-            const top = root.getBoundingClientRect().top;
-            const box = glyph.getBoundingClientRect();
-            const range = document.createRange();
-            range.selectNodeContents(said);
-            const at = {
-              where,
-              zoomed,
-              own: ownSize,
-              glyph: centre(box) - top,
-              box: box.height,
-              first: centre(range.getClientRects()[0]) - top,
-            };
-            for (const one of glyphs) one.style.removeProperty("font-size");
+            const at = { where, zoom, zoomed, own, ...measure(zoom, own) };
             el.removeAttribute("data-nd-page-zoom");
             el.style.removeProperty("--nd-page-zoom");
             return at;
           }),
         );
+        return { unsaid, sayings };
       },
-      [WEBKIT_ZOOM, [smaller, larger]],
+      [
+        [WEBKIT_ZOOM, WEBKIT_ZOOM_UNDER_ONE],
+        [smaller, larger],
+      ],
     );
+    const nothing = (zoom, own) => seen.unsaid.find((at) => at.zoom === zoom && at.own === own);
+    for (const at of seen.unsaid) {
+      const where = `${locale}, nothing said at ${at.zoom}${at.own === null ? "" : `, at a font size of ${at.own}`}`;
+      // The size WebKit draws a glyph at where nothing is said, centred by the
+      // margin 0.4.0 reads off its `em`.
+      expect(at.box, `${where}: the glyph is not the size WebKit draws`).toBeCloseTo((at.own ?? step) / at.zoom, 1);
+      expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
+    }
     const places = ["the root", "the footer", "the line", "the notice"];
-    expect(seen.map((at) => at.where)).toEqual(places.flatMap((where) => Array(6).fill(where)));
-    for (const at of seen) {
+    expect(seen.sayings.map((at) => at.where)).toEqual(places.flatMap((where) => Array(12).fill(where)));
+    for (const at of seen.sayings) {
       const how = at.zoomed ? "said" : "said with no zoom reaching it";
-      const where = `${locale}, ${how} on ${at.where}${at.own === null ? "" : `, at a font size of ${at.own}`}`;
-      // Said, the size of the same font size given to text; with no zoom, the
-      // size WebKit draws a glyph at where nothing is said.
-      const size = (at.own ?? step) / (at.zoomed ? 1 : WEBKIT_ZOOM);
-      expect(at.box, `${where}: the glyph is not the size it is with the zoom said as it is`).toBeCloseTo(size, 1);
-      expect(at.glyph, `${where}: the glyph is not where its box puts it on the first line`).toBeCloseTo(
-        line / 2 + Math.max(0, size - step) / 2,
-        0,
-      );
+      const where =
+        `${locale}, ${how} on ${at.where} at ${at.zoom}` + (at.own === null ? "" : `, at a font size of ${at.own}`);
+      if (at.zoomed) {
+        // Said, the size of the same font size given to text, and off the
+        // line's centre by half what its box adds over the step.
+        const size = at.own ?? step;
+        expect(at.box, `${where}: the glyph is not the size it is with the zoom said`).toBeCloseTo(size, 1);
+        expect(at.glyph, `${where}: the glyph is not where its box puts it on the first line`).toBeCloseTo(
+          line / 2 + Math.max(0, size - step) / 2,
+          0,
+        );
+      } else {
+        // With no zoom, the size and the place it has where nothing is said.
+        const unsaid = nothing(at.zoom, at.own);
+        expect(at.box, `${where}: the glyph is not the size it is with nothing said`).toBeCloseTo(unsaid.box, 2);
+        expect(at.glyph, `${where}: the glyph is not where it stands with nothing said`).toBeCloseTo(unsaid.glyph, 2);
+      }
       expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
     }
     // A FLOOR, so each font size of the page's own is one the step does not
@@ -2111,5 +2148,9 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
     // pixel the centre is held to.
     expect(step - smaller, `${locale}: the smaller font size is the step`).toBeGreaterThan(2);
     expect(larger - step, `${locale}: the larger font size is the step`).toBeGreaterThan(2);
+    // AND SO THAT THE ZOOM UNDER 1 ASKS WHAT 1.75 DOES NOT: there the glyph's
+    // unzoomed box is over its step by more than the half pixel.
+    const under = nothing(WEBKIT_ZOOM_UNDER_ONE, null);
+    expect(under.box - step, `${locale}: under a zoom of 1, the glyph's box is not over its step`).toBeGreaterThan(1);
   }
 });
