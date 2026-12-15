@@ -32,8 +32,9 @@ const WEBKIT_ZOOM = 1.75;
 
 /**
  * Every drawn glyph on the page, measured as it stands, then with
- * `--nd-page-zoom` alone on the root, then with the page saying its zoom
- * (`data-nd-page-zoom` as well) under WebKit's rule, played in Chromium.
+ * `data-nd-page-zoom` alone on the root, then with `--nd-page-zoom` alone,
+ * then with the page saying its zoom (both) under WebKit's rule, played in
+ * Chromium.
  *
  * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and nothing this
  * suite runs is WebKit. Chromium zooms them, under a device pixel ratio and
@@ -63,6 +64,13 @@ const WEBKIT_ZOOM = 1.75;
  *
  * AND `--nd-page-zoom` ALONE MOVES NOTHING: a page that does not say its zoom
  * with `data-nd-page-zoom` is 0.4.0's, whatever custom properties it sets.
+ *
+ * NOR DOES `data-nd-page-zoom` WITH NO ZOOM REACHING IT, as where a policy
+ * refuses the inline style that would carry it: each rule reads a zoom of 1
+ * there, so every glyph keeps the box and the weight it has with nothing said.
+ * Without that reading, a rule's `var(--nd-page-zoom)` is invalid at
+ * computed-value time, which is `unset`: a box of `auto`, and a line of 1, the
+ * initial width, in place of 1.75 and of the tick's 5.
  *
  * READ OFF THE SHEETS IN THE PAGE, not asked of the browser glyph by glyph.
  * The devtools protocol says which rules match one element per call, and the
@@ -160,6 +168,29 @@ async function underWebKitsZoom(page) {
           `${style.width} by ${style.height}, in a font size of ${style.fontSize}`,
       );
 
+    // The box a glyph's rules give it, read as the cascade computes it rather
+    // than as it is drawn, because Chromium draws an SVG whose `width` and
+    // `height` compute to `auto` at the `1em` its attributes write, and so
+    // draws a box rule gone `unset` at the box it had. WebKit at a zoom does
+    // not: in WebKitGTK 2.52 at 168 dots an inch, with the attribute said and
+    // no zoom, the largest glyph of the `Checkbox` page was 7.83 pixels where
+    // it is 13.71 once both its sides were `auto`, its `1em` over the zoom
+    // again. With one side `auto`, the other and the drawing's square drew it
+    // at 13.71 in both engines; each side is held to its own here all the same.
+    const side = (value) =>
+      value instanceof CSSUnitValue ? `${Math.round(value.value * 100) / 100}${value.unit}` : String(value);
+    const sides = (el) => {
+      const style = el.computedStyleMap();
+      return `${side(style.get("width"))} by ${side(style.get("height"))}`;
+    };
+    const boxed = drawn.map(({ el }) => sides(el));
+    const reboxedSince = () =>
+      drawn.flatMap(({ el }, index) => {
+        const now = sides(el);
+        if (now === boxed[index]) return [];
+        return [`${el.getAttribute("data-nd-icon")} in "${owner(el)}": its box ${boxed[index]} -> ${now}`];
+      });
+
     // The width each shape in a stroked glyph draws its line at, in the
     // drawing's own units. A filled glyph, which `Icon` writes with
     // `stroke="none"`, draws none.
@@ -199,8 +230,13 @@ async function underWebKitsZoom(page) {
       return moved;
     };
 
-    // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
+    // The attribute alone, with no zoom to read: a zoom of 1.
     const root = document.documentElement;
+    root.setAttribute("data-nd-page-zoom", "");
+    const zoomless = [...movedSince(), ...reboxedSince(), ...reweighedSince()];
+    root.removeAttribute("data-nd-page-zoom");
+
+    // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
     root.style.setProperty("--nd-page-zoom", String(zoom));
     const unsaid = [...movedSince(), ...reweighedSince()];
 
@@ -221,6 +257,7 @@ async function underWebKitsZoom(page) {
       declared: drawn.filter(({ declared: shrinks }) => shrinks).length,
       stroked: weighed.flat().length,
       unsized,
+      zoomless,
       unsaid,
       moved,
       reweighed,
@@ -245,6 +282,7 @@ walk(
     const seen = await underWebKitsZoom(page);
     expect(seen.unresolved, `${path}: a font size this cannot place on a glyph`).toEqual([]);
     expect(seen.unsized, `${path}: a glyph whose box is not its own font size`).toEqual([]);
+    expect(seen.zoomless, `${path}: a glyph moved where its page says a zoom it gives no value`).toEqual([]);
     expect(seen.unsaid, `${path}: a glyph moved by a zoom its page did not say`).toEqual([]);
     expect(seen.moved, `${path}: a glyph WebKit draws at another size than its text`).toEqual([]);
     expect(seen.reweighed, `${path}: a glyph WebKit draws heavier than at no zoom`).toEqual([]);
