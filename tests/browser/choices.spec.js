@@ -512,6 +512,59 @@ test("the tick is drawn heavily enough to read as a mark, at all three sizes", a
   }
 });
 
+/**
+ * The zoom WebKit drew Noctua Central's window at, as `icon.spec.js` plays it:
+ * a screen of 168 dots an inch, which WebKitGTK zooms every page by over 96.
+ */
+const WEBKIT_ZOOM = 1.75;
+
+test("the tick keeps its weight at a WebKit zoom said on any element around it", async ({ page }) => {
+  // WEBKIT ZOOMS THE STROKE WIDTH ON THE OUTERMOST SVG, and the tick's shape
+  // draws what it inherits in units of its own grid, so in WebKitGTK 2.52 at a
+  // zoom of 1.75 the tick was 8.75 units where its rule says 5: a wedge, its
+  // notch filled. WEBKIT'S RULE PLAYED, as `icon.spec.js` plays it, since
+  // nothing this suite runs is WebKit: the glyph is given its font size over
+  // the zoom and its stroke width times it, both read before either is
+  // written. Said on the root, on the choice and on the box itself, since a
+  // page says its zoom on any element around a glyph (`icon-glyph.css`).
+  await page.goto(url(PAGE.checkbox));
+  await showParts(page);
+  const row = page.locator('.nd-checkbox[data-nd-size="large"]:has(.nd-choice-input)').first();
+  await expect(row, "no real large checkbox on the page").toHaveCount(1);
+  await row.locator(".nd-choice-input").check();
+  const glyph = row.locator(".nd-choice-box .nd-icon-glyph").first();
+  const plain = await marked(page, glyph);
+  for (const where of ["the root", "the choice", "the box"]) {
+    await glyph.evaluate(
+      (el, [place, zoom]) => {
+        const around = {
+          "the root": document.documentElement,
+          "the choice": el.closest(".nd-choice"),
+          "the box": el.parentElement,
+        }[place];
+        around.setAttribute("data-nd-page-zoom", "");
+        around.style.setProperty("--nd-page-zoom", String(zoom));
+        const size = Number.parseFloat(getComputedStyle(el).fontSize);
+        const weight = Number.parseFloat(getComputedStyle(el).getPropertyValue("stroke-width"));
+        el.style.setProperty("font-size", `${size / zoom}px`, "important");
+        el.style.setProperty("stroke-width", `${weight * zoom}px`, "important");
+      },
+      [where, WEBKIT_ZOOM],
+    );
+    const covered = await marked(page, glyph);
+    await glyph.evaluate((el) => {
+      for (const around of [document.documentElement, el.closest(".nd-choice"), el.parentElement]) {
+        around.removeAttribute("data-nd-page-zoom");
+        around.style.removeProperty("--nd-page-zoom");
+      }
+      el.style.removeProperty("font-size");
+      el.style.removeProperty("stroke-width");
+    });
+    expect(covered, `said on ${where}, the tick has closed up into a wedge`).toBeLessThan(0.35);
+    expect(covered, `said on ${where}, the tick is not the weight it is at no zoom`).toBeCloseTo(plain, 1);
+  }
+});
+
 test("the rule down a refused group covers the whole of its first line", async ({ page }) => {
   // A `<legend>` STRADDLES ITS FIELDSET'S BLOCK-START BORDER. Every engine
   // paints a fieldset's borders from the legend's own middle downwards, so the

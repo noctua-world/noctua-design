@@ -51,6 +51,16 @@ const WEBKIT_ZOOM = 1.75;
  * moves under that, in a page that says it is drawn at 1.75, is a glyph WebKit
  * draws there at another size than the text it stands with.
  *
+ * AND ITS LINES, WHICH WEBKIT DRAWS THE ZOOM TIMES AS HEAVY. The outermost SVG
+ * is a CSS box, so WebKit zooms the stroke width on it, whoever declared it;
+ * the shapes inside are not zoomed, and draw the width they inherit in units of
+ * the drawing's own grid. Measured as ink in WebKitGTK 2.52 at 1.75: 3.07 units
+ * where the spec says 1.75, said or not, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5; Chromium at a ratio of 1.75 draws 1.75 and 5. So that is played
+ * too: each glyph is given its own stroke width times the zoom, read before
+ * any is written, and a shape inside it that draws another width than it does
+ * with no zoom, in a page that says its zoom, is a line WebKit draws heavier.
+ *
  * AND `--nd-page-zoom` ALONE MOVES NOTHING: a page that does not say its zoom
  * with `data-nd-page-zoom` is 0.4.0's, whatever custom properties it sets.
  *
@@ -150,6 +160,25 @@ async function underWebKitsZoom(page) {
           `${style.width} by ${style.height}, in a font size of ${style.fontSize}`,
       );
 
+    // The width each shape in a stroked glyph draws its line at, in the
+    // drawing's own units. A filled glyph, which `Icon` writes with
+    // `stroke="none"`, draws none.
+    const width = (el) => Number.parseFloat(getComputedStyle(el).getPropertyValue("stroke-width"));
+    const lines = (el) =>
+      el.getAttribute("stroke") === "none"
+        ? []
+        : [...el.querySelectorAll("*")].filter((shape) => shape instanceof SVGGeometryElement).map(width);
+    const weighed = drawn.map(({ el }) => lines(el));
+    const reweighedSince = () =>
+      drawn.flatMap(({ el }, index) => {
+        const now = lines(el);
+        const was = weighed[index];
+        if (now.length === was.length && now.every((width, i) => Math.abs(width - was[i]) <= 0.01)) {
+          return [];
+        }
+        return [`${el.getAttribute("data-nd-icon")} in "${owner(el)}": its lines ${was} -> ${now}`];
+      });
+
     const before = drawn.map(({ el }) => around(el));
     const movedSince = () => {
       const moved = [];
@@ -173,23 +202,28 @@ async function underWebKitsZoom(page) {
     // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
     const root = document.documentElement;
     root.style.setProperty("--nd-page-zoom", String(zoom));
-    const unsaid = movedSince();
+    const unsaid = [...movedSince(), ...reweighedSince()];
 
     // Said, and drawn as WebKit draws it: each declared font size over the
-    // zoom, all read before any is written, so the page's style is worked out
-    // once rather than once a glyph.
+    // zoom, and each glyph's stroke width times it, all read before any is
+    // written, so the page's style is worked out once rather than once a glyph.
     root.setAttribute("data-nd-page-zoom", "");
     const own = drawn.map(({ el }) => Number.parseFloat(getComputedStyle(el).fontSize));
+    const weight = drawn.map(({ el }) => width(el));
     drawn.forEach(({ el, declared: shrinks }, index) => {
       if (shrinks) el.style.setProperty("font-size", `${own[index] / zoom}px`, "important");
+      el.style.setProperty("stroke-width", `${weight[index] * zoom}px`, "important");
     });
     const moved = movedSince();
+    const reweighed = reweighedSince();
     return {
       drawn: drawn.length,
       declared: drawn.filter(({ declared: shrinks }) => shrinks).length,
+      stroked: weighed.flat().length,
       unsized,
       unsaid,
       moved,
+      reweighed,
       unresolved: [...unresolved],
     };
   }, WEBKIT_ZOOM);
@@ -198,7 +232,7 @@ async function underWebKitsZoom(page) {
 // EVERY PAGE THE SIDEBAR LINKS: `PAGE` and the pages it leaves out, so no
 // component's glyph goes unmeasured for being shown only on one of those.
 walk(
-  "every glyph is its font size, and the size of its text at a WebKit zoom its page says",
+  "every glyph is its font size, and at a WebKit zoom its page says the size of its text and the weight it has at no zoom",
   { pages: SIDEBAR.en.map(([slug, href]) => [slug, href.replace(/^(\.\.\/)+/, "")]) },
   async ({ page, path }) => {
     // A page that keeps time redraws between the measurements otherwise.
@@ -213,11 +247,13 @@ walk(
     expect(seen.unsized, `${path}: a glyph whose box is not its own font size`).toEqual([]);
     expect(seen.unsaid, `${path}: a glyph moved by a zoom its page did not say`).toEqual([]);
     expect(seen.moved, `${path}: a glyph WebKit draws at another size than its text`).toEqual([]);
+    expect(seen.reweighed, `${path}: a glyph WebKit draws heavier than at no zoom`).toEqual([]);
     // A FLOOR, because a page where no glyph declares a font size passes the
     // rule by measuring nothing (`NOCTUA.md §19.5`). The header alone draws
-    // more than this, each one sized by a rule.
+    // more than this, each one sized by a rule, and stroked.
     const none = `${path}: no glyph with a font size of its own was measured`;
     expect(seen.declared, none).toBeGreaterThan(5);
+    expect(seen.stroked, `${path}: no stroked line of a glyph was measured`).toBeGreaterThan(5);
   },
 );
 
@@ -544,6 +580,46 @@ test("a page's own width on a glyph wins, as it won over 0.4.0's attributes", as
     "sized by its attributes": edge,
     "sized in a layer": zoomed.size["--noctua-size-body"],
   });
+});
+
+test("a page's own weight on a glyph wins at a zoom it says, as it won over 0.4.0's attribute", async ({
+  page,
+}) => {
+  await iconPage(page);
+  // THE WEIGHT A ZOOM SAID GIVES is keyed on the attribute `Icon` writes and
+  // weighs nothing, outside every layer (`icon-glyph.css`). So a page's own
+  // attribute and a page's own rule outside a layer weigh a glyph as they did,
+  // and a rule in a layer does not, as the docs say of the box.
+  const rules = `
+    :where(#nd-page-own .typed) :is(svg) { stroke-width: var(--noctua-border-rule); }
+    @layer page {
+      :where(#nd-page-own .layered) :is(svg) { stroke-width: var(--noctua-border-rule); }
+    }
+  `;
+  const cases = [
+    ["weighed by a type selector", `<p class="typed">GLYPH</p>`],
+    ["weighed in a layer", `<p class="layered">GLYPH</p>`],
+    ["weighed by its attribute", `<p>GLYPH</p>`],
+  ];
+  const { size } = await onAPage(page, rules, cases, ["--noctua-border-rule"], WEBKIT_ZOOM);
+  const weights = await page.evaluate((zoom) => {
+    const glyph = (name) => document.querySelector(`#nd-page-own [data-case="${name}"] svg`);
+    const spec = Number.parseFloat(glyph("weighed by its attribute").getAttribute("stroke-width"));
+    glyph("weighed by its attribute").setAttribute("stroke-width", String(spec * 2));
+    const read = (name) => Number.parseFloat(getComputedStyle(glyph(name)).getPropertyValue("stroke-width"));
+    return {
+      spec,
+      zoom,
+      typed: read("weighed by a type selector"),
+      layered: read("weighed in a layer"),
+      attribute: read("weighed by its attribute"),
+    };
+  }, WEBKIT_ZOOM);
+  const rule = size["--noctua-border-rule"];
+  expect(rule).not.toBeCloseTo(weights.spec, 1);
+  expect(weights.typed, "a page's rule outside a layer").toBeCloseTo(rule, 2);
+  expect(weights.attribute, "a page's own attribute").toBeCloseTo(weights.spec * 2, 2);
+  expect(weights.layered, "a page's rule in a layer").toBeCloseTo(weights.spec / weights.zoom, 2);
 });
 
 test("a page's own colour on a glyph or around it paints the glyph", async ({ page }) => {
