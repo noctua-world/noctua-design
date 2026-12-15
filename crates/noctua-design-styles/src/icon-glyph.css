@@ -45,12 +45,11 @@
  * same font size given to a `<span>`.
  *
  * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
- * refuses the inline style that carries the zoom: each rule here, in
- * `checkbox.css` and in `footer.css` reads `var(--nd-page-zoom, 1)`, so each
- * glyph keeps the box and the weight it has with nothing said, and
- * `footer.css` reads an expanded notice's glyph's margin off its `em` alone
- * there, so that glyph keeps its place, whatever its box, at a zoom over 1 or
- * under it. A bare `var()` would be `unset` there: a box of `auto`, which
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. An expanded notice's glyph is
+ * centred in a row of its own whatever its box (`footer.css`), so it keeps
+ * its place too. A bare `var()` would be `unset` there: a box of `auto`, which
  * WebKitGTK 2.52 drew at 1/1.75 of the glyph's size at 168 dots an inch, and a
  * line of the initial 1 (`icon.spec.js` holds it).
  *

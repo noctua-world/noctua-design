@@ -316,52 +316,51 @@
 }
 
 /* ON THE FIRST LINE, HOWEVER MANY FOLLOW. Expanded, the words wrap, and a
-   glyph centred against all of them stood beside the middle line, under the
-   control that expands the line. The glyph and the first line of the words are
-   each centred in one line's height, as that control is, so the three share a
-   centre and the lines after the first hang under the words. */
-.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
-  align-items: flex-start;
+ * glyph centred against all of them stood beside the middle line, under the
+ * control that expands the line. So an expanded notice is a grid: a first row
+ * one line tall, the glyph centred in it as that control is, and the words
+ * across it and the row under it, padded so their first line is centred in it
+ * too. The three share a centre however many lines follow, whatever box the
+ * glyph has: its step, a size a page gives it, or one a zoom a page says gives
+ * it, since nothing here reads that box. A glyph taller than a line makes the
+ * first row as tall as it is, as it made 0.4.0's notice. The words cross a
+ * row that is a fraction, so they make it as tall as they need and leave the
+ * first row to the glyph. Its columns are the glyph's width and the words', as
+ * 0.4.0's row was, so a page's `justify-content` places them as it did, and
+ * the words shrink and wrap where the line is narrower.
+ *
+ * AT THE WEIGHT OF 0.4.0'S `.nd-footer-line-notice`, AND AFTER IT, so a rule
+ * of the page's own that placed the glyph or the words in 0.4.0 still does:
+ * its alignment of the notice or of the glyph places the glyph in the first
+ * row as it placed it in 0.4.0's one line, and its padding on the words wins
+ * over theirs. At the line's weight, these rules beat a page's alignment of
+ * the notice, and a margin read off the glyph's `em` stood a glyph the page
+ * sized off its line and swallowed the page's own `align-self` on it. The
+ * words alone are not placed as in 0.4.0: padded to a line's height on a
+ * notice of one line, they no longer move there where a page aligns them.
+ * Their first line stands half a line down however many follow, and a box
+ * that also moved with the page's alignment cannot. */
+:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"]) > .nd-footer-line-notice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(auto, max-content));
+  grid-template-rows: minmax(var(--noctua-shell-line), auto) 1fr;
 }
 
-.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph {
-  margin-block: calc((var(--noctua-shell-line) - 1em) / 2); /* allow-literal: `1em` is the glyph's own height, which both bodies draw it at */
+:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice) > .nd-icon-glyph {
+  grid-row: 1;
 }
 
-/* At a zoom a page says, the glyph's box is `1em` times that zoom
-   (`icon-glyph.css`), its `em` being the one WebKit leaves unzoomed. The
-   margin is read off that box, or off the small step `Icon { size: Small }`
-   draws it at, in `rem`, where the box is larger. Where the zoom reaches the
-   glyph, the box is that step. The step and not a box above it, because `1em`
-   times the zoom is the step only as exactly as a font size is held:
-   Chromium, playing WebKit's rule as `icon.spec.js` does, holds `16 / 1.75` as
-   a float, and a margin read off the box fell a sixty-fourth of a pixel short
-   of the line's centre, where a `rem` is exact. So where a font size a page
-   gives this glyph makes its box larger than the step, the glyph stands off
-   the line's centre by half what its box adds over the step; at the step or
-   under it, it is centred. A zoom said on any element around the glyph, the
-   line and its notice among them, reaches this as it reaches the box: one
-   given the zoomed box and the margin of its unzoomed `em` stands off its
-   first line.
-
-   WHERE THE ATTRIBUTE IS SAID AND NO ZOOM REACHES THE GLYPH, a zoom of 1, the
-   margin is read off its `em` alone, as with nothing said, so the glyph
-   stands where it does with nothing said whatever its box.
-   `var(--nd-page-zoom, 2) - var(--nd-page-zoom, 1)` is 1 there and 0 wherever
-   a zoom reaches, so it puts the step a whole `em` past the box there and
-   nowhere else. The box there is the unzoomed `em`: under the step where
-   WebKit zooms the page over 1, and over it where it zooms it under 1, as on
-   an X11 screen of 72 dots an inch, or where a page's own font size is larger
-   than the step. Read off the step alone, the glyph stood 3.44 pixels above
-   its first line in WebKitGTK 2.52 at 168 dots an inch; read off the smaller
-   of its box and the step, 2.67 below it at a zoom of 0.75, and 6 below it at
-   a font size of 28 pixels with no zoom. */
-.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph[height="1em"]:where([data-nd-page-zoom] *) { /* allow-literal: the attribute the generated `Icon` writes */
-  margin-block: calc((var(--noctua-shell-line) - min(1em * var(--nd-page-zoom, 1), var(--noctua-size-small) + (var(--nd-page-zoom, 2) - var(--nd-page-zoom, 1)) * 1em)) / 2); /* allow-literal: `1em` times the page's zoom is the box `icon-glyph.css` gives the glyph, `--nd-page-zoom` the page's own, declared where it says its zoom, and its two fallbacks differ by 1 only where none reaches */
-}
-
-.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-footer-line-said {
+:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice) > .nd-footer-line-said {
+  grid-row: 1 / span 2;
   padding-block: calc((var(--noctua-shell-line) - 1lh) / 2);
+}
+
+/* NO GAP BETWEEN THE TWO ROWS, at the line's weight, because the words cross
+   both. 0.4.0's notice was one row, where its gap and a page's own spaced the
+   glyph from the words and nothing else; so they still do, and neither pushes
+   the words half its height down a line taller. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
+  row-gap: 0;
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
