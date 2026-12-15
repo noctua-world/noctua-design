@@ -762,23 +762,90 @@ fn outside_consumer(root: &Path) -> Result<(), String> {
 /// it write into this one's `target/` makes two builds fight over one lock for
 /// no benefit. Inside the directory cargo names, wherever `CARGO_TARGET_DIR`
 /// moves it, so the sweep after a pass reaches its earlier generations.
+///
+/// **With a file left first in each directory it writes**
+/// ([`CONSUMER_WRITES`]), which it must have removed: it reads back what it
+/// wrote, and from a directory it did not empty it reads what earlier runs
+/// wrote too.
 fn consumer(dir: &std::path::Path, target: &std::path::Path) -> Result<String, String> {
-    let output = cargo_command(dir, &["run", "--quiet"], Some(target))
-        .output()
-        .map_err(|error| format!("could not run the example consumer: {error}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "the example consumer failed:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        ));
+    let writes: Vec<PathBuf> = CONSUMER_WRITES
+        .iter()
+        .map(|written| dir.join(written))
+        .collect();
+    emptied_first(&writes, || {
+        let output = cargo_command(dir, &["run", "--quiet"], Some(target))
+            .output()
+            .map_err(|error| format!("could not run the example consumer: {error}"))?;
+        if !output.status.success() {
+            return Err(format!(
+                "the example consumer failed:\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        Ok(text
+            .lines()
+            .rev()
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or("it ran")
+            .to_owned())
+    })
+}
+
+/// What the example consumer writes, from its directory: the files the
+/// package carries, and the faces beside them, as a consumer's `build.rs`
+/// writes them. **Each is emptied before it is written.**
+const CONSUMER_WRITES: [&str; 2] = ["target/static", "target/assets/fonts"];
+
+/// The file left in each directory [`CONSUMER_WRITES`] names before the
+/// consumer runs: a name no package carries, as a sheet a package stopped
+/// carrying is.
+const LEFT_BEFORE: &str = "left-by-an-earlier-run";
+
+/// Runs `run`, which writes in each of `directories` and reads it back, with
+/// a file no run writes left in each first, and answers what it reported, or
+/// that a file left there survived it.
+///
+/// A step that reads back what it wrote from a directory it did not empty
+/// reads what earlier runs wrote as well: the consumer's check that every
+/// sheet `base.html` links is in the package passed on a sheet an earlier
+/// package carried, and failed on a fresh checkout only.
+///
+/// # Errors
+///
+/// What `run` answered when it failed; that a file left could not be
+/// written; and that one survived the run.
+fn emptied_first(
+    directories: &[PathBuf],
+    run: impl FnOnce() -> Result<String, String>,
+) -> Result<String, String> {
+    for directory in directories {
+        std::fs::create_dir_all(directory)
+            .and_then(|()| std::fs::write(directory.join(LEFT_BEFORE), "an earlier run's\n"))
+            .map_err(|error| {
+                format!(
+                    "could not leave a file in {} before the consumer ran: {error}",
+                    directory.display()
+                )
+            })?;
     }
-    let text = String::from_utf8_lossy(&output.stdout);
-    Ok(text
-        .lines()
-        .rev()
-        .find(|line| !line.trim().is_empty())
-        .unwrap_or("it ran")
-        .to_owned())
+    let said = run()?;
+    let kept: Vec<String> = directories
+        .iter()
+        .map(|directory| directory.join(LEFT_BEFORE))
+        .filter(|left| left.exists())
+        .map(|left| left.display().to_string())
+        .collect();
+    if kept.is_empty() {
+        Ok(said)
+    } else {
+        Err(format!(
+            "the example consumer kept {}, left there before it ran: it reads back what it \
+             wrote from a directory it did not empty, so a file the package stopped carrying \
+             would still be found there",
+            kept.join(" and ")
+        ))
+    }
 }
 
 #[cfg(test)]
@@ -823,6 +890,47 @@ mod tests {
         assert!(
             refused.is_err_and(|why| why.contains("a refusal")),
             "a sweep that refused passed the run"
+        );
+    }
+
+    /// The consumer is held to empty each directory it writes before it
+    /// writes it: a run that does passes, one that writes over what is there
+    /// fails, naming what survived, and one that failed fails as it did.
+    #[test]
+    fn the_consumer_is_held_to_empty_what_it_writes_first() {
+        let scratch = noctua_design_scratch::Scratch::new("check-consumer-writes");
+        let writes = [
+            scratch.path().join("static"),
+            scratch.path().join("assets/fonts"),
+        ];
+        let written = |emptied: bool| {
+            for directory in &writes {
+                if emptied {
+                    std::fs::remove_dir_all(directory).expect("a writable scratch");
+                }
+                std::fs::create_dir_all(directory).expect("a writable scratch");
+                std::fs::write(directory.join("base.html"), "this run's").expect("written");
+            }
+            Ok("it ran".to_owned())
+        };
+
+        assert_eq!(
+            super::emptied_first(&writes, || written(true)),
+            Ok("it ran".to_owned()),
+            "a consumer that empties what it writes was refused"
+        );
+        let kept = super::emptied_first(&writes, || written(false));
+        assert!(
+            kept.as_ref().is_err_and(|why| {
+                writes.iter().all(|directory| {
+                    why.contains(&directory.join(super::LEFT_BEFORE).display().to_string())
+                })
+            }),
+            "a consumer that wrote over what an earlier run left passed: {kept:?}"
+        );
+        assert_eq!(
+            super::emptied_first(&writes, || Err("the example consumer failed".to_owned())),
+            Err("the example consumer failed".to_owned())
         );
     }
 

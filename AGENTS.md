@@ -273,7 +273,8 @@ implementation switch asks the same question, so it is offered exactly where the
 `tests/browser/example-bundle.spec.js` holds the script to the first, and tests in
 `docs-site/src/main.rs` hold the site build to the second and the switch to the copy's answer.
 Every other directory a verb generates is bounded already: `docs-site/dist/` is removed before
-each site build, and Playwright empties `test-results/` before each run.
+each site build, Playwright empties `test-results/` before each run, and `examples/consumer-rust`
+empties each directory it writes before it writes it (Publishing).
 
 **Every directory a test writes in is a scratch of `crates/noctua-design-scratch`**: one path for
 each name a test gives it, removed when its test ends — passed, failed or panicked — and what a run
@@ -2403,7 +2404,10 @@ npm releases to fill the gap.
 **A package is proven only from outside it.** `examples/consumer-rust` reads `base.html` and asserts
 every sheet it links is beside it: inside this repository the site copies the colour sheets from
 `packages/tokens/vendor/`, so every test here would pass while a consumer's page had no palette at
-all. Anything the packages owe is checked from a project that has only the packages.
+all. Anything the packages owe is checked from a project that has only the packages. **It empties
+each directory it writes before it writes it**: a sheet an earlier package carried would still be
+beside `base.html`, and the gate would pass a package whose link a fresh checkout finds broken.
+`check` leaves a file in each first, and fails where one survives the run.
 
 ## The platform's silent failures
 

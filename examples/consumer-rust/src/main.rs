@@ -46,7 +46,15 @@ fn main() {
     // `build.rs` would write it, and read back from where it landed. Reading
     // `../../dist/components.css` would have been shorter and would have proved
     // something no consumer can do.
+    //
+    // Emptied first, as the faces' directory is below: `write_to` writes what
+    // the package carries and removes nothing, so a sheet an earlier run wrote
+    // would still be found here after the package stopped carrying it, and
+    // the check that every sheet `base.html` links is in the package would
+    // pass on a package that ships a broken link. `cargo xtask check` leaves
+    // a file in each directory before it runs this, and fails if it survives.
     let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/static");
+    let _ = std::fs::remove_dir_all(&out);
     noctua_design_dist::write_to(&out).expect("write the shipped files out");
     let sheet = std::fs::read_to_string(out.join("components.css"))
         .expect("components.css — the stylesheet a consumer links");
@@ -141,9 +149,8 @@ fn main() {
     // repository it also sits under `packages/tokens/vendor/`, where every
     // test would find it whether or not it shipped.
     //
-    // Read from the package's own list and not from `out`, which keeps what an
-    // earlier run wrote there: a bridge that stopped shipping would still be
-    // found on disk.
+    // Read from the package's own list, which says what it carries whatever
+    // is on disk.
     let (_, bridge) = noctua_design_dist::FILES
         .iter()
         .find(|(name, _)| *name == "tailwind/bridge.css")
