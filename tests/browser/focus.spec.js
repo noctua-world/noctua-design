@@ -371,16 +371,20 @@ walk(
           if (draws(style)) continue;
           // A RADIO THE ENGINE DRAWS HAS THE ENGINE'S CORNERS. Chrome 158 gives a
           // radio of the platform's appearance round corners whatever a rule
-          // says, an inline `!important` too, where Chrome 150 gave it none:
-          // corners no page's rule and no rule of the system's reaches, so they
-          // are no corners this walk asks about. It is still asked about its
-          // ring below.
+          // says, an inline `!important` too, at rest and with the focus, where
+          // Chrome 150 gives it none: corners no page's rule and no rule of the
+          // system's reaches, so neither those at rest nor its ring's are any
+          // this walk can ask about. The system's Radio, Rating and DatePicker
+          // (a DateInput's month too) draw such radios, hidden or clear; no rule
+          // `CORNERS_FOCUSED` names matches one, and a radio drawn with
+          // `appearance: none` is asked about as any stop is.
           const engines = element.matches('input[type="radio" i]') && style.appearance !== "none";
           const round = !engines && radii(style).some((corner) => Number.parseFloat(corner) > 0);
           if (round) {
             const shipped = unlayered.filter((rule) => element.matches(rule));
-            // A stop found round names its corners and whether it held the
-            // focus or a seat's, so a failure says which rule it met.
+            // A stop found round names its corners, whether it held the focus or
+            // a seat's, and what had the focus, so a failure says whether a rule
+            // for the focus could have rounded it.
             if (shipped.length === 0) {
               const held = [":focus", ":focus-visible", `[${focus}]`].filter((state) => element.matches(state));
               const active = document.activeElement ? named(document.activeElement) : "none";
@@ -389,7 +393,7 @@ walk(
             found.kept.push(...shipped);
           }
           const rules = focused.filter((rule) => element.matches(rule));
-          if (rules.length === 0) continue;
+          if (rules.length === 0 || engines) continue;
           element.setAttribute(focus, "1");
           const ringed = radii(getComputedStyle(element)).every((corner) => Number.parseFloat(corner) > 0);
           element.removeAttribute(focus);
