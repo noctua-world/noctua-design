@@ -13015,8 +13015,16 @@ because a specimen of a `needs_name` component must not render a
 
 /* One line tall, the words that do not fit end in an ellipsis, on a line of
    any kind, and they too are cut only on a line found cut, and only across
-   it: a notice that fits keeps every mark its letters draw (above). */
-.nd-footer-line:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+   it: a notice that fits keeps every mark its letters draw (above).
+
+   THE ELLIPSIS TOO IS ONLY THERE, and where the script reads the line, so it
+   reads the words where the ellipsis would end them. 0.4.0 wrote none, so a
+   page that cut the words with an `overflow` of its own had them cut at their
+   edge; written on every line, it ended them in an ellipsis on that page with
+   no script, "The setting" drawn "The sett…". */
+.nd-footer-line:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-notice
+  > .nd-footer-line-said {
   text-overflow: ellipsis;
 }
 
