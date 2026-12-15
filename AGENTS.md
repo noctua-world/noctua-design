@@ -2389,15 +2389,22 @@ anything.
   notice's glyph its place: a bare `var()` is `unset` there, a box of `auto` and a line of 1. Not
   `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit still
   draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
-  every page, said, unsaid and said with no zoom, that last also under WebKit's rule, since in
-  Chromium a glyph's `1em` is its step and a margin read off the step, which WebKit zooms, cannot
-  be told from one read off the `em`, which it does not; `choices.spec.js` plays the tick's, said
-  on each element around it; and each asks that a page's own weight outside a cascade layer that
-  won in 0.4.0 still wins where the zoom is said. **The play is not exact**: Chromium holds a font
-  size over 1.75 as a float, so `1em` times the zoom is a hair over the step, and a margin read
-  off it by subtraction fell a sixty-fourth of a pixel short, which the walk, holding a move to
-  0.01, calls a move. WebKit, which keeps the unzoomed size, is exact. So a rule that subtracts a
-  glyph's zoomed box reads the step in `rem` where the box is the step (`footer.css`).
+  every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
+  at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
+  WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`
+  plays the tick's, said on each element around it; and each asks that a page's own weight outside
+  a cascade layer that won in 0.4.0 still wins where the zoom is said. **Play a zoom under 1 as
+  well as one over it**: WebKit's unzoomed `em` is under the step over a zoom of 1 and over it
+  under 1, so a rule that reads the smaller of the two reads the `em` at 1.75 alone. An expanded
+  notice's glyph read its margin so with the attribute alone, and stood 2.67 pixels below its
+  first line in WebKitGTK 2.52 at 0.75, the zoom an X11 screen of 72 dots an inch gets, while
+  every play at 1.75 passed. **The play is not exact**: Chromium holds a font size over 1.75 as a
+  float, so `1em` times the zoom is a hair over the step, and a margin read off it by subtraction
+  fell a sixty-fourth of a pixel short, which the walk, holding a move to 0.01, calls a move.
+  WebKit, which keeps the unzoomed size, is exact. So a rule that subtracts a glyph's zoomed box
+  reads the step in `rem` where the box is the step, and only where a zoom reaches it:
+  `var(--nd-page-zoom, 2) - var(--nd-page-zoom, 1)` is 1 where none does and 0 where one does
+  (`footer.css`).
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret
