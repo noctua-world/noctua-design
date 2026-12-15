@@ -1950,6 +1950,12 @@ for (const width of [320, 1280]) {
     // expands the line share one centre, half a line below the line's top,
     // however many lines follow. A caller's notice may be any length, so the
     // one here is made long enough to wrap at every width.
+    //
+    // AND AT A FONT SIZE OF THE PAGE'S OWN, larger than the small step the line
+    // draws the glyph at, where no zoom is said: the margin that centres it is
+    // read off its own `1em` there, and the step it is drawn at only under a
+    // zoom a page says (`footer.css`). At its step alone the two are one
+    // length, so a margin read off the step everywhere passed.
     await page.setViewportSize({ width, height: 900 });
     for (const locale of LOCALES) {
       await open(page, locale);
@@ -1966,11 +1972,18 @@ for (const width of [320, 1280]) {
         const centre = (rect) => rect.top + rect.height / 2;
         const top = root.getBoundingClientRect().top;
         const glyph = root.querySelector(".nd-footer-line-notice > .nd-icon-glyph");
+        const drawn = glyph.getBoundingClientRect();
+        // Read in the same task, before the line's observers answer it.
+        glyph.style.setProperty("font-size", "var(--noctua-size-h3)");
+        const own = glyph.getBoundingClientRect();
+        const ownTop = root.getBoundingClientRect().top;
+        glyph.style.removeProperty("font-size");
         return {
           lines: new Set(lines.map((rect) => Math.round(centre(rect)))).size,
-          glyph: centre(glyph.getBoundingClientRect()) - top,
+          glyph: centre(drawn) - top,
           first: centre(lines[0]) - top,
           toggle: centre(root.querySelector(".nd-footer-line-toggle").getBoundingClientRect()) - top,
+          own: { glyph: centre(own) - ownTop, box: own.height, step: drawn.height },
         };
       });
       const where = `${locale} at ${width}px`;
@@ -1978,6 +1991,90 @@ for (const width of [320, 1280]) {
       expect(at.toggle, `${where}: the control left the first line`).toBeCloseTo(line / 2, 0);
       expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
       expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.own.box - at.own.step, `${where}: the page's font size left the glyph its step`).toBeGreaterThan(4);
+      expect(at.own.glyph, `${where}: at a font size of the page's own, the glyph left the first line`).toBeCloseTo(
+        line / 2,
+        0,
+      );
     }
   });
 }
+
+/**
+ * The zoom WebKit drew Noctua Central's window at, as `icon.spec.js` plays it:
+ * a screen of 168 dots an inch, which WebKitGTK zooms every page by over 96.
+ */
+const WEBKIT_ZOOM = 1.75;
+
+test("an expanded notice keeps its glyph on its first line at a WebKit zoom said on any element around it", async ({
+  page,
+}) => {
+  // ON THE LINE AND ON ITS NOTICE AS WELL AS ABOVE THEM. A zoom a page says on
+  // any element around a glyph gives the glyph a box of `1em` times the zoom
+  // (`icon-glyph.css`), so the margin that centres it on the first line is
+  // read off the step from the same element. Read only above the line, a zoom
+  // said on the line or its notice gave the glyph its zoomed box and the
+  // margin of its unzoomed `1em`: in WebKitGTK 2.52 at 1.75 its centre stood
+  // at 19.43 pixels against a first line at 16.
+  //
+  // WEBKIT'S RULE PLAYED, as `icon.spec.js` plays it, since nothing this suite
+  // runs is WebKit: each glyph of the line is given its own font size over the
+  // zoom, read before any is written, which is what WebKit computes for a font
+  // size declared on an SVG. Glyphs elsewhere on the page do not bear on where
+  // this one stands in its line.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const locale of LOCALES) {
+    await open(page, locale);
+    const line = await token(page, "--noctua-shell-line");
+    const step = await token(page, "--noctua-size-small");
+    const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+    await grown.scrollIntoViewIfNeeded();
+    const seen = await grown.evaluate(async (root, zoom) => {
+      const said = root.querySelector(".nd-footer-line-said");
+      said.textContent = Array(12).fill(said.textContent).join(" ");
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const glyph = root.querySelector(".nd-footer-line-notice > .nd-icon-glyph");
+      const footer = root.closest(".nd-footer");
+      if (!footer) throw new Error("the expanded line is in no footer, so the footer is not one place asked");
+      const glyphs = [...root.querySelectorAll("svg.nd-icon-glyph")];
+      const centre = (rect) => rect.top + rect.height / 2;
+      const places = [
+        ["the root", document.documentElement],
+        ["the footer", footer],
+        ["the line", root],
+        ["the notice", glyph.parentElement],
+      ];
+      // Each place in turn, read in one task, before the line's observers
+      // answer any change, and put back before the next.
+      return places.map(([where, el]) => {
+        el.setAttribute("data-nd-page-zoom", "");
+        el.style.setProperty("--nd-page-zoom", String(zoom));
+        const own = glyphs.map((one) => Number.parseFloat(getComputedStyle(one).fontSize));
+        glyphs.forEach((one, index) => {
+          one.style.setProperty("font-size", `${own[index] / zoom}px`, "important");
+        });
+        const top = root.getBoundingClientRect().top;
+        const box = glyph.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(said);
+        const at = {
+          where,
+          glyph: centre(box) - top,
+          box: box.height,
+          first: centre(range.getClientRects()[0]) - top,
+        };
+        for (const one of glyphs) one.style.removeProperty("font-size");
+        el.removeAttribute("data-nd-page-zoom");
+        el.style.removeProperty("--nd-page-zoom");
+        return at;
+      });
+    }, WEBKIT_ZOOM);
+    expect(seen.map((at) => at.where)).toEqual(["the root", "the footer", "the line", "the notice"]);
+    for (const at of seen) {
+      const where = `${locale}, said on ${at.where}`;
+      expect(at.box, `${where}: the glyph is not the small step it is at no zoom`).toBeCloseTo(step, 1);
+      expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
+    }
+  }
+});
