@@ -262,6 +262,17 @@ read does not follow a target directory `CARGO_TARGET_DIR` or `build.target-dir`
 unit a directory of its own; under a lower floor an earlier cargo runs the whole gate and fails it
 in a census that places nothing, and a test fails on that floor.
 
+**The React example's bundle is one build's output, too.** esbuild names a shared chunk by a hash
+of what is in it and never removes a file from the directory it writes, so the bundle's directory
+used to keep every chunk every build had written, and the site shipped them all.
+`pnpm --filter @noctua-world/docs-site run build:example` empties the directory before esbuild
+writes it, and `cargo xtask docs` copies only the files the metafile esbuild writes beside them
+(`--metafile`) names — a bundle that metafile does not account for is treated as absent.
+`tests/browser/example-bundle.spec.js` holds the script to the first, and a test in
+`docs-site/src/main.rs` the site build to the second. Every other directory a verb generates is
+bounded already: `docs-site/dist/` is removed before each site build, and Playwright empties
+`test-results/` before each run.
+
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
 `main` that redeploys Pages, and a second rerun fails on a duplicate `github-pages` artifact.

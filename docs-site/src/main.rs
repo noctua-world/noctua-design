@@ -167,14 +167,18 @@ fn main() -> Result<(), String> {
 /// A control offered where it does nothing is a control that lies, which is a
 /// rule this codebase states in three other places. So the build asks once, and
 /// a site built without the bundle carries no switch at all.
+///
+/// It asks [`react_bundle`], which is what [`copy_react`] copies by, so the
+/// switch is offered exactly where the bundle it loads was shipped.
 pub(crate) fn react_available() -> bool {
     static KNOWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *KNOWN.get_or_init(|| {
-        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
-            .join("docs-site/assets/react/example-react.js")
-            .exists()
+        react_bundle(&PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).join(REACT)).is_ok()
     })
 }
+
+/// Where esbuild writes the React bundle, from the repository root.
+const REACT: &str = "docs-site/assets/react";
 
 /// One complete HTML document.
 fn document(locale: Locale, page: Page) -> String {
@@ -785,16 +789,25 @@ fn copy_assets(root: &Path, out: &Path) -> Result<usize, String> {
 ///
 /// Its own function because `copy_assets` is at clippy's line ceiling and this
 /// is the one asset with something to say about itself.
+///
+/// It copies the files [`react_bundle`] names and no others: the directory
+/// can hold what an earlier build wrote, and the site ships one build.
 fn copy_react(root: &Path, out: &Path) -> Result<usize, String> {
-    let react = root.join("docs-site/assets/react");
-    if !react.is_dir() {
-        println!(
-            "  note: docs-site/assets/react is absent — run \
-             `pnpm --filter @noctua-world/docs-site run build:example`"
-        );
-        return Ok(0);
+    let react = root.join(REACT);
+    let files = match react_bundle(&react) {
+        Ok(files) => files,
+        Err(why) => {
+            println!(
+                "  note: {why}, so the site has no React examples — run \
+                 `pnpm --filter @noctua-world/docs-site run build:example`"
+            );
+            return Ok(0);
+        }
+    };
+    let mut count = 0usize;
+    for name in &files {
+        count += copy(&react.join(name), &out.join("assets/react").join(name))?;
     }
-    let count = copy_dir(&react, &out.join("assets/react"), "js")?;
     if let Some(stale) = react_is_stale(root, &react) {
         println!(
             "  note: the React bundle is older than {stale} — run \
@@ -802,6 +815,136 @@ fn copy_react(root: &Path, out: &Path) -> Result<usize, String> {
         );
     }
     Ok(count)
+}
+
+/// The React bundle's files: the ones the metafile of the build that last
+/// wrote `react` names, each directly inside it, by name.
+///
+/// # Why the metafile and not the directory
+///
+/// esbuild names a shared chunk by a hash of what is in it
+/// (`--chunk-names=[name]-[hash]`) and never removes a file from the directory
+/// it writes, so every build that changed a chunk left the old one beside the
+/// new. A checkout held thirteen `.js` files there where its last build wrote
+/// five, and every site built from it shipped all thirteen. `build:example`
+/// now empties the directory before esbuild writes it, which keeps it to one
+/// build from then on; this keeps the directory one written before that — or
+/// by an esbuild run by hand — from reaching the site.
+///
+/// # Errors
+///
+/// Why there is no bundle to copy, as a clause of a sentence: no directory, no
+/// metafile, or a metafile that names no entry, or a file that is not there or
+/// not in the directory.
+fn react_bundle(react: &Path) -> Result<Vec<String>, String> {
+    if !react.is_dir() {
+        return Err(format!("{REACT} is absent"));
+    }
+    let meta = std::fs::read_to_string(react.join("meta.json"))
+        .map_err(|e| format!("{REACT}/meta.json cannot be read ({e})"))?;
+    let outputs = metafile_outputs(&meta)
+        .ok_or_else(|| format!("{REACT}/meta.json is not a metafile esbuild wrote"))?;
+    let mut files = Vec::with_capacity(outputs.len());
+    for output in outputs {
+        // Relative to `docs-site`, where esbuild ran, and always with `/`.
+        let path = Path::new(&output);
+        let name = path
+            .parent()
+            .filter(|parent| *parent == Path::new("assets/react"))
+            .and(path.file_name())
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| format!("{REACT}/meta.json names {output}, which is not in {REACT}"))?;
+        if !react.join(name).is_file() {
+            return Err(format!(
+                "{REACT}/meta.json names {name}, which {REACT} does not hold"
+            ));
+        }
+        files.push(name.to_owned());
+    }
+    if !files.iter().any(|name| name == "example-react.js") {
+        return Err(format!("{REACT}/meta.json names no example-react.js"));
+    }
+    Ok(files)
+}
+
+/// The keys of an esbuild metafile's top-level `outputs` object: the files its
+/// build wrote, by the paths esbuild gave them.
+///
+/// A reader of that one object rather than a JSON parser, for the reason
+/// [`react_is_stale`] gives (`NOCTUA.md §2.3`). It reads the text once, keeps
+/// the depth of the objects and arrays it is in, and reads a string whole, so
+/// a brace or a quote inside a path is text and never structure. `None` for a
+/// text with no top-level `outputs` object, one that ends inside a string, or
+/// one that does not close what it opened.
+fn metafile_outputs(meta: &str) -> Option<Vec<String>> {
+    let mut chars = meta.chars();
+    let mut depth = 0usize;
+    // The string just read, which is a key if a `:` comes next.
+    let mut key: Option<String> = None;
+    // Whether the next token opens the top-level `outputs`.
+    let mut opens_outputs = false;
+    let mut inside_outputs = false;
+    let mut outputs: Option<Vec<String>> = None;
+    while let Some(c) = chars.next() {
+        if c.is_whitespace() {
+            continue;
+        }
+        let just_read = key.take();
+        let opening = std::mem::take(&mut opens_outputs);
+        match c {
+            '"' => key = Some(json_string(&mut chars)?),
+            ':' => match just_read {
+                Some(name) if depth == 1 && name == "outputs" => opens_outputs = true,
+                Some(name) if depth == 2 && inside_outputs => {
+                    outputs.get_or_insert_with(Vec::new).push(name);
+                }
+                _ => {}
+            },
+            '{' | '[' => {
+                depth += 1;
+                if opening && c == '{' {
+                    inside_outputs = true;
+                    outputs.get_or_insert_with(Vec::new);
+                }
+            }
+            '}' | ']' => {
+                depth = depth.checked_sub(1)?;
+                if depth < 2 {
+                    inside_outputs = false;
+                }
+            }
+            _ => {}
+        }
+    }
+    outputs.filter(|_| depth == 0)
+}
+
+/// The rest of a JSON string whose opening quote has been read, unescaped.
+///
+/// `None` where the text ends first. A `\u` escape that is half of a pair is
+/// read as U+FFFD: esbuild names its files in ASCII, so the only cost is a
+/// path no build of this one writes.
+fn json_string(chars: &mut std::str::Chars<'_>) -> Option<String> {
+    let mut text = String::new();
+    loop {
+        match chars.next()? {
+            '"' => return Some(text),
+            '\\' => text.push(match chars.next()? {
+                'b' => '\u{8}',
+                'f' => '\u{c}',
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                'u' => {
+                    let hex: String = chars.by_ref().take(4).collect();
+                    char::from_u32(u32::from_str_radix(&hex, 16).ok()?).unwrap_or('\u{fffd}')
+                }
+                // `"`, `\` and `/`, which stand for themselves.
+                other => other,
+            }),
+            other => text.push(other),
+        }
+    }
 }
 
 /// The newest file the React bundle packages, if the bundle is older than it.
@@ -1514,5 +1657,186 @@ mod tests {
             .filter_map(|rest| rest.split('"').next())
             .map(str::to_owned)
             .collect()
+    }
+
+    /// A directory of one test's own under the system's temporary directory,
+    /// removed when it goes out of scope, however the test ended.
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        /// Made new: whatever was at the name before is removed and the
+        /// directory is created, not found, so it is this test's alone.
+        fn new(name: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("nd-docs-site-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir(&path).expect("a scratch directory of this test's own");
+            Self(path)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A React bundle in `root`: `files` in its directory, beside `meta` as
+    /// the metafile of the build that wrote it where there is one.
+    fn bundle(root: &Path, meta: Option<&str>, files: &[&str]) {
+        let react = root.join(REACT);
+        std::fs::create_dir_all(&react).expect("the bundle's directory");
+        if let Some(meta) = meta {
+            std::fs::write(react.join("meta.json"), meta).expect("the metafile");
+        }
+        for name in files {
+            std::fs::write(react.join(name), "export {};\n").expect("a file of the bundle");
+        }
+    }
+
+    /// One build's metafile, in esbuild's shape: an entry that imports a
+    /// shared chunk, and the chunk. The paths inside each output name the
+    /// chunk again, which is what a reader of every quoted path would count.
+    const ONE_BUILD: &str = r#"{
+      "inputs": {
+        "js/example-react.js": {"bytes": 1, "imports": [], "format": "esm"}
+      },
+      "outputs": {
+        "assets/react/example-react.js": {
+          "imports": [{"path": "assets/react/chunk-NEWHASH.js", "kind": "import-statement"}],
+          "exports": [],
+          "entryPoint": "js/example-react.js",
+          "inputs": {"js/example-react.js": {"bytesInOutput": 1}},
+          "bytes": 11
+        },
+        "assets/react/chunk-NEWHASH.js": {
+          "imports": [],
+          "exports": ["a"],
+          "inputs": {},
+          "bytes": 11
+        }
+      }
+    }"#;
+
+    /// **The site ships the React bundle its last build wrote, and nothing
+    /// older.**
+    ///
+    /// esbuild names a chunk by its hash and never removes one, so the
+    /// directory held every chunk every build had written, and the site
+    /// copied every `.js` in it. Here two chunks an earlier build wrote sit
+    /// beside the two this build did: copying the directory ships four.
+    #[test]
+    fn the_site_ships_the_react_bundle_its_last_build_wrote_and_nothing_older() {
+        let scratch = Scratch::new("react-stale");
+        bundle(
+            &scratch.0,
+            Some(ONE_BUILD),
+            &[
+                "example-react.js",
+                "chunk-NEWHASH.js",
+                "chunk-OLDHASH.js",
+                "heavy-code-OLDHASH.js",
+            ],
+        );
+        let out = scratch.0.join("dist");
+        let copied = copy_react(&scratch.0, &out).expect("the bundle copies");
+
+        let shipped: std::collections::BTreeSet<String> =
+            std::fs::read_dir(out.join("assets/react"))
+                .expect("the site's copy of the bundle")
+                .map(|entry| {
+                    entry
+                        .expect("an entry")
+                        .file_name()
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
+        assert_eq!(
+            shipped,
+            std::collections::BTreeSet::from(
+                ["chunk-NEWHASH.js", "example-react.js"].map(str::to_owned)
+            ),
+            "the site ships files of the bundle its last build did not write"
+        );
+        assert_eq!(copied, 2, "the count names what was not copied");
+    }
+
+    /// A bundle the metafile cannot vouch for is no bundle: the site ships
+    /// none of it, and so offers no switch that would load it.
+    #[test]
+    fn a_bundle_its_metafile_does_not_account_for_ships_nothing() {
+        for (case, meta, files) in [
+            ("no metafile", None, &["example-react.js"][..]),
+            (
+                "a chunk it names is gone",
+                Some(ONE_BUILD),
+                &["example-react.js"][..],
+            ),
+            (
+                "no entry",
+                Some(r#"{"outputs": {"assets/react/chunk-A.js": {}}}"#),
+                &["chunk-A.js"][..],
+            ),
+            (
+                "an output elsewhere",
+                Some(
+                    r#"{"outputs": {"assets/react/example-react.js": {},
+                        "assets/other/chunk-A.js": {}}}"#,
+                ),
+                // A file of that name in the bundle too, so what refuses it
+                // is where the metafile says it is and not its absence.
+                &["example-react.js", "chunk-A.js"][..],
+            ),
+            (
+                "a truncated metafile",
+                Some(r#"{"outputs": {"assets/react/example-react.js": {"#),
+                &["example-react.js"][..],
+            ),
+        ] {
+            let scratch = Scratch::new("react-refused");
+            bundle(&scratch.0, meta, files);
+            assert!(
+                react_bundle(&scratch.0.join(REACT)).is_err(),
+                "{case}: a bundle was found"
+            );
+            let out = scratch.0.join("dist");
+            assert_eq!(
+                copy_react(&scratch.0, &out).expect("no bundle is not a failure"),
+                0,
+                "{case}: files were copied"
+            );
+            assert!(!out.join("assets/react").exists(), "{case}");
+        }
+    }
+
+    /// The reader takes the top-level `outputs` object's keys and nothing
+    /// else: not a key of the same name deeper down, not a path inside an
+    /// output, and a quote or a brace inside a key is text.
+    #[test]
+    fn the_metafile_reader_takes_the_outputs_keys_alone() {
+        assert_eq!(
+            metafile_outputs(ONE_BUILD),
+            Some(vec![
+                "assets/react/example-react.js".to_owned(),
+                "assets/react/chunk-NEWHASH.js".to_owned(),
+            ])
+        );
+        assert_eq!(
+            metafile_outputs(
+                r#"{"inputs": {"outputs": {"not-this.js": 1}, "nor-this.js": {}},
+                    "outputs": {"a\"{b}A.js": {"outputs": {"nor-this.js": []}}}}"#
+            ),
+            Some(vec!["a\"{b}A.js".to_owned()])
+        );
+        for broken in [
+            r#"{"inputs": {}}"#,
+            r#"{"outputs": {"a.js": {}}"#,
+            r#"{"outputs": {"a.js"#,
+            r#"{"outputs": {}}}"#,
+            r#"{"outputs": ["a.js"]}"#,
+        ] {
+            assert_eq!(metafile_outputs(broken), None, "{broken}");
+        }
     }
 }
