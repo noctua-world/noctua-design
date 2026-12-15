@@ -43,12 +43,18 @@ because this system's default palette is scope-anchored. (Writing
 job for a page with no theme switcher.)
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
-an SVG, so where it zooms a page, as WebKitGTK does by the screen's resolution
-over 96, every icon is drawn at its size over that zoom. A page that knows the
-zoom writes `<html data-nd-page-zoom style="--nd-page-zoom: 1.25">`, with its
-own zoom, and an icon's box is then `1em` times it. Only there: elsewhere a
-declared font size is zoomed, and an icon said to be zoomed is drawn that much
-larger. A page that says nothing draws every icon as 0.4.0 did.
+an SVG, and it zooms the stroke width on one while the lines inside draw it in
+the drawing's own units. So where it zooms a page, as WebKitGTK does by the
+screen's resolution over 96, every icon is drawn at its size over that zoom,
+and its lines that zoom times as heavy. A page that knows the zoom writes
+`<html data-nd-page-zoom style="--nd-page-zoom: 1.25">`, with its own zoom. An
+icon's box is then `1em` times it, and the stroke width of an icon and of a
+`Checkbox`'s tick is its weight over it, which WebKit zooms back to the weight.
+Only there: elsewhere a declared font size and a stroke width are zoomed, and
+an icon said to be zoomed is drawn that much larger and its lines that much
+lighter. A page that says nothing draws every icon as 0.4.0 did. This is for a
+page's zoom only, not a CSS `zoom` on an element, under which WebKit draws an
+icon as 0.4.0 did.
 
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

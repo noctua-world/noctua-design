@@ -200,10 +200,12 @@ block box reads no such ceiling, so there the drawer stands at its share.
 
 ### A page WebKit zooms
 
-WebKit does not zoom a font size declared on an SVG, so where it zooms a page,
-as WebKitGTK does by the screen's resolution over 96, every icon is drawn at its
-size over that zoom beside text drawn at its own. No stylesheet can read the
-zoom, so a page that knows it says it, on its root:
+WebKit does not zoom a font size declared on an SVG, and it zooms the stroke
+width on one while the lines inside draw it in the drawing's own units. So where
+it zooms a page, as WebKitGTK does by the screen's resolution over 96, every
+icon is drawn at its size over that zoom beside text drawn at its own, and its
+lines that zoom times as heavy, a `Checkbox`'s tick among them. No stylesheet
+can read the zoom, so a page that knows it says it, on its root:
 
 ```html
 <html data-nd-page-zoom style="--nd-page-zoom: 1.25">
@@ -211,11 +213,17 @@ zoom, so a page that knows it says it, on its root:
 
 An icon's box is then `1em` times that zoom, in place of the `width="1em"` and
 `height="1em"` it writes, so it is the size of its text whatever font size
-draws it. Say it only where WebKit draws the page at that zoom: elsewhere a
-declared font size is zoomed, and an icon said to be zoomed is drawn that much
-larger. A page that says nothing draws every icon as 0.4.0 did. Where it is
-said, a rule of the page's own that sizes an icon wins outside a cascade layer,
-and a rule in one does not.
+draws it, and its stroke width, and a `Checkbox`'s tick's, is its weight over
+that zoom, so its lines are as heavy as at no zoom. Say it only where WebKit
+draws the page at that zoom: elsewhere a declared font size and a stroke width
+are zoomed, and an icon said to be zoomed is drawn that much larger and its
+lines that much lighter. A page that says nothing draws every icon as 0.4.0
+did. Where it is said, a rule of the page's own that sizes an icon or gives it
+a stroke width wins outside a cascade layer, and a rule in one does not; WebKit
+zooms a stroke width the page gives, as before. This is for a page's zoom only:
+under a CSS `zoom` on an element, WebKit draws an icon at its unzoomed size and
+its lines that zoom times as heavy, as 0.4.0 did, and `data-nd-page-zoom` is
+not for it.
 
 ### With Tailwind
 

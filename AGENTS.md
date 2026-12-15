@@ -307,7 +307,7 @@ of these carries measured rules, not description:
 | a component that hosts an `AILabel`, or the mark itself | `crates/noctua-design-emit/src/controls.rs` (`graft`), `crates/noctua-design-spec/src/component.rs` (`AI_PROPS`) |
 | a variant grid or a specimen | `crates/noctua-design-emit/src/specimens.rs` |
 | an icon, a source, the payload rules | `crates/noctua-design-emit/src/icons.rs` |
-| a glyph's size, or its box at a WebKit zoom a page says | `crates/noctua-design-styles/src/icon-glyph.css` |
+| a glyph's size, or its box and its lines' weight at a WebKit zoom a page says | `crates/noctua-design-styles/src/icon-glyph.css` |
 | a `tone` | `crates/noctua-design-emit/src/tones.rs` |
 | glass, the backdrop, any appearance setting | `crates/noctua-design-emit/src/appearance.rs` |
 | the Tailwind bridge, or the name of a utility | `crates/noctua-design-emit/src/tailwind.rs` |
@@ -1925,6 +1925,10 @@ How the icon set is built, and why its shape is what it is (`NOCTUA.md §9.5`).
   In a source that is not swept, a drawing nothing declares fails the build.
 - **An icon carries upstream's name unless this system renamed it on purpose**, and every rename
   records its reason in the spec.
+- **The weight is `spec/icons.toml`'s `stroke_width`.** Both `Icon` bodies write it as an
+  attribute, and `icon-glyph.css` names it twice, in the rule for a WebKit zoom a page says, which
+  is keyed on that attribute. `the_weight_at_a_zoom_a_page_says_is_the_spec_s` holds the sheet to
+  the spec, so a weight changed in one place alone fails `check`.
 - **`Icon` takes a drawing.** In Rust it is an associated `const`, `IconDrawing::CHEVRON_DOWN`; in
   JavaScript it is one module per icon,
   `import { chevronDown } from "@noctua-world/design-tokens/icons/chevron-down.js"`. A typo is a
@@ -2372,11 +2376,16 @@ anything.
   `inherit`, `unset` and `revert` alike (Safari is the same engine, and was not measured). An SVG
   that declares none inherits a zoomed one, and `rem` and `px` are zoomed. Chromium zooms them
   all, so nothing the suite runs shows it: every glyph on every page was drawn at 1/1.75 of its
-  text at a zoom of 1.75. No stylesheet can read the zoom, so a page WebKit zooms says it, with
-  `data-nd-page-zoom` and `--nd-page-zoom`, and a glyph's box is then `1em` times it
-  (`icon-glyph.css`); nothing reads `--nd-page-zoom` without `data-nd-page-zoom`, so a page that
-  says neither is 0.4.0's. Not `--nd-zoom`, a `Lineage` camera's. `icon.spec.js` plays the rule in
-  Chromium on every page, said and unsaid.
+  text at a zoom of 1.75. **And it zooms the stroke width on the outermost SVG**, which the shapes
+  inside draw in the drawing's own units, so every line was 1.75 times its weight there and a
+  `Checkbox`'s tick a wedge. No stylesheet can read the zoom, so a page WebKit zooms says it, with
+  `data-nd-page-zoom` and `--nd-page-zoom`; a glyph's box is then `1em` times it, and its stroke
+  width, and the tick's, its weight over it (`icon-glyph.css`, `checkbox.css`). A component that
+  gives a glyph a weight of its own says it over the zoom beside its rule. Nothing reads
+  `--nd-page-zoom` without `data-nd-page-zoom`, so a page that says neither is 0.4.0's. Not
+  `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit
+  still draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium
+  on every page, said and unsaid, and `choices.spec.js` the tick's, said on each element around it.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret
