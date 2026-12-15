@@ -74,8 +74,10 @@ pub fn Icon(
             "data-nd-icon": icon.name,
             "data-nd-size": size.as_str(),
             view_box: icon.view_box,
-            // `1em`, so the box comes from whatever contains it and one class
-            // covers every context. `data-nd-size` sets that `em`.
+            // `1em`, so the box is the glyph's own font size: the step
+            // `data-nd-size` names in `icon-glyph.css`, whatever the text
+            // around it, or a size a component or a page gives the glyph.
+            // That sheet's rule for a zoom a page says matches this `1em`.
             width: "1em",
             height: "1em",
             fill: if icon.filled { "currentColor" } else { "none" },
