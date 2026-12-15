@@ -2173,9 +2173,22 @@ const PAGE_RULES = [
   ["its own padding on the words", ".nd-footer-line-said { padding-block: 0; }"],
   ["its own gap", ".nd-footer-line-notice { gap: var(--noctua-space-1); }"],
   ["its own justify-content", ".nd-footer .nd-footer-line-notice { justify-content: flex-end; }"],
+  // WHAT THE GRID DOES NOT KEEP OF 0.4.0'S FLEX ROW, held as the grid does it.
+  ["its own baseline alignment of the notice", ".nd-footer .nd-footer-line-notice { align-items: baseline; }"],
+  ["its own flex-direction on the notice", ".nd-footer-line-notice { flex-direction: row-reverse; }"],
+  ["its own flex on the words", ".nd-footer-line-said { flex: 1; }"],
+  ["its own auto margin on the words", ".nd-footer-line-said { margin-inline-start: auto; }"],
+  ["its own padding on the notice", ".nd-footer .nd-footer-line-notice { padding-block: var(--noctua-space-1); }"],
+  [
+    "its own border on the notice",
+    ".nd-footer .nd-footer-line-notice { border-block: var(--noctua-border-strong) solid; }",
+  ],
+  ["its own font size on the words taller than the line", ".nd-footer-line-said { font-size: var(--noctua-shell-line); }"],
 ];
 
-test("a page's own rule places and sizes an expanded notice's glyph as it did in 0.4.0", async ({ page }) => {
+test("a page's own rule places and sizes an expanded notice's glyph as it did in 0.4.0, but where a grid cannot", async ({
+  page,
+}) => {
   // AT THE WEIGHT OF 0.4.0'S RULE FOR THE NOTICE, so a page's rule that placed
   // or sized the glyph in 0.4.0 does still (`footer.css`). At the line's
   // weight, the rules that keep the glyph on its first line beat a page's
@@ -2193,9 +2206,24 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
   // the words and nothing else, and its `justify-content` puts both at the
   // end, as in 0.4.0.
   //
-  // WHAT IS NOT 0.4.0'S, AND SAID: the words' first line stays in the middle of
-  // the first row whatever the page aligns, since they are padded so that line
-  // is half a line down however many follow.
+  // WHAT THE GRID DOES NOT KEEP OF 0.4.0'S FLEX ROW, AND SAYS, held here as the
+  // grid does it, on a notice of one line too. The words' first line stays in
+  // the middle of the first row whatever the page aligns, since they are
+  // padded so that line is half a line down however many follow, and a page's
+  // baseline alignment stands the glyph on that padded baseline. A page's
+  // `flex-direction`, `flex` or auto margin places nothing: the glyph stays
+  // first, a gap before the words, and the words as wide as themselves. A
+  // page's padding or border on the notice stands outside the first row, the
+  // glyph and the first line that much lower. Words taller than the line are
+  // padded by nothing and start at the notice's top, the glyph in the middle
+  // of one line's height. Measured against 0.4.0's sheet on a notice of one
+  // line, in Chromium and in WebKitGTK 2.52 at a zoom of 1: `row-reverse` drew
+  // the glyph after the words, `flex: 1` on the words grew their box to the
+  // line's end and an auto margin put them there, a baseline alignment stood
+  // the glyph's centre at 10 and the first line's at 12, where they stand at 14
+  // and 16 here, a padding of 4 pixels left both at 16 in a notice of 32 and
+  // stands them at 20 in one of 40, and words of 28 pixels centred the glyph
+  // with their first line at 22, where it stands at 16 here.
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const locale of LOCALES) {
     await open(page, locale);
@@ -2203,6 +2231,7 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
     const gap = await token(page, "--noctua-space-1");
     const pad = await token(page, "--noctua-space-2");
     const sized = await token(page, "--noctua-space-6");
+    const border = await token(page, "--noctua-border-strong");
     const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
     await grown.scrollIntoViewIfNeeded();
     const seen = await grown.evaluate(async (root, rules) => {
@@ -2225,6 +2254,16 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
           const range = document.createRange();
           range.selectNodeContents(said);
           const lines = [...range.getClientRects()];
+          const wordsBox = said.getBoundingClientRect();
+          // The words' first baseline: an empty inline block stands its foot
+          // on it, and has no width to move a word.
+          const mark = document.createElement("span");
+          mark.style.display = "inline-block";
+          mark.style.inlineSize = "0";
+          mark.style.blockSize = "0";
+          said.prepend(mark);
+          const baseline = mark.getBoundingClientRect().bottom - top;
+          mark.remove();
           readings.push({
             name,
             many,
@@ -2232,10 +2271,14 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
             box: box.height,
             glyph: box.top + box.height / 2 - top,
             first: lines[0].top + lines[0].height / 2 - top,
+            baseline,
             leading: Number.parseFloat(getComputedStyle(said).lineHeight),
+            padded: Number.parseFloat(getComputedStyle(said).paddingTop),
+            start: wordsBox.top - around.top,
             notice: around.height,
             between: lines[0].left - box.right,
             end: around.right - Math.max(...lines.map((rect) => rect.right)),
+            slack: wordsBox.right - Math.max(...lines.map((rect) => rect.right)),
           });
         }
         sheet.remove();
@@ -2249,13 +2292,29 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
       const where = `${locale}, ${at.name}, ${at.many ? "on many lines" : "on one line"}`;
       if (at.many) expect(at.lines, `${where}: the notice took one line, so this asks nothing`).toBeGreaterThan(2);
       else expect(at.lines, `${where}: the notice is not one line, so this asks nothing`).toBe(1);
-      // The first row: a line tall, or as tall as a glyph taller than it.
+      // The first row: a line tall, or as tall as a glyph taller than it,
+      // inside whatever padding or border the page gives the notice.
       const row = Math.max(line, at.box);
+      const inset = { "its own padding on the notice": gap, "its own border on the notice": border }[at.name] ?? 0;
       const centre = {
         "its own alignment of the notice": row - at.box / 2,
         "its own alignment of the glyph": row - at.box / 2,
+        // Its foot on the words' first baseline, which their padding lowers.
+        "its own baseline alignment of the notice": at.baseline - at.box / 2,
       }[at.name] ?? row / 2;
-      expect(at.glyph, `${where}: the glyph is not where the page's rule puts it in the first row`).toBeCloseTo(centre, 0);
+      expect(at.glyph, `${where}: the glyph is not where the page's rule puts it in the first row`).toBeCloseTo(
+        inset + centre,
+        0,
+      );
+      if (inset !== 0) {
+        expect(at.notice, `${where}: the page's padding or border is not outside the first row`).toBeCloseTo(
+          plain(at.many).notice + 2 * inset,
+          0,
+        );
+      }
+      if (at.name === "its own flex on the words" && !at.many) {
+        expect(at.slack, `${where}: the page's flex grew the words in a grid`).toBeCloseTo(0, 0);
+      }
       if (at.name === "its own width and height on the glyph") {
         expect(at.box, `${where}: the page's height is not the glyph's`).toBeCloseTo(sized, 1);
       }
@@ -2268,10 +2327,16 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
         // the first of them half its own height down.
         if (at.many) expect(at.first, `${where}: the words kept their own padding`).toBeCloseTo(at.leading / 2, 0);
         else expect(at.first, `${where}: the words are not in the middle of the line`).toBeCloseTo(line / 2, 0);
+      } else if (at.name === "its own font size on the words taller than the line") {
+        // Not 0.4.0's: padded by nothing, from the notice's top, while the
+        // glyph keeps the middle of one line's height (above).
+        expect(at.padded, `${where}: the words taller than the line are padded`).toBe(0);
+        expect(at.start, `${where}: the words do not start at the notice's top`).toBeCloseTo(0, 0);
+        if (!at.many) expect(at.notice, `${where}: the notice is not as tall as the words`).toBeCloseTo(at.leading, 0);
       } else {
         // Not 0.4.0's: in the middle of the first row whatever the page aligns.
         const first = at.many ? line / 2 : row / 2;
-        expect(at.first, `${where}: the first line of words is not on the first row`).toBeCloseTo(first, 0);
+        expect(at.first, `${where}: the first line of words is not on the first row`).toBeCloseTo(inset + first, 0);
       }
       if (at.name === "its own gap") {
         expect(at.between, `${where}: the page's gap is not between the glyph and the words`).toBeCloseTo(gap, 0);
@@ -2291,5 +2356,16 @@ test("a page's own rule places and sizes an expanded notice's glyph as it did in
     expect(sized - plain(false).box, `${locale}: the page's size is the glyph's own`).toBeGreaterThan(4);
     expect(gap, `${locale}: the page's gap is the notice's own`).not.toBeCloseTo(pad, 0);
     expect(line - plain(true).leading, `${locale}: the words' padding is no length`).toBeGreaterThan(2);
+    // AND SO EACH RULE A GRID DOES NOT KEEP ASKS SOMETHING: a baseline that is
+    // not the line's middle, a padding and a border of some length, room at
+    // the end of a notice of one line for a flex row to put its words, and
+    // words taller than the line by more than the half pixel held.
+    const based = seen.find((at) => at.name === "its own baseline alignment of the notice" && !at.many);
+    expect(Math.abs(based.baseline - based.box / 2 - line / 2), `${locale}: the baseline is the middle`).toBeGreaterThan(1);
+    expect(gap, `${locale}: the page's padding on the notice is no length`).toBeGreaterThan(1);
+    expect(border, `${locale}: the page's border on the notice is no length`).toBeGreaterThan(1);
+    expect(plain(false).end - pad, `${locale}: a notice of one line fills its line`).toBeGreaterThan(line);
+    const taller = seen.find((at) => at.name === "its own font size on the words taller than the line" && !at.many);
+    expect(taller.leading - line, `${locale}: the page's words are not taller than the line`).toBeGreaterThan(4);
   }
 });
