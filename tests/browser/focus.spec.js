@@ -372,7 +372,13 @@ walk(
           const round = radii(style).some((corner) => Number.parseFloat(corner) > 0);
           if (round) {
             const shipped = unlayered.filter((rule) => element.matches(rule));
-            if (shipped.length === 0) found.lost.push(named(element));
+            // A stop found round names its corners and whether it held the
+            // focus or a seat's, so a failure says which rule it met.
+            if (shipped.length === 0) {
+              const held = [":focus", ":focus-visible", `[${focus}]`].filter((state) => element.matches(state));
+              const active = document.activeElement ? named(document.activeElement) : "none";
+              found.lost.push(`${named(element)} (corners ${radii(style).join(" ")}; ${held.join(" ") || "no focus"}; active ${active})`);
+            }
             found.kept.push(...shipped);
           }
           const rules = focused.filter((rule) => element.matches(rule));
