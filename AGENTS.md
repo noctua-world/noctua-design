@@ -1200,28 +1200,14 @@ notice first and the content under it, which then leaves out an info glyph of it
 `tests/browser/footer.spec.js` reads both from the engine's own accessibility tree. Words alone are
 put away too on a line the script cuts or reads: the rule that lays them out as a line of text
 there weighs more than the one that puts the content away, so it leaves a line with a notice out,
-and matched there it drew them beside the notice and cut the line on them. **An expanded
-notice keeps its glyph on its first line.** Its words wrap, and a glyph centred against all of them
-stood beside the middle one. The notice is a grid whose first row is one line tall, or as tall as a
-glyph taller than the line, with the glyph centred in it and the words across it and the row
-under it, padded so their first line is centred there too: the glyph, that line and the expanding
-control share a centre however many lines follow, whatever box the glyph has, since nothing reads
-it, unless a page pads or borders the notice or makes the words taller than the line (below).
-**Those rules weigh what 0.4.0's `.nd-footer-line-notice` weighs** (`:where()` around the
-line), so a page's own alignment of the notice or of the glyph, its size on the glyph, and its
-padding on the words, its gap and its `justify-content` do what they did; written at the line's
-weight they beat the page's alignment, and a margin read off the glyph's `em` stood a glyph the page
-sized off its line. Only the row gap is held at the line's weight, because the words cross both rows
-and 0.4.0's one row had none. **What the grid does not keep of 0.4.0's flex row**, even on a notice
-of one line, since no box can stand its first line half a line down however many follow and also be
-that row: the words, padded to a line's height, no longer move where a page aligns them, and a
-page's baseline alignment stands the glyph on their first baseline as much lower; a page's
-`flex-direction` or `flex-wrap` on the notice, and its `flex` or an auto margin on the glyph or the
-words, place nothing; a page's padding or border on the notice stands outside the first row, so the
-glyph and the first line stand that much below the expanding control, where 0.4.0 held them inside
-one line's height; and words a page makes taller than the line start at the notice's top while the
-glyph stays in the middle of one line's height, where 0.4.0 centred the two together.
-`footer.spec.js` holds each of these against a page's rule linked after the sheets.
+and matched there it drew them beside the notice and cut the line on them. **An expanded notice
+is laid out as 0.4.0 laid it out**: a flex row whose glyph is centred against all its words, so
+beside the middle one once they wrap. A grid that held the glyph on the first line changed how
+0.4.0's markup is drawn with nothing asking for it, and a page's own rules for the row stopped
+placing what they placed, in a patch release. `footer.spec.js` holds the notice's boxes and its
+computed styles to 0.4.0's rules (`tests/browser/footer-0.4.0.css`), with a page's own rules on
+the notice, its glyph and its words, and holds a glyph a WebKit zoom is said around to its box and
+its place at a zoom of 1.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
@@ -2413,15 +2399,15 @@ anything.
   plays the tick's, said on each element around it; and each asks that a page's own weight outside
   a cascade layer that won in 0.4.0 still wins where the zoom is said. **Play a zoom under 1 as
   well as one over it**: WebKit's unzoomed `em` is under the step over a zoom of 1 and over it
-  under 1, so a rule that reads the smaller of the two reads the `em` at 1.75 alone. An expanded
-  notice's glyph once read its margin so with the attribute alone, and stood 2.67 pixels below its
-  first line in WebKitGTK 2.52 at 0.75, the zoom an X11 screen of 72 dots an inch gets, while
-  every play at 1.75 passed. **The play is not exact**: Chromium holds a font size over 1.75 as a
-  float, so `1em` times the zoom is a hair over the step, and a margin read off it by subtraction
-  fell a sixty-fourth of a pixel short, which the walk, holding a move to 0.01, calls a move.
-  WebKit, which keeps the unzoomed size, is exact. **So place a glyph without reading its box**:
-  that glyph is centred in a grid row one line tall now (`footer.css`), and no zoom, font size or
-  width a page gives it moves it off the middle of that row, where each of them moved the margin.
+  under 1, so a rule that reads the smaller of the two reads the `em` at 1.75 alone. A glyph's
+  margin once read so with the attribute alone, and stood the glyph 2.67 pixels off its place in
+  WebKitGTK 2.52 at 0.75, the zoom an X11 screen of 72 dots an inch gets, while every play at 1.75
+  passed. **The play is not exact**: Chromium holds a font size over 1.75 as a float, so `1em`
+  times the zoom is a hair over the step, and a margin read off it by subtraction fell a
+  sixty-fourth of a pixel short, which the walk, holding a move to 0.01, calls a move. WebKit,
+  which keeps the unzoomed size, is exact. **So place a glyph without reading its box**: a glyph
+  a row centres stays centred whatever zoom, font size or width a page gives it, where each of
+  them moved a margin read off the box.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

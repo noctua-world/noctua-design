@@ -19314,7 +19314,7 @@ impl Locale {
                     "Whether the line's notices are announced. On, `notice` is in a polite `role=\"status\"` that is on the page while it is empty. What the line holds is never announced."
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
-                    "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph. In an expanded line it comes first, its glyph beside its first line. Empty is no notice."
+                    "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, where `dist/footer-line.js` runs, cut words alone end in an ellipsis, and so do the words of a last element laid out as text. Words after an element end in none."
@@ -27188,7 +27188,7 @@ impl Locale {
                     "Se os avisos da linha são anunciados. Ligado, `notice` fica num `role=\"status\"` educado que está na página mesmo vazio. O que a linha contém nunca é anunciado."
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
-                    "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação. Numa linha expandida ele vem primeiro, com o glifo ao lado da primeira linha dele. Vazio não é aviso."
+                    "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação, e vem primeiro numa linha expandida. Vazio não é aviso."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "O que a linha contém. Todo desenho nela é um `Icon`. Numa linha `info` de uma linha, onde `dist/footer-line.js` roda, palavras sozinhas cortadas terminam em reticências, e as de um último elemento disposto como texto também. Após um elemento, não."
@@ -35214,7 +35214,7 @@ impl Locale {
                     "⟦Wheetheer thee liinee's nootiicees aaree aannoouunceed. OOn, `nootiicee` iis iin aa pooliitee `roolee=\"staatuus\"` thaat iis oon thee paagee whiilee iit iis eempty. Whaat thee liinee hoolds iis neeveer aannoouunceed.⟧"
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
-                    "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph. IIn aan eexpaandeed liinee iit coomees fiirst, iits glyph beesiidee iits fiirst liinee. EEmpty iis noo nootiicee.⟧"
+                    "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph, aand coomees fiirst iin aan eexpaandeed liinee. EEmpty iis noo nootiicee.⟧"
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`. OOn aa oonee-liinee `iinfoo` liinee, wheeree `diist/fooooteer-liinee.js` ruuns, cuut woords aaloonee eend iin aan eelliipsiis, aand soo doo thee woords oof aa laast eeleemeent laaiid oouut aas teext. Woords aafteer aan eeleemeent eend iin noonee.⟧"

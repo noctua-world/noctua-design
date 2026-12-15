@@ -64,7 +64,7 @@ expect = { attrs = { "data-nd-notice" = "true", "data-nd-expanded" = "true" }, v
 
 [[case]]
 name = "an expanded notice that wraps keeps its glyph first, beside its words"
-note = "The glyph and the words are the notice's two parts, in that order, so the stylesheet can put the glyph beside the first line however many follow."
+note = "The glyph and the words are the notice's two parts, in that order, so the words wrap beside the glyph and not under it, however many lines they take."
 props = { kind = "info", live = true, notice = "Saved. The change is kept, and this line says so until the next one arrives.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line" }
 children = "Ready"
 expect = { visible = [":scope > .nd-footer-line-notice > .nd-icon-glyph:first-child + .nd-footer-line-said:last-child", ":scope > .nd-footer-line-toggle"] }
