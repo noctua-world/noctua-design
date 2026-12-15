@@ -31,6 +31,12 @@ async function iconPage(page) {
 const WEBKIT_ZOOM = 1.75;
 
 /**
+ * And a zoom under 1, which WebKitGTK gives a page on an X11 screen of 72 dots
+ * an inch, where a glyph's unzoomed `1em` is over its step rather than under.
+ */
+const WEBKIT_ZOOM_UNDER_ONE = 0.75;
+
+/**
  * Every drawn glyph on the page, measured as it stands, then with
  * `data-nd-page-zoom` alone on the root, then with `--nd-page-zoom` alone,
  * then with the page saying its zoom (both) under WebKit's rule, played in
@@ -69,7 +75,7 @@ const WEBKIT_ZOOM = 1.75;
  * refuses the inline style that would carry it: each rule reads a zoom of 1
  * there, so every glyph keeps the box, the place and the weight it has with
  * nothing said, as Chromium draws it and under WebKit's rule played on both
- * sides. Without that reading, a rule's `var(--nd-page-zoom)` is invalid at
+ * sides, at 1.75 and at a zoom under 1. Without that reading, a rule's `var(--nd-page-zoom)` is invalid at
  * computed-value time, which is `unset`: a box of `auto`, and a line of 1, the
  * initial width, in place of 1.75 and of the tick's 5.
  *
@@ -86,7 +92,7 @@ const WEBKIT_ZOOM = 1.75;
  * the next frame, and the claim is about the layout the change itself makes.
  */
 async function underWebKitsZoom(page) {
-  return page.evaluate((zoom) => {
+  return page.evaluate(([zoom, under]) => {
     // `font` as well, for a shorthand whose longhands wait on a `var()`. An
     // `all` sets the longhand, which is read like any other.
     const declares = (style) =>
@@ -245,29 +251,38 @@ async function underWebKitsZoom(page) {
     // the `em`. An expanded notice's glyph on the footer page had that margin,
     // and stood 3.44 pixels above its first line with the attribute alone in
     // WebKitGTK 2.52 at 168 dots an inch, where with nothing said it is on it.
+    //
+    // AT A ZOOM OVER 1 AND AT ONE UNDER IT, since WebKit's unzoomed `em` is
+    // under the step over 1 and over it under 1: a rule that reads the smaller
+    // of the two reads the `em` at 1.75 alone. That glyph's margin, read so,
+    // stood it 2.67 pixels below its first line in WebKitGTK 2.52 at 0.75,
+    // the zoom it gives an X11 screen of 72 dots an inch.
+    //
     // The stroke width is not played: both sides read one width, which WebKit
     // zooms alike. Each glyph's inline style is put back as it was.
-    const inline = drawn.map(({ el }) => el.getAttribute("style"));
-    const unzoomed = drawn.map(({ el }) => Number.parseFloat(getComputedStyle(el).fontSize));
-    drawn.forEach(({ el, declared: shrinks }, index) => {
-      if (shrinks) el.style.setProperty("font-size", `${unzoomed[index] / zoom}px`, "important");
-    });
-    const small = {
-      around: drawn.map(({ el }) => around(el)),
-      sides: drawn.map(({ el }) => sides(el)),
-      lines: drawn.map(({ el }) => lines(el)),
-    };
-    root.setAttribute("data-nd-page-zoom", "");
-    zoomless.push(
-      ...[...movedSince(small.around), ...reboxedSince(small.sides), ...reweighedSince(small.lines)].map(
-        (seen) => `under WebKit's zoom, ${seen}`,
-      ),
-    );
-    root.removeAttribute("data-nd-page-zoom");
-    drawn.forEach(({ el }, index) => {
-      if (inline[index] === null) el.removeAttribute("style");
-      else el.setAttribute("style", inline[index]);
-    });
+    for (const at of [zoom, under]) {
+      const inline = drawn.map(({ el }) => el.getAttribute("style"));
+      const unzoomed = drawn.map(({ el }) => Number.parseFloat(getComputedStyle(el).fontSize));
+      drawn.forEach(({ el, declared: shrinks }, index) => {
+        if (shrinks) el.style.setProperty("font-size", `${unzoomed[index] / at}px`, "important");
+      });
+      const small = {
+        around: drawn.map(({ el }) => around(el)),
+        sides: drawn.map(({ el }) => sides(el)),
+        lines: drawn.map(({ el }) => lines(el)),
+      };
+      root.setAttribute("data-nd-page-zoom", "");
+      zoomless.push(
+        ...[...movedSince(small.around), ...reboxedSince(small.sides), ...reweighedSince(small.lines)].map(
+          (seen) => `under WebKit's zoom of ${at}, ${seen}`,
+        ),
+      );
+      root.removeAttribute("data-nd-page-zoom");
+      drawn.forEach(({ el }, index) => {
+        if (inline[index] === null) el.removeAttribute("style");
+        else el.setAttribute("style", inline[index]);
+      });
+    }
 
     // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
     root.style.setProperty("--nd-page-zoom", String(zoom));
@@ -296,7 +311,7 @@ async function underWebKitsZoom(page) {
       reweighed,
       unresolved: [...unresolved],
     };
-  }, WEBKIT_ZOOM);
+  }, [WEBKIT_ZOOM, WEBKIT_ZOOM_UNDER_ONE]);
 }
 
 // EVERY PAGE THE SIDEBAR LINKS: `PAGE` and the pages it leaves out, so no
