@@ -67,8 +67,9 @@ const WEBKIT_ZOOM = 1.75;
  *
  * NOR DOES `data-nd-page-zoom` WITH NO ZOOM REACHING IT, as where a policy
  * refuses the inline style that would carry it: each rule reads a zoom of 1
- * there, so every glyph keeps the box and the weight it has with nothing said.
- * Without that reading, a rule's `var(--nd-page-zoom)` is invalid at
+ * there, so every glyph keeps the box, the place and the weight it has with
+ * nothing said, as Chromium draws it and under WebKit's rule played on both
+ * sides. Without that reading, a rule's `var(--nd-page-zoom)` is invalid at
  * computed-value time, which is `unset`: a box of `auto`, and a line of 1, the
  * initial width, in place of 1.75 and of the tick's 5.
  *
@@ -184,11 +185,11 @@ async function underWebKitsZoom(page) {
       return `${side(style.get("width"))} by ${side(style.get("height"))}`;
     };
     const boxed = drawn.map(({ el }) => sides(el));
-    const reboxedSince = () =>
+    const reboxedSince = (than = boxed) =>
       drawn.flatMap(({ el }, index) => {
         const now = sides(el);
-        if (now === boxed[index]) return [];
-        return [`${el.getAttribute("data-nd-icon")} in "${owner(el)}": its box ${boxed[index]} -> ${now}`];
+        if (now === than[index]) return [];
+        return [`${el.getAttribute("data-nd-icon")} in "${owner(el)}": its box ${than[index]} -> ${now}`];
       });
 
     // The width each shape in a stroked glyph draws its line at, in the
@@ -200,10 +201,10 @@ async function underWebKitsZoom(page) {
         ? []
         : [...el.querySelectorAll("*")].filter((shape) => shape instanceof SVGGeometryElement).map(width);
     const weighed = drawn.map(({ el }) => lines(el));
-    const reweighedSince = () =>
+    const reweighedSince = (than = weighed) =>
       drawn.flatMap(({ el }, index) => {
         const now = lines(el);
-        const was = weighed[index];
+        const was = than[index];
         if (now.length === was.length && now.every((width, i) => Math.abs(width - was[i]) <= 0.01)) {
           return [];
         }
@@ -211,11 +212,11 @@ async function underWebKitsZoom(page) {
       });
 
     const before = drawn.map(({ el }) => around(el));
-    const movedSince = () => {
+    const movedSince = (than = before) => {
       const moved = [];
       drawn.forEach(({ el }, index) => {
         const now = around(el);
-        for (const [part, was] of Object.entries(before[index])) {
+        for (const [part, was] of Object.entries(than[index])) {
           const is = now[part];
           if (!was || !is) continue;
           if (was.some((value, i) => Math.abs(value - is[i]) > 0.01)) {
@@ -235,6 +236,38 @@ async function underWebKitsZoom(page) {
     root.setAttribute("data-nd-page-zoom", "");
     const zoomless = [...movedSince(), ...reboxedSince(), ...reweighedSince()];
     root.removeAttribute("data-nd-page-zoom");
+
+    // AND SO UNDER WEBKIT'S RULE, played on both sides of the comparison:
+    // each declared font size over the zoom, as below, read before any is
+    // written. In Chromium a glyph's `1em` is its step, so a rule under the
+    // attribute that reads the step in `rem`, which WebKit zooms, where the
+    // glyph is `1em`, which it does not, cannot be told from one that reads
+    // the `em`. An expanded notice's glyph on the footer page had that margin,
+    // and stood 3.44 pixels above its first line with the attribute alone in
+    // WebKitGTK 2.52 at 168 dots an inch, where with nothing said it is on it.
+    // The stroke width is not played: both sides read one width, which WebKit
+    // zooms alike. Each glyph's inline style is put back as it was.
+    const inline = drawn.map(({ el }) => el.getAttribute("style"));
+    const unzoomed = drawn.map(({ el }) => Number.parseFloat(getComputedStyle(el).fontSize));
+    drawn.forEach(({ el, declared: shrinks }, index) => {
+      if (shrinks) el.style.setProperty("font-size", `${unzoomed[index] / zoom}px`, "important");
+    });
+    const small = {
+      around: drawn.map(({ el }) => around(el)),
+      sides: drawn.map(({ el }) => sides(el)),
+      lines: drawn.map(({ el }) => lines(el)),
+    };
+    root.setAttribute("data-nd-page-zoom", "");
+    zoomless.push(
+      ...[...movedSince(small.around), ...reboxedSince(small.sides), ...reweighedSince(small.lines)].map(
+        (seen) => `under WebKit's zoom, ${seen}`,
+      ),
+    );
+    root.removeAttribute("data-nd-page-zoom");
+    drawn.forEach(({ el }, index) => {
+      if (inline[index] === null) el.removeAttribute("style");
+      else el.setAttribute("style", inline[index]);
+    });
 
     // The zoom alone, which no rule may read outside `[data-nd-page-zoom]`.
     root.style.setProperty("--nd-page-zoom", String(zoom));
