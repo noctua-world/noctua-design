@@ -1202,8 +1202,19 @@ put away too on a line the script cuts or reads: the rule that lays them out as 
 there weighs more than the one that puts the content away, so it leaves a line with a notice out,
 and matched there it drew them beside the notice and cut the line on them. **An expanded
 notice keeps its glyph on its first line.** Its words wrap, and a glyph centred against all of them
-stood beside the middle one. The glyph and the first line of the words are each centred in one
-line's height, as the expanding control is, so the three share a centre however many lines follow.
+stood beside the middle one. The notice is a grid whose first row is one line tall, or as tall as a
+glyph taller than the line, with the glyph centred in it and the words across it and the row
+under it, padded so their first line is centred there too: the glyph, that line and the expanding
+control share a centre however many lines follow, whatever box the glyph has, since nothing reads
+it. **Those rules weigh what 0.4.0's `.nd-footer-line-notice` weighs** (`:where()` around the
+line), so a page's own alignment of the notice or of the glyph, its size on the glyph and its
+padding on the words do what they did; written at the line's weight they beat the page's
+alignment, and a margin read off the glyph's `em` stood a glyph the page sized off its line. Only
+the row gap is held at the line's weight, because the words cross both rows and 0.4.0's one row had
+none. The words alone moved: padded to a line's height, they no longer move where a page aligns
+them on a notice of one line, since no box can stand its first line half a line down however many
+follow and also move with the page's alignment. `footer.spec.js` holds each of these against a
+page's rule linked after the sheets.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
@@ -2385,10 +2396,10 @@ anything.
   and after it, so a page's own rule that beat it still does. Nothing reads `--nd-page-zoom`
   without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
   `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
-  refuses the inline style carrying it, keeps every glyph's box and weight, and an expanded
-  notice's glyph its place: a bare `var()` is `unset` there, a box of `auto` and a line of 1. Not
-  `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit still
-  draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
+  refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
+  `unset` there, a box of `auto` and a line of 1. Not `--nd-zoom`, a `Lineage` camera's, and not
+  a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and its lines
+  heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
   at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
   WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`
@@ -2396,15 +2407,14 @@ anything.
   a cascade layer that won in 0.4.0 still wins where the zoom is said. **Play a zoom under 1 as
   well as one over it**: WebKit's unzoomed `em` is under the step over a zoom of 1 and over it
   under 1, so a rule that reads the smaller of the two reads the `em` at 1.75 alone. An expanded
-  notice's glyph read its margin so with the attribute alone, and stood 2.67 pixels below its
+  notice's glyph once read its margin so with the attribute alone, and stood 2.67 pixels below its
   first line in WebKitGTK 2.52 at 0.75, the zoom an X11 screen of 72 dots an inch gets, while
   every play at 1.75 passed. **The play is not exact**: Chromium holds a font size over 1.75 as a
   float, so `1em` times the zoom is a hair over the step, and a margin read off it by subtraction
   fell a sixty-fourth of a pixel short, which the walk, holding a move to 0.01, calls a move.
-  WebKit, which keeps the unzoomed size, is exact. So a rule that subtracts a glyph's zoomed box
-  reads the step in `rem` where the box is the step, and only where a zoom reaches it:
-  `var(--nd-page-zoom, 2) - var(--nd-page-zoom, 1)` is 1 where none does and 0 where one does
-  (`footer.css`).
+  WebKit, which keeps the unzoomed size, is exact. **So place a glyph without reading its box**:
+  that glyph is centred in a grid row one line tall now (`footer.css`), and no zoom, font size or
+  width a page gives it moves it off the middle of that row, where each of them moved the margin.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret
