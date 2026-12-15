@@ -84,7 +84,8 @@ pub fn Icon(
             stroke: if icon.filled { "none" } else { "currentColor" },
             // FROM THE SPEC, NOT FROM HERE. `spec/icons.toml` decides the
             // weight, and three places draw it: this body, the React one, and
-            // the documentation page's variant grid.
+            // the documentation page's variant grid. `icon-glyph.css`'s rule
+            // for a zoom a page says is keyed on this attribute's value.
             stroke_width: STROKE_WIDTH,
             stroke_linecap: "round",
             stroke_linejoin: "round",

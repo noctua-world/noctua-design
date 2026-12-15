@@ -54,3 +54,34 @@
 :where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
   height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
 }
+
+/* AND ITS LINES ARE THE WEIGHT `spec/icons.toml` GIVES, AS AT A ZOOM OF 1.
+ *
+ * WEBKIT ZOOMS A STROKE WIDTH ON THE OUTERMOST SVG, AND NOT THE SHAPES THAT
+ * DRAW IT. The root is a CSS box, so its `stroke-width` is zoomed as any
+ * length on a box is, the attribute `Icon` writes included. The shapes inside
+ * it are not zoomed: they inherit that width and draw it in units of the
+ * drawing's own 24-unit grid, which the box already scales by the zoom. So
+ * every line was the zoom times its weight, said or not: 3.07 units where the
+ * spec says 1.75 at a zoom of 1.75, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5, past the 6 at which its notch closes (`checkbox.css`).
+ * Chromium at a ratio of 1.75 draws 1.75 and 5.
+ *
+ * Where the page says its zoom, the root's width is the weight over that zoom,
+ * which WebKit zooms back to the weight: 1.75 and 5 units, measured as ink in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said on the root
+ * or on the glyph's parent. Only where the glyph's own attribute is the weight
+ * `Icon` writes, so a page's own attribute draws as it did, and at no
+ * specificity, so a page's own rule does too, outside a cascade layer; WebKit
+ * zooms either, as it did before. A component that gives its glyphs a weight
+ * of its own says it over the zoom beside its rule, as `checkbox.css` does for
+ * the tick. The weight is written twice here, and a test in
+ * `crates/noctua-design-emit` holds both to `spec/icons.toml`.
+ *
+ * A PAGE'S ZOOM, AND NOT A CSS `zoom` ON AN ELEMENT, which these rules are
+ * not for: under `zoom: 2` WebKitGTK 2.52 draws a body-step glyph at 18
+ * pixels and its line at 3.5 units, as 0.4.0 did, where Chromium draws 36 and
+ * 1.75. */
+:where([data-nd-page-zoom] .nd-icon-glyph[stroke-width="1.75"]) { /* allow-literal: the weight the generated `Icon` writes, `spec/icons.toml`'s `stroke_width` */
+  stroke-width: calc(1.75px / var(--nd-page-zoom, 1)); /* allow-literal: `spec/icons.toml`'s `stroke_width`, over the zoom the page says, which WebKit zooms back */
+}

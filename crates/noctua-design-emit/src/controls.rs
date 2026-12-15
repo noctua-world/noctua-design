@@ -13636,7 +13636,8 @@ const ICON_DIOXUS: &str = r#"    let root = format!("nd-icon-glyph {class}");
             stroke: if icon.filled { "none" } else { "currentColor" },
             // FROM THE SPEC, NOT FROM HERE. `spec/icons.toml` decides the
             // weight, and three places draw it: this body, the React one, and
-            // the documentation page's variant grid.
+            // the documentation page's variant grid. `icon-glyph.css`'s rule
+            // for a zoom a page says is keyed on this attribute's value.
             stroke_width: STROKE_WIDTH,
             stroke_linecap: "round",
             stroke_linejoin: "round",
@@ -13675,7 +13676,8 @@ const ICON_REACT: &str = r#"  const size_ = size ?? "medium";
     height: "1em",
     fill: icon.filled ? "currentColor" : "none",
     stroke: icon.filled ? "none" : "currentColor",
-    // See the Dioxus half: the weight is `spec/icons.toml`'s.
+    // See the Dioxus half: the weight is `spec/icons.toml`'s, and the
+    // sheet's rule for a zoom a page says is keyed on it.
     strokeWidth: ICON_STROKE_WIDTH,
     strokeLinecap: "round",
     strokeLinejoin: "round",

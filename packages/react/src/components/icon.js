@@ -34,7 +34,8 @@ export function Icon({ icon, label, size, className, ...rest }) {
     height: "1em",
     fill: icon.filled ? "currentColor" : "none",
     stroke: icon.filled ? "none" : "currentColor",
-    // See the Dioxus half: the weight is `spec/icons.toml`'s.
+    // See the Dioxus half: the weight is `spec/icons.toml`'s, and the
+    // sheet's rule for a zoom a page says is keyed on it.
     strokeWidth: ICON_STROKE_WIDTH,
     strokeLinecap: "round",
     strokeLinejoin: "round",
