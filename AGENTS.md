@@ -1146,7 +1146,11 @@ and the part's own `overflow`, or the page's in a layer or in none, wins over it
 the caller's to cut. **A line that fits cuts nothing.** A glyph draws past its advance, an italic
 f's hook, a J's tail, a mark above or below a letter, and a box cut at the edges of its own words
 cut that ink off a line with nothing to cut. So the part that gives way and a notice's words cut
-only where `dist/footer-line.js` has written `data-nd-cut`, and across the line only. **The part is
+only where `dist/footer-line.js` has written `data-nd-cut`, and across the line only. **A notice's
+words end in an ellipsis only there too**, and while the script reads the line: 0.4.0 wrote none on
+them, and written on every line it ended the words of a page that cuts them with an `overflow` of
+its own in an ellipsis with no script, where 0.4.0 cut them at their edge. `footer.spec.js` holds
+that line, with no script, to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). **The part is
 narrowed to the room left only there too**: narrowed and not cut, the words of one that draws a
 box of its own, a `Kbd`'s chip or a `Code`'s veil, ran out past its border on a page with no
 script. The script reads a line with `data-nd-measuring` on it, which narrows the part as a
