@@ -1873,7 +1873,8 @@ mod tests {
 
     /// The reader takes the top-level `outputs` object's keys and nothing
     /// else: not a key of the same name deeper down, not a path inside an
-    /// output, and a quote or a brace inside a key is text.
+    /// output, not a key of an object that comes after `outputs`, and a
+    /// quote or a brace inside a key is text.
     #[test]
     fn the_metafile_reader_takes_the_outputs_keys_alone() {
         assert_eq!(
@@ -1889,6 +1890,12 @@ mod tests {
                     "outputs": {"a\"{b}A.js": {"outputs": {"nor-this.js": []}}}}"#
             ),
             Some(vec!["a\"{b}A.js".to_owned()])
+        );
+        // esbuild writes `inputs` first; an object after `outputs` is read
+        // past as one before it is.
+        assert_eq!(
+            metafile_outputs(r#"{"outputs": {"a.js": {}}, "other": {"b.js": 1}}"#),
+            Some(vec!["a.js".to_owned()])
         );
         for broken in [
             r#"{"inputs": {}}"#,
