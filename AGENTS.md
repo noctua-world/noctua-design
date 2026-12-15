@@ -1206,15 +1206,22 @@ stood beside the middle one. The notice is a grid whose first row is one line ta
 glyph taller than the line, with the glyph centred in it and the words across it and the row
 under it, padded so their first line is centred there too: the glyph, that line and the expanding
 control share a centre however many lines follow, whatever box the glyph has, since nothing reads
-it. **Those rules weigh what 0.4.0's `.nd-footer-line-notice` weighs** (`:where()` around the
-line), so a page's own alignment of the notice or of the glyph, its size on the glyph and its
-padding on the words do what they did; written at the line's weight they beat the page's
-alignment, and a margin read off the glyph's `em` stood a glyph the page sized off its line. Only
-the row gap is held at the line's weight, because the words cross both rows and 0.4.0's one row had
-none. The words alone moved: padded to a line's height, they no longer move where a page aligns
-them on a notice of one line, since no box can stand its first line half a line down however many
-follow and also move with the page's alignment. `footer.spec.js` holds each of these against a
-page's rule linked after the sheets.
+it, unless a page pads or borders the notice or makes the words taller than the line (below).
+**Those rules weigh what 0.4.0's `.nd-footer-line-notice` weighs** (`:where()` around the
+line), so a page's own alignment of the notice or of the glyph, its size on the glyph, and its
+padding on the words, its gap and its `justify-content` do what they did; written at the line's
+weight they beat the page's alignment, and a margin read off the glyph's `em` stood a glyph the page
+sized off its line. Only the row gap is held at the line's weight, because the words cross both rows
+and 0.4.0's one row had none. **What the grid does not keep of 0.4.0's flex row**, even on a notice
+of one line, since no box can stand its first line half a line down however many follow and also be
+that row: the words, padded to a line's height, no longer move where a page aligns them, and a
+page's baseline alignment stands the glyph on their first baseline as much lower; a page's
+`flex-direction` or `flex-wrap` on the notice, and its `flex` or an auto margin on the glyph or the
+words, place nothing; a page's padding or border on the notice stands outside the first row, so the
+glyph and the first line stand that much below the expanding control, where 0.4.0 held them inside
+one line's height; and words a page makes taller than the line start at the notice's top while the
+glyph stays in the middle of one line's height, where 0.4.0 centred the two together.
+`footer.spec.js` holds each of these against a page's rule linked after the sheets.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
