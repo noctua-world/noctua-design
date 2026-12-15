@@ -369,7 +369,14 @@ walk(
         for (const element of document.querySelectorAll(selector)) {
           const style = getComputedStyle(element);
           if (draws(style)) continue;
-          const round = radii(style).some((corner) => Number.parseFloat(corner) > 0);
+          // A RADIO THE ENGINE DRAWS HAS THE ENGINE'S CORNERS. Chrome 158 gives a
+          // radio of the platform's appearance round corners whatever a rule
+          // says, an inline `!important` too, where Chrome 150 gave it none:
+          // corners no page's rule and no rule of the system's reaches, so they
+          // are no corners this walk asks about. It is still asked about its
+          // ring below.
+          const engines = element.matches('input[type="radio" i]') && style.appearance !== "none";
+          const round = !engines && radii(style).some((corner) => Number.parseFloat(corner) > 0);
           if (round) {
             const shipped = unlayered.filter((rule) => element.matches(rule));
             // A stop found round names its corners and whether it held the
