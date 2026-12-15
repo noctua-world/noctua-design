@@ -328,17 +328,27 @@
   margin-block: calc((var(--noctua-shell-line) - 1em) / 2); /* allow-literal: `1em` is the glyph's own height, which both bodies draw it at */
 }
 
-/* At a zoom a page says, the glyph's `em` is the one WebKit leaves unzoomed
-   (`icon-glyph.css`), so its height is read off the step both bodies draw it
-   at, in `rem`, which is zoomed: the small step, as `Icon { size: Small }`
-   draws it. A zoom said on any element around the glyph, the line and its
-   notice among them, reaches this as it reaches the box that sheet gives the
-   glyph: one given the zoomed box and the margin of its unzoomed `em` stands
-   off its first line. A font size a page gives this glyph moves it off the
-   line's centre here by half what it adds; where no zoom is said, it stays
-   centred. */
+/* At a zoom a page says, the glyph's box is `1em` times that zoom
+   (`icon-glyph.css`), its `em` being the one WebKit leaves unzoomed. The
+   margin is read off that box, or off the small step `Icon { size: Small }`
+   draws it at, in `rem`, where the box is larger. Where the zoom reaches the
+   glyph, the box is that step. Where the attribute is said and no zoom
+   reaches it, a zoom of 1, the box is the unzoomed `em`, under the step, and
+   the glyph stands where it does with nothing said; read off the step there,
+   it stood 3.44 pixels above its first line in WebKitGTK 2.52 at 168 dots an
+   inch. The step and not a box above it, because `1em` times the zoom is the
+   step only as exactly as a font size is held: Chromium, playing WebKit's rule
+   as `icon.spec.js` does, holds `16 / 1.75` as a float, and a margin read off
+   the box fell a sixty-fourth of a pixel short of the line's centre, where a
+   `rem` is exact. So where a font size a page gives this glyph makes its box
+   larger than the step, said or with no zoom reaching it, the glyph stands off
+   the line's centre by half what its box adds over the step; at the step or
+   under it, it is centred. A zoom said on any element around the glyph, the
+   line and its notice among them, reaches this as it reaches the box: one
+   given the zoomed box and the margin of its unzoomed `em` stands off its
+   first line. */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph[height="1em"]:where([data-nd-page-zoom] *) { /* allow-literal: the attribute the generated `Icon` writes */
-  margin-block: calc((var(--noctua-shell-line) - var(--noctua-size-small)) / 2);
+  margin-block: calc((var(--noctua-shell-line) - min(1em * var(--nd-page-zoom, 1), var(--noctua-size-small))) / 2); /* allow-literal: `1em` times the page's zoom is the box `icon-glyph.css` gives the glyph, and `--nd-page-zoom` the page's own, declared where it says its zoom */
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-footer-line-said {
