@@ -1952,10 +1952,10 @@ for (const width of [320, 1280]) {
     // one here is made long enough to wrap at every width.
     //
     // AND AT A FONT SIZE OF THE PAGE'S OWN, larger than the small step the line
-    // draws the glyph at, where no zoom is said: the margin that centres it is
-    // read off its own `1em` there, and off its box up to the step it is drawn
-    // at only under a zoom a page says (`footer.css`). At its step alone the
-    // two are one length, so a margin read off the step everywhere passed.
+    // draws the glyph at: the glyph is centred in a first row one line tall,
+    // whatever its box (`footer.css`). At its step alone, a place worked out
+    // from the step and one worked out from the box are one place, so a rule
+    // that read the step passed.
     await page.setViewportSize({ width, height: 900 });
     for (const locale of LOCALES) {
       await open(page, locale);
@@ -2016,26 +2016,23 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
 }) => {
   // ON THE LINE AND ON ITS NOTICE AS WELL AS ABOVE THEM. A zoom a page says on
   // any element around a glyph gives the glyph a box of `1em` times the zoom
-  // (`icon-glyph.css`), so the margin that centres it on the first line is
-  // read from the same element. Read only above the line, a zoom said on the
-  // line or its notice gave the glyph its zoomed box and the margin of its
-  // unzoomed `1em`: in WebKitGTK 2.52 at 1.75 its centre stood at 19.43
-  // pixels against a first line at 16.
+  // (`icon-glyph.css`), and the glyph is centred in a first row one line tall
+  // whatever its box (`footer.css`). Centred by a margin read off the zoom
+  // above the line, a zoom said on the line or its notice gave the glyph its
+  // zoomed box and the margin of its unzoomed `1em`: in WebKitGTK 2.52 at 1.75
+  // its centre stood at 19.43 pixels against a first line at 16.
   //
   // AND WITH THE ATTRIBUTE ALONE, no zoom reaching it, which is a zoom of 1:
-  // the glyph stands where it does with nothing said, whatever its box. Its
-  // margin is read off its `em` alone there (`footer.css`), and its box is the
-  // `em` WebKit leaves unzoomed, under the step at a zoom over 1 and over it
-  // under 1. Read off the step alone, which WebKit zooms, the glyph stood 3.44
-  // pixels above its first line in WebKitGTK 2.52 at 168 dots an inch; read
-  // off the smaller of its box and the step, 2.67 below it at 0.75, where the
-  // play at 1.75 alone passed.
+  // the glyph stands where it does with nothing said, and its box is the `em`
+  // WebKit leaves unzoomed, under the step at a zoom over 1 and over it under
+  // 1. A margin read off the step, which WebKit zooms, stood it 3.44 pixels
+  // above its first line in WebKitGTK 2.52 at 168 dots an inch; one read off
+  // the smaller of its box and the step, 2.67 below it at 0.75, where the play
+  // at 1.75 alone passed.
   //
-  // AT A FONT SIZE OF THE PAGE'S OWN AS WELL, under the step and over it.
-  // Where the zoom is said, a box at the step or under it is centred, and one
-  // over it stands off the line's centre by half what it adds over the step,
-  // as `footer.css` says; with the attribute alone, it stands where it does
-  // with nothing said.
+  // AT A FONT SIZE OF THE PAGE'S OWN AS WELL, under the step and over it, and
+  // centred at each, said or not. A margin read off the step stood a box over
+  // it off the line's centre by half what it added over the step.
   //
   // WEBKIT'S RULE PLAYED, as `icon.spec.js` plays it, since nothing this suite
   // runs is WebKit: each glyph of the line is given its own font size over the
@@ -2114,10 +2111,12 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
     const nothing = (zoom, own) => seen.unsaid.find((at) => at.zoom === zoom && at.own === own);
     for (const at of seen.unsaid) {
       const where = `${locale}, nothing said at ${at.zoom}${at.own === null ? "" : `, at a font size of ${at.own}`}`;
-      // The size WebKit draws a glyph at where nothing is said, centred by the
-      // margin 0.4.0 reads off its `em`.
+      // The size WebKit draws a glyph at where nothing is said, centred in the
+      // first row: a line tall, or as tall as a glyph taller than the line, as
+      // 0.4.0's notice grew for one, which a font size of the page's own over
+      // the step is under a zoom under 1 here.
       expect(at.box, `${where}: the glyph is not the size WebKit draws`).toBeCloseTo((at.own ?? step) / at.zoom, 1);
-      expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
+      expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(Math.max(line, at.box) / 2, 0);
       expect(at.first, `${where}: the first line of words is not on the first line`).toBeCloseTo(line / 2, 0);
     }
     const places = ["the root", "the footer", "the line", "the notice"];
@@ -2127,14 +2126,11 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
       const where =
         `${locale}, ${how} on ${at.where} at ${at.zoom}` + (at.own === null ? "" : `, at a font size of ${at.own}`);
       if (at.zoomed) {
-        // Said, the size of the same font size given to text, and off the
-        // line's centre by half what its box adds over the step.
+        // Said, the size of the same font size given to text, and centred on
+        // the first line whatever that size.
         const size = at.own ?? step;
         expect(at.box, `${where}: the glyph is not the size it is with the zoom said`).toBeCloseTo(size, 1);
-        expect(at.glyph, `${where}: the glyph is not where its box puts it on the first line`).toBeCloseTo(
-          line / 2 + Math.max(0, size - step) / 2,
-          0,
-        );
+        expect(at.glyph, `${where}: the glyph is not on the first line`).toBeCloseTo(line / 2, 0);
       } else {
         // With no zoom, the size and the place it has where nothing is said.
         const unsaid = nothing(at.zoom, at.own);
@@ -2152,5 +2148,148 @@ test("an expanded notice keeps its glyph on its first line at a WebKit zoom said
     // unzoomed box is over its step by more than the half pixel.
     const under = nothing(WEBKIT_ZOOM_UNDER_ONE, null);
     expect(under.box - step, `${locale}: under a zoom of 1, the glyph's box is not over its step`).toBeGreaterThan(1);
+    // AND ONE GLYPH TALLER THAN THE LINE, so the first row is asked to grow.
+    const tall = nothing(WEBKIT_ZOOM_UNDER_ONE, larger);
+    expect(tall.box - line, `${locale}: no glyph here is taller than the line`).toBeGreaterThan(1);
+  }
+});
+
+/**
+ * Rules a page may have written for 0.4.0's notice, its glyph or its words,
+ * each linked after the system's sheets, as a page links its own.
+ */
+const PAGE_RULES = [
+  ["nothing", ""],
+  ["its own alignment of the notice", ".nd-footer .nd-footer-line-notice { align-items: flex-end; }"],
+  ["its own alignment of the glyph", ".nd-footer-line-notice > svg { align-self: flex-end; }"],
+  [
+    "its own width and height on the glyph",
+    ".nd-footer-line-notice > svg { width: var(--noctua-space-6); height: var(--noctua-space-6); }",
+  ],
+  [
+    "a font size of its own taller than the line",
+    ".nd-footer-line-notice > svg.nd-icon-glyph[data-nd-size] { font-size: calc(var(--noctua-shell-line) + var(--noctua-space-2)); }",
+  ],
+  ["its own padding on the words", ".nd-footer-line-said { padding-block: 0; }"],
+  ["its own gap", ".nd-footer-line-notice { gap: var(--noctua-space-1); }"],
+  ["its own justify-content", ".nd-footer .nd-footer-line-notice { justify-content: flex-end; }"],
+];
+
+test("a page's own rule places and sizes an expanded notice's glyph as it did in 0.4.0", async ({ page }) => {
+  // AT THE WEIGHT OF 0.4.0'S RULE FOR THE NOTICE, so a page's rule that placed
+  // or sized the glyph in 0.4.0 does still (`footer.css`). At the line's
+  // weight, the rules that keep the glyph on its first line beat a page's
+  // alignment of the notice, and a margin read off the glyph's `em` stood a
+  // glyph the page sized off its line and swallowed the page's `align-self` on
+  // it: in Chromium and in WebKitGTK 2.52 at a zoom of 1, a page's `flex-end`
+  // left the glyph's centre at 16 pixels in a line of 32, where 0.4.0 drew it
+  // at 24, and a glyph the page made 24 pixels tall stood at 20, where 0.4.0
+  // centred it at 16.
+  //
+  // On a notice of one line, whose first row is 0.4.0's one row, and on one of
+  // many lines, where the glyph keeps the first row. A glyph taller than the
+  // line makes the first row as tall as itself, as it made 0.4.0's notice. The
+  // page's padding on the words wins over theirs, its gap spaces the glyph from
+  // the words and nothing else, and its `justify-content` puts both at the
+  // end, as in 0.4.0.
+  //
+  // WHAT IS NOT 0.4.0'S, AND SAID: the words' first line stays in the middle of
+  // the first row whatever the page aligns, since they are padded so that line
+  // is half a line down however many follow.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const locale of LOCALES) {
+    await open(page, locale);
+    const line = await token(page, "--noctua-shell-line");
+    const gap = await token(page, "--noctua-space-1");
+    const pad = await token(page, "--noctua-space-2");
+    const sized = await token(page, "--noctua-space-6");
+    const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+    await grown.scrollIntoViewIfNeeded();
+    const seen = await grown.evaluate(async (root, rules) => {
+      const notice = root.querySelector(".nd-footer-line-notice");
+      const glyph = notice.querySelector(":scope > .nd-icon-glyph");
+      const said = notice.querySelector(":scope > .nd-footer-line-said");
+      const words = said.textContent;
+      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const readings = [];
+      for (const [name, rule] of rules) {
+        const sheet = document.createElement("style");
+        sheet.textContent = rule;
+        document.head.append(sheet);
+        for (const many of [false, true]) {
+          said.textContent = many ? Array(12).fill(words).join(" ") : words;
+          await frame();
+          const top = root.getBoundingClientRect().top;
+          const box = glyph.getBoundingClientRect();
+          const around = notice.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(said);
+          const lines = [...range.getClientRects()];
+          readings.push({
+            name,
+            many,
+            lines: new Set(lines.map((rect) => Math.round(rect.top))).size,
+            box: box.height,
+            glyph: box.top + box.height / 2 - top,
+            first: lines[0].top + lines[0].height / 2 - top,
+            leading: Number.parseFloat(getComputedStyle(said).lineHeight),
+            notice: around.height,
+            between: lines[0].left - box.right,
+            end: around.right - Math.max(...lines.map((rect) => rect.right)),
+          });
+        }
+        sheet.remove();
+      }
+      said.textContent = words;
+      return readings;
+    }, PAGE_RULES);
+    expect(seen.map((at) => at.name)).toEqual(PAGE_RULES.flatMap(([name]) => [name, name]));
+    const plain = (many) => seen.find((at) => at.name === "nothing" && at.many === many);
+    for (const at of seen) {
+      const where = `${locale}, ${at.name}, ${at.many ? "on many lines" : "on one line"}`;
+      if (at.many) expect(at.lines, `${where}: the notice took one line, so this asks nothing`).toBeGreaterThan(2);
+      else expect(at.lines, `${where}: the notice is not one line, so this asks nothing`).toBe(1);
+      // The first row: a line tall, or as tall as a glyph taller than it.
+      const row = Math.max(line, at.box);
+      const centre = {
+        "its own alignment of the notice": row - at.box / 2,
+        "its own alignment of the glyph": row - at.box / 2,
+      }[at.name] ?? row / 2;
+      expect(at.glyph, `${where}: the glyph is not where the page's rule puts it in the first row`).toBeCloseTo(centre, 0);
+      if (at.name === "its own width and height on the glyph") {
+        expect(at.box, `${where}: the page's height is not the glyph's`).toBeCloseTo(sized, 1);
+      }
+      if (at.name === "a font size of its own taller than the line") {
+        expect(at.box - line, `${where}: the glyph is not taller than the line`).toBeGreaterThan(4);
+        if (!at.many) expect(at.notice, `${where}: the notice is not as tall as the glyph`).toBeCloseTo(at.box, 0);
+      }
+      if (at.name === "its own padding on the words") {
+        // Many lines fill the notice from its top once the page's padding wins,
+        // the first of them half its own height down.
+        if (at.many) expect(at.first, `${where}: the words kept their own padding`).toBeCloseTo(at.leading / 2, 0);
+        else expect(at.first, `${where}: the words are not in the middle of the line`).toBeCloseTo(line / 2, 0);
+      } else {
+        // Not 0.4.0's: in the middle of the first row whatever the page aligns.
+        const first = at.many ? line / 2 : row / 2;
+        expect(at.first, `${where}: the first line of words is not on the first row`).toBeCloseTo(first, 0);
+      }
+      if (at.name === "its own gap") {
+        expect(at.between, `${where}: the page's gap is not between the glyph and the words`).toBeCloseTo(gap, 0);
+        expect(at.notice, `${where}: the page's gap made the notice taller`).toBeCloseTo(plain(at.many).notice, 0);
+      } else {
+        expect(at.between, `${where}: the words are not a gap after the glyph`).toBeCloseTo(pad, 0);
+      }
+      if (at.name === "its own justify-content") {
+        // Words that wrap fill the row, and leave the page's justify-content
+        // nothing to place, as in 0.4.0.
+        const end = at.many ? plain(true).end : pad;
+        expect(at.end, `${where}: the page's justify-content did not put the words at the end`).toBeCloseTo(end, 0);
+      }
+    }
+    // A FLOOR, so a page's `flex-end` asks a place the line's own centre is not.
+    expect(line - plain(false).box, `${locale}: the glyph fills its line`).toBeGreaterThan(4);
+    expect(sized - plain(false).box, `${locale}: the page's size is the glyph's own`).toBeGreaterThan(4);
+    expect(gap, `${locale}: the page's gap is the notice's own`).not.toBeCloseTo(pad, 0);
+    expect(line - plain(true).leading, `${locale}: the words' padding is no length`).toBeGreaterThan(2);
   }
 });

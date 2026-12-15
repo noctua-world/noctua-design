@@ -248,14 +248,15 @@ async function underWebKitsZoom(page) {
     // written. In Chromium a glyph's `1em` is its step, so a rule under the
     // attribute that reads the step in `rem`, which WebKit zooms, where the
     // glyph is `1em`, which it does not, cannot be told from one that reads
-    // the `em`. An expanded notice's glyph on the footer page had that margin,
-    // and stood 3.44 pixels above its first line with the attribute alone in
-    // WebKitGTK 2.52 at 168 dots an inch, where with nothing said it is on it.
+    // the `em`. An expanded notice's glyph on the footer page once had that
+    // margin, and stood 3.44 pixels above its first line with the attribute
+    // alone in WebKitGTK 2.52 at 168 dots an inch, where with nothing said it
+    // is on it.
     //
     // AT A ZOOM OVER 1 AND AT ONE UNDER IT, since WebKit's unzoomed `em` is
     // under the step over 1 and over it under 1: a rule that reads the smaller
-    // of the two reads the `em` at 1.75 alone. That glyph's margin, read so,
-    // stood it 2.67 pixels below its first line in WebKitGTK 2.52 at 0.75,
+    // of the two reads the `em` at 1.75 alone. That glyph's margin, once read
+    // so, stood it 2.67 pixels below its first line in WebKitGTK 2.52 at 0.75,
     // the zoom it gives an X11 screen of 72 dots an inch.
     //
     // The stroke width is not played: both sides read one width, which WebKit
