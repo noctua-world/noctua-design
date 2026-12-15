@@ -49,6 +49,47 @@ fn carried_faces(root: &Path, failures: &mut Vec<String>) -> Result<(), String> 
 /// A summary of what failed. Individual failures are printed as they are found,
 /// so one run reports everything rather than stopping at the first.
 pub(crate) fn run(root: &Path, spec_path: &Path, spec_only: bool) -> Result<(), String> {
+    gate(
+        spec_only,
+        || specification(root, spec_path),
+        |failures| workspace(root, failures),
+        || crate::sweep::after_a_passing_check(root),
+    )
+}
+
+/// The gate's stages in its order: `specification`, then `workspace` unless
+/// the run is a `part` of the gate — `--spec-only` — then the [`verdict`],
+/// which sweeps after a whole run that passed.
+///
+/// **One flag decides both what runs and whether the build directory is
+/// swept**, here and nowhere else, so no run sweeps after writing down only a
+/// part of the gate's builds.
+///
+/// # Errors
+///
+/// What `specification` could not read, or what the verdict returns.
+fn gate(
+    part: bool,
+    specification: impl FnOnce() -> Result<Vec<String>, String>,
+    workspace: impl FnOnce(&mut Vec<String>),
+    sweep: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    let mut failures = specification()?;
+    if !part {
+        workspace(&mut failures);
+    }
+    verdict(&failures, part, sweep)
+}
+
+/// The gates `--spec-only` runs alone: the specification, the source gates,
+/// the references, the generated output, the carried faces, the vendored
+/// corpus and the consumer outside the workspace.
+///
+/// # Errors
+///
+/// Where something a gate reads cannot be read. A gate that fails is a
+/// returned failure, so the remaining gates still run.
+fn specification(root: &Path, spec_path: &Path) -> Result<Vec<String>, String> {
     let mut failures: Vec<String> = Vec::new();
 
     ui::heading("specification");
@@ -118,13 +159,7 @@ pub(crate) fn run(root: &Path, spec_path: &Path, spec_only: bool) -> Result<(), 
         failures.push("the external consumer".to_owned());
     }
 
-    if !spec_only {
-        workspace(root, &mut failures);
-    }
-
-    verdict(&failures, spec_only, || {
-        crate::sweep::after_a_passing_check(root)
-    })
+    Ok(failures)
 }
 
 /// The gates over the whole workspace, which `--spec-only` does not run:
@@ -891,6 +926,71 @@ mod tests {
             refused.is_err_and(|why| why.contains("a refusal")),
             "a sweep that refused passed the run"
         );
+    }
+
+    /// The flag that leaves the workspace's gates out of a run is the one
+    /// that keeps the sweep from it: a part of the gate — `--spec-only` —
+    /// runs the specification's gates alone and sweeps nothing, whatever they
+    /// found, where it would otherwise write down only its own builds and
+    /// remove the rest; a whole run runs both and sweeps where both passed;
+    /// and gates that could not read what they check stop the run there.
+    #[test]
+    fn a_part_of_the_gate_runs_that_part_and_sweeps_nothing() {
+        // A whole run or a part, the stage that fails ("unread": the
+        // specification's could not read what it checks), the stages that
+        // ran, and whether the run passed.
+        let cases: [(bool, Option<&str>, &[&str], bool); 8] = [
+            (false, None, &["specification", "workspace", "sweep"], true),
+            (
+                false,
+                Some("specification"),
+                &["specification", "workspace"],
+                false,
+            ),
+            (
+                false,
+                Some("workspace"),
+                &["specification", "workspace"],
+                false,
+            ),
+            (false, Some("unread"), &["specification"], false),
+            (true, None, &["specification"], true),
+            (true, Some("specification"), &["specification"], false),
+            (true, Some("workspace"), &["specification"], true),
+            (true, Some("unread"), &["specification"], false),
+        ];
+        for (part, failing, expected, passes) in cases {
+            let ran = std::cell::RefCell::new(Vec::new());
+            let stage = |name: &'static str| {
+                ran.borrow_mut().push(name);
+                if failing == Some(name) {
+                    vec![format!("{name} failed")]
+                } else {
+                    Vec::new()
+                }
+            };
+            let verdict = super::gate(
+                part,
+                || {
+                    let found = stage("specification");
+                    if failing == Some("unread") {
+                        Err("the spec could not be read".to_owned())
+                    } else {
+                        Ok(found)
+                    }
+                },
+                |failures| failures.extend(stage("workspace")),
+                || {
+                    ran.borrow_mut().push("sweep");
+                    Ok(())
+                },
+            );
+            assert_eq!(
+                (ran.take().as_slice(), verdict.is_ok()),
+                (expected, passes),
+                "a run of a part of the gate: {part}, where {failing:?} fails"
+            );
+        }
     }
 
     /// The consumer is held to empty each directory it writes before it
