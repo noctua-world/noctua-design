@@ -331,9 +331,13 @@
 /* At a zoom a page says, the glyph's `em` is the one WebKit leaves unzoomed
    (`icon-glyph.css`), so its height is read off the step both bodies draw it
    at, in `rem`, which is zoomed: the small step, as `Icon { size: Small }`
-   draws it. A font size a page gives this glyph moves it off the line's centre
-   here by half what it adds; where no zoom is said, it stays centred. */
-:where([data-nd-page-zoom]) .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph[height="1em"] { /* allow-literal: the attribute the generated `Icon` writes */
+   draws it. A zoom said on any element around the glyph, the line and its
+   notice among them, reaches this as it reaches the box that sheet gives the
+   glyph: one given the zoomed box and the margin of its unzoomed `em` stands
+   off its first line. A font size a page gives this glyph moves it off the
+   line's centre here by half what it adds; where no zoom is said, it stays
+   centred. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice > .nd-icon-glyph[height="1em"]:where([data-nd-page-zoom] *) { /* allow-literal: the attribute the generated `Icon` writes */
   margin-block: calc((var(--noctua-shell-line) - var(--noctua-size-small)) / 2);
 }
 
