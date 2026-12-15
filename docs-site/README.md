@@ -55,9 +55,11 @@ the packages ship, `docs-site/dist/` is this site's own output, and
   shipped them all. `build:example` empties the directory before esbuild writes it,
   and `cargo xtask docs` copies only the files the metafile esbuild writes beside
   them (`--metafile`) says its build wrote — a bundle that metafile does not
-  account for is treated as absent.
-  `../tests/browser/example-bundle.spec.js` holds the script to the first, and a
-  test in `src/main.rs` holds the site build to the second.
+  account for is treated as absent, and the implementation switch asks the same
+  question, so it is offered exactly where the bundle is shipped.
+  `../tests/browser/example-bundle.spec.js` holds the script to the first, and
+  tests in `src/main.rs` hold the site build to the second and the switch to the
+  copy's answer.
 - **The owl model is NonCommercial.** `../assets/vendor/owl/` is CC BY-NC 4.0. It is
   copied into `docs-site/dist/` and never into `../dist/`, so no consumer of the
   packages receives a byte of it — and the day anything documented here is sold, it

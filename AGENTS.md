@@ -267,11 +267,12 @@ of what is in it and never removes a file from the directory it writes, so the b
 used to keep every chunk every build had written, and the site shipped them all.
 `pnpm --filter @noctua-world/docs-site run build:example` empties the directory before esbuild
 writes it, and `cargo xtask docs` copies only the files the metafile esbuild writes beside them
-(`--metafile`) names — a bundle that metafile does not account for is treated as absent.
-`tests/browser/example-bundle.spec.js` holds the script to the first, and a test in
-`docs-site/src/main.rs` the site build to the second. Every other directory a verb generates is
-bounded already: `docs-site/dist/` is removed before each site build, and Playwright empties
-`test-results/` before each run.
+(`--metafile`) names — a bundle that metafile does not account for is treated as absent, and the
+implementation switch asks the same question, so it is offered exactly where the bundle is shipped.
+`tests/browser/example-bundle.spec.js` holds the script to the first, and tests in
+`docs-site/src/main.rs` hold the site build to the second and the switch to the copy's answer.
+Every other directory a verb generates is bounded already: `docs-site/dist/` is removed before
+each site build, and Playwright empties `test-results/` before each run.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on

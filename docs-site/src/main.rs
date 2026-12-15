@@ -55,7 +55,7 @@ const BOOTSTRAP: &str = include_str!("../../dist/bootstrap.html");
 const PRELOAD: &str = include_str!("../../dist/preload.html");
 
 fn main() -> Result<(), String> {
-    let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+    let root = checkout();
     let out = root.join("docs-site/dist");
 
     if out.exists() {
@@ -168,13 +168,30 @@ fn main() -> Result<(), String> {
 /// rule this codebase states in three other places. So the build asks once, and
 /// a site built without the bundle carries no switch at all.
 ///
-/// It asks [`react_bundle`], which is what [`copy_react`] copies by, so the
-/// switch is offered exactly where the bundle it loads was shipped.
+/// It asks [`offers_react`] of the checkout the site is built from, which
+/// asks what [`copy_react`] copies by, so the switch is offered exactly where
+/// the bundle it loads was shipped.
 pub(crate) fn react_available() -> bool {
     static KNOWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *KNOWN.get_or_init(|| {
-        react_bundle(&PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).join(REACT)).is_ok()
-    })
+    *KNOWN.get_or_init(|| offers_react(&checkout()))
+}
+
+/// Whether a site built from the checkout at `root` offers the implementation
+/// switch: exactly where [`copy_react`] ships a bundle from it, because both
+/// ask [`react_bundle`].
+///
+/// Its own function, taking the checkout, because [`react_available`] keeps
+/// one answer for the life of the process and reads the real checkout, so no
+/// test can hand it a directory. A test hands this one checkouts that hold
+/// each kind of bundle, and holds its answer to what the copy ships.
+fn offers_react(root: &Path) -> bool {
+    react_bundle(&root.join(REACT)).is_ok()
+}
+
+/// The checkout the site is built from: the repository root, which holds
+/// `docs-site`.
+fn checkout() -> PathBuf {
+    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
 }
 
 /// Where esbuild writes the React bundle, from the repository root.
@@ -1808,6 +1825,70 @@ mod tests {
             );
             assert!(!out.join("assets/react").exists(), "{case}");
         }
+    }
+
+    /// **The implementation switch is offered exactly where the bundle it
+    /// loads is shipped.**
+    ///
+    /// `react_available` keeps one answer for the process, read from the real
+    /// checkout, so this asks `offers_react`, which it answers by, of
+    /// checkouts that hold each kind of bundle, and holds the answer to what
+    /// `copy_react` ships from the same checkout. The entry with no metafile
+    /// beside it is the one an esbuild run by hand without `--metafile`
+    /// leaves: a check that the entry exists offers the switch there, and the
+    /// copy ships nothing for it to load.
+    #[test]
+    fn the_switch_is_offered_exactly_where_the_bundle_is_shipped() {
+        for (case, meta, files, shipped) in [
+            (
+                "one build",
+                Some(ONE_BUILD),
+                &["example-react.js", "chunk-NEWHASH.js"][..],
+                true,
+            ),
+            (
+                "one build beside an earlier chunk",
+                Some(ONE_BUILD),
+                &["example-react.js", "chunk-NEWHASH.js", "chunk-OLDHASH.js"][..],
+                true,
+            ),
+            (
+                "an entry with no metafile",
+                None,
+                &["example-react.js", "chunk-NEWHASH.js"][..],
+                false,
+            ),
+            (
+                "an entry whose chunk is gone",
+                Some(ONE_BUILD),
+                &["example-react.js"][..],
+                false,
+            ),
+            (
+                "a metafile and nothing it names",
+                Some(ONE_BUILD),
+                &[][..],
+                false,
+            ),
+        ] {
+            let scratch = Scratch::new("react-switch");
+            bundle(&scratch.0, meta, files);
+            let copied = copy_react(&scratch.0, &scratch.0.join("dist")).expect("the copy");
+            // The copy first, so a case that does not ship or refuse what it
+            // says cannot pass for the switch's.
+            assert_eq!(copied > 0, shipped, "{case}: the copy");
+            assert_eq!(
+                offers_react(&scratch.0),
+                shipped,
+                "{case}: the switch and the bundle the site ships disagree"
+            );
+        }
+        let none = Scratch::new("react-switch-none");
+        assert_eq!(copy_react(&none.0, &none.0.join("dist")), Ok(0));
+        assert!(
+            !offers_react(&none.0),
+            "the switch is offered with no bundle"
+        );
     }
 
     /// The reader takes the top-level `outputs` object's keys and nothing
