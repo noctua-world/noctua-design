@@ -1090,6 +1090,7 @@ fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use noctua_design_scratch::Scratch;
 
     #[test]
     fn every_page_builds_in_every_locale() {
@@ -1676,28 +1677,6 @@ mod tests {
             .collect()
     }
 
-    /// A directory of one test's own under the system's temporary directory,
-    /// removed when it goes out of scope, however the test ended.
-    struct Scratch(PathBuf);
-
-    impl Scratch {
-        /// Made new: whatever was at the name before is removed and the
-        /// directory is created, not found, so it is this test's alone.
-        fn new(name: &str) -> Self {
-            let path =
-                std::env::temp_dir().join(format!("nd-docs-site-{name}-{}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&path);
-            std::fs::create_dir(&path).expect("a scratch directory of this test's own");
-            Self(path)
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
     /// A React bundle in `root`: `files` in its directory, beside `meta` as
     /// the metafile of the build that wrote it where there is one.
     fn bundle(root: &Path, meta: Option<&str>, files: &[&str]) {
@@ -1744,9 +1723,9 @@ mod tests {
     /// beside the two this build did: copying the directory ships four.
     #[test]
     fn the_site_ships_the_react_bundle_its_last_build_wrote_and_nothing_older() {
-        let scratch = Scratch::new("react-stale");
+        let scratch = Scratch::new("docs-site-react-stale");
         bundle(
-            &scratch.0,
+            scratch.path(),
             Some(ONE_BUILD),
             &[
                 "example-react.js",
@@ -1755,8 +1734,8 @@ mod tests {
                 "heavy-code-OLDHASH.js",
             ],
         );
-        let out = scratch.0.join("dist");
-        let copied = copy_react(&scratch.0, &out).expect("the bundle copies");
+        let out = scratch.path().join("dist");
+        let copied = copy_react(scratch.path(), &out).expect("the bundle copies");
 
         let shipped: std::collections::BTreeSet<String> =
             std::fs::read_dir(out.join("assets/react"))
@@ -1811,15 +1790,15 @@ mod tests {
                 &["example-react.js"][..],
             ),
         ] {
-            let scratch = Scratch::new("react-refused");
-            bundle(&scratch.0, meta, files);
+            let scratch = Scratch::new("docs-site-react-refused");
+            bundle(scratch.path(), meta, files);
             assert!(
-                react_bundle(&scratch.0.join(REACT)).is_err(),
+                react_bundle(&scratch.path().join(REACT)).is_err(),
                 "{case}: a bundle was found"
             );
-            let out = scratch.0.join("dist");
+            let out = scratch.path().join("dist");
             assert_eq!(
-                copy_react(&scratch.0, &out).expect("no bundle is not a failure"),
+                copy_react(scratch.path(), &out).expect("no bundle is not a failure"),
                 0,
                 "{case}: files were copied"
             );
@@ -1871,22 +1850,23 @@ mod tests {
                 false,
             ),
         ] {
-            let scratch = Scratch::new("react-switch");
-            bundle(&scratch.0, meta, files);
-            let copied = copy_react(&scratch.0, &scratch.0.join("dist")).expect("the copy");
+            let scratch = Scratch::new("docs-site-react-switch");
+            bundle(scratch.path(), meta, files);
+            let copied =
+                copy_react(scratch.path(), &scratch.path().join("dist")).expect("the copy");
             // The copy first, so a case that does not ship or refuse what it
             // says cannot pass for the switch's.
             assert_eq!(copied > 0, shipped, "{case}: the copy");
             assert_eq!(
-                offers_react(&scratch.0),
+                offers_react(scratch.path()),
                 shipped,
                 "{case}: the switch and the bundle the site ships disagree"
             );
         }
-        let none = Scratch::new("react-switch-none");
-        assert_eq!(copy_react(&none.0, &none.0.join("dist")), Ok(0));
+        let none = Scratch::new("docs-site-react-switch-none");
+        assert_eq!(copy_react(none.path(), &none.path().join("dist")), Ok(0));
         assert!(
-            !offers_react(&none.0),
+            !offers_react(none.path()),
             "the switch is offered with no bundle"
         );
     }

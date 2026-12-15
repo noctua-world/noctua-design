@@ -146,8 +146,8 @@ mod tests {
     /// and a stale file nothing copies.
     #[test]
     fn a_copy_that_differs_is_missing_or_is_stale_is_named() {
-        let scratch = std::env::temp_dir().join(format!("nd-faces-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&scratch);
+        let made = noctua_design_scratch::Scratch::new("faces-copies");
+        let scratch = made.path();
         std::fs::create_dir_all(scratch.join("from")).expect("mkdir");
         std::fs::write(scratch.join("from/A.woff2"), b"a face").expect("a source");
         std::fs::write(scratch.join("from/B.woff2"), b"another").expect("a source");
@@ -157,21 +157,20 @@ mod tests {
         ];
         let dirs = BTreeSet::from(["to/fonts".to_owned()]);
 
-        assert_eq!(copy(&scratch, &copies), Ok(2));
+        assert_eq!(copy(scratch, &copies), Ok(2));
         // A copy that is already its source is left alone.
-        assert_eq!(copy(&scratch, &copies), Ok(0));
-        assert_eq!(compare(&scratch, &copies, &dirs), Ok(Vec::new()));
+        assert_eq!(copy(scratch, &copies), Ok(0));
+        assert_eq!(compare(scratch, &copies, &dirs), Ok(Vec::new()));
 
         std::fs::write(scratch.join("to/fonts/A.woff2"), b"not a face").expect("edit");
         std::fs::remove_file(scratch.join("to/fonts/B.woff2")).expect("remove");
         std::fs::write(scratch.join("to/fonts/Gone.woff2"), b"stale").expect("a stale face");
-        let problems = compare(&scratch, &copies, &dirs).expect("read");
+        let problems = compare(scratch, &copies, &dirs).expect("read");
         assert_eq!(problems.len(), 3, "{problems:#?}");
         assert!(problems[0].contains("to/fonts/A.woff2 is not from/A.woff2"));
         assert_eq!(problems[1], "to/fonts/B.woff2 is missing");
         assert!(
             problems[2].starts_with("to/fonts/Gone.woff2") && problems[2].contains("delete it")
         );
-        std::fs::remove_dir_all(&scratch).expect("clean up");
     }
 }

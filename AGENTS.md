@@ -153,6 +153,7 @@ crates/
                           algorithm again. HAND-WRITTEN
   noctua-design-emit/     the emitters. HAND-WRITTEN
   noctua-design-spec/     the contract reader and the prose register
+  noctua-design-scratch/  the directory every test writes in, taken away however it ends
   noctua-design-dist/     dist/ COPIED, so crates.io can carry it. GENERATED
   noctua-design-fonts/    the faces that ship whole, COPIED from assets/fonts/, and
   noctua-design-fonts-*/  one crate for each sliced family. GENERATED
@@ -273,6 +274,15 @@ implementation switch asks the same question, so it is offered exactly where the
 `docs-site/src/main.rs` hold the site build to the second and the switch to the copy's answer.
 Every other directory a verb generates is bounded already: `docs-site/dist/` is removed before
 each site build, and Playwright empties `test-results/` before each run.
+
+**Every directory a test writes in is a scratch of `crates/noctua-design-scratch`**: one path for
+each name a test gives it, removed when its test ends — passed, failed or panicked — and what a run
+stopped by a signal left removed by the next scratch of that name and by the first scratch of every
+later process, each under the lock a running test's scratch holds, so neither removes one in use.
+Its locks stay, empty, one for each name. A test fails on a `temp_dir()` or a `CARGO_TARGET_TMPDIR`
+in any other Rust source. The browser suite's two scratches, in `bundle.spec.js` and
+`example-bundle.spec.js`, are `mkdtemp` directories removed in a `finally`: a worker killed on a
+timeout leaves its one behind, because Node has no lock to tell a running suite's from it.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
@@ -2330,7 +2340,8 @@ they pass the same way, with
 `@noctua-world/design-dist`, `@noctua-world/design-fonts` and `@noctua-world/design-react`. **The compiler is never published**: `noctua-design-emit`, `-spec`,
 `-styles`, `-runtime`, `-i18n` and `xtask` stay `publish = false`, because a consumer inherits what
 the system *is*, never what builds it, which is also why the published support crates carry no
-dependencies at all. `grep -L '^publish = false' crates/*/Cargo.toml` lists what publishes.
+dependencies at all. `-scratch` stays `publish = false` too: only tests reach it.
+`grep -L '^publish = false' crates/*/Cargo.toml` lists what publishes.
 
 **`dist/` ships as its own package**, because neither Cargo nor npm packages a file above the
 package directory, and `dist/` sits at the repository root, where a consumer copying it wants it.

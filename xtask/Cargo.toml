@@ -28,5 +28,9 @@ noctua-design-spec = { path = "../crates/noctua-design-spec" }
 noctua-design-emit = { path = "../crates/noctua-design-emit" }
 serde_json.workspace = true
 
+[dev-dependencies]
+# Every directory a test writes in: `crates/noctua-design-scratch`.
+noctua-design-scratch = { path = "../crates/noctua-design-scratch" }
+
 [lints]
 workspace = true
