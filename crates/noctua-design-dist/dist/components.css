@@ -233,11 +233,10 @@
  * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
  * refuses the inline style that carries the zoom: each rule here and in
  * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
- * and the weight it has with nothing said. An expanded notice's glyph is
- * centred in a row of its own whatever its box (`footer.css`), so it keeps
- * its place too. A bare `var()` would be `unset` there: a box of `auto`, which
- * WebKitGTK 2.52 drew at 1/1.75 of the glyph's size at 168 dots an inch, and a
- * line of the initial 1 (`icon.spec.js` holds it).
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
  *
  * Only where the glyph's own attribute is `1em`, so a page's `width` or
  * `height` attribute sizes the glyph as it did, and at no specificity, so a
@@ -13038,7 +13037,13 @@ because a specimen of a `needs_name` component must not render a
 
 /* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
    two columns, so the control that expands the line keeps the first line's
-   end, as it does on a line with no notice. */
+   end, as it does on a line with no notice.
+
+   The notice itself is 0.4.0's row, its glyph centred against all its words,
+   so beside the middle one once they wrap. A grid that held the glyph on the
+   first line drew 0.4.0's markup otherwise in a patch release, and a page's
+   own rules for the row stopped placing what they placed. `footer.spec.js`
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -13053,68 +13058,6 @@ because a specimen of a `needs_name` component must not render a
   overflow: visible;
   overflow-wrap: anywhere;
   white-space: normal;
-}
-
-/* ON THE FIRST LINE, HOWEVER MANY FOLLOW. Expanded, the words wrap, and a
- * glyph centred against all of them stood beside the middle line, under the
- * control that expands the line. So an expanded notice is a grid: a first row
- * one line tall, the glyph centred in it as that control is, and the words
- * across it and the row under it, padded so their first line is centred in it
- * too. The three share a centre however many lines follow, whatever box the
- * glyph has: its step, a size a page gives it, or one a zoom a page says gives
- * it, since nothing here reads that box; not where a page pads or borders the
- * notice or makes the words taller than the line (below). A glyph taller than
- * a line makes the first row as tall as it is, as it made 0.4.0's notice. The
- * words cross a row that is a fraction, so they make it as tall as they need
- * and leave the first row to the glyph. Its columns are the glyph's width and
- * the words', as 0.4.0's row was, so a page's `justify-content` places them as
- * it did, and the words shrink and wrap where the line is narrower.
- *
- * AT THE WEIGHT OF 0.4.0'S `.nd-footer-line-notice`, AND AFTER IT, so a rule
- * of the page's own that placed or sized the glyph in 0.4.0 still does: its
- * alignment of the notice or of the glyph places the glyph in the first row
- * as it placed it in 0.4.0's one line, its size on the glyph keeps it centred
- * there, and its padding on the words, its gap and its `justify-content` do
- * what they did. At the line's weight, these rules beat a page's alignment of
- * the notice, and a margin read off the glyph's `em` stood a glyph the page
- * sized off its line and swallowed the page's own `align-self` on it.
- *
- * WHAT THE GRID DOES NOT KEEP OF 0.4.0'S FLEX ROW, even on a notice of one
- * line, since no box can stand its first line half a line down however many
- * follow and also be that row:
- *
- *   * The words, padded to a line's height, no longer move where a page aligns
- *     them, and a page's baseline alignment stands the glyph on their first
- *     baseline, as much lower as they are.
- *   * A page's `flex-direction` or `flex-wrap` on the notice, and its `flex`
- *     or an auto margin on the glyph or the words, place nothing in a grid.
- *   * A page's padding or border on the notice stands outside the first row,
- *     so the glyph and the first line stand that much below the expanding
- *     control, where 0.4.0's notice held them inside one line's height.
- *   * Words a page makes taller than the line are padded by nothing and start
- *     at the notice's top, while the glyph stays in the middle of one line's
- *     height, where 0.4.0 centred the two together on a notice of one line. */
-:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"]) > .nd-footer-line-notice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(auto, max-content));
-  grid-template-rows: minmax(var(--noctua-shell-line), auto) 1fr;
-}
-
-:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice) > .nd-icon-glyph {
-  grid-row: 1;
-}
-
-:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice) > .nd-footer-line-said {
-  grid-row: 1 / span 2;
-  padding-block: calc((var(--noctua-shell-line) - 1lh) / 2);
-}
-
-/* NO GAP BETWEEN THE TWO ROWS, at the line's weight, because the words cross
-   both. 0.4.0's notice was one row, where its gap and a page's own spaced the
-   glyph from the words and nothing else; so they still do, and neither pushes
-   the words half its height down a line taller. */
-.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
-  row-gap: 0;
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
