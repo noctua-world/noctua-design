@@ -941,6 +941,19 @@ async function columnsAt(browser, { mode, zoom, dir }) {
   const viewport = { width: 1280, height: 900 }; // allow-literal: a viewport is not a token
   const context = await browser.newContext({ deviceScaleFactor: zoom, viewport });
   const page = await context.newPage();
+  // THE PAGE'S OWN FACES FROM THE FIRST PICTURE. Those it preloads are
+  // `font-display: optional`, so one a suite under load brought in after the
+  // moment that waits was left for a fallback until a rule of the page
+  // changed: taking a rule out between two pictures then redrew the keys in
+  // the face, thousands of pixels no rule changed. Here a face is waited for,
+  // and drawn when it comes.
+  await page.route("**/fonts.css", async (route) => {
+    const response = await route.fetch();
+    const sheet = await response.text();
+    const waited = sheet.replaceAll("font-display: optional", "font-display: block");
+    expect(waited, "fonts.css no longer preloads a face it may leave unused, so this route asks nothing").not.toBe(sheet);
+    await route.fulfill({ response, body: waited });
+  });
   await page.goto(url(PAGE.optionList));
   if (mode === "forced") await forceColours(page);
   await showParts(page);
@@ -959,6 +972,7 @@ async function columnsAt(browser, { mode, zoom, dir }) {
   );
   const list = page.locator(COLUMNS);
   await expect(list, "the list in columns").toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);
   return { context, page, list };
 }
