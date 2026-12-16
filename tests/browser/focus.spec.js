@@ -28,9 +28,9 @@
 //    over its options while it has the focus, which WebKit paints over an
 //    outline inside the list: read over options placed as WebKit paints them,
 //    and, with them in the flow, the same pixels as without the box, so the
-//    box draws the list's own ring, once, in a page's colour for it too, and
-//    what a page puts in the list in the list's colour is drawn as at rest.
-//    A box whose edges what a page puts in it may
+//    box draws the list's own ring, once, in a page's colour and corners for
+//    it too, and what a page puts in the list in the list's colour is drawn as
+//    at rest. A box whose edges what a page puts in it may
 //    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
 //    whose header sticks to the edges of the box that scrolls, a carousel's
 //    track, whose slides a page places or lifts, and a tab's panel, still or
@@ -1186,6 +1186,9 @@ for (const mode of COLUMN_MODES) {
 /** A page's own colour for the ring of the focused list, a class and a state, linked after the system's sheets. */
 const PAGE_RING = `${COLUMNS}:is(:focus-visible, [data-nd-seat-focus]) { outline-color: var(--nc-color-fg); }`;
 
+/** A page's own corners for the list, which its outline takes, and the box's with it. */
+const PAGE_CORNERS = `${COLUMNS} { border-radius: var(--noctua-radius-surface); }`;
+
 // AND THE BOX DRAWS THE LIST'S OWN RING, ONCE. With the options in the flow,
 // as a page draws them, the picture of the focused list, its options marked at
 // its edges, is the picture with the box's rules taken out of the sheet, pixel
@@ -1195,28 +1198,41 @@ const PAGE_RING = `${COLUMNS}:is(:focus-visible, [data-nd-seat-focus]) { outline
 // box drew Chromium's ring again in another colour. And the same with a
 // page's own colour for the list's ring: it reaches the box, and the list's
 // own outline, which keeps it, is not drawn beside it. A list that carried the
-// ring's colour in its own colour drew the page's colour twice.
+// ring's colour in its own colour drew the page's colour twice. And with the
+// page's own corners for the list as well, which the box takes from it: a box
+// with corners of its own drew a square ring round a rounded list.
 for (const mode of COLUMN_MODES) {
   for (const zoom of COLUMN_ZOOMS) {
     test(`a list in columns draws the ring it drew without the box, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
       for (const dir of ["ltr", "rtl"]) {
         const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
         const systems = {};
-        for (const ring of ["the system's", "the page's"]) {
+        const coloured = {};
+        for (const ring of ["the system's", "the page's", "the page's rounded"]) {
           if (ring === "the page's") await page.addStyleTag({ content: PAGE_RING });
+          if (ring === "the page's rounded") await page.addStyleTag({ content: PAGE_CORNERS });
           for (const via of ["keyboard", "seat"]) {
-            const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus and ${ring} colour for the ring`;
+            const what = ring === "the page's rounded" ? "the page's colour for the ring and its corners for the list" : `${ring} colour for the ring`;
+            const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus and ${what}`;
             await focusColumns(page, list, via);
             const read = await markColumns(list);
             const drawn = await page.screenshot({ clip: read.clip });
-            if (ring === "the system's") systems[via] = drawn;
-            else if (mode !== "forced") {
-              expect(await differing(page, systems[via], drawn), `${where}: the page's colour is not drawn, so this asks nothing`).toBeGreaterThan(0);
-            }
             const removed = await withoutColumnsBox(page);
             expect(removed, `${where}: the sheet draws no box over a list in columns, so this asks nothing`).toBe(1);
             await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
             const without = await page.screenshot({ clip: read.clip });
+            // A case asks something only where the list's own ring, drawn
+            // with no box, is not the ring of the case before it; read so,
+            // a box that drew the ring of the case before it fails below,
+            // on the pixels it changes.
+            if (ring === "the page's" && mode !== "forced") {
+              expect(await differing(page, systems[via], without), `${where}: the page's colour is not drawn, so this asks nothing`).toBeGreaterThan(0);
+            }
+            if (ring === "the page's rounded") {
+              expect(await differing(page, coloured[via], without), `${where}: the page's corners are not drawn, so this asks nothing`).toBeGreaterThan(0);
+            }
+            if (ring === "the system's") systems[via] = without;
+            if (ring === "the page's") coloured[via] = without;
             expect(await differing(page, drawn, without), `${where}: the pixels the box changes`).toBe(0);
             await page.evaluate(() => {
               for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);
