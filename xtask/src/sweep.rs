@@ -15,8 +15,13 @@
 //! directory it was asked with, `--message-format=json` and nothing else
 //! changed — and every unit cargo reports, a fresh one too, is named by the
 //! path it reports: a unit's own directory, an uplifted file by the unit whose
-//! output of the same name is that file, a build script's run by its
-//! `OUT_DIR`. **Cargo's two directories are read apart**, as `cargo metadata`
+//! output of the same name is that file — a link of it, which shares its
+//! length and its time, or where none is, the same bytes — a build script's
+//! run by its `OUT_DIR`. **One report is one unit's**, so its files are placed
+//! in the one unit they are all of: an earlier version's output can hold the
+//! same bytes as one the build uplifts, and where a link does not say which
+//! unit a file is of, a file of the same report one unit alone holds does.
+//! **Cargo's two directories are read apart**, as `cargo metadata`
 //! names them for each cargo asked: its units are in the build directory,
 //! which `build.build-dir` moves, and what it uplifts under the name it was
 //! asked for is in the target directory. What cargo reports and nothing places
@@ -235,30 +240,55 @@ fn package_of(id: &str) -> Option<&str> {
     }
 }
 
-/// Whether two paths are one file: a link of one inode where the system says
-/// so, and otherwise the same bytes.
+/// How one file is another, where it is: ordered by how much it says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Same {
+    /// Two files of the same bytes written at two times: a copy of the other
+    /// that took a time of its own, or another compilation's that wrote the
+    /// same bytes, which the bytes cannot tell apart.
+    Bytes,
+    /// One file under two names, by what a link of it shares: the same
+    /// length, written at the same time.
+    File,
+}
+
+/// How `one` is `other`: the same file — the same length and the same time
+/// of last writing, both read of each — or only the same bytes. `None` where
+/// it is neither, or where either cannot be read.
 ///
-/// **The bytes, for a copy**: cargo links what it uplifts where it can and
-/// copies it where it cannot — measured, a build directory on another file
-/// system than the target directory's gave a binary of one link and another
-/// inode. **Never a length and a time alone**: a copy on Windows keeps the
-/// time of what it copies, and two files written within one tick of the
-/// clock a file system stamps them with share one.
-fn the_same_file(one: &Path, other: &Path) -> bool {
+/// **By what a link shares, on every system**, so nothing here asks the
+/// system which file a path is, and nothing here needs to. Cargo uplifts with
+/// the link-or-copy of `cargo-util`, which hard-links where it can — measured
+/// on Linux, an uplifted binary of two links and one inode, of its unit's
+/// length and time to the nanosecond — copies on macOS, where a link raced
+/// the system's check of a new binary, and copies wherever a link fails. A
+/// link is one file, so its length and its time are the file's; a copy that
+/// keeps the time of what it copies, as a copy does on macOS and on Windows,
+/// is of that unit's output too — which cargo's source and the systems' own
+/// copy say, and which is not measured here. **Two generations of one output
+/// are two compilations, written at two times**, so an earlier version's
+/// output of the same bytes is not taken for the file a link is — measured on
+/// Linux, an example built in a stripped release is the same bytes at two
+/// versions, and while bytes were compared beside the link the earlier
+/// version's unit of it was kept with the one the build used.
+///
+/// **The bytes, for a copy that took a time of its own**: a copy across file
+/// systems keeps neither the file nor its time — measured on Linux, with the
+/// build directory on another file system than the target directory's, an
+/// uplifted binary of one link and another inode, written 85 ms after its
+/// unit's — so what is left to compare is what it holds.
+fn sameness(one: &Path, other: &Path) -> Option<Same> {
     let (Ok(first), Ok(second)) = (std::fs::metadata(one), std::fs::metadata(other)) else {
-        return false;
+        return None;
     };
     if first.len() != second.len() {
-        return false;
+        return None;
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt as _;
-        if first.dev() == second.dev() && first.ino() == second.ino() {
-            return true;
-        }
+    let written = first.modified().ok();
+    if written.is_some() && written == second.modified().ok() {
+        return Some(Same::File);
     }
-    the_same_bytes(one, other)
+    the_same_bytes(one, other).then_some(Same::Bytes)
 }
 
 /// Whether two files of one length hold the same bytes.
@@ -299,15 +329,19 @@ fn built_in(path: &Path, at: &Directories) -> Option<PathBuf> {
 }
 
 /// The units an uplifted file is of: in the build directory's profile it was
-/// built in, every unit of `package` whose output of the same name is the
-/// same file.
+/// built in, the units of `package` whose output of the same name is that
+/// file.
 ///
 /// **Or of the crate's name**: a binary's unit writes it under its crate's
 /// name, every `-` a `_`, and cargo uplifts it under the binary's —
 /// measured, `out/consumer_rust` uplifted as `consumer-rust`, and reported by
-/// that name alone. **Every unit, not the first**: a copy is matched by its
-/// bytes, and two generations that built the same bytes are both kept rather
-/// than the wrong one guessed.
+/// that name alone. **A link is of its unit alone**: where a unit's output is
+/// the same file — of its length, written at its time, as [`sameness`] reads
+/// them — another unit's of the same bytes, written by another compilation,
+/// is not what cargo linked. **Where none is, a copy is of every unit whose
+/// output holds its bytes**, not the first: which of them it copies, its
+/// bytes cannot say, and [`placed`] narrows them by the other files of the
+/// same report.
 fn uplifted(path: &Path, package: &str, at: &Directories) -> Vec<PathBuf> {
     let Some(profile) = built_in(path, at) else {
         return Vec::new();
@@ -316,17 +350,25 @@ fn uplifted(path: &Path, package: &str, at: &Directories) -> Vec<PathBuf> {
         return Vec::new();
     };
     let names = [name.to_owned(), name.replace('-', "_")];
-    std::fs::read_dir(profile.join("build").join(package))
+    let found: Vec<(Same, PathBuf)> = std::fs::read_dir(profile.join("build").join(package))
         .into_iter()
         .flatten()
         .flatten()
         .map(|entry| entry.path())
-        .filter(|unit| {
-            is_a_unit(unit)
-                && names
-                    .iter()
-                    .any(|name| the_same_file(&unit.join("out").join(name), path))
+        .filter(|unit| is_a_unit(unit))
+        .filter_map(|unit| {
+            let same = names
+                .iter()
+                .filter_map(|name| sameness(&unit.join("out").join(name), path))
+                .max()?;
+            Some((same, unit))
         })
+        .collect();
+    let most = found.iter().map(|(same, _)| *same).max();
+    found
+        .into_iter()
+        .filter(|(same, _)| Some(*same) == most)
+        .map(|(_, unit)| unit)
         .collect()
 }
 
@@ -390,9 +432,22 @@ fn census(asked: &[Asked]) -> Result<Found, Unwritten> {
 /// Files the unit `message`, of a cargo that builds `at`, reports among
 /// `units`.
 ///
+/// **One report is one unit's**: cargo writes a `compiler-artifact` for each
+/// unit it builds or finds fresh, naming that unit's files alone, and links
+/// or copies each it uplifts from that unit again as it writes it, fresh too
+/// (`link_targets`, in cargo's `compiler/mod.rs`). So the unit is the one
+/// every file it names is of, and the files narrow each other: a copy its
+/// bytes place in an earlier version's unit as well is placed by another file
+/// of the report, which that unit does not hold, in the one unit they are all
+/// of. Two units no file of the report tells apart are both kept, rather than
+/// the wrong one guessed — an example's binary copied across file systems,
+/// the one file its report names, whose bytes the earlier version's unit
+/// holds too.
+///
 /// # Errors
 ///
-/// Returns that cargo reported a unit no directory of the build is.
+/// Returns that cargo reported a unit no directory of the build is, or as one
+/// unit's files no one unit holds all of.
 fn placed(
     message: &serde_json::Value,
     at: &Directories,
@@ -423,18 +478,36 @@ fn placed(
                 .filter_map(serde_json::Value::as_str)
                 .map(|path| lexical(Path::new(path)))
                 .collect();
-            let mut placed_one = false;
+            let mut of_the_report: Option<BTreeSet<PathBuf>> = None;
             for path in &paths {
-                let of_it =
-                    unit_of(path).map_or_else(|| uplifted(path, &package, at), |unit| vec![unit]);
-                placed_one |= !of_it.is_empty();
-                units.extend(of_it);
+                let of_it: BTreeSet<PathBuf> = unit_of(path).map_or_else(
+                    || uplifted(path, &package, at).into_iter().collect(),
+                    |unit| BTreeSet::from([unit]),
+                );
+                if of_it.is_empty() {
+                    continue;
+                }
+                of_the_report = Some(match of_the_report {
+                    Some(so_far) => so_far.intersection(&of_it).cloned().collect(),
+                    None => of_it,
+                });
             }
-            if !placed_one {
-                return Err(format!(
-                    "cargo reported {paths:?} of `{package}`, which is in no unit of the build \
-                     directory, so what the build uses cannot be said and nothing is removed"
-                ));
+            match of_the_report {
+                None => {
+                    return Err(format!(
+                        "cargo reported {paths:?} of `{package}`, which is in no unit of the \
+                         build directory, so what the build uses cannot be said and nothing is \
+                         removed"
+                    ));
+                }
+                Some(of_it) if of_it.is_empty() => {
+                    return Err(format!(
+                        "cargo reported {paths:?} of `{package}` as one unit's, and no unit of \
+                         the build directory holds them all, so what the build uses cannot be \
+                         said and nothing is removed"
+                    ));
+                }
+                Some(of_it) => units.extend(of_it),
             }
         }
         _ => {}
@@ -1741,9 +1814,9 @@ fn in_words(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        Asked, Directories, THE_WINDOW, Unit, alone, census, crate_of, in_words,
+        Asked, Directories, Same, THE_WINDOW, Unit, alone, census, crate_of, in_words,
         incremental_is_kept, is_a_unit, kept, last_session, package_of, placed, profiles, record,
-        record_of, replayed, since, sweep, swept_but, the_compiler, the_same_file, the_targets,
+        record_of, replayed, sameness, since, sweep, swept_but, the_compiler, the_targets,
         write_record, written_down_and_swept,
     };
     use noctua_design_scratch::Scratch;
@@ -1761,12 +1834,32 @@ mod tests {
         }
     }
 
+    /// Gives `path` `at` as the time it was last written, as the compilation
+    /// or the copy that wrote it then would have. A test that tells a link
+    /// from another generation by its time sets that time rather than leave
+    /// it to the clock, which stamps files written within one tick of it with
+    /// one time.
+    fn written_at(path: &Path, at: SystemTime) {
+        std::fs::File::options()
+            .write(true)
+            .open(path)
+            .and_then(|file| file.set_modified(at))
+            .expect("a writable scratch");
+    }
+
     /// A repository shaped as this one is, at `version`: a workspace of `a`, a
     /// library with a build script and an example; `b`, a library, a binary
     /// and an integration test over both; and `the-site`, a binary over `b`
     /// as `docs-site` is, its name hyphenated as that one's is. Beside it,
     /// outside it, `the-consumer`, which runs over `a` by path as the example
     /// consumer runs over the workspace's crates.
+    ///
+    /// **Its release is stripped**, so `a`'s example `one`, built in release,
+    /// holds the same bytes at every version — measured on Linux — and the
+    /// unit an earlier version built of it holds the bytes of what the build
+    /// uplifts. Its report names that one file, so where cargo links it only
+    /// the link, of the build's unit's length and time, says which unit it is
+    /// of.
     fn a_workspace(root: &Path, version: &str) {
         let package = |name: &str| {
             format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2024\"\n")
@@ -1789,7 +1882,7 @@ mod tests {
             &[
                 (
                     "Cargo.toml",
-                    "[workspace]\nmembers = [\"a\", \"b\", \"site\"]\nexclude = [\"consumer\"]\nresolver = \"3\"\n",
+                    "[workspace]\nmembers = [\"a\", \"b\", \"site\"]\nexclude = [\"consumer\"]\nresolver = \"3\"\n\n[profile.release]\nstrip = true\n",
                 ),
                 ("a/Cargo.toml", &a),
                 (
@@ -2159,6 +2252,7 @@ mod tests {
         // built, and no gate wrote its builds down before it: its line.
         let began = SystemTime::now();
         ran(&gate);
+        only_a_link_tells_the_example_apart(&target, &superseded);
         record(&target, root, "check", &rustc, &gate).expect("the census places every unit");
         let (live, compiler) = kept(&target, root, &rustc)
             .map(|kept| (kept.units, kept.compiler))
@@ -2252,6 +2346,26 @@ mod tests {
             "the sweep removed units and said it freed nothing"
         );
         every_unit_is_fresh(&gate);
+    }
+
+    /// That the earlier version's unit of the example, built in a stripped
+    /// release, holds the bytes of the one the build in `target` uplifted
+    /// since: the case only a link tells apart, as its length and its time
+    /// say which unit it is of. **Measured on Linux, and held there**, so a
+    /// toolchain that stops building the same bytes at two versions fails
+    /// here rather than leave the sweep untested on it.
+    fn only_a_link_tells_the_example_apart(target: &Path, superseded: &BTreeSet<PathBuf>) {
+        if !cfg!(target_os = "linux") {
+            return;
+        }
+        let example = target.join("release/examples/one");
+        assert!(
+            superseded
+                .iter()
+                .any(|unit| sameness(&unit.join("out/one"), &example) == Some(Same::Bytes)),
+            "no unit of the earlier version holds the bytes of the example the build \
+             uplifts, so the sweep is not shown telling a link from them"
+        );
     }
 
     /// Two runs of a gate with a change between them leave one generation:
@@ -4069,33 +4183,173 @@ fn held() {{
     }
 
     /// A file cargo uplifted by copying — from a build directory on another
-    /// file system, where it cannot link — is the same file as what it
-    /// copies; one of the same length and time and other bytes is not. **The
-    /// same time on every system**: a copy on Windows keeps the time of what
-    /// it copies, and two files written within one tick of the file system's
-    /// clock share one.
+    /// file system, where it cannot link, and where the copy is written at a
+    /// time of its own — is taken for what it copies by its bytes alone; one
+    /// of the same length and other bytes is not. A link is the file it links,
+    /// as its length and its time are the file's, and a copy that kept the
+    /// time of what it copies, as one does on macOS and on Windows, is taken
+    /// for that file too. **Every time is set, on every system**: a copy keeps
+    /// the time of what it copies on some and not on others, and the clock
+    /// stamps files written within one tick of it with one time.
     #[test]
-    fn an_uplifted_copy_is_the_same_file_as_what_it_copies() {
+    fn a_copy_of_its_own_time_is_the_same_bytes_as_what_it_copies_and_a_link_the_same_file() {
         let scratch = Scratch::new("sweep-copy");
         let root = scratch.path();
         write(root, &[("unit/out/b", "a binary"), ("other", "a binarY")]);
         let copy = root.join("b");
         std::fs::copy(root.join("unit/out/b"), &copy).expect("a writable scratch");
         let at = SystemTime::now() - Duration::from_secs(60);
-        for path in [&root.join("unit/out/b"), &root.join("other"), &copy] {
-            std::fs::File::options()
-                .write(true)
-                .open(path)
-                .and_then(|file| file.set_modified(at))
-                .expect("a writable scratch");
-        }
-        assert!(
-            the_same_file(&root.join("unit/out/b"), &copy),
-            "a copy is not taken for what it copies"
+        written_at(&root.join("unit/out/b"), at);
+        written_at(&root.join("other"), at);
+        written_at(&copy, at + Duration::from_secs(1));
+        assert_eq!(
+            sameness(&root.join("unit/out/b"), &copy),
+            Some(Same::Bytes),
+            "a copy is not taken for what it copies, by its bytes alone"
         );
-        assert!(
-            !the_same_file(&root.join("other"), &copy),
+        assert_eq!(
+            sameness(&root.join("other"), &copy),
+            None,
             "a file of the same length and other bytes is taken for the same file"
+        );
+        let link = root.join("linked");
+        std::fs::hard_link(root.join("unit/out/b"), &link).expect("a scratch that links");
+        assert_eq!(
+            sameness(&root.join("unit/out/b"), &link),
+            Some(Same::File),
+            "a link is not taken for the file it links"
+        );
+        let kept = root.join("kept");
+        std::fs::copy(root.join("unit/out/b"), &kept).expect("a writable scratch");
+        written_at(&kept, at);
+        assert_eq!(
+            sameness(&root.join("unit/out/b"), &kept),
+            Some(Same::File),
+            "a copy that kept the time of what it copies is not taken for that file"
+        );
+    }
+
+    /// Two files of two lengths are not one file, though they were written at
+    /// one time: the clock stamps files written within one tick of it with
+    /// one time, so a unit's output and an unrelated file of another length
+    /// can share a time to the nanosecond, and the time alone would take the
+    /// one for a link of the other. Taken for that link in [`uplifted`], it
+    /// would hide the unit whose output holds the file's bytes.
+    #[test]
+    fn a_file_of_another_length_written_at_the_same_time_is_not_the_same_file() {
+        let scratch = Scratch::new("sweep-another-length");
+        let root = scratch.path();
+        write(
+            root,
+            &[("unit/out/b", "a binary"), ("longer", "a longer binary")],
+        );
+        let at = SystemTime::now() - Duration::from_secs(60);
+        written_at(&root.join("unit/out/b"), at);
+        written_at(&root.join("longer"), at);
+        assert_eq!(
+            sameness(&root.join("unit/out/b"), &root.join("longer")),
+            None,
+            "a file of another length, written at the same time, is taken for the same file"
+        );
+    }
+
+    /// One report is one unit's, and each file it names is placed by what it
+    /// is: a link in the unit whose output it is alone, of its length and its
+    /// time, though an earlier version's output, compiled at another time,
+    /// holds the same bytes; a copy written at its own time in every unit whose
+    /// output holds its bytes, which the report's other files narrow to the
+    /// one they are all of. Here the site's binary is the same bytes at two
+    /// versions, as the stripped example is on Linux, and the debug
+    /// information a report names beside it is of one version alone. **Held on
+    /// every system**, as cargo copies on macOS and across file systems. Two
+    /// units no file tells apart are both kept, and files no one unit holds
+    /// all of are refused.
+    #[test]
+    fn a_report_is_placed_in_the_one_unit_every_file_it_names_is_of() {
+        let scratch = Scratch::new("sweep-one-report");
+        let root = scratch.path();
+        let at = Directories {
+            build: root.join("build"),
+            target: root.join("target"),
+        };
+        write(&at.build.join("release"), &[(".cargo-lock", "")]);
+        let units = at.build.join("release/build/the-site");
+        let earlier = units.join("0123456789abcdef");
+        let later = units.join("fedcba9876543210");
+        write(
+            &earlier,
+            &[
+                ("out/the_site", "the site's binary"),
+                ("out/the_site.pdb", "its symbols at 0.0.1"),
+                ("out/the_site.dwp", "its split symbols"),
+            ],
+        );
+        write(
+            &later,
+            &[
+                ("out/the_site", "the site's binary"),
+                ("out/the_site.pdb", "its symbols at 0.1.0"),
+            ],
+        );
+        // Two generations, compiled at two times, and each copy written after
+        // both, as a copy across file systems is.
+        let compiled = SystemTime::now() - Duration::from_secs(60);
+        for name in ["the_site", "the_site.pdb", "the_site.dwp"] {
+            written_at(&earlier.join("out").join(name), compiled);
+        }
+        for name in ["the_site", "the_site.pdb"] {
+            written_at(
+                &later.join("out").join(name),
+                compiled + Duration::from_secs(1),
+            );
+        }
+        let uplifted = at.target.join("release");
+        std::fs::create_dir_all(&uplifted).expect("a writable scratch");
+        for (unit, name, as_named) in [
+            (&later, "the_site", "the-site"),
+            (&later, "the_site.pdb", "the_site.pdb"),
+            (&earlier, "the_site.dwp", "the_site.dwp"),
+        ] {
+            std::fs::copy(unit.join("out").join(name), uplifted.join(as_named))
+                .expect("a writable scratch");
+            written_at(&uplifted.join(as_named), compiled + Duration::from_secs(2));
+        }
+        let placed_by = |names: &[&str]| {
+            let report = serde_json::json!({
+                "reason": "compiler-artifact",
+                "package_id": "path+file:///nowhere/site#the-site@0.1.0",
+                "filenames": names.iter().map(|name| uplifted.join(name)).collect::<Vec<_>>(),
+                "executable": null,
+            });
+            let mut units = BTreeSet::new();
+            placed(&report, &at, &mut units).map(|()| units)
+        };
+        assert_eq!(
+            placed_by(&["the-site"]),
+            Ok(BTreeSet::from([earlier.clone(), later.clone()])),
+            "a copy whose bytes two units hold, and nothing else tells apart, is not kept in both"
+        );
+        for names in [["the-site", "the_site.pdb"], ["the_site.pdb", "the-site"]] {
+            assert_eq!(
+                placed_by(&names),
+                Ok(BTreeSet::from([later.clone()])),
+                "a report is placed in a unit its debug information is not of: {names:?}"
+            );
+        }
+        std::fs::remove_file(uplifted.join("the-site")).expect("copied");
+        std::fs::hard_link(later.join("out/the_site"), uplifted.join("the-site"))
+            .expect("a scratch that links");
+        assert_eq!(
+            placed_by(&["the-site"]),
+            Ok(BTreeSet::from([later.clone()])),
+            "a link is placed beside its unit in another whose output holds the same bytes"
+        );
+        let refused = placed_by(&["the_site.pdb", "the_site.dwp"]);
+        assert!(
+            refused
+                .as_ref()
+                .is_err_and(|why| why.contains("no unit of the build directory holds them all")),
+            "files of two units, reported as one unit's, were placed: {refused:?}"
         );
     }
 

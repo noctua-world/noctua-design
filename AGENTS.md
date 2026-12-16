@@ -216,7 +216,10 @@ Every cargo this tool starts goes through one door (`check::cargo_command`), whi
 the verdict each one that builds is asked again, in its own directory and build directory, with
 `--message-format=json` and nothing else changed, every unit cargo reports is placed in the
 directory it is — an uplifted binary or example by the unit whose output it is a link or a copy
-of — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
+of — a link by the length and the time it shares with that output, which an earlier version's output
+of the same bytes, compiled at another time, does not share, and a copy by its bytes; the files of
+one report in the one unit they are all of, and both units where no file of the report tells them
+apart — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
 apart, as `cargo metadata` names them for each cargo: its units are in the build directory, which
 `build.build-dir` moves, and what it uplifts is in the target directory. What the gate's builds use
 is written down in the workspace's build directory, filed by verb and by workspace so two checkouts
