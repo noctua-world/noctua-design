@@ -842,9 +842,10 @@ the list's ring reach the box. **The list's colour is never the carrier**: a lis
 transparent colour hid what a page puts in it in that colour — its own row, a border in
 `currentColor`, a column rule with no colour of its own — while it had the focus. Drawn twice, the
 ring's soft edges at a fractional zoom were darker; drawn once, Chromium draws the pixels it drew
-without the box, with the page's colour for the ring as without it, which `focus.spec.js` holds at a
-zoom of 1 and 1.5, with what a page puts in the list in the list's colour drawn as at rest. A page's
-width for the list's ring is not the box's: it draws the list's own outline again, under the box's.
+without the box, with a page's colour, style and offset for the ring and its `outline: none` as
+without it, which `focus.spec.js` holds at a zoom of 1 and 1.5, with what a page puts in the list in
+the list's colour drawn as at rest. A page's width for the list's ring is not the box's: it draws
+the list's own outline again, under the box's.
 Not under forced colours, where Chromium's ring is its own and the box drew it again in another
 colour. **What the place costs while the list has the focus**, at the weight of the state alone and
 outside any layer, and nothing cheaper lays a box over WebKit's columns where the list stands — the
