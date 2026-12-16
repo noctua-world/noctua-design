@@ -63,7 +63,10 @@
  * active row's fill across the top of the first column, by its bar down the
  * start and by a hovered row's fill, in both modes and both directions, where
  * Chromium draws the ring over them. A list in rows, a tree and a region that
- * scrolls what it holds were drawn whole there.
+ * scrolls what it holds were drawn whole there, but for a box that lifts itself
+ * in them, which both engines paint over an outline inside the box that holds
+ * it: a refused option, which its opacity lifts, is one, and is laid under the
+ * ring in rows and in columns alike (below).
  *
  * So the ring is drawn by a box laid over the list, last of what it holds,
  * which both engines paint over the rows. The box draws the list's own
@@ -207,6 +210,52 @@
 .nd-option-item[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+/* A REFUSED OPTION IS LAID UNDER THE RING OF THE LIST THAT HAS THE FOCUS.
+ *
+ * Its opacity lifts it, and both engines paint a lifted box after an outline
+ * drawn inside the box that holds it (`base.css`). So the fill and the bar of
+ * a refused option that is active, a second seat's or hovered drew over the
+ * ring of a focused list at half strength, along every side the option stands
+ * at: in rows its start and its end, and the top or the foot where it is first
+ * or last; in columns under forced colours, where no box draws the ring. Under
+ * forced colours its bar did so marked or not. In Chromium and in WebKitGTK
+ * 2.52, light and dark, both directions, at a zoom of 1 and 1.5 said. The
+ * ring then stood at 1.8:1 against a light page, where it stands at 3:1.
+ *
+ * So while a list that holds one has the focus, the list is a stacking context
+ * of its own, `isolation`, and what it holds directly that is or holds a
+ * refused option, the option or its group, is laid under the rest of what the
+ * list draws, `z-index: -1`, which is under its ring. The option is dimmed as
+ * it was, and its group is laid down whole, so a fill a page gives the group
+ * or its rows is still drawn under the option and not over it. The list draws
+ * its own outline, so a page's ring for the list, a list that scrolls itself
+ * and one the page gives a border are drawn as without this, where a box laid
+ * over the list drew the ring where a list that scrolls itself stood before it
+ * scrolled; and Chromium's own ring under forced colours is drawn over the
+ * option, in the colour it is drawn in elsewhere. A press and a pointer reach
+ * the option as before.
+ *
+ * Only while a list that holds a refused option has the focus, and at the
+ * weight of the state alone, so a page's own rule for the list, linked after
+ * these sheets, decides. What it costs then: the list is painted with the
+ * placed boxes, so a box of the page's placed before it with no z-index, a
+ * header that sticks, is drawn under it and loses its clicks to it; a z-index
+ * a page gives a box inside the list orders it inside the list; a box placed
+ * inside what is laid under is placed against it; and the list is drawn as a
+ * picture of its own, so in a list that scrolls itself or over a fill of the
+ * page's a pixel of the refused option may be a level off in a channel, and
+ * at a zoom that is not whole the smoothed edge of its fill or its bar may
+ * fall a device pixel over, neither of which is a colour or a place anyone
+ * sees. Its words are drawn as without this, which `focus.spec.js` holds. */
+:where(.nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+  isolation: isolate;
+}
+
+:where(.nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+  position: relative;
+  z-index: -1;
 }
 
 /* THE KEY, AS PLAIN TEXT. No box, no border and no background: the leader

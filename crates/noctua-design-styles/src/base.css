@@ -148,16 +148,21 @@
  * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
  * its own over the code, whose lines it lays out itself, and a list in columns
  * draws its own outline again as a box over its rows while it has the focus
- * (`option-list.css`). A page's own region laid out in columns, with a fill
- * at its edge, gives the fill room or draws a ring of its own. A box whose edges
- * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
- * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
- * panel, any `role="tabpanel"`, which is left out of the roles here. No
- * script reads what a panel holds to draw its ring over it: which boxes an
- * engine paints over an outline is not something a script can read whole, and
- * each one a reading missed was a ring hidden. A page's own region that holds
- * a placed box with a fill at its edge gives that box room, or marks the
- * region off its box the same way.
+ * (`option-list.css`). A refused option is dimmed by an opacity, which lifts
+ * it, so its fill and bar hid the ring of a focused list in rows, and in
+ * columns under forced colours, where no box draws the ring: while a list
+ * that holds one has the focus, it lays that option, or
+ * the group that holds it, under the rest of what it draws, and so under its
+ * ring (`option-list.css`). A page's own region laid out in columns, with a
+ * fill at its edge, gives the fill room or draws a ring of its own. A box
+ * whose edges what a page puts in it may stand at is marked off its box, as
+ * 0.4.0 marked it, square, and in the accent: a `Table`, a `Carousel`'s
+ * track, and a tab's panel, any `role="tabpanel"`, which is left out of the
+ * roles here. No script reads what a panel holds to draw its ring over it:
+ * which boxes an engine paints over an outline is not something a script can
+ * read whole, and each one a reading missed was a ring hidden. A page's own
+ * region that holds a placed box with a fill at its edge gives that box room,
+ * or marks the region off its box the same way.
  *
  * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
  * `:where()`. In 0.4.0 a region of no component took its ring from that rule

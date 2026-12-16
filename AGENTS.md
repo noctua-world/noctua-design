@@ -857,6 +857,25 @@ layered place for the listbox loses, a box placed inside it is placed against it
 scrolls itself draws the ring where it stood before it scrolled, one the page gives a border draws
 it inside the border, and a page's own `::after` on the listbox is the box's. A page's own region
 laid out in columns is cut in WebKit as the list was.
+**A refused option is laid under the ring of a list that has the focus.** The opacity that dims it
+lifts it, and both engines painted its fill and bar over the ring of a focused `OptionList` along
+every side it stood at, in rows, and in columns under forced colours, where no box draws the ring:
+at half strength, 1.8:1 against a light page where the ring stands at 3:1. While a list that holds
+one has the focus, the list is `isolation: isolate` and what it holds directly that is or holds a
+refused option, the option or its group, is `z-index: -1`, under the rest of what the list draws
+and so under its ring. The list still draws its own outline, so a page's ring for it, a list that
+scrolls itself and one the page gives a border are drawn as without this, and a press reaches the
+option as before; the group is laid down whole, so a fill a page gives a group is still drawn under
+its option, where an option laid down alone was hidden under it. A box over the list, as columns
+draw, would have drawn the ring where a list that scrolls itself stood before it scrolled. What it
+costs, only while such a list has the focus and at the weight of the state alone: the list is
+painted with the placed boxes, so a box of the page's placed before it with no z-index is drawn
+under it; a z-index a page gives a box inside the list orders it inside the list; and drawn as a
+picture of its own, a pixel of the refused option may be a level off in a channel where the list
+scrolls itself or a page fills what holds it, or an edge's smoothing a device pixel over at a
+fractional zoom. `focus.spec.js` holds the ring over a refused option that is active, a second
+seat's or hovered, in rows, a list that scrolls itself, groups a page fills and columns, and its
+words drawn as without the rule.
 **A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
 marked it, square and in the accent: a `Table`, whose header and frozen columns stick to the edges
 of the box that scrolls, a `Carousel`'s track, whose slides a page places for a caption or dims

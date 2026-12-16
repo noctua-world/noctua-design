@@ -30,7 +30,10 @@
 //    and, with them in the flow, the same pixels as without the box, so the
 //    box draws the list's own ring, once, in a page's colour and corners for
 //    it too, and what a page puts in the list in the list's colour is drawn as
-//    at rest. A box whose edges what a page puts in it may
+//    at rest. A list that holds a refused option, which its opacity lifts over
+//    an outline in both engines, draws its ring over that option, in rows, in
+//    a list that scrolls itself, in groups the page fills and in columns, and
+//    draws nothing else differently. A box whose edges what a page puts in it may
 //    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
 //    whose header sticks to the edges of the box that scrolls, a carousel's
 //    track, whose slides a page places or lifts, and a tab's panel, still or
@@ -933,11 +936,12 @@ const COLUMN_MODES = ["light", "dark", "forced"];
 const COLUMN_ZOOMS = [1, 1.5];
 
 /**
- * The list in columns, in a context of its own at `zoom`, the zoom said to the
- * page where it is not 1 (`data-nd-page-zoom`, `--nd-page-zoom`), in `mode`
- * and `dir`, scrolled to the middle of the window with the pointer away.
+ * The list in columns, or the list `selector` names, in a context of its own
+ * at `zoom`, the zoom said to the page where it is not 1 (`data-nd-page-zoom`,
+ * `--nd-page-zoom`), in `mode` and `dir`, scrolled to the middle of the window
+ * with the pointer away.
  */
-async function columnsAt(browser, { mode, zoom, dir }) {
+async function columnsAt(browser, { mode, zoom, dir }, selector = COLUMNS) {
   const viewport = { width: 1280, height: 900 }; // allow-literal: a viewport is not a token
   const context = await browser.newContext({ deviceScaleFactor: zoom, viewport });
   const page = await context.newPage();
@@ -970,8 +974,8 @@ async function columnsAt(browser, { mode, zoom, dir }) {
     },
     [mode === "forced" ? null : mode, dir, zoom],
   );
-  const list = page.locator(COLUMNS);
-  await expect(list, "the list in columns").toBeVisible();
+  const list = page.locator(selector);
+  await expect(list, selector === COLUMNS ? "the list in columns" : `the list ${selector}`).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);
   return { context, page, list };
@@ -1333,6 +1337,357 @@ for (const mode of ["light", "dark"]) {
           expect(await differing(page, rest, shot), `${where}: the pixels inside the ring the focus changes`).toBe(0);
         }
         await context.close();
+      }
+    });
+  }
+}
+
+/** A refused option's mark, which its opacity lifts over an outline drawn in the list. */
+const REFUSED = '.nd-option-item[aria-disabled="true"]';
+
+/**
+ * The lists a refused option is read in, each with what a page gives it: one
+ * in rows; one in rows that scrolls itself, scrolled to its end, where a box
+ * laid over the list drew the ring where the list stood before it scrolled;
+ * one in groups the page fills, where a refused option laid down alone was
+ * drawn under its group's fill; and the list in columns. A refused option's
+ * words are what they were without the rules, to the `level` they are blended
+ * to. And what the system draws alone, at a zoom of 1, is the picture without
+ * the rules, `whole`, pixel for pixel. The list is drawn as a picture of its
+ * own while a refused option is laid down in it, so over a fill of the page's,
+ * in a box that scrolls itself and at a fractional zoom the engine blends it
+ * a level off in a channel and draws the edges of a refused option's fill and
+ * bar a device pixel apart (`option-list.css`).
+ */
+const REFUSED_LISTS = [
+  { name: "a list in rows", list: '[data-nd-option-list="states"][data-nd-enhanced] > .nd-option-list-items', level: 0, whole: true },
+  {
+    name: "a list in rows that scrolls itself",
+    list: '[data-nd-option-list="states"][data-nd-enhanced] > .nd-option-list-items',
+    page: '[data-nd-option-list="states"] > .nd-option-list-items { max-block-size: var(--noctua-space-16); overflow: auto; }',
+    level: 1,
+    whole: false,
+  },
+  {
+    name: "a list in groups the page fills",
+    list: '[data-nd-option-list="grouped"][data-nd-enhanced] > .nd-option-list-items',
+    page: '[data-nd-option-list="grouped"] :is(.nd-option-group, .nd-option-group-list) { background: var(--nc-color-surface); }',
+    level: 1,
+    whole: false,
+  },
+  { name: "a list in columns", list: COLUMNS, level: 0, whole: true },
+];
+
+/**
+ * Refuses and marks options that stand at the list's edges, as a reader's
+ * keyboard, a second seat's and a pointer would mark them: the active one, at
+ * the top and the start, or the last at the foot where none stands at the top
+ * (a list scrolled to its end, or one that opens with a group's name); a
+ * second seat's, at the top and the end, where one stands there apart from
+ * the active one (a list in columns); and a hovered one, the last at the foot.
+ * Each is made refused, `aria-disabled="true"`, and what lies between them is
+ * left as it was, so the ring is also read where the list shows the page. A
+ * list that scrolls itself is scrolled to its end first. Returns, in the
+ * window's pixels: the points the ring is read at, along each side from corner
+ * to corner and across each marked option at each side it stands at, each
+ * with the axis that crosses the ring there; a point of the ground just above
+ * the list, which it is drawn on; the middle of the active option, for the
+ * pointer; the clip; the clip of the list's inside short of its ring; and the
+ * clip of each marked option's words. With `corners` false the sides are read
+ * short of their corners, which Chromium's own ring under forced colours
+ * rounds for the keyboard.
+ */
+async function markRefused(list, corners = true) {
+  return list.evaluate(async (one, square) => {
+    one.scrollIntoView({ block: "center", behavior: "instant" });
+    one.scrollTop = one.scrollHeight;
+    const options = [...one.querySelectorAll(".nd-option-item")];
+    for (const option of options) {
+      for (const mark of ["data-nd-active", "data-nd-seat-option", "data-nd-seat-hover"]) option.removeAttribute(mark);
+    }
+    await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+    const box = one.getBoundingClientRect();
+    const style = getComputedStyle(one);
+    const after = getComputedStyle(one, "::after");
+    const width = Math.max(Number.parseFloat(style.outlineWidth), after.content === "none" ? 0 : Number.parseFloat(after.outlineWidth));
+    const depth = -Number.parseFloat(style.outlineOffset) - width / 2;
+    const rtl = style.direction === "rtl";
+    const near = (a, b) => Math.abs(a - b) < 1;
+    const start = rtl ? "right" : "left";
+    const end = rtl ? "left" : "right";
+    // What of each option is shown, inside the box that scrolls it.
+    const shown = options
+      .map((option) => {
+        const r = option.getBoundingClientRect();
+        const rect = {
+          top: Math.max(r.top, box.top),
+          bottom: Math.min(r.bottom, box.bottom),
+          left: Math.max(r.left, box.left),
+          right: Math.min(r.right, box.right),
+        };
+        return { option, rect };
+      })
+      .filter(({ rect }) => rect.bottom - rect.top > 1 && rect.right - rect.left > 1);
+    const edges = (r) => ({
+      top: near(r.top, box.top),
+      foot: near(r.bottom, box.bottom),
+      left: near(r.left, box.left),
+      right: near(r.right, box.right),
+    });
+    const active =
+      shown.find(({ rect }) => edges(rect).top && edges(rect)[start]) ?? shown.findLast(({ rect }) => edges(rect).foot);
+    const seat = shown.find(({ rect }) => edges(rect).top && edges(rect)[end] && !edges(rect)[start]);
+    const hovered = shown.findLast((it) => it !== active && it !== seat && edges(it.rect).foot);
+    for (const [mark, it, value] of [
+      ["data-nd-active", active, "true"],
+      ["data-nd-seat-option", seat, "2"],
+      ["data-nd-seat-hover", hovered, "1"],
+    ]) {
+      if (!it) continue;
+      it.option.setAttribute("aria-disabled", "true");
+      it.option.setAttribute(mark, value);
+    }
+    await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+    const points = [];
+    for (const t of [...(square ? [0.03] : []), 0.2, 0.35, 0.5, 0.65, 0.8, ...(square ? [0.97] : [])]) {
+      points.push([`its top at ${t}`, box.left + box.width * t, box.top + depth, "y"]);
+      points.push([`its foot at ${t}`, box.left + box.width * t, box.bottom - depth, "y"]);
+      points.push([`its left at ${t}`, box.left + depth, box.top + box.height * t, "x"]);
+      points.push([`its right at ${t}`, box.right - depth, box.top + box.height * t, "x"]);
+    }
+    for (const [name, mark] of [["the active option", active], ["a second seat's option", seat], ["a hovered option", hovered]]) {
+      if (!mark) continue;
+      const r = mark.rect;
+      const at = edges(r);
+      if (at.top) points.push([`over ${name}, at the top`, (r.left + r.right) / 2, box.top + depth, "y"]);
+      if (at.foot) points.push([`over ${name}, at the foot`, (r.left + r.right) / 2, box.bottom - depth, "y"]);
+      if (at.left) points.push([`over ${name}, at the left`, box.left + depth, (r.top + r.bottom) / 2, "x"]);
+      if (at.right) points.push([`over ${name}, at the right`, box.right - depth, (r.top + r.bottom) / 2, "x"]);
+    }
+    const margin = 4;
+    const room = -Number.parseFloat(style.outlineOffset) + 1;
+    const words = [active, seat, hovered]
+      .filter(Boolean)
+      .map(({ option }) => option.querySelector(".nd-option-item-text").getBoundingClientRect())
+      .map((r) => ({
+        top: Math.max(r.top, box.top + room),
+        bottom: Math.min(r.bottom, box.bottom - room),
+        left: Math.max(r.left, box.left + room),
+        right: Math.min(r.right, box.right - room),
+      }))
+      .filter((r) => r.bottom - r.top >= 1 && r.right - r.left >= 1)
+      .map((r) => ({
+        x: Math.ceil(r.left),
+        y: Math.ceil(r.top),
+        width: Math.floor(r.right) - Math.ceil(r.left),
+        height: Math.floor(r.bottom) - Math.ceil(r.top),
+      }));
+    return {
+      marked: [active, seat, hovered].filter(Boolean).length,
+      overs: points.filter(([name]) => name.startsWith("over")).length,
+      points,
+      ground: [box.left + box.width / 2, box.top - margin / 2, "y"],
+      press: [(active.rect.left + active.rect.right) / 2, (active.rect.top + active.rect.bottom) / 2],
+      words,
+      clip: {
+        x: Math.floor(box.left) - margin,
+        y: Math.floor(box.top) - margin,
+        width: Math.ceil(box.width) + 2 * margin,
+        height: Math.ceil(box.height) + 2 * margin,
+      },
+      inside: {
+        x: Math.ceil(box.left + room),
+        y: Math.ceil(box.top + room),
+        width: Math.floor(box.width - 2 * room),
+        height: Math.floor(box.height - 2 * room),
+      },
+    };
+  }, corners);
+}
+
+/**
+ * The colours across the ring at each point of a screenshot of `clip` taken
+ * at `zoom`: the device pixel at the point and the one each side of it along
+ * the axis that crosses the ring there. At a fractional zoom the engine snaps
+ * the ring to whole device pixels a pixel from where the list's box says it
+ * is, so the middle of its width is one of the three.
+ */
+async function acrossAt(page, buffer, clip, zoom, points) {
+  return page.evaluate(
+    async ([data, at]) => {
+      const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      const { data: px } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      const read = (x, y) => {
+        const i = (Math.min(Math.max(y, 0), bitmap.height - 1) * bitmap.width + Math.min(Math.max(x, 0), bitmap.width - 1)) * 4;
+        return [px[i], px[i + 1], px[i + 2]];
+      };
+      return at.map(([x, y, axis]) => [-1, 0, 1].map((step) => (axis === "x" ? read(x + step, y) : read(x, y + step))));
+    },
+    [
+      buffer.toString("base64"),
+      points.map(([, x, y, axis]) => [Math.floor((x - clip.x) * zoom), Math.floor((y - clip.y) * zoom), axis]),
+    ],
+  );
+}
+
+/** How many pixels of two screenshots differ by more than `level` in some channel. */
+async function differingBeyond(page, one, two, level) {
+  return page.evaluate(
+    async ([a, b, most]) => {
+      const read = async (data) => {
+        const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+        const bitmap = await createImageBitmap(blob);
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        return { data: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, width: bitmap.width, height: bitmap.height };
+      };
+      const first = await read(a);
+      const second = await read(b);
+      if (first.width !== second.width || first.height !== second.height) return Infinity;
+      let count = 0;
+      for (let i = 0; i < first.data.length; i += 4) {
+        for (let channel = 0; channel < 4; channel += 1) {
+          if (Math.abs(first.data[i + channel] - second.data[i + channel]) > most) {
+            count += 1;
+            break;
+          }
+        }
+      }
+      return count;
+    },
+    [one.toString("base64"), two.toString("base64"), level],
+  );
+}
+
+/** Takes the rules that lay a refused option under the ring out of the sheet, and gives a way to put them back. */
+async function withoutRefusedUnder(page, refused) {
+  return page.evaluate((mark) => {
+    const found = [];
+    for (const sheet of document.styleSheets) {
+      if (!sheet.href?.endsWith("/components.css")) continue;
+      [...sheet.cssRules].forEach((rule, index) => {
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes(`:has(${mark})`)) {
+          found.push({ sheet, index, text: rule.cssText });
+        }
+      });
+    }
+    for (const { sheet, index } of [...found].reverse()) sheet.deleteRule(index);
+    window.__ndRefusedUnder = found;
+    return found.length;
+  }, refused);
+}
+
+/** The ring is drawn at a point where one of the colours across it is the ring's. */
+const ringAt = (across, ring) => across.some((colour) => near(colour, ring));
+
+// A LIST THAT HOLDS A REFUSED OPTION DRAWS ITS RING OVER IT. A refused option
+// is dimmed by an opacity, which lifts it, and both engines paint a lifted box
+// after an outline drawn inside the list: its fill and its bar, active, a
+// second seat's or hovered, drew over the ring at half strength along every
+// side it stands at, in Chromium and in WebKitGTK, and its bar did so under
+// forced colours whatever marked it. Here the options at the list's edges are
+// refused and marked, and the ring is read along all four sides, from corner
+// to corner, and across each marked option at each side it stands at, against
+// the picture at rest, in a list in rows, in one that scrolls itself, in
+// groups the page fills and in columns; with the keyboard's focus and a
+// seat's, both directions, at a zoom of 1 and of 1.5 said, in light, dark and
+// forced colours. A pointer at the active option hits it. The list's inside,
+// short of its ring, is the picture with the rules that lay the option down
+// taken out of the sheet, so nothing but the ring changes; and without them
+// the ring is cut, so the case asks what it says. Under forced colours the
+// ring is read as the columns' is, the colour of most of the sides only
+// where the list shows the page.
+for (const mode of COLUMN_MODES) {
+  for (const zoom of COLUMN_ZOOMS) {
+    test(`a list that holds a refused option draws its ring over it, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
+      for (const dir of ["ltr", "rtl"]) {
+        for (const one of REFUSED_LISTS) {
+          const { context, page, list } = await columnsAt(browser, { mode, zoom, dir }, one.list);
+          if (one.page) await page.addStyleTag({ content: one.page });
+          for (const via of ["keyboard", "seat"]) {
+            const where = `${one.name}, ${mode}, at ${zoom}, ${dir}, with the ${via}'s focus`;
+            await page.evaluate(() => document.activeElement?.blur());
+            await list.evaluate((el, attribute) => el.removeAttribute(attribute), FOCUS);
+            const resting = await markRefused(list, mode !== "forced");
+            const rest = await page.screenshot({ clip: resting.clip });
+            await focusColumns(page, list, via);
+            const read = await markRefused(list, mode !== "forced");
+            expect(read.overs, `${where}: no refused option stands at an edge, so this asks nothing`).toBeGreaterThan(0);
+            expect(read.clip, `${where}: the focus moved the list`).toEqual(resting.clip);
+            const shot = await page.screenshot({ clip: read.clip });
+            const across = await acrossAt(page, shot, read.clip, zoom, read.points);
+            const was = await acrossAt(page, rest, read.clip, zoom, [["the ground", ...read.ground], ...read.points]);
+            const drawnOn = was.shift()[1];
+            // THE RING IS THE COLOUR OF MOST OF THE SIDES WHERE THE LIST SHOWS
+            // THE GROUND IT IS DRAWN ON, read across its width at the pixel
+            // that stands furthest from that ground.
+            const common = (colours) => {
+              const counts = new Map();
+              for (const colour of colours) counts.set(colour.join(), (counts.get(colour.join()) ?? 0) + 1);
+              return [...counts].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+            };
+            const bare = read.points.map((_, index) => index).filter((index) => was[index].every((colour) => near(colour, drawnOn)));
+            expect(bare.length, `${where}: the list shows its ground nowhere the ring is read, so the ring has no colour to be`).toBeGreaterThan(0);
+            const core = (colours) => [...colours].sort((a, b) => contrast(b, drawnOn) - contrast(a, drawnOn))[0];
+            const ring = common(bare.map((index) => core(across[index])));
+            expect(contrast(ring, drawnOn), `${where}: the ring is not seen against what the list is drawn on`).toBeGreaterThanOrEqual(3);
+            const cut = (colours) =>
+              read.points
+                .map(([name], index) => [name, index])
+                .filter(([, index]) => mode !== "forced" || bare.includes(index))
+                .filter(([, index]) => !ringAt(colours[index], ring))
+                .map(([name, index]) => `${name} ${colours[index][1]}`);
+            read.points.forEach(([name], index) => {
+              const changed = across[index].some((colour, step) => colour.join() !== was[index][step].join());
+              expect(changed, `${where}: no ring is drawn ${name}, ${across[index][1]} as at rest`).toBe(true);
+            });
+            expect(cut(across), `${where}: where the ring is not ${ring}`).toEqual([]);
+
+            const hit = await page.evaluate(([x, y]) => {
+              const found = document.elementFromPoint(x, y)?.closest(".nd-option-item");
+              return found ? `${found.getAttribute("data-nd-active")} ${found.getAttribute("aria-disabled")}` : "nothing";
+            }, read.press);
+            expect(hit, `${where}: a pointer at the active refused option hits it`).toBe("true true");
+
+            // Without the rules, and without the box a list in columns draws
+            // its ring as outside forced colours, which lies over a refused
+            // option as over the rest.
+            const inside = await page.screenshot({ clip: read.inside });
+            const words = [];
+            for (const clip of read.words) words.push(await page.screenshot({ clip }));
+            const removed = await withoutRefusedUnder(page, REFUSED);
+            expect(removed, `${where}: the sheet lays no refused option under the ring, so this asks nothing`).toBe(2);
+            const boxed = one.list === COLUMNS && mode !== "forced";
+            if (boxed) expect(await withoutColumnsBox(page), `${where}: the sheet draws no box over a list in columns`).toBe(1);
+            await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
+            const without = await page.screenshot({ clip: read.clip });
+            const cutWithout = cut(await acrossAt(page, without, read.clip, zoom, read.points));
+            expect(cutWithout.length, `${where}: the ring is whole without the rules, so this asks nothing`).toBeGreaterThan(0);
+            for (const [index, clip] of read.words.entries()) {
+              const unlaid = await page.screenshot({ clip });
+              expect(
+                await differingBeyond(page, words[index], unlaid, one.level),
+                `${where}: the pixels of a refused option's words that laying it down changes, by more than ${one.level}`,
+              ).toBe(0);
+            }
+            if (one.whole && zoom === 1) {
+              const insideWithout = await page.screenshot({ clip: read.inside });
+              expect(await differing(page, inside, insideWithout), `${where}: the pixels inside the ring that laying the refused options down changes`).toBe(0);
+            }
+            // Put back in the reverse order they were taken out in, so each
+            // rule goes back to the index it was read at.
+            await page.evaluate((box) => {
+              if (box) for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);
+              for (const { sheet, index, text } of window.__ndRefusedUnder) sheet.insertRule(text, index);
+            }, boxed);
+          }
+          await context.close();
+        }
       }
     });
   }
