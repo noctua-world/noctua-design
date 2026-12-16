@@ -12588,7 +12588,8 @@ because a specimen of a `needs_name` component must not render a
  * drawn darker. Nothing the list holds changes: the list's colour is not
  * touched, so a page's own row, a border in `currentColor` and a column rule
  * the page gives no colour are drawn as at rest. A page's width for the
- * list's outline is the list's own outline again, which the box's lies in.
+ * list's outline is not the box's: it draws the list's own outline again,
+ * under the box's, which keeps the width of the rule for the focus.
  *
  * The box takes no pointer, so a press reaches the option under it, and no
  * z-index, so it is painted in the order of the page and over nothing the
