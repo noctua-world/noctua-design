@@ -29,21 +29,21 @@
 //    outline inside the list: read over options placed as WebKit paints them,
 //    and, with them in the flow, the same pixels as without the box, so the
 //    box draws the list's own ring, once, in a page's colour, style, offset
-//    and corners for it too, and none where a page takes it away, and what a
-//    page puts in the list in the list's colour is drawn as at rest. A list
-//    that holds a refused option, which its opacity lifts over an outline in
-//    both engines, draws its ring over that option, in rows, in a list that
-//    scrolls itself, in groups the page fills and in columns, and
-//    draws nothing else differently; a list in columns lays nothing under its
-//    ring but under forced colours, since WebKit's pointer misses what is laid
-//    under a box's columns. A box whose edges what a page puts in it may
-//    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
-//    whose header sticks to the edges of the box that scrolls, a carousel's
-//    track, whose slides a page places or lifts, and a tab's panel, still or
-//    scrolling, holding a block of code or a table's sticky header at its
-//    edges, the system's or a page's own. Its ring is read off the box, all
-//    round, beside what stands at its edge, and a panel is the box in the flow
-//    0.4.0 drew, with the focus as at rest.
+//    and corners for it too, none where a page takes it away and under a box
+//    the page places after the list, and what a page puts in the list in the
+//    list's colour is drawn as at rest. A list that holds a refused option,
+//    which its opacity lifts over an outline in both engines, draws its ring
+//    over that option, in rows, in a list that scrolls itself, in groups the
+//    page fills and in columns, and draws nothing else differently; a list in
+//    columns lays nothing under its ring but under forced colours, since
+//    WebKit's pointer misses what is laid under a box's columns. A box whose
+//    edges what a page puts in it may stand at is marked outside itself,
+//    square, as 0.4.0 marked it: a table, whose header sticks to the edges of
+//    the box that scrolls, a carousel's track, whose slides a page places or
+//    lifts, and a tab's panel, still or scrolling, holding a block of code or
+//    a table's sticky header at its edges, the system's or a page's own. Its
+//    ring is read off the box, all round, beside what stands at its edge, and
+//    a panel is the box in the flow 0.4.0 drew, with the focus as at rest.
 //
 // THE FOCUS IS A SEAT'S. `data-nd-seat-focus` is styled exactly as
 // `:focus-visible` is (`gates::seat_twin`, and `seats.spec.js` in pixels), and
@@ -1205,16 +1205,57 @@ const PAGE_DASHED = `${COLUMNS}:is(:focus-visible, [data-nd-seat-focus]) {
 /** A page that takes the ring of the focused list away. */
 const PAGE_NO_RING = `${COLUMNS}:is(:focus-visible, [data-nd-seat-focus]) { outline: none; }`;
 
+/** A box of the page's own, placed after the list. */
+const OVER = "own-over";
+
+/**
+ * Places a box of the page's own after the list, beside it in what holds it,
+ * with no z-index and in a colour no ring is drawn in: over the list's start
+ * edge, from a quarter of its height to three quarters, and a little past
+ * it. Placed where it is wanted whatever it is placed against. Returns its
+ * box, in the window's pixels.
+ */
+async function placeOverStart(list) {
+  return list.evaluate((one, name) => {
+    const root = one.closest(".nd-option-list");
+    let over = root.nextElementSibling;
+    if (!over?.classList.contains(name)) {
+      over = document.createElement("div");
+      over.className = name;
+      root.after(over);
+    }
+    const style = over.style;
+    style.position = "absolute";
+    style.left = "0";
+    style.top = "0";
+    style.background = "var(--nc-color-danger)";
+    style.forcedColorAdjust = "none";
+    const origin = over.getBoundingClientRect();
+    const box = one.getBoundingClientRect();
+    const wide = 24;
+    const past = 4;
+    const left = getComputedStyle(one).direction === "rtl" ? box.right + past - wide : box.left - past;
+    style.left = `${left - origin.left}px`;
+    style.top = `${box.top + box.height / 4 - origin.top}px`;
+    style.width = `${wide}px`;
+    style.height = `${box.height / 2}px`;
+    const placed = over.getBoundingClientRect();
+    return { left: placed.left, top: placed.top, right: placed.right, bottom: placed.bottom };
+  }, OVER);
+}
+
 /**
  * What a page does to the ring of the focused list, each case added to the
  * ones before it. `forced: false` where the case draws nothing new under
- * forced colours, whose colours are the system's.
+ * forced colours, whose colours are the system's; `over` where it places a
+ * box of its own after the list, over its start edge.
  */
 const PAGE_CASES = [
   { what: "the system's ring" },
   { what: "the page's colour for the ring", sheet: PAGE_RING, forced: false },
   { what: "the page's colour for the ring and its corners for the list", sheet: PAGE_CORNERS },
-  { what: "the page's colour, style and offset for the ring and its corners for the list", sheet: PAGE_DASHED },
+  { what: "the page's colour for the ring, its corners for the list and a box of its own over its start", over: true },
+  { what: "the page's colour, style and offset for the ring, its corners and its box", sheet: PAGE_DASHED },
   { what: "the page's ring taken away", sheet: PAGE_NO_RING },
 ];
 
@@ -1235,16 +1276,32 @@ const PAGE_CASES = [
 // ring, or one where the system draws it. And with the page's `outline: none`
 // for the focused list, which takes the ring away, the box's with it: a box
 // that drew a style of its own drew a ring in the list's colour there.
+//
+// AND A BOX OF THE PAGE'S PLACED AFTER THE LIST IS DRAWN OVER ITS RING, AS AT
+// REST. Placed with no z-index, beside the list in what holds it, over its
+// start edge, it was drawn over the list's own outline; the box over the list
+// has no z-index either, so it is painted before the page's box. Read at the
+// ring's points the page's box covers, the focused list is that box's colour
+// as at rest, and the picture is the one without the box over the list. A
+// box over the list with a z-index of its own drew the ring over the page's.
 for (const mode of COLUMN_MODES) {
   for (const zoom of COLUMN_ZOOMS) {
     test(`a list in columns draws the ring it drew without the box, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
       for (const dir of ["ltr", "rtl"]) {
         const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
         const before = {};
-        for (const { what, sheet, forced = true } of PAGE_CASES) {
+        for (const { what, sheet, over = false, forced = true } of PAGE_CASES) {
           if (sheet) await page.addStyleTag({ content: sheet });
           for (const via of ["keyboard", "seat"]) {
             const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus and ${what}`;
+            let rest = null;
+            if (over) {
+              await page.evaluate(() => document.activeElement?.blur());
+              await list.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+              const resting = await markColumns(list);
+              const placed = await placeOverStart(list);
+              rest = { clip: resting.clip, placed, shot: await page.screenshot({ clip: resting.clip }) };
+            }
             await focusColumns(page, list, via);
             const read = await markColumns(list);
             const drawn = await page.screenshot({ clip: read.clip });
@@ -1257,9 +1314,21 @@ for (const mode of COLUMN_MODES) {
             // a box that drew the ring of the case before it fails below,
             // on the pixels it changes.
             if (via in before && (forced || mode !== "forced")) {
-              expect(await differing(page, before[via], without), `${where}: the page's rule is not drawn, so this asks nothing`).toBeGreaterThan(0);
+              expect(await differing(page, before[via], without), `${where}: what the page adds is not drawn, so this asks nothing`).toBeGreaterThan(0);
             }
             before[via] = without;
+            if (over) {
+              expect(read.clip, `${where}: the focus moved the list`).toEqual(rest.clip);
+              const { left, top, right, bottom } = rest.placed;
+              const under = read.points.filter(([, x, y]) => x > left + 1 && x < right - 1 && y > top + 1 && y < bottom - 1);
+              expect(under.length, `${where}: the page's box covers no point of the ring, so this asks nothing`).toBeGreaterThan(0);
+              const at = under.map(([, x, y]) => [x, y]);
+              const seen = await coloursAt(page, drawn, read.clip, zoom, at);
+              const was = await coloursAt(page, rest.shot, read.clip, zoom, at);
+              under.forEach(([name], index) => {
+                expect(seen[index], `${where}: the page's box is not drawn ${name} as at rest`).toEqual(was[index]);
+              });
+            }
             expect(await differing(page, drawn, without), `${where}: the pixels the box changes`).toBe(0);
             await page.evaluate(() => {
               for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);

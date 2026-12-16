@@ -835,11 +835,11 @@ and one that took the pointer took a press on the code, which left the code with
 because WebKit paints what a box lays out in columns over an outline inside that box: in WebKitGTK
 2.52 the active option's fill and bar and a hovered option's fill hid the ring of a focused
 `OptionList` in columns, at every zoom read, where Chromium draws it whole. While it has the focus
-the listbox is placed and its `::after`, laid over it and taking no pointer, draws the list's own
-outline, `outline: inherit`; the list keeps that outline with no width, and the box draws it at the
-width of the rule for the focus, so the ring is drawn once and a page's colour, style and offset for
-the list's ring reach the box. **The list's colour is never the carrier**: a list drawn in a
-transparent colour hid what a page puts in it in that colour — its own row, a border in
+the listbox is placed and its `::after`, laid over it with no z-index and taking no pointer, draws
+the list's own outline, `outline: inherit`; the list keeps that outline with no width, and the box
+draws it at the width of the rule for the focus, so the ring is drawn once and a page's colour, style
+and offset for the list's ring reach the box. **The list's colour is never the carrier**: a list
+drawn in a transparent colour hid what a page puts in it in that colour — its own row, a border in
 `currentColor`, a column rule with no colour of its own — while it had the focus. Drawn twice, the
 ring's soft edges at a fractional zoom were darker; drawn once, Chromium draws the pixels it drew
 without the box, with a page's colour, style and offset for the ring and its `outline: none` as
@@ -853,7 +853,8 @@ columns are painted over the list's own outline whatever else the list is given,
 `isolation` included, a box laid where the list stands is placed against the list, and whatever
 makes the list what a box is placed against (a place, a transform, a containment) paints it with the
 placed boxes: the list is painted with them, so a box of the page's placed before it with no
-z-index, a header that sticks or an overlay, is drawn under it and loses its clicks to it, a page's
+z-index, a header that sticks or an overlay, is drawn under it and loses its clicks to it, while one
+placed after it is drawn over its ring as without the box, which `focus.spec.js` holds, a page's
 layered place for the listbox loses, a box placed inside it is placed against it, a list that
 scrolls itself draws the ring where it stood before it scrolled, one the page gives a border draws
 it inside the border, and a page's own `::after` on the listbox is the box's. A page's own region
