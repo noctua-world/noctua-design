@@ -65,8 +65,9 @@
  * Chromium draws the ring over them. A list in rows, a tree and a region that
  * scrolls what it holds were drawn whole there, but for a box that lifts itself
  * in them, which both engines paint over an outline inside the box that holds
- * it: a refused option, which its opacity lifts, is one, and is laid under the
- * ring in rows and in columns alike (below).
+ * it: a refused option, which its opacity lifts, is one. The box below draws
+ * the ring over it too, so it is laid under the ring only where no box is
+ * drawn: in rows, and in columns under forced colours (below).
  *
  * So the ring is drawn by a box laid over the list, last of what it holds,
  * which both engines paint over the rows. The box draws the list's own
@@ -235,7 +236,19 @@
  * over the list drew the ring where a list that scrolls itself stood before it
  * scrolled; and Chromium's own ring under forced colours is drawn over the
  * option, in the colour it is drawn in elsewhere. A press and a pointer reach
- * the option as before.
+ * the option as before in a list in rows, in both engines.
+ *
+ * NOT IN COLUMNS, BUT UNDER FORCED COLOURS. WebKit hit-tests nothing laid under
+ * what a box lays out in columns: in WebKitGTK 2.52 a press on an option laid
+ * down, and on every option of a group laid down, landed on the list, so it
+ * chose nothing, and the option took no hover, where 0.4.1 chose it. A list in
+ * columns needs nothing laid down there: the box drawn over it while it has
+ * the focus (above) draws the ring over a refused option as over the rest, a
+ * placed box painted after the option in the order of the page. So a list in
+ * columns is laid down only under forced colours, where no box is drawn, and
+ * where Chromium hit-tests what is laid down and WebKitGTK, which forces no
+ * colours, never draws it. A list in columns is the system's: one whose root
+ * says `data-nd-layout="columns"`, as the rule that lays it out asks.
  *
  * Only while a list that holds a refused option has the focus, and at the
  * weight of the state alone, so a page's own rule for the list, linked after
@@ -249,13 +262,24 @@
  * at a zoom that is not whole the smoothed edge of its fill or its bar may
  * fall a device pixel over, neither of which is a colour or a place anyone
  * sees. Its words are drawn as without this, which `focus.spec.js` holds. */
-:where(.nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+:where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
   isolation: isolate;
 }
 
-:where(.nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+:where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
   position: relative;
   z-index: -1;
+}
+
+@media (forced-colors: active) {
+  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+    isolation: isolate;
+  }
+
+  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+    position: relative;
+    z-index: -1;
+  }
 }
 
 /* THE KEY, AS PLAIN TEXT. No box, no border and no background: the leader

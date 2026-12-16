@@ -912,6 +912,10 @@ const UNSEEN = [
   // No example holds a `Lineage` card that is a link.
   "a.nd-lineage-card:hover",
   "a.nd-lineage-card:focus-visible",
+  // No example refuses an option of a list in columns, which lays it under the
+  // ring only under forced colours. `focus.spec.js` refuses one, and reads it.
+  ':where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
+  ':where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
 ];
 
 /**
@@ -965,7 +969,7 @@ const BLIND = [
   // pixels.
   // `focus.spec.js` marks one at each edge of the list and reads the ring
   // across it.
-  ':where(.nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
+  ':where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

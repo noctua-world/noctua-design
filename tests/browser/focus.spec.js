@@ -33,7 +33,9 @@
 //    at rest. A list that holds a refused option, which its opacity lifts over
 //    an outline in both engines, draws its ring over that option, in rows, in
 //    a list that scrolls itself, in groups the page fills and in columns, and
-//    draws nothing else differently. A box whose edges what a page puts in it may
+//    draws nothing else differently; a list in columns lays nothing under its
+//    ring but under forced colours, since WebKit's pointer misses what is laid
+//    under a box's columns. A box whose edges what a page puts in it may
 //    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
 //    whose header sticks to the edges of the box that scrolls, a carousel's
 //    track, whose slides a page places or lifts, and a tab's panel, still or
@@ -1564,14 +1566,19 @@ async function differingBeyond(page, one, two, level) {
   );
 }
 
-/** Takes the rules that lay a refused option under the ring out of the sheet, and gives a way to put them back. */
+/**
+ * Takes the rules that lay a refused option under the ring out of the sheet,
+ * and gives a way to put them back: the two for a list not in columns, and the
+ * query that holds the two for a list in columns under forced colours, whole.
+ */
 async function withoutRefusedUnder(page, refused) {
   return page.evaluate((mark) => {
     const found = [];
+    const lays = (rule) => rule instanceof CSSStyleRule && rule.selectorText.includes(`:has(${mark})`);
     for (const sheet of document.styleSheets) {
       if (!sheet.href?.endsWith("/components.css")) continue;
       [...sheet.cssRules].forEach((rule, index) => {
-        if (rule instanceof CSSStyleRule && rule.selectorText.includes(`:has(${mark})`)) {
+        if (lays(rule) || (rule instanceof CSSMediaRule && [...rule.cssRules].some(lays))) {
           found.push({ sheet, index, text: rule.cssText });
         }
       });
@@ -1596,12 +1603,15 @@ const ringAt = (across, ring) => across.some((colour) => near(colour, ring));
 // the picture at rest, in a list in rows, in one that scrolls itself, in
 // groups the page fills and in columns; with the keyboard's focus and a
 // seat's, both directions, at a zoom of 1 and of 1.5 said, in light, dark and
-// forced colours. A pointer at the active option hits it. The list's inside,
-// short of its ring, is the picture with the rules that lay the option down
-// taken out of the sheet, so nothing but the ring changes; and without them
-// the ring is cut, so the case asks what it says. Under forced colours the
-// ring is read as the columns' is, the colour of most of the sides only
-// where the list shows the page.
+// forced colours. A pointer at the active option hits it, in Chromium, which
+// hit-tests what is laid down; the test after this one holds a list in columns
+// to what WebKit's pointer needs. The list's inside, short of its ring, is the
+// picture with the rules that lay the option down taken out of the sheet, so
+// nothing but the ring changes; and without them, and in columns without the
+// box that draws the ring there outside forced colours, the ring is cut, so
+// the case asks what it says. Under forced colours the ring is read as the
+// columns' is, the colour of most of the sides only where the list shows the
+// page.
 for (const mode of COLUMN_MODES) {
   for (const zoom of COLUMN_ZOOMS) {
     test(`a list that holds a refused option draws its ring over it, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
@@ -1661,7 +1671,7 @@ for (const mode of COLUMN_MODES) {
             const words = [];
             for (const clip of read.words) words.push(await page.screenshot({ clip }));
             const removed = await withoutRefusedUnder(page, REFUSED);
-            expect(removed, `${where}: the sheet lays no refused option under the ring, so this asks nothing`).toBe(2);
+            expect(removed, `${where}: the sheet lays no refused option under the ring, so this asks nothing`).toBe(3);
             const boxed = one.list === COLUMNS && mode !== "forced";
             if (boxed) expect(await withoutColumnsBox(page), `${where}: the sheet draws no box over a list in columns`).toBe(1);
             await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
@@ -1691,6 +1701,69 @@ for (const mode of COLUMN_MODES) {
       }
     });
   }
+}
+
+/**
+ * The lists in columns a refused option is laid down in or not: the leader
+ * menu, whose options the list holds directly, and the list in groups laid out
+ * in columns, as a page renders it with `layout: columns`. Each with the value
+ * of the option refused in it, in a group in the second.
+ */
+const REFUSED_COLUMNS = [
+  { name: "the list in columns", root: '[data-nd-option-list="leader"]', refuse: "dev" },
+  { name: "a list in groups in columns", root: '[data-nd-option-list="grouped"]', refuse: "window.hide" },
+];
+
+// A LIST IN COLUMNS LAYS NOTHING UNDER ITS RING BUT UNDER FORCED COLOURS.
+// WebKit hit-tests nothing laid under what a box lays out in columns: in
+// WebKitGTK 2.52 a press on a refused option laid down there, and on every
+// option of a group laid down, enabled ones too, landed on the list, chose
+// nothing and took no hover, where 0.4.1 chose the option. The box drawn over
+// a focused list in columns draws the ring over a refused option already, so a
+// list in columns lays nothing down but under forced colours, where no box is
+// drawn, Chromium hit-tests what is laid down, and WebKitGTK forces no colours.
+// Chromium's pointer reaches what is laid down, so a pointer here could not
+// tell: what is asked is what WebKit's pointer needs, that nothing the list
+// holds, an option, a group or what they hold, is given a z-index, and that
+// the list is not made a stacking context of its own, as in 0.4.1, while the
+// box is drawn over it. With the keyboard's focus and a seat's. And under
+// forced colours the same list lays its refused option, or the group that
+// holds it, down, so each case asks something.
+for (const mode of COLUMN_MODES) {
+  test(`a list in columns lays nothing under its ring but under forced colours, in ${mode}`, async ({ browser }) => {
+    for (const one of REFUSED_COLUMNS) {
+      const { context, page } = await columnsAt(browser, { mode, zoom: 1, dir: "ltr" }, COLUMNS);
+      await page.locator(one.root).evaluate((root) => root.setAttribute("data-nd-layout", "columns"));
+      const list = page.locator(`${one.root}[data-nd-enhanced] > .nd-option-list-items`);
+      await list.evaluate((el, value) => {
+        el.scrollIntoView({ block: "center", behavior: "instant" });
+        el.querySelector(`.nd-option-item[data-nd-value="${value}"]`).setAttribute("aria-disabled", "true");
+      }, one.refuse);
+      for (const via of ["keyboard", "seat"]) {
+        const where = `${one.name}, ${mode}, with the ${via}'s focus`;
+        await focusColumns(page, list, via);
+        const read = await list.evaluate((el) => {
+          const named = (box) => box.dataset.ndValue ?? box.getAttribute("aria-label") ?? box.className;
+          return {
+            columns: getComputedStyle(el).columnWidth !== "auto",
+            box: getComputedStyle(el, "::after").content !== "none",
+            isolation: getComputedStyle(el).isolation,
+            laid: [...el.querySelectorAll("*")].filter((box) => getComputedStyle(box).zIndex !== "auto").map(named),
+          };
+        });
+        expect(read.columns, `${where}: the list is not laid out in columns, so this asks nothing`).toBe(true);
+        if (mode === "forced") {
+          expect(read.box, `${where}: a box is drawn over the list under forced colours`).toBe(false);
+          expect(read.laid.length, `${where}: nothing is laid under the ring where no box draws it`).toBeGreaterThan(0);
+        } else {
+          expect(read.box, `${where}: no box is drawn over the list, so this asks nothing`).toBe(true);
+          expect(read.laid, `${where}: what the list holds that is given a z-index, which WebKit's pointer misses`).toEqual([]);
+          expect(read.isolation, `${where}: the list is made a stacking context of its own`).toBe("auto");
+        }
+      }
+      await context.close();
+    }
+  });
 }
 
 // A PAGE'S RULE FOR WHATEVER HAS THE FOCUS STILL PLACES A REGION'S RING, as in

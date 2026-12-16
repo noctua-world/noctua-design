@@ -77,7 +77,10 @@ doc = "Whether this option is the answer the list holds. It writes `aria-selecte
 # and lays what it holds directly that is or holds the option, the option or
 # its group, under the rest of what it draws, and so under its ring. Then a box
 # of the page's placed before the list with no z-index is drawn under it, and
-# a z-index a page gives a box inside the list orders it inside the list.
+# a z-index a page gives a box inside the list orders it inside the list. A list
+# in columns is laid down only under forced colours: WebKit hit-tests nothing
+# laid under a box's columns, so a press there landed on the list, and outside
+# forced colours the box drawn over a list in columns draws the ring over it.
 [prop.disabled]
 type = "bool"
 default = "false"
