@@ -24,5 +24,9 @@ noctua-design-i18n.workspace = true
 noctua-design-theme.workspace = true
 noctua-design-tokens.workspace = true
 
+[dev-dependencies]
+# Every directory a test writes in: `crates/noctua-design-scratch`.
+noctua-design-scratch = { path = "../crates/noctua-design-scratch" }
+
 [lints]
 workspace = true

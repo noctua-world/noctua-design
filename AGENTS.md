@@ -153,6 +153,7 @@ crates/
                           algorithm again. HAND-WRITTEN
   noctua-design-emit/     the emitters. HAND-WRITTEN
   noctua-design-spec/     the contract reader and the prose register
+  noctua-design-scratch/  the directory every test writes in, taken away however it ends
   noctua-design-dist/     dist/ COPIED, so crates.io can carry it. GENERATED
   noctua-design-fonts/    the faces that ship whole, COPIED from assets/fonts/, and
   noctua-design-fonts-*/  one crate for each sliced family. GENERATED
@@ -191,6 +192,7 @@ drift check has nothing to say about a file nothing produces any more.
 
 ```bash
 cargo xtask build     # compile spec/ into tokens, icons, props types and dist/
+cargo xtask build --sweep   # the build directory, kept to what this tool's builds use
 cargo xtask check     # THE gate: spec, source gates, drift, fmt, clippy, tests, independence,
                       #   references, payload. ui::heading in xtask/src/check.rs is the live list
 cargo xtask check --merge-message -   # …or judge only a pull request's title and body (Publishing)
@@ -205,6 +207,83 @@ verb or it does not ship. `cargo xtask check` is exactly what CI runs — the sa
 reimplementation in YAML, which is how the two would drift apart — and `cargo xtask docs --verify`
 is exactly what its `browser` job runs, on Linux, split into parts by `NOCTUA_SHARD`. `just <verb>`
 is a one-word alias for each, and never the only path.
+
+**A passing `cargo xtask check` sweeps the build directory** (`xtask/src/sweep.rs`). Cargo removes
+nothing it built: a change to a feature, a profile, a dependency's version or the compiler gives a
+unit a directory of its own beside the one it had, and an incremental session is kept per unit
+beside it, so a build directory grows without bound (the measurement is in the module's header).
+Every cargo this tool starts goes through one door (`check::cargo_command`), which notes it; after
+the verdict each one that builds is asked again, in its own directory and build directory, with
+`--message-format=json` and nothing else changed, every unit cargo reports is placed in the
+directory it is — an uplifted binary or example by the unit whose output it is a link or a copy
+of — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
+apart, as `cargo metadata` names them for each cargo: its units are in the build directory, which
+`build.build-dir` moves, and what it uplifts is in the target directory. What the gate's builds use
+is written down in the workspace's build directory, filed by verb and by workspace so two checkouts
+sharing one keep each other's units, with this tool's own build as the `xtask` alias runs it (a test
+fails where the two differ), and what `docs` builds apart, so the site's binary `check` does not run
+survives it — without this tool's build, which `dev` would otherwise compile inside every rebuild of
+the site. Then every profile of the build directories those builds used — a build directory's own,
+and a target's under it — each under cargo's own locks, loses every unit no record of this compiler
+names, every unit whose fingerprint names another compiler, every incremental directory of no unit
+kept or left, and the layout cargo wrote before units had directories of their own; and a record of
+a checkout no longer there keeps nothing and goes, while one that names no checkout — another tool's
+sharing the directory — keeps what it names. **A unit started since this checkout's gate last wrote
+its record is left for the next sweep** (or since the run began, where that is earlier): cargo holds
+none of those locks while it runs what it built, and a test run beside the sweep — this checkout's,
+or another checkout's gate sharing the directory — may be about to run it; an earlier cargo's
+layout is left whole where it started a unit of it since, as it keeps every unit's files in the
+same few directories. The sweep opens those locks for writing, as cargo does; where cargo takes
+none — a file system that keeps no locks, and on Linux an NFS mount, where it tries none — the
+sweep goes on without them as one more cargo there would. **That is all such a run
+is kept**: cargo writes nothing for a unit it finds fresh, so a unit started before that line which
+the run reuses and no record names — a hand-run `cargo test` of a shape the gate does not ask,
+another checkout's gate that has not passed since it built — goes from under it, and the run fails
+with cargo's `could not execute process` until it is run again. A file saved while a run ran that
+does not build yet makes a cargo the census asks again refuse: then the verb that passed says so,
+writes nothing down, removes nothing, and still passes. `--spec-only` writes nothing down and sweeps
+nothing. `cargo xtask build --sweep` is the sweep alone, drawing the gate's line and so refusing
+where no `check` has written its record, and keeping what the last records name and what this tool's
+own build uses now, which no record names once a version, a dependency or a profile has moved it. A
+build this tool did not make in a directory it sweeps — an editor's `cargo check` sharing it, a
+hand-run `cargo build`, another project's sharing a `CARGO_TARGET_DIR` and writing no record — is
+removed by the first sweep after a gate that passed since it was built, so such a tool is given a
+build directory of its own: its own target directory — anywhere, inside the target directory too
+(rust-analyzer's `cargo.targetDir = true`), which the sweep never enters — and, where
+`build.build-dir` is set, which moves the build directory away from every target directory, its own
+`build.build-dir` as well (`CARGO_BUILD_BUILD_DIR` in its environment). Every cargo a step adds goes
+through the door, or the sweep removes its units and the next run builds them again; a test fails on
+a cargo this tool starts any other way. `examples/consumer-rust` builds into `examples/` inside the
+target directory, wherever `CARGO_TARGET_DIR` moves it, and the record names the build directory it
+used, so the sweep reaches it. What a step reads of a build — the example the payload gate
+measures — it takes where cargo reports it wrote it, never from a path under the default target
+directory: a binary an earlier build left there is not this build's, and a test fails where the
+read does not follow a target directory `CARGO_TARGET_DIR` or `build.target-dir` moves. **xtask's
+`rust-version` is the cargo whose build directory the census reads**, 1.100, the first to give each
+unit a directory of its own; under a lower floor an earlier cargo runs the whole gate and fails it
+in a census that places nothing, and a test fails on that floor.
+
+**The React example's bundle is one build's output, too.** esbuild names a shared chunk by a hash
+of what is in it and never removes a file from the directory it writes, so the bundle's directory
+used to keep every chunk every build had written, and the site shipped them all.
+`pnpm --filter @noctua-world/docs-site run build:example` empties the directory before esbuild
+writes it, and `cargo xtask docs` copies only the files the metafile esbuild writes beside them
+(`--metafile`) names — a bundle that metafile does not account for is treated as absent, and the
+implementation switch asks the same question, so it is offered exactly where the bundle is shipped.
+`tests/browser/example-bundle.spec.js` holds the script to the first, and tests in
+`docs-site/src/main.rs` hold the site build to the second and the switch to the copy's answer.
+Every other directory a verb generates is bounded already: `docs-site/dist/` is removed before
+each site build, Playwright empties `test-results/` before each run, and `examples/consumer-rust`
+empties each directory it writes before it writes it (Publishing).
+
+**Every directory a test writes in is a scratch of `crates/noctua-design-scratch`**: one path for
+each name a test gives it, removed when its test ends — passed, failed or panicked — and what a run
+stopped by a signal left removed by the next scratch of that name and by the first scratch of every
+later process, each under the lock a running test's scratch holds, so neither removes one in use.
+Its locks stay, empty, one for each name. A test fails on a `temp_dir()` or a `CARGO_TARGET_TMPDIR`
+in any other Rust source. The browser suite's two scratches, in `bundle.spec.js` and
+`example-bundle.spec.js`, are `mkdtemp` directories removed in a `finally`: a worker killed on a
+timeout leaves its one behind, because Node has no lock to tell a running suite's from it.
 
 **Retry a flaky browser spec by rerunning its part of `browser`, never the Linux `check` job.** The
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
@@ -336,6 +415,7 @@ of these carries measured rules, not description:
 | reader-facing prose, or the Portuguese | `crates/noctua-design-spec/src/prose.rs` |
 | a source gate | `xtask/src/gates.rs` |
 | a path or a name cited in prose | `xtask/src/references.rs` |
+| a cargo a step starts, or what the build directory keeps | `xtask/src/sweep.rs` |
 | a frame, a scope, the rail, a fold | `docs-site/assets/shell.js` |
 | the router, or any enhancer that must release | `docs-site/assets/navigate.js` |
 | a component's own rules | `crates/noctua-design-styles/src/` — one file per family, and `sources()` is the cascade |
@@ -2261,7 +2341,8 @@ they pass the same way, with
 `@noctua-world/design-dist`, `@noctua-world/design-fonts` and `@noctua-world/design-react`. **The compiler is never published**: `noctua-design-emit`, `-spec`,
 `-styles`, `-runtime`, `-i18n` and `xtask` stay `publish = false`, because a consumer inherits what
 the system *is*, never what builds it, which is also why the published support crates carry no
-dependencies at all. `grep -L '^publish = false' crates/*/Cargo.toml` lists what publishes.
+dependencies at all. `-scratch` stays `publish = false` too: only tests reach it.
+`grep -L '^publish = false' crates/*/Cargo.toml` lists what publishes.
 
 **`dist/` ships as its own package**, because neither Cargo nor npm packages a file above the
 package directory, and `dist/` sits at the repository root, where a consumer copying it wants it.
@@ -2323,7 +2404,10 @@ npm releases to fill the gap.
 **A package is proven only from outside it.** `examples/consumer-rust` reads `base.html` and asserts
 every sheet it links is beside it: inside this repository the site copies the colour sheets from
 `packages/tokens/vendor/`, so every test here would pass while a consumer's page had no palette at
-all. Anything the packages owe is checked from a project that has only the packages.
+all. Anything the packages owe is checked from a project that has only the packages. **It empties
+each directory it writes before it writes it**: a sheet an earlier package carried would still be
+beside `base.html`, and the gate would pass a package whose link a fresh checkout finds broken.
+`check` leaves a file in each first, and fails where one survives the run.
 
 ## The platform's silent failures
 

@@ -21,8 +21,10 @@ warning, so if you see one, close it and reopen it at the workspace root.
 
 ## Quick start
 
-Requires only a Rust toolchain, and nothing to install first: the `cargo xtask`
-alias ships in `.cargo/config.toml`, and the WebAssembly target is declared in
+Requires only a Rust toolchain, stable 1.100 or later, which `rustup update
+stable` brings; an earlier cargo refuses to build `xtask`, and
+`xtask/Cargo.toml` says why. Nothing to install first: the `cargo xtask` alias
+ships in `.cargo/config.toml`, and the WebAssembly target is declared in
 `rust-toolchain.toml`.
 
 ```sh

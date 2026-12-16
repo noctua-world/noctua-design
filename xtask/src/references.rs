@@ -479,10 +479,10 @@ fn check_path(citation: &str, directory: &str, tree: &Tree) -> Option<String> {
     // A reader of `docs-site/README.md` resolves `assets/shell.css` against
     // `docs-site/`, and `../AGENTS.md` against the root. Both are ordinary, so
     // both count.
-    if let Some(resolved) = resolve(directory, bare) {
-        if tree.present.contains(&resolved) {
-            return None;
-        }
+    if let Some(resolved) = resolve(directory, bare)
+        && tree.present.contains(&resolved)
+    {
+        return None;
     }
     Some(format!(
         "`{citation}` does not exist. A stale path answers the reader, and the answer is wrong — \

@@ -19,5 +19,10 @@ categories = ["web-programming", "gui"]
 # `crates/noctua-design-emit/src/faces.rs`.
 include = ["src/**/*.rs", "fonts/**", "README.md"]
 
+[dev-dependencies]
+# The directory `tests/carried.rs` writes the faces in. By path alone, so
+# `cargo publish` drops it, as it drops every path-only dev-dependency.
+noctua-design-scratch = { path = "../noctua-design-scratch" }
+
 [lints]
 workspace = true

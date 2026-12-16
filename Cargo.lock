@@ -429,6 +429,7 @@ dependencies = [
  "noctua-design-grammars",
  "noctua-design-i18n",
  "noctua-design-icons",
+ "noctua-design-scratch",
  "noctua-design-theme",
  "noctua-design-tokens",
 ]
@@ -724,6 +725,9 @@ dependencies = [
 [[package]]
 name = "noctua-design-fonts"
 version = "0.4.1"
+dependencies = [
+ "noctua-design-scratch",
+]
 
 [[package]]
 name = "noctua-design-fonts-jp"
@@ -758,6 +762,10 @@ dependencies = [
 
 [[package]]
 name = "noctua-design-runtime"
+version = "0.4.1"
+
+[[package]]
+name = "noctua-design-scratch"
 version = "0.4.1"
 
 [[package]]
@@ -1298,7 +1306,9 @@ dependencies = [
  "clap",
  "miette",
  "noctua-design-emit",
+ "noctua-design-scratch",
  "noctua-design-spec",
+ "serde_json",
 ]
 
 [[package]]

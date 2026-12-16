@@ -43,24 +43,23 @@ fn the_licences_travel_with_the_faces() {
 /// given, and a second call rewrites none of them.
 #[test]
 fn write_to_writes_them_flat_and_leaves_what_is_there() {
-    let dir = std::env::temp_dir().join(format!("nd-fonts-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    write_to(&dir).expect("the first write");
+    let scratch = noctua_design_scratch::Scratch::new("fonts-written");
+    let dir = scratch.path();
+    write_to(dir).expect("the first write");
     let (name, bytes) = FILES[0];
     assert_eq!(std::fs::read(dir.join(name)).expect("a face"), bytes);
     for (licence, _) in LICENCES {
         assert!(dir.join(licence).is_file(), "{licence} was not written");
     }
-    let written = std::fs::read_dir(&dir).expect("the directory").count();
+    let written = std::fs::read_dir(dir).expect("the directory").count();
     assert_eq!(written, FILES.len() + LICENCES.len());
 
     let before = std::fs::metadata(dir.join(name))
         .and_then(|meta| meta.modified())
         .expect("a time");
-    write_to(&dir).expect("the second write");
+    write_to(dir).expect("the second write");
     let after = std::fs::metadata(dir.join(name))
         .and_then(|meta| meta.modified())
         .expect("a time");
     assert_eq!(before, after, "a face that had not changed was rewritten");
-    std::fs::remove_dir_all(&dir).expect("clean up");
 }
