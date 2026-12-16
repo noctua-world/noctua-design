@@ -24,7 +24,11 @@
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
 //    the box, at the corner, seen against what is under it, and nowhere outside.
 //    Where a block of code's ring is drawn as a box over the code, a press goes
-//    through the box to the code. A box whose edges what a page puts in it may
+//    through the box to the code. A list in columns draws its ring as a box
+//    over its options while it has the focus, which WebKit paints over an
+//    outline inside the list: read over options placed as WebKit paints them,
+//    and, with them in the flow, the same pixels as without the box, so the
+//    box draws the list's own ring, once. A box whose edges what a page puts in it may
 //    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
 //    whose header sticks to the edges of the box that scrolls, a carousel's
 //    track, whose slides a page places or lifts, and a tab's panel, still or
@@ -41,7 +45,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGE, forceColours, showParts, url, walker } from "./pages.js";
-import { contrast, pixelAt } from "./pixels.js";
+import { contrast, differing, pixelAt } from "./pixels.js";
 
 // Every walk in this file declares its tests through this line, so that a
 // report names this file rather than `pages.js` (`walker` says why).
@@ -915,6 +919,282 @@ test("a press on a block of code whose ring is drawn reaches the code", async ({
     }
   }
 });
+
+/** The leader menu of the option list's page: a list in columns, enhanced. */
+const COLUMNS = '[data-nd-option-list="leader"][data-nd-layout="columns"][data-nd-enhanced] > .nd-option-list-items';
+
+/** Its options placed, which Chromium paints after an outline drawn in the flow, as WebKit paints a box's columns. */
+const PLACED_OPTIONS = '[data-nd-option-list="leader"] .nd-option-item { position: relative; }';
+
+/** The cases a list in columns is read in. */
+const COLUMN_MODES = ["light", "dark", "forced"];
+const COLUMN_ZOOMS = [1, 1.5];
+
+/**
+ * The list in columns, in a context of its own at `zoom`, the zoom said to the
+ * page where it is not 1 (`data-nd-page-zoom`, `--nd-page-zoom`), in `mode`
+ * and `dir`, scrolled to the middle of the window with the pointer away.
+ */
+async function columnsAt(browser, { mode, zoom, dir }) {
+  const viewport = { width: 1280, height: 900 }; // allow-literal: a viewport is not a token
+  const context = await browser.newContext({ deviceScaleFactor: zoom, viewport });
+  const page = await context.newPage();
+  await page.goto(url(PAGE.optionList));
+  if (mode === "forced") await forceColours(page);
+  await showParts(page);
+  await page.evaluate(
+    ([theme, direction, said]) => {
+      const root = document.documentElement;
+      if (theme) root.setAttribute("data-theme", theme);
+      root.setAttribute("dir", direction);
+      if (said !== 1) {
+        root.setAttribute("data-nd-page-zoom", "");
+        root.style.setProperty("--nd-page-zoom", String(said));
+      }
+      root.style.scrollBehavior = "auto";
+    },
+    [mode === "forced" ? null : mode, dir, zoom],
+  );
+  const list = page.locator(COLUMNS);
+  await expect(list, "the list in columns").toBeVisible();
+  await page.mouse.move(0, 0);
+  return { context, page, list };
+}
+
+/** The keyboard's focus or a seat's on the list, and nothing else's. */
+async function focusColumns(page, list, via) {
+  await page.evaluate(() => document.activeElement?.blur());
+  await list.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+  if (via === "keyboard") {
+    await page.keyboard.press("Shift");
+    await list.focus();
+    const visible = await list.evaluate((one) => one.matches(":focus-visible"));
+    expect(visible, "the keyboard's focus is not drawn, so this asks nothing").toBe(true);
+  } else {
+    await list.evaluate((one, attribute) => one.setAttribute(attribute, "1"), FOCUS);
+  }
+}
+
+/**
+ * Marks the options that stand at the list's edges, as a reader's keyboard,
+ * a second seat's and a pointer would: the active one at the top and the
+ * start, a second seat's at the top and the end, and a hovered one at the
+ * foot. Returns the points the ring is read at, in the window's pixels: along
+ * each side from corner to corner, and across each marked option at each side
+ * it stands at, in the middle of the ring's width; the ground just inside the
+ * top; the middle of the active option, for the pointer; and the clip. With
+ * `corners` false the sides are read short of their corners, which Chromium's
+ * own ring under forced colours rounds for the keyboard.
+ */
+async function markColumns(list, corners = true) {
+  return list.evaluate(async (one, square) => {
+    one.scrollIntoView({ block: "center", behavior: "instant" });
+    const options = [...one.querySelectorAll(".nd-option-item")];
+    for (const option of options) {
+      for (const mark of ["data-nd-active", "data-nd-seat-option", "data-nd-seat-hover"]) option.removeAttribute(mark);
+    }
+    const box = one.getBoundingClientRect();
+    const style = getComputedStyle(one);
+    const width = Number.parseFloat(style.outlineWidth);
+    const depth = -Number.parseFloat(style.outlineOffset) - width / 2;
+    const rtl = style.direction === "rtl";
+    const near = (a, b) => Math.abs(a - b) < 1;
+    const edges = (r) => ({
+      top: near(r.top, box.top),
+      foot: near(r.bottom, box.bottom),
+      left: near(r.left, box.left),
+      right: near(r.right, box.right),
+    });
+    const start = rtl ? "right" : "left";
+    const end = rtl ? "left" : "right";
+    const placed = options.map((option) => ({ option, rect: option.getBoundingClientRect() }));
+    const pick = (test) => placed.find(({ rect }) => test(edges(rect)));
+    const active = pick((at) => at.top && at[start]);
+    const seat = pick((at) => at.top && at[end] && !at[start]);
+    const hovered = pick((at) => at.foot && !at.top);
+    active?.option.setAttribute("data-nd-active", "true");
+    seat?.option.setAttribute("data-nd-seat-option", "2");
+    hovered?.option.setAttribute("data-nd-seat-hover", "1");
+    await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+    const points = [];
+    for (const t of [...(square ? [0.03] : []), 0.2, 0.35, 0.5, 0.65, 0.8, ...(square ? [0.97] : [])]) {
+      points.push([`its top at ${t}`, box.left + box.width * t, box.top + depth]);
+      points.push([`its foot at ${t}`, box.left + box.width * t, box.bottom - depth]);
+      points.push([`its left at ${t}`, box.left + depth, box.top + box.height * t]);
+      points.push([`its right at ${t}`, box.right - depth, box.top + box.height * t]);
+    }
+    for (const [name, mark] of [["the active option", active], ["a second seat's option", seat], ["a hovered option", hovered]]) {
+      if (!mark) continue;
+      const r = mark.rect;
+      const at = edges(r);
+      if (at.top) points.push([`over ${name}, at the top`, (r.left + r.right) / 2, box.top + depth]);
+      if (at.foot) points.push([`over ${name}, at the foot`, (r.left + r.right) / 2, box.bottom - depth]);
+      if (at.left) points.push([`over ${name}, at the left`, box.left + depth, (r.top + r.bottom) / 2]);
+      if (at.right) points.push([`over ${name}, at the right`, box.right - depth, (r.top + r.bottom) / 2]);
+    }
+    const margin = 4;
+    const clip = {
+      x: Math.floor(box.left) - margin,
+      y: Math.floor(box.top) - margin,
+      width: Math.ceil(box.width) + 2 * margin,
+      height: Math.ceil(box.height) + 2 * margin,
+    };
+    return {
+      marked: [Boolean(active), Boolean(seat), Boolean(hovered)],
+      points,
+      ground: [(box.left + box.right) / 2, box.top + width + 1.5],
+      press: active ? [(active.rect.left + active.rect.right) / 2, (active.rect.top + active.rect.bottom) / 2] : null,
+      clip,
+    };
+  }, corners);
+}
+
+/** The colour at each point of a screenshot of `clip` taken at `zoom`, decoded once. */
+async function coloursAt(page, buffer, clip, zoom, points) {
+  return page.evaluate(
+    async ([data, at]) => {
+      const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+      const bitmap = await createImageBitmap(blob);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      const { data: px } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      return at.map(([x, y]) => {
+        const i = (Math.min(y, bitmap.height - 1) * bitmap.width + Math.min(x, bitmap.width - 1)) * 4;
+        return [px[i], px[i + 1], px[i + 2]];
+      });
+    },
+    [
+      buffer.toString("base64"),
+      points.map(([x, y]) => [Math.floor((x - clip.x) * zoom), Math.floor((y - clip.y) * zoom)]),
+    ],
+  );
+}
+
+/** Takes the rules that draw a list's ring as a box over its options out of the sheet, and gives a way to put them back. */
+async function withoutColumnsBox(page) {
+  return page.evaluate(() => {
+    const found = [];
+    for (const sheet of document.styleSheets) {
+      if (!sheet.href?.endsWith("/components.css")) continue;
+      [...sheet.cssRules].forEach((rule, index) => {
+        const inner = rule instanceof CSSMediaRule ? [...rule.cssRules].map((one) => one.selectorText ?? "") : [];
+        if (inner.some((text) => text.includes(".nd-option-list-items") && text.endsWith("::after"))) {
+          found.push({ sheet, index, text: rule.cssText });
+        }
+      });
+    }
+    for (const { sheet, index } of [...found].reverse()) sheet.deleteRule(index);
+    window.__ndColumnsBox = found;
+    return found.length;
+  });
+}
+
+// A LIST IN COLUMNS DRAWS ITS RING OVER ITS OPTIONS. WebKit paints what a box
+// lays out in columns over an outline drawn inside that box: in WebKitGTK the
+// active option's fill and bar and a hovered option's fill hid the ring of a
+// focused list in columns where they stand at its edges. Chromium paints the
+// outline over them, so here the options are placed, which this engine paints
+// after an outline drawn in the flow as WebKit paints a box's columns, and the
+// ring is read along all four sides, from corner to corner, and across each
+// marked option at the side it stands at: the active one at the top and the
+// start, a second seat's at the top and the end, a hovered one at the foot.
+// With the keyboard's focus and a seat's, in both directions, at a zoom of 1
+// and at 1.5 with the zoom said. And a pointer at the active option hits it,
+// through the box. Under forced colours the box is not drawn, since Chromium
+// draws its own ring there and WebKitGTK forces no colours: the options are
+// left in the flow and the ring is read over them as Chromium draws it, short
+// of the corners, which Chromium rounds for the keyboard there.
+for (const mode of COLUMN_MODES) {
+  for (const zoom of COLUMN_ZOOMS) {
+    test(`a list in columns draws its ring over its options, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
+        if (mode !== "forced") await page.addStyleTag({ content: PLACED_OPTIONS });
+        for (const via of ["keyboard", "seat"]) {
+          const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus`;
+          await page.evaluate(() => document.activeElement?.blur());
+          await list.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+          const resting = await markColumns(list, mode !== "forced");
+          const rest = await page.screenshot({ clip: resting.clip });
+          await focusColumns(page, list, via);
+          const read = await markColumns(list, mode !== "forced");
+          expect(read.marked, `${where}: no option stands at the edge it is marked for, so this asks nothing`).toEqual([
+            true,
+            true,
+            true,
+          ]);
+          expect(read.clip, `${where}: the focus moved the list`).toEqual(resting.clip);
+          const shot = await page.screenshot({ clip: read.clip });
+          const at = [...read.points.map(([, x, y]) => [x, y]), read.ground];
+          const colours = await coloursAt(page, shot, read.clip, zoom, at);
+          const was = await coloursAt(page, rest, read.clip, zoom, at);
+          const ground = colours.pop();
+          was.pop();
+          // THE RING IS THE COLOUR OF MOST OF THE SIDES, read where the list
+          // shows the page it is drawn on. Chromium's own ring for the
+          // keyboard under forced colours lets what it is drawn over show
+          // through, so there it is that colour only over the page.
+          const common = (colours) => {
+            const counts = new Map();
+            for (const colour of colours) counts.set(colour.join(), (counts.get(colour.join()) ?? 0) + 1);
+            return [...counts].sort((a, b) => b[1] - a[1])[0][0].split(",").map(Number);
+          };
+          const sides = read.points.map(([name], index) => index).filter((index) => !read.points[index][0].startsWith("over"));
+          const drawnOn = common(sides.map((index) => was[index]));
+          const bare = read.points.map((_, index) => index).filter((index) => near(was[index], drawnOn));
+          const ring = common(bare.map((index) => colours[index]));
+          expect(contrast(ring, ground), `${where}: the ring is not seen against what the list is drawn on`).toBeGreaterThanOrEqual(3);
+          read.points.forEach(([name], index) => {
+            const seen = colours[index];
+            expect(seen.join() !== was[index].join(), `${where}: no ring is drawn ${name}, ${seen} as at rest`).toBe(true);
+            if (mode !== "forced" || bare.includes(index)) {
+              expect(near(seen, ring), `${where}: the ring is drawn ${name}, ${seen} where it is ${ring}`).toBe(true);
+            }
+          });
+          const hit = await page.evaluate(([x, y]) => {
+            const found = document.elementFromPoint(x, y);
+            return found?.closest(".nd-option-item")?.getAttribute("data-nd-active") ?? found?.className ?? "nothing";
+          }, read.press);
+          expect(hit, `${where}: a pointer at the active option hits it`).toBe("true");
+        }
+        await context.close();
+      }
+    });
+  }
+}
+
+// AND THE BOX DRAWS THE LIST'S OWN RING, ONCE. With the options in the flow,
+// as a page draws them, the picture of the focused list, its options marked at
+// its edges, is the picture with the box's rules taken out of the sheet, pixel
+// for pixel, in every case above: Chromium draws the ring of 0.4.1 with the
+// box as without it. Drawn twice, the list's outline and the box's, the ring's
+// soft edges at a zoom of 1.5 were drawn darker, and under forced colours the
+// box drew Chromium's ring again in another colour.
+for (const mode of COLUMN_MODES) {
+  for (const zoom of COLUMN_ZOOMS) {
+    test(`a list in columns draws the ring it drew without the box, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
+        for (const via of ["keyboard", "seat"]) {
+          const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus`;
+          await focusColumns(page, list, via);
+          const read = await markColumns(list);
+          const drawn = await page.screenshot({ clip: read.clip });
+          const removed = await withoutColumnsBox(page);
+          expect(removed, `${where}: the sheet draws no box over a list in columns, so this asks nothing`).toBe(1);
+          await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
+          const without = await page.screenshot({ clip: read.clip });
+          expect(await differing(page, drawn, without), `${where}: the pixels the box changes`).toBe(0);
+          await page.evaluate(() => {
+            for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);
+          });
+        }
+        await context.close();
+      }
+    });
+  }
+}
 
 // A PAGE'S RULE FOR WHATEVER HAS THE FOCUS STILL PLACES A REGION'S RING, as in
 // 0.4.0, where a region of no component took its ring from the system's rule

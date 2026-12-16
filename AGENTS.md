@@ -828,6 +828,23 @@ its ring as a box over its code, because numbered lines are placed boxes and a m
 lay over a ring of the code's own, and its fade keeps the ring's edges while the code has the
 focus. **That box takes no pointer**, `pointer-events: none`: it lies over the whole of the code,
 and one that took the pointer took a press on the code, which left the code without the focus.
+**A list of choices in columns draws its ring as a box over its options while it has the focus**,
+because WebKit paints what a box lays out in columns over an outline inside that box: in WebKitGTK
+2.52 the active option's fill and bar and a hovered option's fill hid the ring of a focused
+`OptionList` in columns, at every zoom read, where Chromium draws it whole. While it has the focus
+the listbox is placed and its `::after`, laid over it and taking no pointer, draws the list's own
+outline, `outline: inherit`; the list draws that outline in `currentColor` with its text colour
+transparent (every option names its own), and the box in the accent, so the ring is drawn once and
+a page's ring for the list reaches the box. Drawn twice, the ring's soft edges at a fractional zoom
+were darker; drawn once, Chromium draws the pixels it drew without the box, which `focus.spec.js`
+holds at a zoom of 1 and 1.5. Not under forced colours, where Chromium's ring is its own and the box
+drew it again in another colour. **What the place costs while the list has the focus**, at the
+weight of the state alone and outside any layer: the list is painted with the placed boxes, so a
+header of the page's that sticks with no z-index is drawn under it and loses its clicks to it, a
+page's layered place for the listbox loses, a box placed inside it is placed against it, a list
+that scrolls itself draws the ring where it stood before it scrolled, one the page gives a border
+draws it inside the border, and a page's own `::after` on the listbox is the box's. A page's own
+region laid out in columns is cut in WebKit as the list was.
 **A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
 marked it, square and in the accent: a `Table`, whose header and frozen columns stick to the edges
 of the box that scrolls, a `Carousel`'s track, whose slides a page places for a caption or dims
@@ -852,7 +869,12 @@ slides, and a tab panel's, still, scrolled to its end, and holding a block of co
 whose header sticks, and a page's own panel's beside a fill at its edge; it holds a panel the box
 in the flow 0.4.0 drew, under a page's own header and moving nothing it holds, at rest and with
 the keyboard's or a seat's focus; it presses through the box a block of code's ring is drawn as,
-with the keyboard's focus and a seat's, to the code, which keeps the focus; and it holds a page's
+with the keyboard's focus and a seat's, to the code, which keeps the focus; it reads a list in
+columns' ring over its options placed as WebKit paints them, at all four sides and over options
+marked at the top, the start, the end and the foot, with the keyboard's focus and a seat's, in both
+modes and directions, at a zoom of 1 and of 1.5 said, a pointer reaching the option through the
+box, and with its options in the flow the same pixels as with the box's rules taken out, under
+forced colours too; and it holds a page's
 rule for whatever has the focus placing the ring of a list of choices and of a region of its own,
 and not a log's or a panel's.
 

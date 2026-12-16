@@ -39,6 +39,15 @@ type = "text"
 required = true
 doc = "The name of the list. Required, because a `listbox` with no name gives a screen reader only the word *list box*."
 
+# IN COLUMNS, THE RING IS A BOX OVER THE OPTIONS WHILE THE LIST HAS THE FOCUS.
+# WebKit paints what a box lays out in columns over an outline inside that box,
+# so the active option's fill and bar hid the ring of a focused list there.
+# `option-list.css` places the focused listbox and draws its own outline again,
+# once, as its `::after`, which Chromium draws in the pixels it drew without
+# it. While the list has the focus: a header of the page's that sticks with no
+# z-index is drawn under it, a list that scrolls itself draws the ring where it
+# stood before it scrolled, one the page gives a border draws it inside the
+# border, and a page's own `::after` on the listbox is the box's.
 [prop.layout]
 type = "enum"
 values = ["rows", "columns"]

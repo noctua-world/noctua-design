@@ -141,10 +141,15 @@
  * a fill such a box takes to the region's edge hides the ring there: a block
  * of code, a table's header that sticks. One engine paints some boxes over it
  * that the other paints under it: a video, a canvas and a box that scrolls
- * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
+ * what it holds in WebKitGTK, a meter and a player in Chromium. WebKit also
+ * paints what a box lays out in columns over an outline inside that box, so
+ * the rows of an `OptionList` in columns hid its ring there. And while the
  * region has the focus the ring lies over the outermost ring's width of what it
  * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
- * its own over the code, whose lines it lays out itself. A box whose edges
+ * its own over the code, whose lines it lays out itself, and a list in columns
+ * draws its own outline again as a box over its rows while it has the focus
+ * (`option-list.css`). A page's own region laid out in columns, with a fill
+ * at its edge, gives the fill room or draws a ring of its own. A box whose edges
  * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
  * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
  * panel, any `role="tabpanel"`, which is left out of the roles here. No

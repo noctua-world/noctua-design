@@ -55,6 +55,68 @@
   column-gap: var(--noctua-space-6);
 }
 
+/* IN COLUMNS, WITH THE FOCUS, THE RING IS A BOX DRAWN OVER WHAT THE LIST HOLDS.
+ *
+ * WebKit paints what a box lays out in columns over an outline drawn inside
+ * that box. In WebKitGTK 2.52, at 96, 144 and 168 dots an inch and with the
+ * page's zoom said, the ring of a focused list in columns was cut by the
+ * active row's fill across the top of the first column, by its bar down the
+ * start and by a hovered row's fill, in both modes and both directions, where
+ * Chromium draws the ring over them. A list in rows, a tree and a region that
+ * scrolls what it holds were drawn whole there.
+ *
+ * So the ring is drawn by a box laid over the list, last of what it holds,
+ * which both engines paint over the rows. The box draws the list's own
+ * outline, `outline: inherit`, so a page's ring for the list is the ring: its
+ * colour, width, style and offset reach the box, and its `outline: none`
+ * takes the ring away. The list keeps its outline and draws it in its own
+ * text colour, which is none: every option names its own colour, so nothing
+ * the list holds is drawn in it. The outline's colour is `currentColor`,
+ * which the box takes as the word and draws in its own colour, the accent the
+ * rule for the focus draws the ring in (`base.css`). So the ring is drawn
+ * once, in the list's place, width, colour and corners, and Chromium draws
+ * the same pixels as without the box, at every zoom. Drawn twice, the list's
+ * and the box's, its soft edges at a fractional zoom were drawn darker. A
+ * page's colour for the list's outline reaches both, and is drawn twice.
+ *
+ * The box takes no pointer, so a press reaches the option under it, and no
+ * z-index, so it is painted in the order of the page and over nothing the
+ * list does not hold. Only in columns and only with the focus, so every other
+ * list and this one at rest are 0.4.0's. Not under forced colours: Chromium
+ * draws the ring there in a colour of its own, which the box drew again in
+ * another, and WebKitGTK, which matches `forced-colors: none`, forces none.
+ *
+ * THE LIST IS PLACED WHILE IT HAS THE FOCUS, so the box is laid over it, at
+ * the weight of the state alone, as a region's ring is (`base.css`): a page's
+ * own place for the list, linked after these sheets, wins, and one in a layer
+ * loses while the list has the focus. Placed, it is painted with the placed
+ * boxes, in the order of the page: under a header of the page's own that
+ * sticks with no z-index, the focused list is drawn over the header and takes
+ * its clicks, and a box placed inside it is placed against it. A page that
+ * keeps it in the flow, `position: static`, leaves the box placed against what
+ * holds the list. And a box laid over the list scrolls with what it holds and
+ * stands inside its border: a list that scrolls itself draws the ring where
+ * the list stood before it scrolled, and one the page gives a border draws it
+ * inside the border, where the list's own outline lay over it. */
+@media (forced-colors: none) {
+  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
+    position: relative;
+    color: transparent;
+    outline-color: currentColor;
+  }
+
+  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: inherit;
+    outline-offset: inherit;
+    color: var(--nc-color-accent);
+    border-radius: inherit; /* allow-literal: the box takes the list's own corners, so the ring it draws is the list's */
+    pointer-events: none;
+  }
+}
+
 /* A COLUMN AS WIDE AS ITS WIDEST OPTION, WHERE THE LIST ASKS FOR IT, and never
  * under the floor. `fit` writes `data-nd-fit="true"`, `dist/option-list.js`
  * measures the widest option of such a list on one line and writes it on the
