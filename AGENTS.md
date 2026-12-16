@@ -846,13 +846,17 @@ without the box, with the page's colour for the ring as without it, which `focus
 zoom of 1 and 1.5, with what a page puts in the list in the list's colour drawn as at rest. A page's
 width for the list's ring is the list's own outline again, which the box's lies in. Not under forced
 colours, where Chromium's ring is its own and the box drew it again in another colour. **What the
-place costs while the list has the focus**, at the
-weight of the state alone and outside any layer: the list is painted with the placed boxes, so a
-header of the page's that sticks with no z-index is drawn under it and loses its clicks to it, a
-page's layered place for the listbox loses, a box placed inside it is placed against it, a list
-that scrolls itself draws the ring where it stood before it scrolled, one the page gives a border
-draws it inside the border, and a page's own `::after` on the listbox is the box's. A page's own
-region laid out in columns is cut in WebKit as the list was.
+place costs while the list has the focus**, at the weight of the state alone and outside any layer,
+and nothing cheaper lays a box over WebKit's columns where the list stands — the columns are painted
+over the list's own outline whatever else the list is given, an `overflow` or an `isolation`
+included, a box laid where the list stands is placed against the list, and whatever makes the list
+what a box is placed against (a place, a transform, a containment) paints it with the placed boxes:
+the list is painted with them, so a box of the page's placed before it with no z-index, a header
+that sticks or an overlay, is drawn under it and loses its clicks to it, a page's layered place for
+the listbox loses, a box placed inside it is placed against it, a list that scrolls itself draws the
+ring where it stood before it scrolled, one the page gives a border draws it inside the border, and
+a page's own `::after` on the listbox is the box's. A page's own region laid out in columns is cut
+in WebKit as the list was.
 **A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
 marked it, square and in the accent: a `Table`, whose header and frozen columns stick to the edges
 of the box that scrolls, a `Carousel`'s track, whose slides a page places for a caption or dims

@@ -44,10 +44,14 @@ doc = "The name of the list. Required, because a `listbox` with no name gives a 
 # so the active option's fill and bar hid the ring of a focused list there.
 # `option-list.css` places the focused listbox and draws its own outline again,
 # once, as its `::after`, which Chromium draws in the pixels it drew without
-# it. While the list has the focus: a header of the page's that sticks with no
-# z-index is drawn under it, a list that scrolls itself draws the ring where it
-# stood before it scrolled, one the page gives a border draws it inside the
-# border, and a page's own `::after` on the listbox is the box's.
+# it. A box laid over WebKit's columns where the list stands is placed against
+# the list, and whatever makes it what a box is placed against paints it with
+# the placed boxes. While the list has the focus: a box of the page's placed
+# before it with no z-index, a header that sticks or an overlay, is drawn under
+# it and loses its clicks to it, a box placed inside it is placed against it, a
+# list that scrolls itself draws the ring where it stood before it scrolled, one
+# the page gives a border draws it inside the border, and a page's own `::after`
+# on the listbox is the box's.
 [prop.layout]
 type = "enum"
 values = ["rows", "columns"]

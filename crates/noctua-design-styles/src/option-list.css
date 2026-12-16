@@ -86,18 +86,23 @@
  * draws the ring there in a colour of its own, which the box drew again in
  * another, and WebKitGTK, which matches `forced-colors: none`, forces none.
  *
- * THE LIST IS PLACED WHILE IT HAS THE FOCUS, so the box is laid over it, at
- * the weight of the state alone, as a region's ring is (`base.css`): a page's
- * own place for the list, linked after these sheets, wins, and one in a layer
- * loses while the list has the focus. Placed, it is painted with the placed
- * boxes, in the order of the page: under a header of the page's own that
- * sticks with no z-index, the focused list is drawn over the header and takes
- * its clicks, and a box placed inside it is placed against it. A page that
- * keeps it in the flow, `position: static`, leaves the box placed against what
- * holds the list. And a box laid over the list scrolls with what it holds and
- * stands inside its border: a list that scrolls itself draws the ring where
- * the list stood before it scrolled, and one the page gives a border draws it
- * inside the border, where the list's own outline lay over it. */
+ * THE LIST IS PLACED WHILE IT HAS THE FOCUS, so the box is laid over it, at the
+ * weight of the state alone, as a region's ring is (`base.css`): a page's own
+ * place for the list, linked after these sheets, wins, and one in a layer loses
+ * while the list has the focus. Nothing else lays a box over it: WebKit paints
+ * the columns over the list's own outline whatever else the list is given, an
+ * `overflow` or an `isolation` included; a box laid where the list stands is
+ * placed against the list; and whatever makes the list what a box is placed
+ * against, a place, a transform or a containment, paints the list with the
+ * placed boxes, as the place does. Placed, it is painted with the placed boxes,
+ * in the order of the page: a box of the page's placed before it with no
+ * z-index, a header that sticks or an overlay, is drawn under the focused list
+ * and loses its clicks to it, and a box placed inside it is placed against it.
+ * A page that keeps it in the flow, `position: static`, leaves the box placed
+ * against what holds the list. And a box laid over the list scrolls with what
+ * it holds and stands inside its border: a list that scrolls itself draws the
+ * ring where the list stood before it scrolled, and one the page gives a border
+ * draws it inside the border, where the list's own outline lay over it. */
 @media (forced-colors: none) {
   :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
     position: relative;
