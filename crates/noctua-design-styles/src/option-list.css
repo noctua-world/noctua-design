@@ -68,16 +68,16 @@
  * So the ring is drawn by a box laid over the list, last of what it holds,
  * which both engines paint over the rows. The box draws the list's own
  * outline, `outline: inherit`, so a page's ring for the list is the ring: its
- * colour, width, style and offset reach the box, and its `outline: none`
- * takes the ring away. The list keeps its outline and draws it in its own
- * text colour, which is none: every option names its own colour, so nothing
- * the list holds is drawn in it. The outline's colour is `currentColor`,
- * which the box takes as the word and draws in its own colour, the accent the
- * rule for the focus draws the ring in (`base.css`). So the ring is drawn
- * once, in the list's place, width, colour and corners, and Chromium draws
- * the same pixels as without the box, at every zoom. Drawn twice, the list's
- * and the box's, its soft edges at a fractional zoom were drawn darker. A
- * page's colour for the list's outline reaches both, and is drawn twice.
+ * colour, style and offset reach the box, and its `outline: none` takes the
+ * ring away. The list keeps that outline and gives it no width, and the box
+ * draws it at the width the rule for the focus draws a ring at (`base.css`).
+ * So the ring is drawn once, in the list's place, colour and corners, and
+ * Chromium draws the same pixels as without the box, at every zoom. Drawn
+ * twice, the list's and the box's, its soft edges at a fractional zoom were
+ * drawn darker. Nothing the list holds changes: the list's colour is not
+ * touched, so a page's own row, a border in `currentColor` and a column rule
+ * the page gives no colour are drawn as at rest. A page's width for the
+ * list's outline is the list's own outline again, which the box's lies in.
  *
  * The box takes no pointer, so a press reaches the option under it, and no
  * z-index, so it is painted in the order of the page and over nothing the
@@ -101,8 +101,7 @@
 @media (forced-colors: none) {
   :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
     position: relative;
-    color: transparent;
-    outline-color: currentColor;
+    outline-width: 0;
   }
 
   :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus])::after {
@@ -110,8 +109,8 @@
     position: absolute;
     inset: 0;
     outline: inherit;
+    outline-width: var(--noctua-focus-width);
     outline-offset: inherit;
-    color: var(--nc-color-accent);
     border-radius: inherit; /* allow-literal: the box takes the list's own corners, so the ring it draws is the list's */
     pointer-events: none;
   }

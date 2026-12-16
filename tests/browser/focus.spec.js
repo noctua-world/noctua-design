@@ -28,7 +28,9 @@
 //    over its options while it has the focus, which WebKit paints over an
 //    outline inside the list: read over options placed as WebKit paints them,
 //    and, with them in the flow, the same pixels as without the box, so the
-//    box draws the list's own ring, once. A box whose edges what a page puts in it may
+//    box draws the list's own ring, once, in a page's colour for it too, and
+//    what a page puts in the list in the list's colour is drawn as at rest.
+//    A box whose edges what a page puts in it may
 //    stand at is marked outside itself, square, as 0.4.0 marked it: a table,
 //    whose header sticks to the edges of the box that scrolls, a carousel's
 //    track, whose slides a page places or lifts, and a tab's panel, still or
@@ -995,7 +997,10 @@ async function markColumns(list, corners = true) {
     }
     const box = one.getBoundingClientRect();
     const style = getComputedStyle(one);
-    const width = Number.parseFloat(style.outlineWidth);
+    // The ring's width where it is drawn: the list's own outline, or, where
+    // the list gives that outline no width and its box draws it, the box's.
+    const after = getComputedStyle(one, "::after");
+    const width = Math.max(Number.parseFloat(style.outlineWidth), after.content === "none" ? 0 : Number.parseFloat(after.outlineWidth));
     const depth = -Number.parseFloat(style.outlineOffset) - width / 2;
     const rtl = style.direction === "rtl";
     const near = (a, b) => Math.abs(a - b) < 1;
@@ -1164,31 +1169,138 @@ for (const mode of COLUMN_MODES) {
   }
 }
 
+/** A page's own colour for the ring of the focused list, a class and a state, linked after the system's sheets. */
+const PAGE_RING = `${COLUMNS}:is(:focus-visible, [data-nd-seat-focus]) { outline-color: var(--nc-color-fg); }`;
+
 // AND THE BOX DRAWS THE LIST'S OWN RING, ONCE. With the options in the flow,
 // as a page draws them, the picture of the focused list, its options marked at
 // its edges, is the picture with the box's rules taken out of the sheet, pixel
 // for pixel, in every case above: Chromium draws the ring of 0.4.1 with the
 // box as without it. Drawn twice, the list's outline and the box's, the ring's
 // soft edges at a zoom of 1.5 were drawn darker, and under forced colours the
-// box drew Chromium's ring again in another colour.
+// box drew Chromium's ring again in another colour. And the same with a
+// page's own colour for the list's ring: it reaches the box, and the list's
+// own outline, which keeps it, is not drawn beside it. A list that carried the
+// ring's colour in its own colour drew the page's colour twice.
 for (const mode of COLUMN_MODES) {
   for (const zoom of COLUMN_ZOOMS) {
     test(`a list in columns draws the ring it drew without the box, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
       for (const dir of ["ltr", "rtl"]) {
         const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
+        const systems = {};
+        for (const ring of ["the system's", "the page's"]) {
+          if (ring === "the page's") await page.addStyleTag({ content: PAGE_RING });
+          for (const via of ["keyboard", "seat"]) {
+            const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus and ${ring} colour for the ring`;
+            await focusColumns(page, list, via);
+            const read = await markColumns(list);
+            const drawn = await page.screenshot({ clip: read.clip });
+            if (ring === "the system's") systems[via] = drawn;
+            else if (mode !== "forced") {
+              expect(await differing(page, systems[via], drawn), `${where}: the page's colour is not drawn, so this asks nothing`).toBeGreaterThan(0);
+            }
+            const removed = await withoutColumnsBox(page);
+            expect(removed, `${where}: the sheet draws no box over a list in columns, so this asks nothing`).toBe(1);
+            await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
+            const without = await page.screenshot({ clip: read.clip });
+            expect(await differing(page, drawn, without), `${where}: the pixels the box changes`).toBe(0);
+            await page.evaluate(() => {
+              for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);
+            });
+          }
+        }
+        await context.close();
+      }
+    });
+  }
+}
+
+/** A row of the page's own at the head of the list, and a rule between its columns, both drawn in the list's colour. */
+const OWN_ROW = "own-row";
+const OWN_IN_LIST_COLOUR = `
+  ${COLUMNS} { column-rule: var(--noctua-border-rule) solid; }
+  .${OWN_ROW} { padding: var(--noctua-space-2); border-block-end: var(--noctua-border-rule) solid; }
+`;
+
+/**
+ * The list's inside, short of its ring, with no option marked: the clip of
+ * its box less the ring's room and a pixel at each side, and the points the
+ * page's row's rule, the rule between the first two columns and the ground
+ * between them are read at, in the window's pixels.
+ */
+async function insideColumns(list) {
+  return list.evaluate(
+    async (one, row) => {
+      one.scrollIntoView({ block: "center", behavior: "instant" });
+      for (const option of one.querySelectorAll(".nd-option-item")) {
+        for (const mark of ["data-nd-active", "data-nd-seat-option", "data-nd-seat-hover"]) option.removeAttribute(mark);
+      }
+      await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+      const box = one.getBoundingClientRect();
+      const room = -Number.parseFloat(getComputedStyle(one).outlineOffset) + 1;
+      const own = one.querySelector(`.${row}`);
+      const mine = own.getBoundingClientRect();
+      const rule = Number.parseFloat(getComputedStyle(own).borderBlockEndWidth);
+      const first = one.querySelector(".nd-option-item").getBoundingClientRect();
+      const next = [...one.querySelectorAll(".nd-option-item")]
+        .map((option) => option.getBoundingClientRect())
+        .find((rect) => rect.left >= first.right || rect.right <= first.left);
+      const gap = next.left >= first.right ? [first.right, next.left] : [next.right, first.left];
+      const middle = box.top + box.height / 2;
+      const clip = {
+        x: Math.ceil(box.left + room),
+        y: Math.ceil(box.top + room),
+        width: Math.floor(box.width - 2 * room),
+        height: Math.floor(box.height - 2 * room),
+      };
+      return {
+        clip,
+        row: [(mine.left + mine.right) / 2, mine.bottom - rule / 2],
+        rule: [(gap[0] + gap[1]) / 2, middle],
+        ground: [gap[0] + (gap[1] - gap[0]) / 4, middle],
+      };
+    },
+    OWN_ROW,
+  );
+}
+
+// WHAT A PAGE PUTS IN THE LIST IN THE LIST'S COLOUR IS DRAWN AS AT REST WHILE
+// THE LIST HAS THE FOCUS. The box needs the list's own outline not drawn, and
+// a list that hid it by drawing itself in a transparent colour hid with it
+// everything a page puts in it in that colour: a row of its own, a border in
+// `currentColor`, a rule between its columns with no colour of its own. So
+// the inside of the focused list, short of its ring, is the inside at rest,
+// pixel for pixel, with a row of the page's at its head and a rule between
+// its columns, both seen against the page at rest. In light and dark, at a
+// zoom of 1 and of 1.5 said, in both directions, with the keyboard's focus
+// and a seat's.
+for (const mode of ["light", "dark"]) {
+  for (const zoom of COLUMN_ZOOMS) {
+    test(`a list in columns draws what it holds in its colour as at rest, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const { context, page, list } = await columnsAt(browser, { mode, zoom, dir });
+        await page.addStyleTag({ content: OWN_IN_LIST_COLOUR });
+        await list.evaluate((one, row) => {
+          const own = document.createElement("li");
+          own.setAttribute("role", "presentation");
+          own.className = row;
+          own.textContent = "Recent";
+          one.prepend(own);
+        }, OWN_ROW);
         for (const via of ["keyboard", "seat"]) {
           const where = `${mode}, at ${zoom}, ${dir}, with the ${via}'s focus`;
+          await page.evaluate(() => document.activeElement?.blur());
+          await list.evaluate((one, attribute) => one.removeAttribute(attribute), FOCUS);
+          const resting = await insideColumns(list);
+          const rest = await page.screenshot({ clip: resting.clip });
+          const [row, rule, ground] = await coloursAt(page, rest, resting.clip, zoom, [resting.row, resting.rule, resting.ground]);
+          expect(contrast(row, ground), `${where}: the page's row draws no rule at rest, so this asks nothing`).toBeGreaterThanOrEqual(3);
+          expect(contrast(rule, ground), `${where}: no rule is drawn between the columns at rest, so this asks nothing`).toBeGreaterThanOrEqual(3);
           await focusColumns(page, list, via);
-          const read = await markColumns(list);
-          const drawn = await page.screenshot({ clip: read.clip });
-          const removed = await withoutColumnsBox(page);
-          expect(removed, `${where}: the sheet draws no box over a list in columns, so this asks nothing`).toBe(1);
-          await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
-          const without = await page.screenshot({ clip: read.clip });
-          expect(await differing(page, drawn, without), `${where}: the pixels the box changes`).toBe(0);
-          await page.evaluate(() => {
-            for (const { sheet, index, text } of window.__ndColumnsBox) sheet.insertRule(text, index);
-          });
+          const read = await insideColumns(list);
+          expect(read.clip, `${where}: the focus moved the list`).toEqual(resting.clip);
+          const shot = await page.screenshot({ clip: read.clip });
+          expect(await differing(page, rest, shot), `${where}: the pixels inside the ring the focus changes`).toBe(0);
         }
         await context.close();
       }

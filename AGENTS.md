@@ -836,12 +836,17 @@ because WebKit paints what a box lays out in columns over an outline inside that
 2.52 the active option's fill and bar and a hovered option's fill hid the ring of a focused
 `OptionList` in columns, at every zoom read, where Chromium draws it whole. While it has the focus
 the listbox is placed and its `::after`, laid over it and taking no pointer, draws the list's own
-outline, `outline: inherit`; the list draws that outline in `currentColor` with its text colour
-transparent (every option names its own), and the box in the accent, so the ring is drawn once and
-a page's ring for the list reaches the box. Drawn twice, the ring's soft edges at a fractional zoom
-were darker; drawn once, Chromium draws the pixels it drew without the box, which `focus.spec.js`
-holds at a zoom of 1 and 1.5. Not under forced colours, where Chromium's ring is its own and the box
-drew it again in another colour. **What the place costs while the list has the focus**, at the
+outline, `outline: inherit`; the list keeps that outline with no width, and the box draws it at the
+width of the rule for the focus, so the ring is drawn once and a page's colour, style and offset for
+the list's ring reach the box. **The list's colour is never the carrier**: a list drawn in a
+transparent colour hid what a page puts in it in that colour — its own row, a border in
+`currentColor`, a column rule with no colour of its own — while it had the focus. Drawn twice, the
+ring's soft edges at a fractional zoom were darker; drawn once, Chromium draws the pixels it drew
+without the box, with the page's colour for the ring as without it, which `focus.spec.js` holds at a
+zoom of 1 and 1.5, with what a page puts in the list in the list's colour drawn as at rest. A page's
+width for the list's ring is the list's own outline again, which the box's lies in. Not under forced
+colours, where Chromium's ring is its own and the box drew it again in another colour. **What the
+place costs while the list has the focus**, at the
 weight of the state alone and outside any layer: the list is painted with the placed boxes, so a
 header of the page's that sticks with no z-index is drawn under it and loses its clicks to it, a
 page's layered place for the listbox loses, a box placed inside it is placed against it, a list
