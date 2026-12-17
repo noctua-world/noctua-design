@@ -797,13 +797,16 @@ struct StyleRule {
     nesting: bool,
 }
 
-/// One at-rule that has a block, as [`seat_twin`] reads it.
+/// One at-rule that has a block, as [`seat_twin`] and [`zoom_twin`] read it.
 #[derive(Debug)]
 struct AtRule {
     /// 1-indexed line its prelude starts on.
     line: usize,
     /// The prelude, comments removed and blank space collapsed.
     prelude: String,
+    /// Whether it opens inside a style rule: CSS nesting, whose declarations
+    /// written directly in it [`style_rules`] drops.
+    nested: bool,
 }
 
 /// A stylesheet as [`style_rules`] reads it: the style rules in source order,
@@ -847,6 +850,7 @@ fn open_block(
         sheet.queries.push(AtRule {
             line: first,
             prelude: prelude.clone(),
+            nested,
         });
         open.push(OpenBlock::At(prelude));
         return;
@@ -873,8 +877,8 @@ fn open_block(
 /// Not a CSS parser: it knows comments, strings and braces, which is all the
 /// question below needs. It reads a rule nested in a rule as two rules and
 /// drops what an at-rule nested in a rule declares, and marks every rule on
-/// either side of a nesting so that a reader who needs the whole rule can
-/// refuse it.
+/// either side of a nesting, and every at-rule nested in a rule, so that a
+/// reader who needs the whole rule can refuse it.
 fn style_rules(text: &str) -> Sheet {
     let chars: Vec<char> = text.chars().collect();
     let mut sheet = Sheet {
@@ -2170,6 +2174,56 @@ fn zoom_in_a_container(rule: &StyleRule) -> Option<String> {
         })
 }
 
+/// Reports, through `report`, each width query and each rule of one that
+/// [`zoom_twin`] cannot read whole, with its line and the reason: a media
+/// query's or a container query's width query nested in a rule, and a rule of
+/// a media query that asks a width (`read`, [`zoom_twin`]'s reading of each
+/// rule) that nests a block or is nested in a rule. [`style_rules`] drops what
+/// an at-rule nested in a rule declares directly, so neither the suffix nor the
+/// twin is held there.
+fn zoom_nested(
+    (rules, queries): (&[StyleRule], &[AtRule]),
+    read: &[Option<(usize, String, bool)>],
+    report: &mut impl FnMut(usize, String),
+) {
+    for query in queries.iter().filter(|query| query.nested) {
+        let lower = query.prelude.to_ascii_lowercase();
+        if (lower.starts_with("@media") || lower.starts_with("@container"))
+            && !width_conditions(&query.prelude).is_empty()
+        {
+            report(
+                query.line,
+                format!(
+                    "`{}` is nested in a rule, and this gate does not read a width query nested \
+                     in a rule whole: what it declares directly has no selector to keep a page \
+                     that says its zoom from it, or give it to that page alone, and no twin in \
+                     pixels is held to it, so in `rem` it switches at the zoom times its \
+                     breakpoint on such a page (`AGENTS.md`, \"A breakpoint is where it was \
+                     under a zoom a page says\"). Write a width query flat, with its rules \
+                     inside it",
+                    query.prelude
+                ),
+            );
+        }
+    }
+    for (rule, width) in rules.iter().zip(read) {
+        if let (true, Some((at, ..))) = (rule.nesting, width) {
+            report(
+                rule.lines.0,
+                format!(
+                    "`{}` in `{}` nests a block or is nested in a rule, and this gate reads \
+                     neither whole: what a block nested in it declares is held to no twin, so a \
+                     page that says its zoom could be drawn otherwise there than a page at a \
+                     zoom of 1 (`AGENTS.md`, \"A breakpoint is where it was under a zoom a page \
+                     says\"). Write a rule in a width query flat, with any other query around \
+                     it, and a width query flat, with its rules inside it",
+                    rule.selector, rule.context[*at]
+                ),
+            );
+        }
+    }
+}
+
 /// Every breakpoint is where it was under a zoom a page says.
 ///
 /// # What it holds
@@ -2206,13 +2260,24 @@ fn zoom_in_a_container(rule: &StyleRule) -> Option<String> {
 /// keep a page that says its zoom from the breakpoint it reads right, or move
 /// it there ([`media_prelude`] refuses a container query in pixels).
 ///
+/// **A width query is written flat, with its rules inside it.** This gate
+/// does not read a nested block whole ([`style_rules`]), so a width query, a
+/// media query's or a container query's, nested in a rule is refused: what it
+/// declares directly has no selector to write a suffix on and no twin is held
+/// to it, and `.x { @media (min-width: 30rem) { … } }` switched at the zoom
+/// times its breakpoint on a page that says its zoom. So is a rule of a media
+/// query that asks a width and nests a block or is nested in a rule: what a
+/// block nested in it declares is held to no twin. A rule of a container
+/// query may nest, since it has no twin and every selector in it is read with
+/// the query around it.
+///
 /// Returns how many rules of media queries in `rem` it read, so a caller can
 /// tell a pass from a sweep that looked at nothing.
 fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) -> usize {
     if !is_seated(file) {
         return 0;
     }
-    let Sheet { rules, .. } = style_rules(text);
+    let Sheet { rules, queries } = style_rules(text);
     let mut report = |line: usize, message: String| {
         findings.push(Finding {
             file: file.to_owned(),
@@ -2230,6 +2295,7 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
             })
         })
         .collect();
+    zoom_nested((&rules, &queries), &read, &mut report);
     let mut checked = 0usize;
     let mut index = 0usize;
     while index < rules.len() {
@@ -3213,6 +3279,101 @@ mod tests {
                 let findings = inspected(file, &text);
                 assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
             }
+        }
+    }
+
+    /// What a width query nested in a rule declares directly has no selector
+    /// to write a suffix on and is in no rule this gate compares, and what a
+    /// block nested in a rule of a width query declares is not in the rule
+    /// its twin is compared with: `.x { @media (min-width: 30rem) { … } }`
+    /// switched at 840 of a page's pixels under a zoom of 1.75 that page
+    /// says, and a twin that left out what its block declared in a nested
+    /// `@supports` passed as whole.
+    #[test]
+    fn a_width_query_on_either_side_of_css_nesting_is_a_finding() {
+        for (wrong, expected) in [
+            (
+                ".nd-x {\n  color: inherit;\n  @media (min-width: 30rem) {\n    display: none;\n  }\n}\n",
+                vec![3],
+            ),
+            (
+                ".nd-x {\n  @media (min-width: 480px) {\n    display: none;\n  }\n}\n",
+                vec![2],
+            ),
+            (
+                ".x {\n  @media (min-width: 30rem) {\n    & > .y:where(:not([data-nd-page-zoom] *)) { display: none; }\n  }\n  \
+                 @media (min-width: 480px) {\n    & > .y:where([data-nd-page-zoom] *) { display: none; }\n  }\n}\n",
+                vec![2, 3, 5, 6],
+            ),
+            (
+                ".a {\n  @media screen {\n    @media (min-width: 30rem) { display: none; }\n  }\n}\n",
+                vec![3],
+            ),
+            (
+                ".a:where([data-nd-page-zoom] *) {\n  @container nd-x (min-width: 30rem) { display: none; }\n}\n",
+                vec![2],
+            ),
+            (
+                ".a {\n  @container (min-width: 48rem) { display: none; }\n}\n",
+                vec![2],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) {\n    color: inherit;\n    \
+                 @supports (display: grid) { display: grid; }\n  }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    color: inherit;\n  }\n}\n",
+                vec![2],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) { color: inherit; }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    color: inherit;\n    \
+                 @media (hover: hover) { color: unset; }\n  }\n}\n",
+                vec![5],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) {\n    \
+                 & .b:where(:not([data-nd-page-zoom] *)) { color: inherit; }\n  }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    \
+                 & .b:where([data-nd-page-zoom] *) { color: inherit; }\n  }\n}\n",
+                vec![2, 3, 7, 8],
+            ),
+        ] {
+            let (findings, _) = zooms(wrong);
+            let mut lines: Vec<usize> = findings.iter().map(|finding| finding.line).collect();
+            lines.sort_unstable();
+            assert_eq!(lines, expected, "{wrong}\n{findings:?}");
+            for finding in &findings {
+                assert!(
+                    finding.message.contains("nested in a rule")
+                        && finding.message.contains("flat"),
+                    "{wrong}: {}",
+                    finding.message
+                );
+            }
+        }
+        // And `inspect`, as `run` reaches a component stylesheet, refuses it.
+        let mut findings = Vec::new();
+        inspect(
+            &format!("{SEATED}t.css"),
+            ".nd-x {\n  color: inherit;\n  @media (min-width: 30rem) {\n    display: none;\n  }\n}\n",
+            &["30rem".to_owned(), "48rem".to_owned()],
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(
+            findings.iter().any(|finding| finding.line == 3),
+            "{findings:?}"
+        );
+        // Nesting with no width query on either side is not this gate's
+        // concern, and a rule of a container query, which has no twin, may
+        // nest: every selector in it is read with the query around it.
+        for text in [
+            ".a {\n  .b { color: inherit; }\n  @media print { color: unset; }\n}\n",
+            "@media print {\n  .a {\n    @supports (display: grid) { display: grid; }\n  }\n}\n",
+            "@container nd-x (min-width: 30rem) {\n  .a {\n    .b { color: inherit; }\n    \
+             @supports (display: grid) { display: grid; }\n  }\n}\n",
+        ] {
+            let (findings, _) = zooms(text);
+            assert!(findings.is_empty(), "{text}\n{findings:?}");
         }
     }
 
