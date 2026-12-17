@@ -72,6 +72,8 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # all the line shows, after the info glyph the line draws for it. On an
 # expanded line it comes first and the content stands under it, so content
 # that opens on an info glyph of its own leaves it out while a notice is shown.
+# Content that holds nothing, no element and no text, takes no row under it;
+# content that holds anything keeps its floor of one line, as in 0.4.1.
 
 [prop.kind]
 type = "enum"

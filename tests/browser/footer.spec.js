@@ -8,9 +8,11 @@
 // and what opens it, that a cut line ends in an ellipsis, when the control
 // that expands a line shows, and that an expanded notice, and a notice of one
 // line with no script, is drawn as 0.4.0's rules draw it
-// (`tests/browser/footer-0.4.0.css`). And what a screen reader
-// is told, read from the engine's own accessibility tree: a notice, and never
-// what a pointer or a keyboard is on (`NOCTUA.md §12.6`).
+// (`tests/browser/footer-0.4.0.css`), and what it holds under the notice as
+// 0.4.1's rules lay it out, but an empty row (`tests/browser/footer-0.4.1.css`).
+// And what a screen reader is told, read from the engine's own accessibility
+// tree: a notice, and never what a pointer or a keyboard is on
+// (`NOCTUA.md §12.6`).
 
 import { readFileSync } from "node:fs";
 
@@ -2193,7 +2195,9 @@ for (const scale of [1, 1.75]) {
     // control that expands it, is the same. On a notice of one line and of
     // many, with and without content under it, left to right and right to
     // left, with nothing of the page's and with each rule in `PAGE_RULES`
-    // linked after the sheets.
+    // linked after the sheets. Content that holds nothing takes no row since
+    // 0.4.2, so there the line is held to 0.4.0's line with no content, and
+    // the content, put away, is not compared (the test below).
     //
     // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.0
     // would be in both sheets and in neither comparison: a rule of every
@@ -2257,13 +2261,18 @@ for (const scale of [1, 1.75]) {
           const states = [false, true].flatMap((many) =>
             [false, true].flatMap((empty) => [false, true].map((rtl) => ({ many, empty, rtl }))),
           );
-          const enter = ({ many, empty, rtl }) => {
+          // CONTENT THAT HOLDS NOTHING TAKES NO ROW SINCE 0.4.2, where 0.4.0
+          // drew an empty one, so with 0.4.0's rules the line is read with no
+          // content at all, as 0.4.0 lays out a line that holds none.
+          const enter = ({ many, empty, rtl }, released = false) => {
             said.textContent = many ? Array(12).fill(words).join(" ") : words;
             if (empty) content.replaceChildren();
+            if (empty && released) content.remove();
             if (rtl) footer.setAttribute("dir", "rtl");
           };
           const leave = () => {
             said.textContent = words;
+            if (!content.isConnected) parts.toggle.before(content);
             content.replaceChildren(...held);
             if (dir === null) footer.removeAttribute("dir");
             else footer.setAttribute("dir", dir);
@@ -2293,14 +2302,14 @@ for (const scale of [1, 1.75]) {
               ),
             };
           };
-          const run = async () => {
+          const run = async (released) => {
             const readings = [];
             for (const [name, rule] of rules) {
               const sheet = document.createElement("style");
               sheet.textContent = rule;
               document.head.append(sheet);
               for (const state of states) {
-                enter(state);
+                enter(state, released);
                 await frame();
                 readings.push({ name, ...state, ...read() });
                 leave();
@@ -2359,12 +2368,12 @@ for (const scale of [1, 1.75]) {
               link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
               link.href = to;
             });
-          const now = await run();
+          const now = await run(false);
           const url = new URL(href);
           url.searchParams.set(query, "");
           await swap(url.href);
           await frame();
-          const then = await run();
+          const then = await run(true);
           await swap(href);
           await frame();
 
@@ -2374,7 +2383,11 @@ for (const scale of [1, 1.75]) {
             const where =
               `${at.name}, ${at.many ? "many lines" : "one line"}, ` +
               `${at.empty ? "nothing under it" : "content under it"}, ${at.rtl ? "right to left" : "left to right"}`;
+            // Content that holds nothing is put away, and 0.4.0's line has
+            // none: every other part is held to where 0.4.0 drew it.
+            const asked = (name) => !(at.empty && name === "content");
             for (const [name, box] of Object.entries(at.boxes)) {
+              if (!asked(name)) continue;
               if (JSON.stringify(box) !== JSON.stringify(was.boxes[name])) {
                 differences.push(
                   `${where}: the ${name} at ${JSON.stringify(box)}, in 0.4.0 ${JSON.stringify(was.boxes[name])}`,
@@ -2382,6 +2395,7 @@ for (const scale of [1, 1.75]) {
               }
             }
             for (const [name, values] of Object.entries(at.styles)) {
+              if (!asked(name)) continue;
               values.forEach((value, property) => {
                 if (value !== was.styles[name][property]) {
                   differences.push(
@@ -2432,6 +2446,258 @@ for (const scale of [1, 1.75]) {
       }
     }
     expect(asked, "the sheet with 0.4.0's bands was not loaded once a locale").toBe(LOCALES.length);
+    await context.close();
+  });
+}
+
+/**
+ * The bands of 0.4.1's sheet that reach a line with an expanded notice, by
+ * the source each was copied from (`tests/browser/footer-0.4.1.css`).
+ */
+const V041 = released("footer-0.4.1.css");
+
+/** The query a page asks for the sheet with 0.4.1's bands in place of these. */
+const AS_IN_041 = "nd-as-in-0.4.1";
+
+/**
+ * What the content under an expanded notice may hold, and whether that is
+ * nothing: no node at all; a comment, as Dioxus writes one where a caller
+ * gives no children; a text node with no text, as a caller that writes an
+ * empty string leaves; white space; an element with nothing in it; and words.
+ * Built in the page by its place in this list (`fill` there).
+ */
+const UNDER_NOTICE = [
+  { what: "no node", nothing: true },
+  { what: "a comment, as Dioxus writes for no children", nothing: true },
+  { what: "a text node with no text", nothing: true },
+  { what: "white space", nothing: false },
+  { what: "an element with nothing in it", nothing: false },
+  { what: "words", nothing: false },
+];
+
+for (const scale of [1, 1.75]) {
+  test(`under an expanded notice, content that holds nothing takes no row, and content that holds anything is laid out as in 0.4.1, at a scale of ${scale}`, async ({
+    browser,
+  }) => {
+    // AN EMPTY ROW UNDER AN EXPANDED NOTICE. The content stands under the
+    // notice with a floor of one line, so in 0.4.0 and 0.4.1 a line whose
+    // content held nothing drew an empty row of one line under its notice.
+    // Content that holds no element and no text is put away there now, and
+    // content that holds anything, white space or an empty element included,
+    // keeps its floor (`footer.css`).
+    //
+    // SO THE SITE'S SHEET IS HELD TO 0.4.1'S, on the same page and the same
+    // markup, as the test above holds it to 0.4.0's: the line is read with
+    // the sheet the site serves, and again with each band of
+    // `tests/browser/footer-0.4.1.css` put in place of the band of the same
+    // name. Where the content holds something, every box of the footer, the
+    // line, the notice, its glyph and its words, the content and what it
+    // holds, and the control that expands the line, is the same, and so are
+    // the content's place and floor. Where it holds nothing, the content is
+    // put away and every other box is where 0.4.1 drew it for a line that
+    // holds no content at all. On a notice of one line and of many, left to
+    // right and right to left, in each locale.
+    //
+    // AND THE COMPARISON SEES THE ROW: with 0.4.1's rules a line whose
+    // content holds nothing is taller, by the floor, than the site draws it.
+    //
+    // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.1
+    // would be in both sheets and in neither comparison.
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const { served, named, released: asIn041 } = servedAndReleased(V041);
+    for (const name of V041.keys()) {
+      expect(
+        named.map(([one]) => one),
+        `the site's sheet has no band from ${name}`,
+      ).toContain(name);
+    }
+    expect(asIn041, "0.4.1's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+    let asked = 0;
+    await page.route(
+      (url) => url.searchParams.has(AS_IN_041),
+      (route) => {
+        asked += 1;
+        return route.fulfill({ status: 200, contentType: "text/css", body: asIn041 });
+      },
+    );
+    const others = named.filter(([name]) => !V041.has(name));
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      await page.evaluate(() => document.fonts.ready);
+      const floor = await token(page, "--noctua-shell-line");
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const seen = await grown.evaluate(
+        async (line, [cases, others, query]) => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (!line.matches('[data-nd-notice="true"][data-nd-expanded="true"]')) {
+            throw new Error("the line is not an expanded notice");
+          }
+          const footer = line.closest(".nd-footer");
+          const notice = line.querySelector(":scope > .nd-footer-line-notice");
+          const parts = {
+            footer,
+            line,
+            notice,
+            glyph: notice.querySelector(":scope > .nd-icon-glyph"),
+            said: notice.querySelector(":scope > .nd-footer-line-said"),
+            toggle: line.querySelector(":scope > .nd-footer-line-toggle"),
+          };
+          const content = line.querySelector(":scope > .nd-footer-line-content");
+          for (const [name, el] of Object.entries({ ...parts, content })) {
+            if (!el) throw new Error(`the line has no ${name}`);
+          }
+          const { said, toggle } = parts;
+          const words = said.textContent;
+          const held = [...content.childNodes];
+          const dir = footer.getAttribute("dir");
+          const fill = (index) =>
+            [
+              () => [],
+              () => [document.createComment("placeholder")],
+              () => [document.createTextNode("")],
+              () => [document.createTextNode(" ")],
+              () => [document.createElement("span")],
+              () => [document.createTextNode(words)],
+            ][index]();
+          const states = cases.flatMap((it, index) =>
+            [false, true].flatMap((many) => [false, true].map((rtl) => ({ ...it, index, many, rtl }))),
+          );
+          // With `away`, content that holds nothing is taken off the line, so
+          // 0.4.1's rules lay out a line that holds no content.
+          const enter = ({ index, many, rtl, nothing }, away = false) => {
+            said.textContent = many ? Array(12).fill(words).join(" ") : words;
+            content.replaceChildren(...fill(index));
+            if (nothing && away) content.remove();
+            if (rtl) footer.setAttribute("dir", "rtl");
+          };
+          const leave = () => {
+            said.textContent = words;
+            if (!content.isConnected) toggle.before(content);
+            content.replaceChildren(...held);
+            if (dir === null) footer.removeAttribute("dir");
+            else footer.setAttribute("dir", dir);
+          };
+          const read = () => {
+            const corner = line.getBoundingClientRect();
+            const rect = (el) => {
+              const at = el.getBoundingClientRect();
+              return [at.left - corner.left, at.top - corner.top, at.width, at.height].map(
+                (length) => Math.round(length * 1000) / 1000,
+              );
+            };
+            const style = content.isConnected ? getComputedStyle(content) : null;
+            return {
+              height: corner.height,
+              boxes: Object.fromEntries(Object.entries(parts).map(([name, el]) => [name, rect(el)])),
+              content: style && {
+                display: style.display,
+                floor: style.minBlockSize,
+                box: rect(content),
+                held: [...content.children].map(rect),
+                grid: [style.gridRowStart, style.gridColumnStart],
+              },
+            };
+          };
+          const run = async (away) => {
+            const readings = [];
+            for (const state of states) {
+              enter(state, away);
+              await frame();
+              readings.push({ ...state, ...read() });
+              leave();
+            }
+            await frame();
+            return readings;
+          };
+
+          // WHAT ELSE REACHES THE LINE, in every state, with the site's sheet.
+          const selectors = others.map(([band, text]) => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(text);
+            const list = [];
+            const walk = (rules) => {
+              for (const rule of rules) {
+                if (rule.selectorText !== undefined) {
+                  list.push(rule.selectorText.replace(/::[\w-]+(?:\([^()]*\))?/g, ""));
+                }
+                if (rule.cssRules) walk(rule.cssRules);
+              }
+            };
+            walk(sheet.cssRules);
+            return [band, list];
+          });
+          const reached = new Set();
+          const unasked = new Set();
+          let asked = 0;
+          for (const state of states) {
+            enter(state);
+            const reach = { ...parts, content, ...Object.fromEntries([...content.children].map((el, at) => [`content's ${at}`, el])) };
+            for (const [band, list] of selectors) {
+              for (const selector of list) {
+                if (selector.trim() === "") continue;
+                asked += 1;
+                for (const [name, el] of Object.entries(reach)) {
+                  try {
+                    if (el.matches(selector)) reached.add(`${band}: \`${selector}\` reaches the ${name}`);
+                  } catch {
+                    unasked.add(`${band}: \`${selector}\``);
+                  }
+                }
+              }
+            }
+            leave();
+          }
+
+          const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+            new URL(one.href).pathname.endsWith("/components.css"),
+          );
+          if (!link) throw new Error("the page links no components.css");
+          const href = link.href;
+          const swap = (to) =>
+            new Promise((done, fail) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
+              link.href = to;
+            });
+          const now = await run(false);
+          const url = new URL(href);
+          url.searchParams.set(query, "");
+          await swap(url.href);
+          await frame();
+          const then = await run(true);
+          const kept = await run(false);
+          await swap(href);
+          await frame();
+          return { now, then, kept, reached: [...reached], unasked: [...unasked], asked };
+        },
+        [UNDER_NOTICE, others, AS_IN_041],
+      );
+      expect(seen.reached, `${locale}: a band not in footer-0.4.1.css reaches the line`).toEqual([]);
+      expect(seen.unasked, `${locale}: selectors of another band that cannot be asked`).toEqual([]);
+      expect(seen.asked, `${locale}: no rule of another band was asked`).toBeGreaterThan(1000);
+      seen.now.forEach((at, index) => {
+        const was = seen.then[index];
+        const where = `${locale}, ${at.what}, ${at.many ? "many lines" : "one line"}, ${at.rtl ? "right to left" : "left to right"}`;
+        expect(at.boxes, `${where}: the line's parts, as 0.4.1 drew them`).toEqual(was.boxes);
+        if (at.nothing) {
+          expect(at.content.display, `${where}: the content takes a row`).toBe("none");
+          expect(was.content, `${where}: 0.4.1's line was read with its content`).toBeNull();
+          // THE ROW 0.4.1 DREW, with the content left on the line.
+          const row = seen.kept[index].height - at.height;
+          expect(Math.abs(row - floor), `${where}: 0.4.1's rules drew no row of one line, so this asks nothing`).toBeLessThan(0.5);
+        } else {
+          expect(at.content, `${where}: the content, as 0.4.1 laid it out`).toEqual(was.content);
+          expect(at.content.box[3], `${where}: the content is under its floor`).toBeGreaterThanOrEqual(floor - 0.01);
+          expect(at.height, `${where}: the line is not the notice and a row of content`).toBeGreaterThan(
+            at.boxes.notice[3] + floor - 0.5,
+          );
+        }
+      });
+    }
+    expect(asked, "the sheet with 0.4.1's bands was not loaded once a locale").toBe(LOCALES.length);
     await context.close();
   });
 }

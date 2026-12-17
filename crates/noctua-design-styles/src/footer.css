@@ -334,6 +334,16 @@
   grid-column: 1;
 }
 
+/* NOTHING UNDER THE NOTICE TAKES NO ROW. Content that holds no element and no
+   text, which a comment leaves empty (the placeholder Dioxus writes for no
+   children is one), is put away under an expanded notice: its floor of one
+   line drew an empty row under the notice in 0.4.0 and 0.4.1. Content that
+   holds anything, white space or an empty element included, keeps the floor
+   and the row 0.4.1 gave it. `footer.spec.js` holds both. */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content:empty {
+  display: none;
+}
+
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-toggle {
   grid-row: 1;
   grid-column: 2;
