@@ -57,6 +57,17 @@ attribute with no zoom reaching it, as where a policy refuses that inline style,
 is a zoom of 1. This is for a page's zoom only, not a CSS `zoom` on an element,
 under which WebKit draws an icon as 0.4.0 did.
 
+The attribute moves the components' breakpoints as well. WebKit reads a `rem`
+in a width query at the zoom, so under 1.75 a query at `30rem` switches at 840
+of the page's pixels. Where the zoom is said, a component's width queries
+switch at `480px` and `768px`, sixteen pixels to the `rem`, whatever font size
+a reader sets; a page that says nothing switches where 0.4.1 did. Your own
+breakpoints do not move: those of `dist/tailwind/bridge.css` and the
+`--noctua-breakpoint-*` tokens stay in `rem`, and a query at one of them still
+switches at the zoom. Write your own width queries in pixels, sixteen to the
+`rem`, where they have to switch with the components. A component in a shadow
+root is not reached by the attribute outside it, and switches in `rem`.
+
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `@noctua-world/design-fonts` is those files with their licences: copy its

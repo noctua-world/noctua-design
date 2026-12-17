@@ -2806,6 +2806,78 @@ mod tests {
         assert!(!findings.is_empty(), "inspect did not ask for the twin");
     }
 
+    /// Each README that tells a page to say its zoom tells it what the
+    /// attribute does to a breakpoint: the widths in pixels a component then
+    /// switches at, each one the component stylesheets hold, and what it does
+    /// not move, the bridge's breakpoints and a component in a shadow root.
+    /// A page that reads only of its icons there lays its own layout out at
+    /// breakpoints the zoom still moves, beside components it no longer does.
+    #[test]
+    fn a_readme_that_tells_a_page_to_say_its_zoom_says_where_a_component_then_switches() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let spec = noctua_design_spec::load(root.join("spec/tokens.toml")).expect("spec");
+        let breakpoints: Vec<String> = spec.breakpoint.values().cloned().collect();
+        let mut widths = std::collections::BTreeSet::new();
+        for path in sources(&root).expect("sources") {
+            let relative = path
+                .strip_prefix(&root)
+                .expect("under the root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !is_seated(&relative) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("readable");
+            for rule in style_rules(&text).rules {
+                for prelude in &rule.context {
+                    if let Some((breakpoint, true)) = width_query(prelude, &breakpoints) {
+                        widths.extend(twin_pixels(&breakpoint));
+                    }
+                }
+            }
+        }
+        assert!(
+            widths.len() > 1,
+            "the component stylesheets switch at {widths:?}"
+        );
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            // From the passage's own heading or label to the next one, its
+            // lines joined as a reader reads them.
+            let lines: Vec<&str> = text.lines().collect();
+            let start = lines
+                .iter()
+                .position(|line| line.contains("A page WebKit zooms"))
+                .unwrap_or_else(|| panic!("{readme} tells no page to say its zoom"));
+            let end = (start + 1..lines.len())
+                .find(|&at| lines[at].starts_with('#') || lines[at].starts_with("**"))
+                .unwrap_or(lines.len());
+            let passage = collapse(&lines[start..end].join("\n"));
+            assert!(
+                passage.contains("data-nd-page-zoom"),
+                "{readme}:\n{passage}"
+            );
+            for width in &widths {
+                assert!(
+                    passage.contains(&format!("`{width}`")),
+                    "{readme} does not say a component switches at {width} on a page that \
+                     says its zoom:\n{passage}"
+                );
+            }
+            for told in ["bridge", "--noctua-breakpoint-*", "shadow root"] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say the attribute leaves a breakpoint where it was \
+                     for `{told}`:\n{passage}"
+                );
+            }
+        }
+    }
+
     /// What [`seat_twin`] says about one stylesheet: its findings, and how
     /// many state pseudo-classes it read.
     fn seats(text: &str) -> (Vec<Finding>, usize) {

@@ -2593,8 +2593,11 @@ anything.
   without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
   `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
   refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
-  `unset` there, a box of `auto` and a line of 1. The attribute also moves every breakpoint to its
-  twin in pixels ("A breakpoint is where it was under a zoom a page says"). Not `--nd-zoom`, a
+  `unset` there, a box of `auto` and a line of 1. The attribute also moves every component
+  breakpoint to its twin in pixels ("A breakpoint is where it was under a zoom a page says"), and
+  no breakpoint of the page's own: the bridge's and the `--noctua-breakpoint-*` tokens stay in
+  `rem`, so the three consumer READMEs tell a page that says its zoom to write its own width
+  queries in pixels, and that a component in a shadow root is not reached. Not `--nd-zoom`, a
   `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit still draws a glyph
   unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
