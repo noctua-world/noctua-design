@@ -229,22 +229,30 @@ This is for a page's zoom only: under a CSS `zoom` on an element, WebKit draws
 an icon at its unzoomed size and its lines that zoom times as heavy, as 0.4.0
 did, and `data-nd-page-zoom` is not for it.
 
-The attribute moves the components' breakpoints as well. WebKit reads a `rem` in
-a media or a container query at the zoom it draws the page at, so under a zoom
-of 1.75 a query at `30rem` switches at 840 of the page's pixels, where it
-switches at 480 at a zoom of 1. Where the zoom is said, a component's width
-queries switch at `480px` and `768px` instead, sixteen pixels to the `rem`,
-whatever font size a reader sets, since the zoom stands for that there. A page
-that says nothing switches where 0.4.1 did, at its reader's font size. The
-attribute moves no breakpoint of the page's own: the bridge's breakpoints
-(`sm:`, `md:`) and the `--noctua-breakpoint-*` tokens stay in `rem`, so on a
-page that says its zoom a query at one of them still switches at the zoom, at
-840 pixels for `30rem` under 1.75, while the components beside it switch at
-`480px`. Such a page writes its own width queries in pixels, sixteen to the
-`rem`, where they have to switch with the components. And the attribute does
+The attribute moves the components' media breakpoints as well. WebKit reads a
+`rem` in a media query at the zoom it draws the page at, and the window's width
+at none, so under a zoom of 1.75 a media query at `30rem` switches at 840 of
+the page's pixels, where it switches at 480 at a zoom of 1. Where the zoom is
+said, a component's media queries switch at `480px` and `768px` instead,
+sixteen pixels to the `rem`, whatever font size a reader sets, since the zoom
+stands for that there. A page that says nothing switches where 0.4.1 did, at
+its reader's font size. The attribute moves no container query: WebKit zooms a
+container's width as it zooms a `rem`, so a component's container queries, in
+`rem` as 0.4.1 wrote them, switch at their width under any zoom, said or not.
+That holds for a container sized by what holds it, as each component's is;
+where a page gives one a length of its own in `width` or `inline-size`,
+WebKitGTK 2.52 reads that width unzoomed, and the query switches at the zoom
+times its breakpoint, as in 0.4.1. The attribute moves no breakpoint of the
+page's own either: the bridge's breakpoints (`sm:`, `md:`) and the
+`--noctua-breakpoint-*` tokens stay in `rem`, so on a page that says its zoom a
+media query at one of them still switches at the zoom, at 840 pixels for
+`30rem` under 1.75, while the components beside it switch at `480px`. Such a
+page writes its own media queries in pixels, sixteen to the `rem`, where they
+have to switch with the components, and keeps its container queries in `rem`,
+since one in pixels switches at its width over the zoom. And the attribute does
 not reach into a shadow root: to a selector, a component in one is not inside
-the element that carries it, so it switches in `rem`, as on a page that says
-nothing.
+the element that carries it, so its media queries switch in `rem`, as on a
+page that says nothing.
 
 ### With Tailwind
 

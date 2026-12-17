@@ -3087,11 +3087,13 @@ mod tests {
     }
 
     /// Each README that tells a page to say its zoom tells it what the
-    /// attribute does to a breakpoint: the widths in pixels a component then
-    /// switches at, each one the component stylesheets hold, and what it does
-    /// not move, the bridge's breakpoints and a component in a shadow root.
-    /// A page that reads only of its icons there lays its own layout out at
-    /// breakpoints the zoom still moves, beside components it no longer does.
+    /// attribute does to a breakpoint: the widths in pixels a component's
+    /// media queries then switch at, each one the component stylesheets hold,
+    /// and what it does not move, container queries, the bridge's breakpoints
+    /// and a component in a shadow root; and that a page's own media queries,
+    /// not its container queries, go to pixels. A page that reads only of its
+    /// icons there lays its own layout out at breakpoints the zoom still
+    /// moves, beside components it no longer does.
     #[test]
     fn a_readme_that_tells_a_page_to_say_its_zoom_says_where_a_component_then_switches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3153,6 +3155,29 @@ mod tests {
                     passage.contains(told),
                     "{readme} does not say the attribute leaves a breakpoint where it was \
                      for `{told}`:\n{passage}"
+                );
+            }
+            // Pixels for a page's own media queries alone: WebKit zooms a
+            // container's width as it zooms a `rem`, so a container query in
+            // pixels switches at its width over the zoom. And the limit, a
+            // container given a length of its own, which WebKit reads unzoomed.
+            for told in [
+                "media queries in pixels",
+                "container queries in `rem`",
+                "`inline-size`",
+            ] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say `{told}` on a page that says its zoom:\n{passage}"
+                );
+            }
+            for wrong in [
+                "width queries in pixels",
+                "or a container query at the zoom",
+            ] {
+                assert!(
+                    !passage.contains(wrong),
+                    "{readme} tells a page that says its zoom `{wrong}`:\n{passage}"
                 );
             }
         }

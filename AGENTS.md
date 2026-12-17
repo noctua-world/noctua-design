@@ -2613,10 +2613,11 @@ anything.
   breakpoint to its twin in pixels ("A breakpoint is where it was under a zoom a page says"), no
   container breakpoint, which WebKit reads at the zoom it reads the container's width at, and no
   breakpoint of the page's own: the bridge's and the `--noctua-breakpoint-*` tokens stay in `rem`,
-  so the three consumer READMEs tell a page that says its zoom to write its own width queries in
-  pixels, and that a component in a shadow root is not reached. Not `--nd-zoom`, a `Lineage`
-  camera's, and not a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and
-  its lines heavier. `icon.spec.js` plays both rules in Chromium on
+  so the three consumer READMEs tell a page that says its zoom to write its own media queries in
+  pixels and keep its container queries in `rem`, that a container given a length of its own
+  switches at the zoom times its breakpoint, and that a component in a shadow root is not
+  reached. Not `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which
+  WebKit still draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
   at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
   WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`
