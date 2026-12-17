@@ -736,6 +736,11 @@ in the brackets, in a media query and in a container query: the two rules above 
 other spacing passed them unread, an undeclared width or a maximum included, and in a component
 stylesheet left a block in `rem` with no twin, switching at the zoom times its breakpoint on a page
 that says its zoom. `gates::media_prelude` refuses any other spelling of a width, naming this one.
+**A prelude is written whole on its line**, up to its `{`. `gates::query_line` reads it with every
+comment on the line taken out, and refuses one that does not reach its `{` there: a condition
+carried onto the next line can stand behind a comment as easily, and a line that begins inside a
+comment is read by no other gate. Cut off at its first `/*`, as the gate once read it,
+`@media /* sm */ (width >= 30rem)` asked nothing and passed every rule above.
 
 **A breakpoint is where it was under a zoom a page says.** WebKit reads a `rem` in a media query
 at the zoom it draws the page at, and the window's width and a pixel at none: in WebKitGTK 2.52,

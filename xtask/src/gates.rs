@@ -280,16 +280,12 @@ fn inspect(
     let mut in_block_comment = false;
 
     for (index, line) in text.lines().enumerate() {
-        let was_in_comment = in_block_comment;
-        in_block_comment = block_comment_state(line, in_block_comment);
-        if was_in_comment {
-            continue;
-        }
+        let (uncommented, inside) = uncomment(line, in_block_comment);
+        let was_in_comment = std::mem::replace(&mut in_block_comment, inside);
         if line.contains(ALLOW) {
             continue;
         }
         let number = index + 1;
-        let code = strip_strings_and_comments(line);
 
         // A media prelude is checked by its own gate, which is stricter than
         // the token gate rather than weaker: a length there cannot be a custom
@@ -302,10 +298,11 @@ fn inspect(
         // uselessly, since a container query cannot read a custom property
         // either. Routing it here is the stricter reading of the two: it now
         // has to be a declared breakpoint, and `@container (max-width: …)` is
-        // refused for exactly the reason `@media (max-width: …)` is.
-        let prelude = code.trim_start();
+        // refused for exactly the reason `@media (max-width: …)` is. The line
+        // is read with its comments taken out ([`query_line`]).
+        let prelude = uncommented.trim_start().to_ascii_lowercase();
         if prelude.starts_with("@media") || prelude.starts_with("@container") {
-            if let Some(message) = media_prelude(&code, breakpoints, is_seated(file)) {
+            if let Some(message) = query_line(&uncommented, breakpoints, is_seated(file)) {
                 findings.push(Finding {
                     file: file.to_owned(),
                     line: number,
@@ -314,6 +311,11 @@ fn inspect(
             }
             continue;
         }
+
+        if was_in_comment {
+            continue;
+        }
+        let code = strip_strings_and_comments(line);
 
         if let Some(message) = color_literal(&code) {
             findings.push(Finding {
@@ -1820,8 +1822,17 @@ fn corners_marked(body: &[&str]) -> bool {
     setting.peek().is_some() && setting.all(|line| line.contains(ALLOW))
 }
 
-/// Whether the line leaves us inside a `/* … */` block.
-fn block_comment_state(line: &str, was_inside: bool) -> bool {
+/// A line's code with its comments taken out, and whether the line leaves us
+/// inside a `/* … */` block, given whether it began inside one.
+///
+/// TAKEN OUT, NOT CUT OFF AT. [`strip_strings_and_comments`] keeps what
+/// stands before a line's first `/*` and drops the rest, so a media prelude
+/// read through it ended at a comment: `@media /* sm */ (width >= 30rem)` was
+/// an `@media` that asked nothing, and passed every refusal [`media_prelude`]
+/// holds. Code after a comment that closes on the line, the code after one
+/// that began on a line above included, is code.
+fn uncomment(line: &str, was_inside: bool) -> (String, bool) {
+    let mut code = String::new();
     let mut inside = was_inside;
     let chars: Vec<char> = line.chars().collect();
     let mut index = 0;
@@ -1831,11 +1842,11 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
     let mut in_string = false;
     let mut escaped = false;
 
-    while index + 1 < chars.len() {
-        let (here, next) = (chars[index], chars[index + 1]);
+    while index < chars.len() {
+        let (here, next) = (chars[index], chars.get(index + 1).copied());
 
         if inside {
-            if here == '*' && next == '/' {
+            if here == '*' && next == Some('/') {
                 inside = false;
                 index += 2;
             } else {
@@ -1852,6 +1863,7 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
             } else if here == '"' {
                 in_string = false;
             }
+            code.push(here);
             index += 1;
             continue;
         }
@@ -1866,19 +1878,49 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
             // checking the rest of the file**, silently, for a whole stage. It
             // was found only because deleting the comment made two real
             // findings appear out of nowhere.
-            ('/', '/') => return false,
-            ('/', '*') => {
+            ('/', Some('/')) => return (code, false),
+            ('/', Some('*')) => {
                 inside = true;
                 index += 2;
             }
             ('"', _) => {
                 in_string = true;
+                code.push(here);
                 index += 1;
             }
-            _ => index += 1,
+            _ => {
+                code.push(here);
+                index += 1;
+            }
         }
     }
-    inside
+    (code, inside)
+}
+
+/// What a line that opens a `@media` or a `@container` query, in any case, is
+/// told, the line's comments taken out ([`uncomment`]).
+///
+/// READ WITH ITS COMMENTS TAKEN OUT, AND WHOLE ON ITS LINE. Cut off at its
+/// first `/*`, `@media /* sm */ (width >= 30rem)` asked nothing and passed
+/// every refusal, and in a component stylesheet its block had no twin, since
+/// [`zoom_twin`] reads no other spelling of a width. So the line is read with
+/// every comment on it taken out, on a line that begins inside a comment as
+/// well, and its at-keyword in any case; and a prelude that does not reach its
+/// `{` on its line is refused, since what it carries onto the next can stand
+/// there behind a comment as easily, and a line that begins inside one is read
+/// by no other gate. A prelude that does is [`media_prelude`]'s.
+fn query_line(uncommented: &str, breakpoints: &[String], seated: bool) -> Option<String> {
+    if uncommented.contains('{') {
+        return media_prelude(uncommented, breakpoints, seated);
+    }
+    Some(format!(
+        "`{}` opens no block on its line. A query is written whole on one line, up to its `{{`: \
+         the gate reads a prelude on its line, so a condition carried onto the next is read as no \
+         condition, and behind a comment there by no gate at all, a width held to no breakpoint \
+         and no spelling and, in a component stylesheet, given no twin in pixels for a page that \
+         says its zoom",
+        uncommented.trim()
+    ))
 }
 
 /// Every breakpoint is a **declared minimum width**.
@@ -3292,6 +3334,109 @@ mod tests {
                 let findings = inspected(file, &text);
                 assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
             }
+        }
+    }
+
+    /// A comment in a width query's prelude switches no refusal off. The gate
+    /// read each line cut off at its first `/*`, so `@media /* sm */ (width >=
+    /// 30rem)` was an `@media` that asked nothing: a range, a maximum, an
+    /// undeclared width and a container query in pixels all passed behind
+    /// one, and in a component stylesheet a block in `rem` so asked had no
+    /// twin, since [`zoom_twin`] reads no other spelling. A prelude is read
+    /// with its comments taken out, wherever they stand on its line, the
+    /// at-keyword in any case; and it is written whole on one line, up to its
+    /// `{`, since a line that begins inside a comment is read by no other
+    /// gate.
+    #[test]
+    fn a_comment_in_a_width_query_switches_no_refusal_off() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let inspected = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings
+        };
+        let body = " {\n  .a { order: 1; }\n}\n";
+        let seated = format!("{SEATED}t.css");
+        let one_way = "`(min-width: <breakpoint>)`";
+        let one_line = "opens no block on its line";
+        for (written, line, told) in [
+            ("@media /* sm */ (width >= 30rem)", 1, one_way),
+            ("@media/* sm */(width >= 30rem)", 1, one_way),
+            ("/* sm */ @media (width >= 30rem)", 1, one_way),
+            (
+                "@media (min-width: 30rem) and /* sm */ (width < 48rem)",
+                1,
+                one_way,
+            ),
+            ("@MEDIA /* sm */ (width >= 30rem)", 1, one_way),
+            ("@container nd-x /* sm */ (width >= 30rem)", 1, one_way),
+            ("@container /* sm */ (min-width: 480px)", 1, "`480px`"),
+            ("@media /* sm */ (max-width: 30rem)", 1, "`max-width`"),
+            ("@media /* sm */ (min-width: 31rem)", 1, "`31rem`"),
+            (
+                "/* a note\n   on two lines */ @media (width >= 30rem)",
+                2,
+                one_way,
+            ),
+            (
+                "@media /* the small\n   one */ (width >= 30rem)",
+                1,
+                one_line,
+            ),
+            (
+                "@container nd-x\n  /* sm */ (min-width: 480px)",
+                1,
+                one_line,
+            ),
+        ] {
+            let text = format!("{written}{body}");
+            for file in [seated.as_str(), "docs-site/assets/t.css"] {
+                let findings = inspected(file, &text);
+                assert!(
+                    findings
+                        .iter()
+                        .any(|finding| finding.line == line && finding.message.contains(told)),
+                    "{file}: `{written}` passed: {findings:?}"
+                );
+            }
+        }
+        // Taken out, the comment is not read either: a `max-width` or a `{`
+        // in it is no condition and no block, and a block in `rem` and its
+        // twin, each with a comment in its prelude, are whole.
+        let twinned = format!(
+            "{}{}",
+            UNSAID.replace(
+                "@media (min-width: 30rem)",
+                "@media /* sm */ (min-width: 30rem)"
+            ),
+            SAID.replace(
+                "@media (min-width: 480px)",
+                "@media /* sm */ (min-width: 480px)"
+            )
+        );
+        for (file, text) in [
+            (seated.as_str(), twinned),
+            (
+                seated.as_str(),
+                format!("@container nd-x /* sm */ (min-width: 30rem){body}"),
+            ),
+            (
+                "docs-site/assets/t.css",
+                format!("@media (min-width: 48rem) /* not max-width, nor a {{ */{body}"),
+            ),
+            (
+                "docs-site/assets/t.css",
+                format!("/* a note\n   on two lines */ @media (min-width: 48rem){body}"),
+            ),
+        ] {
+            let findings = inspected(file, &text);
+            assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
         }
     }
 
@@ -4722,8 +4867,8 @@ mod tests {
     /// behind it.
     #[test]
     fn a_glob_in_a_line_comment_does_not_open_a_block_comment() {
-        assert!(!block_comment_state("// see spec/components/*.toml", false));
-        assert!(!block_comment_state("let path = \"a/*.toml\";", false));
+        assert!(!uncomment("// see spec/components/*.toml", false).1);
+        assert!(!uncomment("let path = \"a/*.toml\";", false).1);
         assert!(
             !findings_for("// see spec/components/*.toml\nlet c = \"#ff0000\";").is_empty(),
             "a finding after a globbing comment was swallowed"
@@ -4734,9 +4879,9 @@ mod tests {
     /// for: a CSS comment's second line contains no `/*` of its own.
     #[test]
     fn a_real_block_comment_still_spans_lines() {
-        assert!(block_comment_state("/* explaining 13px", false));
-        assert!(block_comment_state("   and more prose", true));
-        assert!(!block_comment_state("   and it ends */", true));
+        assert!(uncomment("/* explaining 13px", false).1);
+        assert!(uncomment("   and more prose", true).1);
+        assert!(!uncomment("   and it ends */", true).1);
         let seen = findings_for("/* padding: 13px is what this explains\n   and 13px again */");
         assert!(
             seen.is_empty(),
