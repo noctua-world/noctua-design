@@ -1898,10 +1898,10 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 ///   in a component stylesheet left a block in `rem` with no twin, switching
 ///   at the zoom times its breakpoint on a page that says its zoom.
 ///
-/// A container query answers to both. It asks a different question — how wide
-/// is the box rather than how wide is the window — but the same two answers are
-/// wrong for the same two reasons, and the system has one scale of widths, not
-/// one per at-rule.
+/// A container query answers to all three. It asks a different question — how
+/// wide is the box rather than how wide is the window — but a maximum and an
+/// undeclared width are wrong for the same two reasons, the system has one
+/// scale of widths, not one per at-rule, and one spelling of a width.
 ///
 /// A breakpoint's twin in pixels ([`twin_pixels`]) passes only in a media
 /// query and only where `seated`, in a component stylesheet ([`is_seated`]):
