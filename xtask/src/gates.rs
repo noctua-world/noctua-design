@@ -3446,10 +3446,12 @@ mod tests {
     /// attribute does to a breakpoint: the widths in pixels a component's
     /// media queries then switch at, each one the component stylesheets hold,
     /// and what it does not move, container queries, the bridge's breakpoints
-    /// and a component in a shadow root; and that a page's own media queries,
-    /// not its container queries, go to pixels. A page that reads only of its
-    /// icons there lays its own layout out at breakpoints the zoom still
-    /// moves, beside components it no longer does.
+    /// and a component in a shadow root; that a page's own media queries go
+    /// to pixels, and its container queries by how the container is sized,
+    /// in `rem` for one sized by what holds it and in pixels for one it gives
+    /// a length of its own. A page that reads only of its icons there lays
+    /// its own layout out at breakpoints the zoom still moves, beside
+    /// components it no longer does.
     #[test]
     fn a_readme_that_tells_a_page_to_say_its_zoom_says_where_a_component_then_switches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3513,14 +3515,24 @@ mod tests {
                      for `{told}`:\n{passage}"
                 );
             }
-            // Pixels for a page's own media queries alone: WebKit zooms a
-            // container's width as it zooms a `rem`, so a container query in
-            // pixels switches at its width over the zoom. And the limit, a
-            // container given a length of its own, which WebKit reads unzoomed.
+            // Pixels for a page's own media queries. A container query goes
+            // by how the container is sized: WebKit zooms the width of one
+            // sized by what holds it as it zooms a `rem`, so one in pixels
+            // switches there at its breakpoint over the zoom; and it reads a
+            // length a page gives one of its own, in `width` or `inline-size`,
+            // a `calc()` of lengths alone as well, unzoomed, so one in `rem`
+            // switches there at the zoom times its breakpoint and one in
+            // pixels at it. WebKitGTK 2.52.4, under 1.75: `30rem` at 480 and
+            // `480px` at 280 for the first, 840 and 480 for the second.
             for told in [
                 "media queries in pixels",
-                "container queries in `rem`",
                 "`inline-size`",
+                "`calc()` of lengths alone",
+                "in `rem` for one sized by what holds it",
+                "where one in pixels switches at its breakpoint over the zoom",
+                "a length of its own, where one in pixels switches at its breakpoint under any \
+                 zoom and one in `rem` at the zoom times it",
+                "container `inline-size: 100%`",
             ] {
                 assert!(
                     passage.contains(told),
@@ -3530,6 +3542,9 @@ mod tests {
             for wrong in [
                 "width queries in pixels",
                 "or a container query at the zoom",
+                "one in pixels switches at its width over the zoom",
+                "keep your container queries in `rem`",
+                "keeps its container queries in `rem`",
             ] {
                 assert!(
                     !passage.contains(wrong),
@@ -3537,6 +3552,39 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// `AGENTS.md`, which says why the READMEs say so, counts a `calc()` of
+    /// lengths alone as a container's length of its own, which `WebKit` reads
+    /// unzoomed as it reads a length, and only a percentage, alone or mixed
+    /// into one, out of it. In `WebKitGTK` 2.52.4 under 1.75, a query at
+    /// `30rem` switched on a container of `calc(Wpx)` from a `W` of 840, as on
+    /// one of `Wpx`, and on one of `calc(Wpx - 0%)` from 480, as on one of
+    /// `100%` in a box of `Wpx`.
+    #[test]
+    fn agents_md_counts_a_calc_of_lengths_alone_as_a_containers_own_length() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let agents = collapse(&std::fs::read_to_string(root.join("AGENTS.md")).expect("readable"));
+        let at = agents
+            .find("**What the attribute does not fix**")
+            .expect("AGENTS.md says what the attribute does not fix");
+        let limit = &agents[at..];
+        let limit = &limit[..limit.find("`breakpoints.spec.js`").unwrap_or(limit.len())];
+        for told in [
+            "`width` or `inline-size`, in any unit, a `calc()`, `min()`, `max()` or `clamp()` of \
+             lengths alone included",
+            "a percentage, alone or in a `calc()`",
+            "a query in pixels there at its breakpoint under any zoom",
+        ] {
+            assert!(
+                limit.contains(told),
+                "AGENTS.md does not say `{told}` of a container's own length:\n{limit}"
+            );
+        }
+        assert!(
+            !limit.contains("(not a percentage, a `calc()`"),
+            "AGENTS.md takes every `calc()` out of a container's own length:\n{limit}"
+        );
     }
 
     /// What [`seat_twin`] says about one stylesheet: its findings, and how

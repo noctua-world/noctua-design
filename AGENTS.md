@@ -771,10 +771,16 @@ takes its zoom for that, while its container breakpoints stay at the reader's fo
 attribute is read on any element around a component, as a glyph reads it; a component in a shadow
 root, where an attribute outside it is not around it to a selector, reads the block in `rem`, as on
 a page that says nothing. **What the attribute does not fix**: a container a page gives a length of
-its own in `width` or `inline-size` (not a percentage, a `calc()` or a `max-width`), which
-WebKitGTK 2.52 reads unzoomed while it still reads the `rem` at the zoom, switches at the zoom
-times its breakpoint, at 840 under 1.75, as in 0.4.1, said or not; a twin in pixels would have
-been right there and wrong for every container sized by what holds it. `breakpoints.spec.js` holds
+its own in `width` or `inline-size`, in any unit, a `calc()`, `min()`, `max()` or `clamp()` of
+lengths alone included, which WebKitGTK 2.52 reads unzoomed while it still reads the `rem` at the
+zoom, switches at the zoom times its breakpoint, at 840 under 1.75 and 360 under 0.75, as in
+0.4.1, said or not, and a query in pixels there at its breakpoint under any zoom. Not so `auto`, a
+percentage, alone or in a `calc()` or a `min()`, a `min-width`, a `max-width`, a flex basis or a
+grid track: under each, read in WebKitGTK 2.52.4 at 1.75, at 0.75 and at 168 dpi, a query at
+`30rem` switched at 480 and one at `480px` at 480 over the zoom. A twin in pixels would have been
+right for a length of its own and wrong for every container sized by what holds it, so the
+consumer READMEs tell a page to write such a container's queries in pixels, or to give its length
+to a box around it and the container `inline-size: 100%`. `breakpoints.spec.js` holds
 a page that says nothing to 0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand
 of every part a width query reaches, switching at 30 and 48 times a reader's font size of 12, 16
 and 20 pixels; a page that says its zoom to switching its media queries at 480 and 768 at each of
@@ -2626,8 +2632,9 @@ anything.
   container breakpoint, which WebKit reads at the zoom it reads the container's width at, and no
   breakpoint of the page's own: the bridge's and the `--noctua-breakpoint-*` tokens stay in `rem`,
   so the three consumer READMEs tell a page that says its zoom to write its own media queries in
-  pixels and keep its container queries in `rem`, that a container given a length of its own
-  switches at the zoom times its breakpoint, and that a component in a shadow root is not
+  pixels, and its container queries in `rem` for a container sized by what holds it and in pixels
+  for one it gives a length of its own, a `calc()` of lengths alone included, where one in `rem`
+  switches at the zoom times its breakpoint; and that a component in a shadow root is not
   reached. Not `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which
   WebKit still draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
