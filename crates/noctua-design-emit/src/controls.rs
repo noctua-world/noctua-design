@@ -3869,6 +3869,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
 /// The same list, in React.
 const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
   const size_ = size ?? "medium";
+  const ring_ = ring ?? "outline";
   const root = ["nd-option-list", className].filter(Boolean).join(" ");
 
   return h(
@@ -3879,7 +3880,7 @@ const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
       "data-nd-layout": layout_,
       "data-nd-size": size_,
       "data-nd-fit": fit ? "true" : undefined,
-      "data-nd-ring": ring === "over" ? "over" : undefined,
+      "data-nd-ring": ring_ === "over" ? ring_ : undefined,
       ...rest,
     },
     h(
