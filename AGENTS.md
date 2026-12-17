@@ -761,10 +761,11 @@ so a twin in pixels would move every component's container breakpoint for a page
 zoom. `gates::media_prelude` refuses a container query in pixels, and `gates::zoom_twin` a rule in
 a container query that writes either suffix. **A width query is written flat, with its rules
 inside it**: the gate does not read a nested block whole, so `gates::zoom_twin` refuses a media
-or a container width query nested in a rule, whose own declarations have no selector to write a
-suffix on and no twin (`.x { @media (min-width: 30rem) { … } }` switched at 840 under 1.75), and
-a rule of a media width query that nests a block or is nested in a rule, whose nested
-declarations are held to no twin. **What it costs a page that says its zoom**: its media
+or a container width query nested in a rule, whose own declarations stand in no rule the gate
+reads, so that neither a media query's suffix and twin nor a container query's refusal of either
+suffix holds there (`.x { @media (min-width: 30rem) { … } }` switched at 840 under 1.75), and a
+rule of a media width query that nests a block or is nested in a rule, whose nested declarations
+are held to no twin. **What it costs a page that says its zoom**: its media
 breakpoints are at sixteen pixels to the `rem`, whatever font size a reader sets, since such a page
 takes its zoom for that, while its container breakpoints stay at the reader's font size; and the
 attribute is read on any element around a component, as a glyph reads it; a component in a shadow

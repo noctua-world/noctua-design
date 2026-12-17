@@ -2179,8 +2179,9 @@ fn zoom_in_a_container(rule: &StyleRule) -> Option<String> {
 /// query's or a container query's width query nested in a rule, and a rule of
 /// a media query that asks a width (`read`, [`zoom_twin`]'s reading of each
 /// rule) that nests a block or is nested in a rule. [`style_rules`] drops what
-/// an at-rule nested in a rule declares directly, so neither the suffix nor the
-/// twin is held there.
+/// an at-rule nested in a rule declares directly, so neither a media query's
+/// suffix and twin nor a container query's refusal of either suffix is held
+/// there.
 fn zoom_nested(
     (rules, queries): (&[StyleRule], &[AtRule]),
     read: &[Option<(usize, String, bool)>],
@@ -2195,12 +2196,13 @@ fn zoom_nested(
                 query.line,
                 format!(
                     "`{}` is nested in a rule, and this gate does not read a width query nested \
-                     in a rule whole: what it declares directly has no selector to keep a page \
-                     that says its zoom from it, or give it to that page alone, and no twin in \
-                     pixels is held to it, so in `rem` it switches at the zoom times its \
-                     breakpoint on such a page (`AGENTS.md`, \"A breakpoint is where it was \
-                     under a zoom a page says\"). Write a width query flat, with its rules \
-                     inside it",
+                     in a rule whole: what it declares directly stands in no rule the gate reads, \
+                     so a media query's is held to no suffix and no twin in pixels, and switches \
+                     at the zoom times its breakpoint on a page that says its zoom, and a \
+                     container query's is not refused for a suffix in the rule's selector, which \
+                     keeps such a page from the breakpoint it reads right (`AGENTS.md`, \"A \
+                     breakpoint is where it was under a zoom a page says\"). Write a width query \
+                     flat, with its rules inside it",
                     query.prelude
                 ),
             );
@@ -2263,13 +2265,14 @@ fn zoom_nested(
 /// **A width query is written flat, with its rules inside it.** This gate
 /// does not read a nested block whole ([`style_rules`]), so a width query, a
 /// media query's or a container query's, nested in a rule is refused: what it
-/// declares directly has no selector to write a suffix on and no twin is held
-/// to it, and `.x { @media (min-width: 30rem) { … } }` switched at the zoom
-/// times its breakpoint on a page that says its zoom. So is a rule of a media
-/// query that asks a width and nests a block or is nested in a rule: what a
-/// block nested in it declares is held to no twin. A rule of a container
-/// query may nest, since it has no twin and every selector in it is read with
-/// the query around it.
+/// declares directly stands in no rule this gate reads, so neither a media
+/// query's suffix and twin nor a container query's refusal of either suffix
+/// holds there, and `.x { @media (min-width: 30rem) { … } }` switched at the
+/// zoom times its breakpoint on a page that says its zoom. So is a rule of a
+/// media query that asks a width and nests a block or is nested in a rule:
+/// what a block nested in it declares is held to no twin. A rule of a
+/// container query may nest, since it has no twin and every selector in it is
+/// read with the query around it.
 ///
 /// Returns how many rules of media queries in `rem` it read, so a caller can
 /// tell a pass from a sweep that looked at nothing.
