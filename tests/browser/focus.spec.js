@@ -1723,8 +1723,8 @@ const ringAt = (across, ring) => across.some((colour) => near(colour, ring));
 // page.
 for (const mode of COLUMN_MODES) {
   for (const zoom of COLUMN_ZOOMS) {
-    test(`a list that holds a refused option draws its ring over it, in ${mode}, at a zoom of ${zoom}`, async ({ browser }) => {
-      for (const dir of ["ltr", "rtl"]) {
+    for (const dir of ["ltr", "rtl"]) {
+      test(`a list that holds a refused option draws its ring over it, in ${mode}, at a zoom of ${zoom}, ${dir}`, async ({ browser }) => {
         for (const one of REFUSED_LISTS) {
           const { context, page, list } = await columnsAt(browser, { mode, zoom, dir }, one.list);
           await list.evaluate((el) => el.closest(".nd-option-list").setAttribute("data-nd-ring", "over"));
@@ -1808,8 +1808,8 @@ for (const mode of COLUMN_MODES) {
           }
           await context.close();
         }
-      }
-    });
+      });
+    }
   }
 }
 
