@@ -729,7 +729,13 @@ every `min-width` to equal a breakpoint declared in `spec/tokens.toml`, or, in a
 twin in pixels (below) in a component stylesheet, the only sheet where `gates::zoom_twin` holds
 such a query to its block in `rem`; anywhere else, the documentation site's own sheets included,
 a query at `480px` is refused as 0.4.1 refused it, and a container query in pixels is refused
-everywhere. Write the narrow case unconditionally and override it upward.
+everywhere. Write the narrow case unconditionally and override it upward. **A width is asked one
+way**, `(min-width: <breakpoint>)`, in lower case with one space after the colon and none elsewhere
+in the brackets, in a media query and in a container query: the two rules above and
+`gates::zoom_twin` read that spelling and no other, so a range (`width >= 30rem`), another case or
+other spacing passed them unread, an undeclared width or a maximum included, and in a component
+stylesheet left a block in `rem` with no twin, switching at the zoom times its breakpoint on a page
+that says its zoom. `gates::media_prelude` refuses any other spelling of a width, naming this one.
 
 **A breakpoint is where it was under a zoom a page says.** WebKit reads a `rem` in a media query
 at the zoom it draws the page at, and the window's width and a pixel at none: in WebKitGTK 2.52,

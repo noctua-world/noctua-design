@@ -1881,7 +1881,7 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 ///
 /// The prelude of a `@media` **or `@container`** rule.
 ///
-/// Two rules, and the second is the one that has no other enforcement:
+/// Three rules, and the second is the one that has no other enforcement:
 ///
 /// * `max-width` is rejected outright. This system is mobile-first — the base
 ///   styles are the narrow ones — and a `max-width` query is how a layout grows
@@ -1891,6 +1891,12 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 ///   apply here; without this, an undeclared breakpoint is caught by nothing at
 ///   all, which is what made the old blanket exemption a hole rather than a
 ///   rule.
+/// * A width is asked one way, `(min-width: <breakpoint>)` ([`min_width`]).
+///   The two rules above, and [`zoom_twin`] after them, read that spelling
+///   and no other: a range (`width >= 30rem`), another case or other spacing
+///   passed all three unread, an undeclared width or a maximum included, and
+///   in a component stylesheet left a block in `rem` with no twin, switching
+///   at the zoom times its breakpoint on a page that says its zoom.
 ///
 /// A container query answers to both. It asks a different question — how wide
 /// is the box rather than how wide is the window — but the same two answers are
@@ -1914,6 +1920,28 @@ fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<Str
              declare the narrow case unconditionally and override it from `min-width` up"
                 .to_owned(),
         );
+    }
+
+    // Each query on the line, and only its prelude: a rule written after the
+    // `{` on the same line is no condition, whatever its selector holds.
+    let preludes = code.split(['{', '}']).map(str::trim_start).filter(|part| {
+        let part = part.to_ascii_lowercase();
+        part.starts_with("@media") || part.starts_with("@container")
+    });
+    for prelude in preludes {
+        if let Some(condition) = width_conditions(prelude)
+            .into_iter()
+            .find(|condition| min_width(condition).is_none())
+        {
+            return Some(format!(
+                "`({condition}` asks a width in a spelling no gate reads. A width is asked one \
+                 way, `(min-width: <breakpoint>)`: in lower case, with one space after the colon \
+                 and none elsewhere in the brackets. Written as a range (`width >= 30rem`), in \
+                 another case or with other spacing, its width is held to no declared \
+                 breakpoint, and in a component stylesheet its rules get no twin in pixels for \
+                 a page that says its zoom (`AGENTS.md`, \"Media queries are minimum-width\")"
+            ));
+        }
     }
 
     let container = code
@@ -1956,6 +1984,58 @@ fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<Str
     None
 }
 
+/// The names a media query or a container query asks a width by.
+const WIDTH_FEATURES: [&str; 9] = [
+    "width",
+    "min-width",
+    "max-width",
+    "inline-size",
+    "min-inline-size",
+    "max-inline-size",
+    "device-width",
+    "min-device-width",
+    "max-device-width",
+];
+
+/// Each condition in brackets in a prelude that names a width
+/// ([`WIDTH_FEATURES`], in any case), as written after its `(`: up to and
+/// with the `)` that closes it, up to a `(` that opens another inside it, or,
+/// left open, to the end of the prelude.
+fn width_conditions(prelude: &str) -> Vec<&str> {
+    let mut conditions = Vec::new();
+    let mut rest = prelude;
+    while let Some(open) = rest.find('(') {
+        let inside = &rest[open + 1..];
+        let (condition, next) = match inside.find(['(', ')']) {
+            Some(at) if inside[at..].starts_with(')') => (&inside[..=at], at + 1),
+            Some(at) => (&inside[..at], at),
+            None => (inside, inside.len()),
+        };
+        let names_a_width = condition
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+            .any(|word| {
+                WIDTH_FEATURES
+                    .iter()
+                    .any(|name| word.eq_ignore_ascii_case(name))
+            });
+        if names_a_width {
+            conditions.push(condition);
+        }
+        rest = &inside[next..];
+    }
+    conditions
+}
+
+/// The width a condition from [`width_conditions`] names, when it is written
+/// the one way a width is asked, `min-width: <width>)`; `None` for any other
+/// spelling.
+fn min_width(condition: &str) -> Option<&str> {
+    condition
+        .strip_prefix("min-width: ")?
+        .strip_suffix(')')
+        .filter(|width| !width.is_empty() && !width.contains(char::is_whitespace))
+}
+
 /// What a rule in a width query in `rem` adds to each selector, so that a page
 /// that says its zoom does not read it ([`zoom_twin`]).
 const ZOOM_UNSAID: &str = ":where(:not([data-nd-page-zoom] *))";
@@ -1973,22 +2053,18 @@ fn twin_pixels(breakpoint: &str) -> Option<String> {
 
 /// The width query a media prelude is, as the breakpoint it names and whether
 /// it is that breakpoint's twin in pixels. None for a prelude that asks no
-/// width, asks one that is neither (which [`media_prelude`] refuses), or is a
-/// container query's, which has no twin ([`zoom_twin`]).
+/// width, asks one that is neither or in another spelling than
+/// `(min-width: <breakpoint>)` ([`min_width`]; [`media_prelude`] refuses
+/// both), or is a container query's, which has no twin ([`zoom_twin`]).
 fn width_query(prelude: &str, breakpoints: &[String]) -> Option<(String, bool)> {
     if !prelude.to_ascii_lowercase().starts_with("@media") {
         return None;
     }
-    let (_, rest) = prelude.split_once("min-width:")?;
-    let value: String = rest
-        .trim_start()
-        .chars()
-        .take_while(|c| !c.is_whitespace() && *c != ')')
-        .collect();
+    let value = width_conditions(prelude).into_iter().find_map(min_width)?;
     breakpoints.iter().find_map(|breakpoint| {
-        if *breakpoint == value {
+        if breakpoint == value {
             Some((breakpoint.clone(), false))
-        } else if twin_pixels(breakpoint).as_deref() == Some(value.as_str()) {
+        } else if twin_pixels(breakpoint).as_deref() == Some(value) {
             Some((breakpoint.clone(), true))
         } else {
             None
@@ -3022,6 +3098,122 @@ mod tests {
             !refused(&seated, &format!("{UNSAID}{SAID}")),
             "a whole twin was refused"
         );
+    }
+
+    /// A width is asked one way, `(min-width: <breakpoint>)`, in a media query
+    /// and in a container query, in a component stylesheet and anywhere else.
+    /// A range, another case or other spacing would be a width no gate reads:
+    /// in a component stylesheet a block in `rem` with no twin and no suffix
+    /// that passed, and anywhere an undeclared width or a maximum that passed.
+    /// It is refused as the spelling, naming the one spelling, and never as a
+    /// twin that is missing, which a block and its twin both written the other
+    /// way would be told while the twin stands after it.
+    #[test]
+    fn a_width_is_asked_one_way() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let inspected = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings
+        };
+        // A media query in `rem` written so, and its twin written so in
+        // pixels after it, whole in every other respect; a container query,
+        // which has no twin, written so alone.
+        let twinned = |written: &str| {
+            format!(
+                "{}{}",
+                UNSAID.replace("@media (min-width: 30rem)", written),
+                SAID.replace(
+                    "@media (min-width: 480px)",
+                    &written.replace("30rem", "480px")
+                )
+            )
+        };
+        let alone = |written: &str| format!("{written} {{\n  .a {{ order: 1; }}\n}}\n");
+        let seated = format!("{SEATED}t.css");
+        let one_way = "`(min-width: <breakpoint>)`";
+        let media = [
+            "@media (width >= 30rem)",
+            "@media (30rem <= width)",
+            "@media (30rem <= width < 48rem)",
+            "@media (min-width:30rem)",
+            "@media (min-width : 30rem)",
+            "@media (min-width:  30rem)",
+            "@media ( min-width: 30rem )",
+            "@media (MIN-WIDTH: 30rem)",
+            "@media (min-width: calc(30rem))",
+            "@media (min-width: 30rem",
+            "@media screen and (width >= 30rem)",
+            "@media (min-width: 30rem) and (width < 48rem)",
+        ];
+        let containers = [
+            "@container (inline-size >= 30rem)",
+            "@container nd-x (width >= 30rem)",
+            "@container nd-x (min-width:30rem)",
+            "@container nd-x (MIN-WIDTH: 30rem)",
+        ];
+        let texts = media
+            .iter()
+            .map(|written| (*written, twinned(written)))
+            .chain(containers.iter().map(|written| (*written, alone(written))));
+        for (written, text) in texts {
+            for file in [seated.as_str(), "docs-site/assets/t.css"] {
+                let findings = inspected(file, &text);
+                assert!(
+                    findings.iter().any(|finding| finding.line == 1),
+                    "{file}: `{written}` passed: {findings:?}"
+                );
+                assert!(
+                    findings
+                        .iter()
+                        .all(|finding| finding.message.contains(one_way)),
+                    "{file}: `{written}` was told something else: {findings:?}"
+                );
+            }
+        }
+        // A query that opens inside another on the line is read as well.
+        assert!(
+            media_prelude(
+                "@media (min-width: 30rem) { @media (width >= 48rem) {",
+                &breakpoints,
+                true
+            )
+            .is_some_and(|message| message.contains(one_way))
+        );
+        // The one spelling passes: a block and its twin in a component
+        // stylesheet, a block alone anywhere else, and a width beside another
+        // condition, in a query or in a container whose name, or whose rule
+        // on the same line, holds `width`.
+        let screen = twinned("@media screen and (min-width: 30rem)");
+        for (file, text) in [
+            (seated.as_str(), format!("{UNSAID}{SAID}")),
+            (seated.as_str(), screen),
+            ("docs-site/assets/t.css", UNSAID.to_owned()),
+            (
+                "docs-site/assets/t.css",
+                alone("@media screen and (min-width: 48rem)"),
+            ),
+        ] {
+            let findings = inspected(file, &text);
+            assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
+        }
+        for file in [seated.as_str(), "docs-site/assets/t.css"] {
+            for text in [
+                alone("@media (orientation: landscape)"),
+                alone("@container nd-width (min-width: 30rem)"),
+                "@container nd-x (min-width: 48rem) { .a:has(> .width) { order: 1; } }\n"
+                    .to_owned(),
+            ] {
+                let findings = inspected(file, &text);
+                assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
+            }
+        }
     }
 
     /// The real component stylesheets hold media queries in `rem`, and each
