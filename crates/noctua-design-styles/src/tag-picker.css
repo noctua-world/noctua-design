@@ -156,7 +156,20 @@
 }
 
 @media (min-width: 30rem) {
-  .nd-panel.nd-tag-picker-panel {
+  .nd-panel.nd-tag-picker-panel:where(:not([data-nd-page-zoom] *)) {
+    inset-inline: auto var(--nd-anchor-inline, 0);
+    inline-size: var(--nd-tag-picker-width, 100%);
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-panel.nd-tag-picker-panel:where([data-nd-page-zoom] *) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-tag-picker-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);

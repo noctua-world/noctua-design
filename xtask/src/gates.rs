@@ -270,7 +270,7 @@ fn inspect(
     }
 
     cited_sources(file, text, findings);
-    component_sheet(file, text, findings);
+    component_sheet(file, text, breakpoints, findings);
 
     // Tracked across lines, because a CSS block comment's second line contains
     // no `/*` and a line-by-line strip would read its prose as code. Three of
@@ -1725,9 +1725,10 @@ fn seat_twin(file: &str, text: &str, findings: &mut Vec<Finding>) -> usize {
 }
 
 /// The gates that read a component stylesheet rule by rule.
-fn component_sheet(file: &str, text: &str, findings: &mut Vec<Finding>) {
+fn component_sheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
     seat_twin(file, text, findings);
     focus_corners(file, text, findings);
+    zoom_twin(file, text, breakpoints, findings);
 }
 
 /// Refuses a radius in a rule that asks for the focus.
@@ -1913,16 +1914,230 @@ fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
             .chars()
             .take_while(|c| !c.is_whitespace() && *c != ')')
             .collect();
-        if !breakpoints.contains(&value) {
+        let twin = breakpoints
+            .iter()
+            .any(|breakpoint| twin_pixels(breakpoint).as_deref() == Some(value.as_str()));
+        if !breakpoints.contains(&value) && !twin {
             return Some(format!(
                 "`{value}` is not a declared breakpoint. The scale lives in \
                  spec/tokens.toml under [breakpoint] — {} — and a query at any other \
-                 width is a layout nothing else in the system agrees with",
+                 width is a layout nothing else in the system agrees with. A breakpoint \
+                 in pixels, sixteen to the `rem`, is the twin of one, for a page that \
+                 says its zoom",
                 breakpoints.join(", ")
             ));
         }
     }
     None
+}
+
+/// What a rule in a width query in `rem` adds to each selector, so that a page
+/// that says its zoom does not read it ([`zoom_twin`]).
+const ZOOM_UNSAID: &str = ":where(:not([data-nd-page-zoom] *))";
+
+/// What its twin in pixels adds instead, so that only such a page reads it.
+const ZOOM_SAID: &str = ":where([data-nd-page-zoom] *)";
+
+/// A breakpoint in `rem`, as its twin's pixels: sixteen to the `rem`, the root
+/// font size a page that says its zoom is drawn at. None for any other length.
+fn twin_pixels(breakpoint: &str) -> Option<String> {
+    let rems: f64 = breakpoint.strip_suffix("rem")?.parse().ok()?;
+    let pixels = rems * 16.0;
+    (pixels.is_finite() && pixels > 0.0).then(|| format!("{pixels}px"))
+}
+
+/// The width query a prelude is, as the breakpoint it names and whether it is
+/// that breakpoint's twin in pixels. None for a prelude that asks no width, or
+/// asks one that is neither (which [`media_prelude`] refuses).
+fn width_query(prelude: &str, breakpoints: &[String]) -> Option<(String, bool)> {
+    let lower = prelude.to_ascii_lowercase();
+    if !(lower.starts_with("@media") || lower.starts_with("@container")) {
+        return None;
+    }
+    let (_, rest) = prelude.split_once("min-width:")?;
+    let value: String = rest
+        .trim_start()
+        .chars()
+        .take_while(|c| !c.is_whitespace() && *c != ')')
+        .collect();
+    breakpoints.iter().find_map(|breakpoint| {
+        if *breakpoint == value {
+            Some((breakpoint.clone(), false))
+        } else if twin_pixels(breakpoint).as_deref() == Some(value.as_str()) {
+            Some((breakpoint.clone(), true))
+        } else {
+            None
+        }
+    })
+}
+
+/// A selector list's selectors, split at the commas outside any bracket or
+/// string, each trimmed.
+fn selector_list(selector: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let (mut round, mut square, mut quote, mut start) = (0usize, 0usize, None, 0usize);
+    for (at, here) in selector.char_indices() {
+        match (quote, here) {
+            (Some(open), _) if here == open => quote = None,
+            (None, '"' | '\'') => quote = Some(here),
+            (None, '(') => round += 1,
+            (None, ')') => round = round.saturating_sub(1),
+            (None, '[') => square += 1,
+            (None, ']') => square = square.saturating_sub(1),
+            (None, ',') if round == 0 && square == 0 => {
+                parts.push(selector[start..at].trim());
+                start = at + 1;
+            }
+            (Some(_) | None, _) => {}
+        }
+    }
+    parts.push(selector[start..].trim());
+    parts
+}
+
+/// Every breakpoint is where it was under a zoom a page says.
+///
+/// # What it holds
+///
+/// `WebKit` reads a `rem` in a media or a container query at the zoom it
+/// draws the page at, and a pixel at none: under a zoom of 1.75 a query at
+/// `30rem` switched at 840 of the page's pixels, where it switches at 480 at a
+/// zoom of one. A page that `WebKit` zooms says so, `data-nd-page-zoom` on an
+/// element around what it draws, as it does for its glyphs (`icon-glyph.css`).
+/// So each rule in a width query in `rem` is written twice in a component
+/// stylesheet:
+///
+/// * **in the query as 0.4.1 wrote it**, each selector ending in
+///   [`ZOOM_UNSAID`], so a page that says nothing reads the query it read, the
+///   reader's own font size included, and a page that says its zoom never does;
+/// * **and directly after that block, its twin**: the same at-rules with the
+///   breakpoint in pixels, sixteen to the `rem` ([`twin_pixels`]), and the same
+///   rules in the same order, each selector ending in [`ZOOM_SAID`] in its
+///   place, with the same declarations. Both weigh nothing, so neither moves a
+///   rule in the cascade, and the twin stands where its block stands.
+///
+/// A query in pixels that follows no such block is refused, and so is a block
+/// whose twin is missing, short, reordered or declares otherwise.
+///
+/// Returns how many rules of width queries in `rem` it read, so a caller can
+/// tell a pass from a sweep that looked at nothing.
+fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) -> usize {
+    if !is_seated(file) {
+        return 0;
+    }
+    let Sheet { rules, .. } = style_rules(text);
+    let mut report = |line: usize, message: String| {
+        findings.push(Finding {
+            file: file.to_owned(),
+            line,
+            message,
+        });
+    };
+    // Where in each rule's at-rules a width query stands, its breakpoint, and
+    // whether it is the twin.
+    let read: Vec<Option<(usize, String, bool)>> = rules
+        .iter()
+        .map(|rule| {
+            rule.context.iter().enumerate().find_map(|(at, prelude)| {
+                width_query(prelude, breakpoints).map(|(breakpoint, twin)| (at, breakpoint, twin))
+            })
+        })
+        .collect();
+    let mut checked = 0usize;
+    let mut index = 0usize;
+    while index < rules.len() {
+        let Some((at, breakpoint, twin)) = &read[index] else {
+            index += 1;
+            continue;
+        };
+        let context = &rules[index].context;
+        let end = (index..rules.len())
+            .find(|&next| rules[next].context != *context)
+            .unwrap_or(rules.len());
+        let first = rules[index].lines.0;
+        if *twin {
+            report(
+                first,
+                format!(
+                    "a width query in pixels, `{}`, that is no twin: a breakpoint in pixels \
+                     is written only directly after the same block in `rem`, for a page that \
+                     says its zoom (`AGENTS.md`, \"A breakpoint is where it was under a zoom a \
+                     page says\")",
+                    context[*at]
+                ),
+            );
+            index = end;
+            continue;
+        }
+        for rule in &rules[index..end] {
+            checked += 1;
+            if !selector_list(&rule.selector)
+                .iter()
+                .all(|one| one.ends_with(ZOOM_UNSAID))
+            {
+                report(
+                    rule.lines.0,
+                    format!(
+                        "`{}` in `{}`: WebKit reads a `rem` in a query at the zoom a page says, \
+                         so each selector of a rule in a width query in `rem` ends in `{ZOOM_UNSAID}` \
+                         and its twin in pixels follows the block",
+                        rule.selector, context[*at]
+                    ),
+                );
+            }
+        }
+        let pixels = twin_pixels(breakpoint).unwrap_or_default();
+        let said: Vec<String> = context
+            .iter()
+            .enumerate()
+            .map(|(place, prelude)| {
+                if place == *at {
+                    prelude.replace(
+                        &format!("min-width: {breakpoint}"),
+                        &format!("min-width: {pixels}"),
+                    )
+                } else {
+                    prelude.clone()
+                }
+            })
+            .collect();
+        if let Some(after) = whole_twin(&rules, index..end, &said) {
+            index = after;
+        } else {
+            report(
+                first,
+                format!(
+                    "the rules in `{}` have no whole twin directly after them: the same at-rules \
+                     with `min-width: {pixels}`, and the same rules in the same order, each selector \
+                     ending in `{ZOOM_SAID}` in place of `{ZOOM_UNSAID}`, with the same declarations, \
+                     so a page that says its zoom switches where a page at a zoom of 1 does",
+                    context[*at]
+                ),
+            );
+            index = end;
+        }
+    }
+    checked
+}
+
+/// Where the twin of the block of rules `block` ends, when the rules directly
+/// after it are its whole twin: as many rules, in the at-rules `said`, in the
+/// same order, each with the same declarations and its selectors ending in
+/// [`ZOOM_SAID`] in place of [`ZOOM_UNSAID`], and no rule more in `said`
+/// after them. `None` when they are not.
+fn whole_twin(
+    rules: &[StyleRule],
+    block: std::ops::Range<usize>,
+    said: &[String],
+) -> Option<usize> {
+    let end = block.end + block.len();
+    let twins = rules.get(block.end..end)?;
+    let whole = twins.iter().zip(&rules[block]).all(|(twin, rule)| {
+        twin.context == said
+            && twin.declarations == rule.declarations
+            && twin.selector == rule.selector.replace(ZOOM_UNSAID, ZOOM_SAID)
+    }) && rules.get(end).is_none_or(|after| after.context != said);
+    whole.then_some(end)
 }
 
 /// Removes a line comment, keeping the string literals before it.
@@ -2345,6 +2560,180 @@ mod tests {
     fn generated_files_are_exempt() {
         let generated = "// Generated by noctua-design — do not edit.\nlet c = \"#ff0000\";";
         assert!(!fires(generated));
+    }
+
+    /// What [`zoom_twin`] says about one stylesheet: its findings, and how
+    /// many rules of width queries in `rem` it read.
+    fn zooms(text: &str) -> (Vec<Finding>, usize) {
+        let mut findings = Vec::new();
+        let checked = zoom_twin(
+            &format!("{SEATED}t.css"),
+            text,
+            &["30rem".to_owned(), "48rem".to_owned()],
+            &mut findings,
+        );
+        (findings, checked)
+    }
+
+    /// A block in `rem`, a page that says its zoom kept from it, and its twin.
+    const UNSAID: &str = "@media (min-width: 30rem) {\n  \
+        .a:where(:not([data-nd-page-zoom] *)),\n  .b > :is(.c, .d):where(:not([data-nd-page-zoom] *)) { color: inherit; }\n  \
+        .e:where(:not([data-nd-page-zoom] *)) { display: none; }\n}\n";
+    const SAID: &str = "@media (min-width: 480px) {\n  \
+        .a:where([data-nd-page-zoom] *),\n  .b > :is(.c, .d):where([data-nd-page-zoom] *) { color: inherit; }\n  \
+        .e:where([data-nd-page-zoom] *) { display: none; }\n}\n";
+
+    /// A width query in `rem` and its twin directly after it, a media query
+    /// or a container query, named or not, at either breakpoint.
+    #[test]
+    fn a_width_query_in_rem_with_its_twin_directly_after_it_passes() {
+        let whole = format!("{UNSAID}\n/* The twin. */\n{SAID}");
+        let (findings, checked) = zooms(&whole);
+        assert!(findings.is_empty(), "{findings:?}");
+        assert_eq!(checked, 2);
+        for (rem, pixels) in [
+            (
+                "@container (min-width: 30rem)",
+                "@container (min-width: 480px)",
+            ),
+            (
+                "@container nd-x (min-width: 48rem)",
+                "@container nd-x (min-width: 768px)",
+            ),
+            ("@media (min-width: 48rem)", "@media (min-width: 768px)"),
+        ] {
+            let other = whole
+                .replace("@media (min-width: 30rem)", rem)
+                .replace("@media (min-width: 480px)", pixels);
+            let (findings, checked) = zooms(&other);
+            assert!(findings.is_empty(), "{rem}: {findings:?}");
+            assert_eq!(checked, 2, "{rem}");
+        }
+        // And a rule outside any width query, around them, is not asked.
+        let (findings, _) = zooms(&format!(
+            ".z {{ color: inherit; }}\n{whole}.z {{ color: inherit; }}\n"
+        ));
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    /// Each way a block in `rem` can miss its twin, or a twin its block.
+    #[test]
+    fn a_width_query_in_rem_without_its_whole_twin_after_it_is_a_finding() {
+        let between = ".z { color: inherit; }\n";
+        let cases = [
+            ("no twin", UNSAID.to_owned()),
+            ("a twin alone", SAID.to_owned()),
+            ("a twin before it", format!("{SAID}{UNSAID}")),
+            ("a rule between", format!("{UNSAID}{between}{SAID}")),
+            (
+                "a twin that declares otherwise",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace("display: none", "display: block")
+                ),
+            ),
+            (
+                "a twin at another width",
+                format!("{UNSAID}{}", SAID.replace("480px", "768px")),
+            ),
+            (
+                "a twin in another at-rule",
+                format!("{UNSAID}{}", SAID.replace("@media", "@container")),
+            ),
+            (
+                "a twin reordered",
+                format!(
+                    "{UNSAID}@media (min-width: 480px) {{\n  .e:where([data-nd-page-zoom] *) {{ display: none; }}\n  \
+                     .a:where([data-nd-page-zoom] *),\n  .b > :is(.c, .d):where([data-nd-page-zoom] *) {{ color: inherit; }}\n}}\n"
+                ),
+            ),
+            (
+                "a twin short of a rule",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace("  .e:where([data-nd-page-zoom] *) { display: none; }\n", "")
+                ),
+            ),
+            (
+                "a twin with a rule more",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace(
+                        "}\n}\n",
+                        "}\n  .f:where([data-nd-page-zoom] *) { order: 1; }\n}\n"
+                    )
+                ),
+            ),
+            (
+                "a twin a page that says nothing reads",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace(":where([data-nd-page-zoom] *)", "")
+                ),
+            ),
+            (
+                "a rule a page that says its zoom reads",
+                format!(
+                    "{}{SAID}",
+                    UNSAID.replacen(":where(:not([data-nd-page-zoom] *))", "", 1)
+                ),
+            ),
+        ];
+        for (name, text) in cases {
+            let (findings, _) = zooms(&text);
+            assert!(!findings.is_empty(), "{name} passed:\n{text}");
+        }
+    }
+
+    /// A breakpoint in pixels is a declared one's twin, sixteen to the `rem`,
+    /// or no breakpoint.
+    #[test]
+    fn a_breakpoint_in_pixels_is_a_declared_ones_twin() {
+        assert_eq!(twin_pixels("30rem").as_deref(), Some("480px"));
+        assert_eq!(twin_pixels("48rem").as_deref(), Some("768px"));
+        assert_eq!(twin_pixels("30px"), None);
+        assert!(!fires("@media (min-width: 480px) {"));
+        assert!(!fires("@container nd-x (min-width: 768px) {"));
+        assert!(fires("@media (min-width: 481px) {"));
+        assert!(fires("@media (min-width: 30px) {"));
+    }
+
+    /// The real component stylesheets hold width queries in `rem`, and each
+    /// has its twin, asked through [`inspect`] as `run` reaches them.
+    #[test]
+    fn every_width_query_in_rem_in_the_component_stylesheets_has_its_twin() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let spec = noctua_design_spec::load(root.join("spec/tokens.toml")).expect("spec");
+        let breakpoints: Vec<String> = spec.breakpoint.values().cloned().collect();
+        let mut checked = 0usize;
+        for path in sources(&root).expect("sources") {
+            let relative = path
+                .strip_prefix(&root)
+                .expect("under the root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !is_seated(&relative) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("readable");
+            let mut findings = Vec::new();
+            checked += zoom_twin(&relative, &text, &breakpoints, &mut findings);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
+        assert!(
+            checked > 20,
+            "the component stylesheets hold {checked} rules in width queries in `rem`"
+        );
+        // And `inspect` is what calls it.
+        let mut findings = Vec::new();
+        inspect(
+            &format!("{SEATED}t.css"),
+            UNSAID,
+            &breakpoints,
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(!findings.is_empty(), "inspect did not ask for the twin");
     }
 
     /// What [`seat_twin`] says about one stylesheet: its findings, and how

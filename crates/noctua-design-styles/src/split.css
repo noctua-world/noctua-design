@@ -123,26 +123,55 @@
 }
 
 @container nd-split (min-width: 30rem) {
-  .nd-split[data-nd-collapse] > .nd-split-track {
+  .nd-split[data-nd-collapse] > .nd-split-track:where(:not([data-nd-page-zoom] *)) {
     flex-direction: row;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:where(:not([data-nd-page-zoom] *)) {
     display: block;
     flex: var(--nd-split-value) 1 0;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"]:where(:not([data-nd-page-zoom] *)) {
     display: block;
     flex: calc(100 - var(--nd-split-value)) 1 0;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle:where(:not([data-nd-page-zoom] *)) {
     display: flex;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]),
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]):where(:not([data-nd-page-zoom] *)),
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"]:where(:not([data-nd-page-zoom] *)) {
+    visibility: hidden;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-split (min-width: 480px) {
+  .nd-split[data-nd-collapse] > .nd-split-track:where([data-nd-page-zoom] *) {
+    flex-direction: row;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:where([data-nd-page-zoom] *) {
+    display: block;
+    flex: var(--nd-split-value) 1 0;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"]:where([data-nd-page-zoom] *) {
+    display: block;
+    flex: calc(100 - var(--nd-split-value)) 1 0;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle:where([data-nd-page-zoom] *) {
+    display: flex;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]):where([data-nd-page-zoom] *),
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"]:where([data-nd-page-zoom] *) {
     visibility: hidden;
   }
 }

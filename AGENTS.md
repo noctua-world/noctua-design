@@ -725,8 +725,32 @@ declared anywhere and reports any `var()` outside that set.
 
 **Media queries are minimum-width.** A media query cannot read a custom property, so the token
 gate cannot reach a prelude; `gates::media_prelude` rejects `max-width` outright and requires
-every `min-width` to equal a breakpoint declared in `spec/tokens.toml`. Write the narrow case
-unconditionally and override it upward.
+every `min-width` to equal a breakpoint declared in `spec/tokens.toml`, or its twin in pixels
+(below). Write the narrow case unconditionally and override it upward.
+
+**A breakpoint is where it was under a zoom a page says.** WebKit reads a `rem` in a media or a
+container query at the zoom it draws the page at, and a pixel at none: in WebKitGTK 2.52, under a
+zoom of 1.75, a query at `30rem` switched at 840 of the page's pixels and one at `480px` at 480, and
+under 0.75 at 360 and 480. Chromium reads the `rem` at the reader's own font size, so a query
+restated in pixels for every page would stop following it. **So each rule in a width query in `rem`
+is written twice**, in a component stylesheet: in the query as 0.4.1 wrote it, each selector ending
+in `:where(:not([data-nd-page-zoom] *))`, so a page that says nothing reads 0.4.1's queries, its
+reader's font size included, and a page that says its zoom never does; and directly after that block
+its twin, the same at-rules with the breakpoint in pixels, sixteen to the `rem` (`480px`, `768px`),
+and the same rules in the same order with `:where([data-nd-page-zoom] *)` in place, declaring the
+same. Both weigh nothing, so neither moves a rule in the cascade, and the twin stands where its
+block does. `gates::zoom_twin` refuses a block without its whole twin directly after it, and a query
+in pixels that is no twin. **What it costs a page that says its zoom**: its breakpoints are at
+sixteen pixels to the `rem`, whatever font size a reader sets, since such a page takes its zoom for
+that, and the attribute is read on any element around a component, as a glyph reads it; a component
+in a shadow root, where an attribute outside it is not around it to a selector, reads the block in
+`rem`, as on a page that says nothing. `breakpoints.spec.js` holds a page that says nothing to
+0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand of every part a width query
+reaches, switching at 30 and 48 times a reader's font size of 12, 16 and 20 pixels, and a page that
+says its zoom to switching at 480 and 768 at each of them. The suite runs no WebKit: in WebKitGTK
+2.52, read by hand at a zoom of 0.75, 1, 1.5 and 1.75, a page that says its zoom switched at 480 and
+768 of its pixels at each, and a page that says nothing where 0.4.1's sheet switched, at 480 times
+the zoom, every longhand the same.
 
 **Every state rule has its seat twin.** The engine keeps `:hover`, `:focus-visible` and `:active`
 for one pointer and one keyboard, so every other seat's state arrives as an attribute and is
@@ -2552,9 +2576,10 @@ anything.
   without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
   `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
   refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
-  `unset` there, a box of `auto` and a line of 1. Not `--nd-zoom`, a `Lineage` camera's, and not
-  a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and its lines
-  heavier. `icon.spec.js` plays both rules in Chromium on
+  `unset` there, a box of `auto` and a line of 1. The attribute also moves every breakpoint to its
+  twin in pixels ("A breakpoint is where it was under a zoom a page says"). Not `--nd-zoom`, a
+  `Lineage` camera's, and not a CSS `zoom` on an element, under which WebKit still draws a glyph
+  unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
   at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
   WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`

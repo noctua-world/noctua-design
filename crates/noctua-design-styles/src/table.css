@@ -1049,11 +1049,11 @@
    stacks on a wide screen. That is the case a media query gets wrong every
    time, and the case a documentation site is made of. */
 @container nd-table (min-width: 30rem) {
-  .nd-table[data-nd-layout="auto"] {
+  .nd-table[data-nd-layout="auto"]:where(:not([data-nd-page-zoom] *)) {
     display: table;
   }
 
-  .nd-table[data-nd-layout="auto"] > thead {
+  .nd-table[data-nd-layout="auto"] > thead:where(:not([data-nd-page-zoom] *)) {
     display: table-header-group;
     position: static;
     inline-size: auto;
@@ -1062,30 +1062,30 @@
     clip-path: none;
   }
 
-  .nd-table[data-nd-layout="auto"] > tbody {
+  .nd-table[data-nd-layout="auto"] > tbody:where(:not([data-nd-page-zoom] *)) {
     display: table-row-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > tfoot {
+  .nd-table[data-nd-layout="auto"] > tfoot:where(:not([data-nd-page-zoom] *)) {
     display: table-footer-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > .nd-table-caption {
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption:where(:not([data-nd-page-zoom] *)) {
     display: table-caption;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-row {
+  .nd-table[data-nd-layout="auto"] .nd-table-row:where(:not([data-nd-page-zoom] *)) {
     display: table-row;
     padding-block: 0;
     border-block-end: 0;
   }
 
-  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row,
-  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row {
+  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row:where(:not([data-nd-page-zoom] *)),
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row:where(:not([data-nd-page-zoom] *)) {
     border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell):where(:not([data-nd-page-zoom] *)) {
     display: table-cell;
     padding-block: var(--noctua-space-3);
     padding-inline: var(--noctua-space-4);
@@ -1099,26 +1099,97 @@
      did not, and a column of money read as a column that had come loose. This
      block already restores `display`, `padding` and `position`; alignment
      belongs on the same list. */
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"]:where(:not([data-nd-page-zoom] *)),
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"]:where(:not([data-nd-page-zoom] *)) {
     text-align: end;
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"]:where(:not([data-nd-page-zoom] *)) {
     text-align: center;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
-    :is(.nd-table-cell, .nd-table-header-cell) {
+    :is(.nd-table-cell, .nd-table-header-cell):where(:not([data-nd-page-zoom] *)) {
     padding-block: var(--noctua-space-2);
     padding-inline: var(--noctua-space-3);
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-label {
+  .nd-table[data-nd-layout="auto"] .nd-table-label:where(:not([data-nd-page-zoom] *)) {
     display: none;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-pinned {
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned:where(:not([data-nd-page-zoom] *)) {
+    position: sticky;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-table (min-width: 480px) {
+  .nd-table[data-nd-layout="auto"]:where([data-nd-page-zoom] *) {
+    display: table;
+  }
+
+  .nd-table[data-nd-layout="auto"] > thead:where([data-nd-page-zoom] *) {
+    display: table-header-group;
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .nd-table[data-nd-layout="auto"] > tbody:where([data-nd-page-zoom] *) {
+    display: table-row-group;
+  }
+
+  .nd-table[data-nd-layout="auto"] > tfoot:where([data-nd-page-zoom] *) {
+    display: table-footer-group;
+  }
+
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption:where([data-nd-page-zoom] *) {
+    display: table-caption;
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-row:where([data-nd-page-zoom] *) {
+    display: table-row;
+    padding-block: 0;
+    border-block-end: 0;
+  }
+
+  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row:where([data-nd-page-zoom] *),
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row:where([data-nd-page-zoom] *) {
+    border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell):where([data-nd-page-zoom] *) {
+    display: table-cell;
+    padding-block: var(--noctua-space-3);
+    padding-inline: var(--noctua-space-4);
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"]:where([data-nd-page-zoom] *),
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"]:where([data-nd-page-zoom] *) {
+    text-align: end;
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"]:where([data-nd-page-zoom] *) {
+    text-align: center;
+  }
+
+  .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
+    :is(.nd-table-cell, .nd-table-header-cell):where([data-nd-page-zoom] *) {
+    padding-block: var(--noctua-space-2);
+    padding-inline: var(--noctua-space-3);
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-label:where([data-nd-page-zoom] *) {
+    display: none;
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned:where([data-nd-page-zoom] *) {
     position: sticky;
   }
 }

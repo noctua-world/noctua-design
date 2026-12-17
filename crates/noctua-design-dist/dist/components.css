@@ -1634,7 +1634,17 @@
 }
 
 @media (min-width: 48rem) {
-  .nd-date-picker-pane:not(:first-child) {
+  .nd-date-picker-pane:not(:first-child):where(:not([data-nd-page-zoom] *)) {
+    display: table;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 768px) {
+  .nd-date-picker-pane:not(:first-child):where([data-nd-page-zoom] *) {
     display: table;
   }
 }
@@ -2561,7 +2571,7 @@
 }
 
 @media (min-width: 30rem) {
-  .nd-panel {
+  .nd-panel:where(:not([data-nd-page-zoom] *)) {
     position: absolute;
     inset-block-start: calc(100% + var(--noctua-space-2));
     inset-inline: auto 0;
@@ -2572,6 +2582,24 @@
        that stops it wrapping is the width that buys the extra air for free:
        the panel is the same height at 28rem with every gap doubled as it was
        at 24rem with them halved. */
+    inline-size: min(
+      calc(var(--noctua-space-64) + var(--noctua-space-48)),
+      calc(100vw - var(--noctua-space-4))
+    );
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-panel:where([data-nd-page-zoom] *) {
+    position: absolute;
+    inset-block-start: calc(100% + var(--noctua-space-2));
+    inset-inline: auto 0;
     inline-size: min(
       calc(var(--noctua-space-64) + var(--noctua-space-48)),
       calc(100vw - var(--noctua-space-4))
@@ -4055,7 +4083,20 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 @media (min-width: 30rem) {
-  .nd-panel.nd-tag-picker-panel {
+  .nd-panel.nd-tag-picker-panel:where(:not([data-nd-page-zoom] *)) {
+    inset-inline: auto var(--nd-anchor-inline, 0);
+    inline-size: var(--nd-tag-picker-width, 100%);
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-panel.nd-tag-picker-panel:where([data-nd-page-zoom] *) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-tag-picker-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -7189,11 +7230,11 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    stacks on a wide screen. That is the case a media query gets wrong every
    time, and the case a documentation site is made of. */
 @container nd-table (min-width: 30rem) {
-  .nd-table[data-nd-layout="auto"] {
+  .nd-table[data-nd-layout="auto"]:where(:not([data-nd-page-zoom] *)) {
     display: table;
   }
 
-  .nd-table[data-nd-layout="auto"] > thead {
+  .nd-table[data-nd-layout="auto"] > thead:where(:not([data-nd-page-zoom] *)) {
     display: table-header-group;
     position: static;
     inline-size: auto;
@@ -7202,30 +7243,30 @@ dl.nd-list > .nd-list-item + .nd-list-term {
     clip-path: none;
   }
 
-  .nd-table[data-nd-layout="auto"] > tbody {
+  .nd-table[data-nd-layout="auto"] > tbody:where(:not([data-nd-page-zoom] *)) {
     display: table-row-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > tfoot {
+  .nd-table[data-nd-layout="auto"] > tfoot:where(:not([data-nd-page-zoom] *)) {
     display: table-footer-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > .nd-table-caption {
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption:where(:not([data-nd-page-zoom] *)) {
     display: table-caption;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-row {
+  .nd-table[data-nd-layout="auto"] .nd-table-row:where(:not([data-nd-page-zoom] *)) {
     display: table-row;
     padding-block: 0;
     border-block-end: 0;
   }
 
-  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row,
-  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row {
+  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row:where(:not([data-nd-page-zoom] *)),
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row:where(:not([data-nd-page-zoom] *)) {
     border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell):where(:not([data-nd-page-zoom] *)) {
     display: table-cell;
     padding-block: var(--noctua-space-3);
     padding-inline: var(--noctua-space-4);
@@ -7239,26 +7280,97 @@ dl.nd-list > .nd-list-item + .nd-list-term {
      did not, and a column of money read as a column that had come loose. This
      block already restores `display`, `padding` and `position`; alignment
      belongs on the same list. */
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"]:where(:not([data-nd-page-zoom] *)),
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"]:where(:not([data-nd-page-zoom] *)) {
     text-align: end;
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"]:where(:not([data-nd-page-zoom] *)) {
     text-align: center;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
-    :is(.nd-table-cell, .nd-table-header-cell) {
+    :is(.nd-table-cell, .nd-table-header-cell):where(:not([data-nd-page-zoom] *)) {
     padding-block: var(--noctua-space-2);
     padding-inline: var(--noctua-space-3);
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-label {
+  .nd-table[data-nd-layout="auto"] .nd-table-label:where(:not([data-nd-page-zoom] *)) {
     display: none;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-pinned {
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned:where(:not([data-nd-page-zoom] *)) {
+    position: sticky;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-table (min-width: 480px) {
+  .nd-table[data-nd-layout="auto"]:where([data-nd-page-zoom] *) {
+    display: table;
+  }
+
+  .nd-table[data-nd-layout="auto"] > thead:where([data-nd-page-zoom] *) {
+    display: table-header-group;
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .nd-table[data-nd-layout="auto"] > tbody:where([data-nd-page-zoom] *) {
+    display: table-row-group;
+  }
+
+  .nd-table[data-nd-layout="auto"] > tfoot:where([data-nd-page-zoom] *) {
+    display: table-footer-group;
+  }
+
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption:where([data-nd-page-zoom] *) {
+    display: table-caption;
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-row:where([data-nd-page-zoom] *) {
+    display: table-row;
+    padding-block: 0;
+    border-block-end: 0;
+  }
+
+  .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row:where([data-nd-page-zoom] *),
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row:where([data-nd-page-zoom] *) {
+    border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell):where([data-nd-page-zoom] *) {
+    display: table-cell;
+    padding-block: var(--noctua-space-3);
+    padding-inline: var(--noctua-space-4);
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"]:where([data-nd-page-zoom] *),
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"]:where([data-nd-page-zoom] *) {
+    text-align: end;
+  }
+
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"]:where([data-nd-page-zoom] *) {
+    text-align: center;
+  }
+
+  .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
+    :is(.nd-table-cell, .nd-table-header-cell):where([data-nd-page-zoom] *) {
+    padding-block: var(--noctua-space-2);
+    padding-inline: var(--noctua-space-3);
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-label:where([data-nd-page-zoom] *) {
+    display: none;
+  }
+
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned:where([data-nd-page-zoom] *) {
     position: sticky;
   }
 }
@@ -7431,7 +7543,17 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   display: none;
 }
 @container (min-width: 30rem) {
-  .nd-search-open > .nd-search-hotkey {
+  .nd-search-open > .nd-search-hotkey:where(:not([data-nd-page-zoom] *)) {
+    display: inline-flex;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container (min-width: 480px) {
+  .nd-search-open > .nd-search-hotkey:where([data-nd-page-zoom] *) {
     display: inline-flex;
   }
 }
@@ -7630,7 +7752,20 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 @media (min-width: 30rem) {
-  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel {
+  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where(:not([data-nd-page-zoom] *)) {
+    inset-inline: auto var(--nd-anchor-inline, 0);
+    inline-size: var(--nd-search-width, 100%);
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where([data-nd-page-zoom] *) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-search-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -7782,7 +7917,15 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   border-radius: 0;
 }
 @media (min-width: 30rem) {
-  .nd-search-dialog[open] { border-radius: var(--noctua-radius-surface); }
+  .nd-search-dialog[open]:where(:not([data-nd-page-zoom] *)) { border-radius: var(--noctua-radius-surface); }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-search-dialog[open]:where([data-nd-page-zoom] *) { border-radius: var(--noctua-radius-surface); }
 }
 
 .nd-search[data-nd-presentation="dialog"] > .nd-search-panel { display: none; }
@@ -11921,7 +12064,18 @@ because a specimen of a `needs_name` component must not render a
 /* From the `sm` step up the surface is round, so it clips and the body inside
    it scrolls: the clipping context, which must never scroll itself. */
 @media (min-width: 30rem) {
-  .nd-dialog-surface[open] {
+  .nd-dialog-surface[open]:where(:not([data-nd-page-zoom] *)) {
+    overflow: hidden;
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-dialog-surface[open]:where([data-nd-page-zoom] *) {
     overflow: hidden;
     border-radius: var(--noctua-radius-surface);
   }
@@ -12063,7 +12217,19 @@ because a specimen of a `needs_name` component must not render a
 }
 
 @media (min-width: 30rem) {
-  .nd-dialog-body {
+  .nd-dialog-body:where(:not([data-nd-page-zoom] *)) {
+    flex: 0 1 auto;
+    overflow-y: auto;
+    overscroll-behavior-block: contain;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@media (min-width: 480px) {
+  .nd-dialog-body:where([data-nd-page-zoom] *) {
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior-block: contain;
@@ -14066,26 +14232,55 @@ because a specimen of a `needs_name` component must not render a
 }
 
 @container nd-split (min-width: 30rem) {
-  .nd-split[data-nd-collapse] > .nd-split-track {
+  .nd-split[data-nd-collapse] > .nd-split-track:where(:not([data-nd-page-zoom] *)) {
     flex-direction: row;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:where(:not([data-nd-page-zoom] *)) {
     display: block;
     flex: var(--nd-split-value) 1 0;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"]:where(:not([data-nd-page-zoom] *)) {
     display: block;
     flex: calc(100 - var(--nd-split-value)) 1 0;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle:where(:not([data-nd-page-zoom] *)) {
     display: flex;
   }
 
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]),
-  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"] {
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]):where(:not([data-nd-page-zoom] *)),
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"]:where(:not([data-nd-page-zoom] *)) {
+    visibility: hidden;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-split (min-width: 480px) {
+  .nd-split[data-nd-collapse] > .nd-split-track:where([data-nd-page-zoom] *) {
+    flex-direction: row;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:where([data-nd-page-zoom] *) {
+    display: block;
+    flex: var(--nd-split-value) 1 0;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="end"]:where([data-nd-page-zoom] *) {
+    display: block;
+    flex: calc(100 - var(--nd-split-value)) 1 0;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle:where([data-nd-page-zoom] *) {
+    display: flex;
+  }
+
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-pane[data-nd-side="start"]:has(+ .nd-split-handle[aria-valuenow="0"]):where([data-nd-page-zoom] *),
+  .nd-split[data-nd-collapse] > .nd-split-track > .nd-split-handle[aria-valuenow="100"] + .nd-split-pane[data-nd-side="end"]:where([data-nd-page-zoom] *) {
     visibility: hidden;
   }
 }
@@ -14619,23 +14814,51 @@ because a specimen of a `needs_name` component must not render a
 }
 
 @container nd-task-flow (min-width: 30rem) {
-  .nd-task-flow-body {
+  .nd-task-flow-body:where(:not([data-nd-page-zoom] *)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, var(--noctua-space-48));
     column-gap: var(--noctua-space-8);
     align-items: start;
   }
 
-  .nd-task-flow-progress {
+  .nd-task-flow-progress:where(:not([data-nd-page-zoom] *)) {
     display: none;
   }
 
-  .nd-task-flow-task {
+  .nd-task-flow-task:where(:not([data-nd-page-zoom] *)) {
     grid-row: 1;
     grid-column: 1;
   }
 
-  .nd-task-flow-list {
+  .nd-task-flow-list:where(:not([data-nd-page-zoom] *)) {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-task-flow (min-width: 480px) {
+  .nd-task-flow-body:where([data-nd-page-zoom] *) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--noctua-space-48));
+    column-gap: var(--noctua-space-8);
+    align-items: start;
+  }
+
+  .nd-task-flow-progress:where([data-nd-page-zoom] *) {
+    display: none;
+  }
+
+  .nd-task-flow-task:where([data-nd-page-zoom] *) {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .nd-task-flow-list:where([data-nd-page-zoom] *) {
     display: block;
     grid-row: 1;
     grid-column: 2;

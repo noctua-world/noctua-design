@@ -216,23 +216,51 @@
 }
 
 @container nd-task-flow (min-width: 30rem) {
-  .nd-task-flow-body {
+  .nd-task-flow-body:where(:not([data-nd-page-zoom] *)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, var(--noctua-space-48));
     column-gap: var(--noctua-space-8);
     align-items: start;
   }
 
-  .nd-task-flow-progress {
+  .nd-task-flow-progress:where(:not([data-nd-page-zoom] *)) {
     display: none;
   }
 
-  .nd-task-flow-task {
+  .nd-task-flow-task:where(:not([data-nd-page-zoom] *)) {
     grid-row: 1;
     grid-column: 1;
   }
 
-  .nd-task-flow-list {
+  .nd-task-flow-list:where(:not([data-nd-page-zoom] *)) {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
+   reads a `rem` in a query at: in pixels, which it does not zoom, and only
+   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+   says"). */
+@container nd-task-flow (min-width: 480px) {
+  .nd-task-flow-body:where([data-nd-page-zoom] *) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--noctua-space-48));
+    column-gap: var(--noctua-space-8);
+    align-items: start;
+  }
+
+  .nd-task-flow-progress:where([data-nd-page-zoom] *) {
+    display: none;
+  }
+
+  .nd-task-flow-task:where([data-nd-page-zoom] *) {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .nd-task-flow-list:where([data-nd-page-zoom] *) {
     display: block;
     grid-row: 1;
     grid-column: 2;
