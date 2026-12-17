@@ -1408,6 +1408,8 @@ pub enum Key {
     ExampleFooterLineLive,
     /// `example.footer-line.notice-expanded`
     ExampleFooterLineNoticeExpanded,
+    /// `example.footer-line.snug`
+    ExampleFooterLineSnug,
     /// `example.footer-corner.sides`
     ExampleFooterCornerSides,
     /// `example.footer-corner.control`
@@ -4730,6 +4732,8 @@ pub enum Key {
     ComponentFooterLinePropLiveDoc,
     /// `component.footer-line.prop.notice.doc`
     ComponentFooterLinePropNoticeDoc,
+    /// `component.footer-line.prop.snug.doc`
+    ComponentFooterLinePropSnugDoc,
     /// `component.footer-line.prop.children.doc`
     ComponentFooterLinePropChildrenDoc,
     /// `component.footer-line.state.noticed.doc`
@@ -7046,7 +7050,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3461] = [
+    pub const ALL: [Self; 3463] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7691,6 +7695,7 @@ impl Key {
         Self::ExampleFooterLineExpanded,
         Self::ExampleFooterLineLive,
         Self::ExampleFooterLineNoticeExpanded,
+        Self::ExampleFooterLineSnug,
         Self::ExampleFooterCornerSides,
         Self::ExampleFooterCornerControl,
         Self::ExampleFooterLabel,
@@ -9352,6 +9357,7 @@ impl Key {
         Self::ComponentFooterLinePropActionDoc,
         Self::ComponentFooterLinePropLiveDoc,
         Self::ComponentFooterLinePropNoticeDoc,
+        Self::ComponentFooterLinePropSnugDoc,
         Self::ComponentFooterLinePropChildrenDoc,
         Self::ComponentFooterLineStateNoticedDoc,
         Self::ComponentFooterLineStateCutDoc,
@@ -11158,6 +11164,7 @@ impl Key {
             Self::ExampleFooterLineExpanded => "example.footer-line.expanded",
             Self::ExampleFooterLineLive => "example.footer-line.live",
             Self::ExampleFooterLineNoticeExpanded => "example.footer-line.notice-expanded",
+            Self::ExampleFooterLineSnug => "example.footer-line.snug",
             Self::ExampleFooterCornerSides => "example.footer-corner.sides",
             Self::ExampleFooterCornerControl => "example.footer-corner.control",
             Self::ExampleFooterLabel => "example.footer.label",
@@ -13107,6 +13114,7 @@ impl Key {
             Self::ComponentFooterLinePropActionDoc => "component.footer-line.prop.action.doc",
             Self::ComponentFooterLinePropLiveDoc => "component.footer-line.prop.live.doc",
             Self::ComponentFooterLinePropNoticeDoc => "component.footer-line.prop.notice.doc",
+            Self::ComponentFooterLinePropSnugDoc => "component.footer-line.prop.snug.doc",
             Self::ComponentFooterLinePropChildrenDoc => "component.footer-line.prop.children.doc",
             Self::ComponentFooterLineStateNoticedDoc => "component.footer-line.state.noticed.doc",
             Self::ComponentFooterLineStateCutDoc => "component.footer-line.state.cut.doc",
@@ -15808,6 +15816,9 @@ impl Locale {
                 }
                 Key::ExampleFooterLineNoticeExpanded => {
                     "Expanded, the notice keeps the first line and what the line holds stands under it, without an info glyph of its own."
+                }
+                Key::ExampleFooterLineSnug => {
+                    "With `snug`, an expanded notice over a line that holds nothing is as tall as the notice, with no empty row under it."
                 }
                 Key::ExampleFooterCornerSides => {
                     "A corner is as wide as a rail and as tall as the footer."
@@ -19319,6 +19330,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
                     "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
+                }
+                Key::ComponentFooterLinePropSnugDoc => {
+                    "Whether an expanded line with a notice is as tall as the notice when what it holds holds nothing. Off, that content keeps a floor of one line, an empty row under the notice. What a page draws on the content still takes its room."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "What the line holds. Every drawing in it is an `Icon`. On a one-line `info` line, where `dist/footer-line.js` runs, cut words alone end in an ellipsis, and so do the words of a last element laid out as text. Words after an element end in none."
@@ -23658,6 +23672,9 @@ impl Locale {
                 Key::ExampleFooterLineNoticeExpanded => {
                     "Expandida, o aviso fica na primeira linha e o que a linha contém fica embaixo dele, sem um glifo de informação próprio."
                 }
+                Key::ExampleFooterLineSnug => {
+                    "Com `snug`, um aviso expandido numa linha que não contém nada tem a altura do aviso, sem uma linha vazia embaixo."
+                }
                 Key::ExampleFooterCornerSides => {
                     "Um canto tem a largura de um trilho e a altura do rodapé."
                 }
@@ -27196,6 +27213,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
                     "Um aviso, como *A configuração foi salva.* Ele toma uma linha de uma linha do que a linha contém, depois de um glifo de informação, e vem primeiro numa linha expandida. Vazio não é aviso."
+                }
+                Key::ComponentFooterLinePropSnugDoc => {
+                    "Se uma linha expandida com um aviso tem a altura do aviso quando o que ela contém não contém nada. Desligado, esse conteúdo mantém o mínimo de uma linha, uma linha vazia sob o aviso. O que uma página desenha no conteúdo ainda ocupa espaço."
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "O que a linha contém. Todo desenho nela é um `Icon`. Numa linha `info` de uma linha, onde `dist/footer-line.js` roda, palavras sozinhas cortadas terminam em reticências, e as de um último elemento disposto como texto também. Após um elemento, não."
@@ -31581,6 +31601,9 @@ impl Locale {
                 Key::ExampleFooterLineNoticeExpanded => {
                     "⟦EExpaandeed, thee nootiicee keeeeps thee fiirst liinee aand whaat thee liinee hoolds staands uundeer iit, wiithoouut aan iinfoo glyph oof iits oown.⟧"
                 }
+                Key::ExampleFooterLineSnug => {
+                    "⟦Wiith `snuug`, aan eexpaandeed nootiicee ooveer aa liinee thaat hoolds noothiing iis aas taall aas thee nootiicee, wiith noo eempty roow uundeer iit.⟧"
+                }
                 Key::ExampleFooterCornerSides => {
                     "⟦AA coorneer iis aas wiidee aas aa raaiil aand aas taall aas thee fooooteer.⟧"
                 }
@@ -35225,6 +35248,9 @@ impl Locale {
                 }
                 Key::ComponentFooterLinePropNoticeDoc => {
                     "⟦AA nootiicee, suuch aas *Thee seettiing waas saaveed.* IIt taakees aa liinee oof oonee liinee froom whaat thee liinee hoolds, aafteer aan iinfoo glyph, aand coomees fiirst iin aan eexpaandeed liinee. EEmpty iis noo nootiicee.⟧"
+                }
+                Key::ComponentFooterLinePropSnugDoc => {
+                    "⟦Wheetheer aan eexpaandeed liinee wiith aa nootiicee iis aas taall aas thee nootiicee wheen whaat iit hoolds hoolds noothiing. OOff, thaat coonteent keeeeps aa floooor oof oonee liinee, aan eempty roow uundeer thee nootiicee. Whaat aa paagee draaws oon thee coonteent stiill taakees iits roooom.⟧"
                 }
                 Key::ComponentFooterLinePropChildrenDoc => {
                     "⟦Whaat thee liinee hoolds. EEveery draawiing iin iit iis aan `IIcoon`. OOn aa oonee-liinee `iinfoo` liinee, wheeree `diist/fooooteer-liinee.js` ruuns, cuut woords aaloonee eend iin aan eelliipsiis, aand soo doo thee woords oof aa laast eeleemeent laaiid oouut aas teext. Woords aafteer aan eeleemeent eend iin noonee.⟧"

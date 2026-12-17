@@ -14,7 +14,7 @@ import { createElement as h } from "react";
 import { Icon } from "./icon.js";
 import { chevronUp } from "@noctua-world/design-tokens/icons/chevron-up.js";
 import { info } from "@noctua-world/design-tokens/icons/info.js";
-export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLabel, action, live, notice, className, children, ...rest }) {
+export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLabel, action, live, notice, snug, className, children, ...rest }) {
   const kind_ = kind ?? "modeline";
   const root = ["nd-footer-line", className].filter(Boolean).join(" ");
 
@@ -28,6 +28,7 @@ export function FooterLine({ kind, expandable, expanded, expandLabel, collapseLa
       "data-nd-kind": kind_,
       "data-nd-expanded": expanded ? "true" : undefined,
       "data-nd-notice": said != null ? "true" : undefined,
+      "data-nd-snug": snug ? "true" : undefined,
       ...rest,
     },
     live || said != null

@@ -1759,6 +1759,7 @@ fn footer_line(
     let action_ = scope.find(props, "action");
     let live_ = scope.flag(props, "live").unwrap_or(false);
     let notice_ = scope.find(props, "notice");
+    let snug_ = scope.flag(props, "snug").unwrap_or(false);
     let class_ = scope.find(props, "class").unwrap_or_default();
 
     rsx! {
@@ -1771,6 +1772,7 @@ fn footer_line(
             action: action_,
             live: live_,
             notice: notice_,
+            snug: snug_,
             class: class_,
             {render(children, scope)}
         }

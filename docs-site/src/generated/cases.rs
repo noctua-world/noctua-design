@@ -1293,6 +1293,60 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "FooterLine",
+        "case-footer-line-16",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("expanded", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+                ("live", Value::Bool(true)),
+                ("notice", Value::Data("Saved.")),
+                ("snug", Value::Bool(true)),
+            ],
+            children: &[],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-17",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("expanded", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+                ("live", Value::Bool(true)),
+                ("notice", Value::Data("Saved.")),
+                ("snug", Value::Bool(true)),
+            ],
+            children: &[Node::Text(Value::Data("Close the page"))],
+        }],
+    ),
+    (
+        "FooterLine",
+        "case-footer-line-18",
+        &[Node::Component {
+            name: "FooterLine",
+            props: &[
+                ("collapse_label", Value::Data("Show one line")),
+                ("expand_label", Value::Data("Show all of it")),
+                ("expandable", Value::Bool(true)),
+                ("expanded", Value::Bool(true)),
+                ("kind", Value::Text("info")),
+                ("live", Value::Bool(true)),
+                ("notice", Value::Data("Saved.")),
+                ("snug", Value::Bool(false)),
+            ],
+            children: &[],
+        }],
+    ),
+    (
         "Info",
         "case-info-0",
         &[Node::Component {

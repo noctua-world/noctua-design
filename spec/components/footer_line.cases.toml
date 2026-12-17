@@ -128,3 +128,22 @@ expect = { absent = ["data-nd-cut"] }
 [[case.child]]
 component = "Button"
 props = { label = "Undo", size = "small" }
+
+[[case]]
+name = "a snug line says so on its root, and its expanded notice over nothing stands alone"
+note = "`footer.css` takes the floor of content that holds nothing from under an expanded notice only on a line that carries this, so the line is as tall as the notice."
+props = { kind = "info", live = true, notice = "Saved.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line", snug = true }
+expect = { attrs = { "data-nd-snug" = "true", "data-nd-notice" = "true", "data-nd-expanded" = "true" }, present = [".nd-footer-line-content"], visible = [".nd-footer-line-notice"], hidden = [".nd-footer-line-content"] }
+
+[[case]]
+name = "a snug line keeps the row of content that holds something"
+note = "Only content that holds no element and no text loses its floor. What a caller puts under the notice is laid out as on any line."
+props = { kind = "info", live = true, notice = "Saved.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line", snug = true }
+children = "Close the page"
+expect = { attrs = { "data-nd-snug" = "true" }, visible = [".nd-footer-line-notice", ".nd-footer-line-content"] }
+
+[[case]]
+name = "a line that does not ask to be snug writes nothing of it, and keeps the row under its notice"
+note = "Written only when it is on, so a line that does not ask is the markup 0.4.1 wrote, and the stylesheet lays it out by 0.4.1's rules: content that holds nothing keeps its floor of one line under the notice."
+props = { kind = "info", live = true, notice = "Saved.", expandable = true, expanded = true, expand_label = "Show all of it", collapse_label = "Show one line", snug = false }
+expect = { absent = ["data-nd-snug"], visible = [".nd-footer-line-notice", ".nd-footer-line-content"] }

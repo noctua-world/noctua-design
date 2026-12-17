@@ -4066,6 +4066,12 @@ const OPTION_ITEM_REACT: &str = r#"  const root = ["nd-option-item", className].
 /// once it has grown. Both bodies draw the one chevron, and the stylesheet
 /// turns it from `aria-expanded`, so the glyph is drawn from the attribute that
 /// says the state and a caller that writes the attributes alone draws it right.
+///
+/// # `data-nd-snug` is written only when it is on
+///
+/// A line that does not ask for no empty row under its expanded notice is the
+/// markup 0.4.1 wrote, with no attribute saying `false`, and `footer.css` lays
+/// out a line that does not carry `data-nd-snug="true"` by 0.4.1's rules.
 const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {class}");
     let root = root.trim().to_owned();
     let toggle = if expanded {
@@ -4084,6 +4090,7 @@ const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {clas
             "data-nd-kind": kind.as_str(),
             "data-nd-expanded": expanded.then_some("true"),
             "data-nd-notice": noticed.then_some("true"),
+            "data-nd-snug": snug.then_some("true"),
             if live || noticed {
                 div { class: "nd-footer-line-notice", role: live.then_some("status"),
                     if let Some(said) = notice {
@@ -4122,6 +4129,7 @@ const FOOTER_LINE_REACT: &str = r#"  const kind_ = kind ?? "modeline";
       "data-nd-kind": kind_,
       "data-nd-expanded": expanded ? "true" : undefined,
       "data-nd-notice": said != null ? "true" : undefined,
+      "data-nd-snug": snug ? "true" : undefined,
       ...rest,
     },
     live || said != null

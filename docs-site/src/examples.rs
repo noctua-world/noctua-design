@@ -2373,6 +2373,10 @@ const FOOTER_LINE: &[Example] = &[
         r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, … }"#,
         Key::ExampleFooterLineNoticeExpanded
     ),
+    example!(
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, snug: true }"#,
+        Key::ExampleFooterLineSnug
+    ),
 ];
 
 const FOOTER_CORNER: &[Example] = &[

@@ -1389,7 +1389,21 @@ beside the middle one once they wrap. A grid that held the glyph on the first li
 placing what they placed, in a patch release. `footer.spec.js` holds the notice's boxes and its
 computed styles to 0.4.0's rules (`tests/browser/footer-0.4.0.css`), with a page's own rules on
 the notice, its glyph and its words, and holds a glyph a WebKit zoom is said around to its box and
-its place at a zoom of 1.
+its place at a zoom of 1. **An expanded notice over content that holds nothing draws no empty row
+only where the line asks, `snug`.** The content keeps a floor of one line under an expanded
+notice, so where it held nothing 0.4.0 and 0.4.1 drew an empty row under the notice. Put away on
+every line, that content took with it what a page draws on it, a placeholder in `:empty::before`,
+an `::after` of its own or a border, and no rule tells content that draws nothing from content a
+page draws on, so it is the line's to ask: `data-nd-snug="true"`, written only when it asks. There
+content that holds no element and no text, `:empty` (a comment, as Dioxus writes for no children,
+and an empty text node leave it so), loses its floor and nothing else, at the floor's own weight
+and after it: what a page draws on it takes the room it draws, and a page's own floor for it beats
+the rule where it beat the floor. What draws only in the room the floor gave it, a page's
+background on that content, draws nothing there: the limit of `snug`. Content that holds anything,
+white space or an empty element included, keeps its floor, and a line that does not ask is laid
+out by 0.4.1's rules, the empty row included. `footer.spec.js` holds both to 0.4.1's bands
+(`tests/browser/footer-0.4.1.css`) in each locale at a scale of 1 and 1.75: in both directions, and
+left to right with a page's placeholder, `::after`, border and floor on the content.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

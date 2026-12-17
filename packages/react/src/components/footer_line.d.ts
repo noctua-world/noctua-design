@@ -25,6 +25,8 @@ export interface FooterLineProps {
   live?: boolean;
   /** A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice. */
   notice?: string;
+  /** Whether an expanded line with a notice is as tall as the notice when what it holds holds nothing. Off, that content keeps a floor of one line, an empty row under the notice. What a page draws on the content still takes its room. */
+  snug?: boolean;
   className?: string;
   children?: ReactNode;
 }

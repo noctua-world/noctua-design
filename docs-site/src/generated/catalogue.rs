@@ -5835,6 +5835,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentFooterLinePropNoticeDoc,
             },
             DocProp {
+                name: "snug",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: Some("data-nd-snug"),
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentFooterLinePropSnugDoc,
+            },
+            DocProp {
                 name: "children",
                 kind: "children",
                 values: &[],
