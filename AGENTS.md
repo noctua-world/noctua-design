@@ -831,25 +831,38 @@ its ring as a box over its code, because numbered lines are placed boxes and a m
 lay over a ring of the code's own, and its fade keeps the ring's edges while the code has the
 focus. **That box takes no pointer**, `pointer-events: none`: it lies over the whole of the code,
 and one that took the pointer took a press on the code, which left the code without the focus.
-**A list of choices in columns draws its ring as a box over its options while it has the focus**,
-because WebKit paints what a box lays out in columns over an outline inside that box: in WebKitGTK
-2.52 the active option's fill and bar and a hovered option's fill hid the ring of a focused
-`OptionList` in columns, at every zoom read, where Chromium draws it whole. While it has the focus
-the listbox is placed and its `::after`, laid over it with no z-index and taking no pointer, draws
-the list's own outline, `outline: inherit`; the list keeps that outline with no width, and the box
-draws it at the width of the rule for the focus, so the ring is drawn once and a page's colour, style
-and offset for the list's ring reach the box. **The list's colour is never the carrier**: a list
-drawn in a transparent colour hid what a page puts in it in that colour — its own row, a border in
-`currentColor`, a column rule with no colour of its own — while it had the focus. Drawn twice, the
-ring's soft edges at a fractional zoom were darker; drawn once, Chromium draws the pixels it drew
-without the box, with a page's colour, style and offset for the ring and its `outline: none` as
-without it, which `focus.spec.js` holds at a zoom of 1 and 1.5, with what a page puts in the list in
-the list's colour drawn as at rest. A page's width for the list's ring is not the box's: it draws
-the list's own outline again, under the box's.
-Not under forced colours, where Chromium's ring is its own and the box drew it again in another
-colour. **What the place costs while the list has the focus**, at the weight of the state alone and
-outside any layer, and nothing cheaper lays a box over WebKit's columns where the list stands — the
-columns are painted over the list's own outline whatever else the list is given, an `overflow` or an
+**A list of choices draws its ring over what it holds only where it asks, `ring` (`over`).**
+WebKit paints what a box lays out in columns over an outline inside that box: in WebKitGTK 2.52 the
+active option's fill and bar and a hovered option's fill hid the ring of a focused `OptionList` in
+columns, at every zoom read, where Chromium draws it whole. And the opacity that dims a refused
+option lifts it, so both engines painted its fill and bar over the ring of a focused list along
+every side it stood at, in rows and in columns: at half strength, 1.8:1 against a light page where
+the ring stands at 3:1. **What draws the ring whole changes what 0.4.1 drew around the list**, its
+place in paint, what a pointer hits and what a box inside it is placed against, so it is the
+list's to ask for: `data-nd-ring="over"`, written only when it asks, and every rule that draws the
+ring whole asks for that attribute. A list that does not ask is drawn by 0.4.1's rules, its ring
+cut as in 0.4.1. `focus.spec.js` holds such a list, in columns, in groups in columns and in rows,
+its options at its edges refused and marked, with a page's boxes, place, padding and `::after`
+around it and as a list that scrolls itself with a border, to 0.4.1's bands
+(`tests/browser/option-list-0.4.1.css`, copied byte for byte from the tagged sheet): pixel for
+pixel, what a pointer hits, every box, what a badge is placed against and where each part stands in
+paint, in both directions, three modes and two zooms; and it asks that no other band reaches it.
+**A list in columns that asks draws its ring as a box over its options while it has the focus.**
+While it has the focus the listbox is placed and its `::after`, laid over it with no z-index and
+taking no pointer, draws the list's own outline, `outline: inherit`; the list keeps that outline
+with no width, and the box draws it at the width of the rule for the focus, so the ring is drawn
+once and a page's colour, style and offset for the list's ring reach the box. **The list's colour is
+never the carrier**: a list drawn in a transparent colour hid what a page puts in it in that colour
+— its own row, a border in `currentColor`, a column rule with no colour of its own — while it had
+the focus. Drawn twice, the ring's soft edges at a fractional zoom were darker; drawn once, Chromium
+draws the pixels it drew without the box, with a page's colour, style and offset for the ring and
+its `outline: none` as without it, which `focus.spec.js` holds at a zoom of 1 and 1.5, with what a
+page puts in the list in the list's colour drawn as at rest. A page's width for the list's ring is
+not the box's: it draws the list's own outline again, under the box's. Not under forced colours,
+where Chromium's ring is its own and the box drew it again in another colour. **What the place costs
+while the list has the focus**, the limits of `over`, at the weight of the state alone and outside
+any layer, and nothing cheaper lays a box over WebKit's columns where the list stands — the columns
+are painted over the list's own outline whatever else the list is given, an `overflow` or an
 `isolation` included, a box laid where the list stands is placed against the list, and whatever
 makes the list what a box is placed against (a place, a transform, a containment) paints it with the
 placed boxes: the list is painted with them, so a box of the page's placed before it with no
@@ -859,30 +872,28 @@ layered place for the listbox loses, a box placed inside it is placed against it
 scrolls itself draws the ring where it stood before it scrolled, one the page gives a border draws
 it inside the border, and a page's own `::after` on the listbox is the box's. A page's own region
 laid out in columns is cut in WebKit as the list was.
-**A refused option is laid under the ring of a list that has the focus.** The opacity that dims it
-lifts it, and both engines painted its fill and bar over the ring of a focused `OptionList` along
-every side it stood at, in rows, and in columns under forced colours, where no box draws the ring:
-at half strength, 1.8:1 against a light page where the ring stands at 3:1. While a list that holds
-one has the focus, the list is `isolation: isolate` and what it holds directly that is or holds a
-refused option, the option or its group, is `z-index: -1`, under the rest of what the list draws
-and so under its ring. The list still draws its own outline, so a page's ring for it, a list that
-scrolls itself and one the page gives a border are drawn as without this, and in rows a press
-reaches the option as before; the group is laid down whole, so a fill a page gives a group is still
-drawn under its option, where an option laid down alone was hidden under it. A box over the list,
-as columns draw, would have drawn the ring where a list that scrolls itself stood before it
-scrolled. **A list in columns is laid down only under forced colours**: WebKit hit-tests nothing
-laid under what a box lays out in columns, so in WebKitGTK 2.52 a press on a refused option laid
-down, and on every option of a group laid down, enabled ones too, landed on the list and chose
-nothing, with no hover. Outside forced colours the box over a list in columns already draws the
-ring over a refused option, and under them no box is drawn, Chromium hit-tests what is laid down
-and WebKitGTK forces no colours. `focus.spec.js` holds a focused list in columns, flat and in
-groups, to laying nothing down outside forced colours, which is what WebKit's pointer needs and
-Chromium's hit-testing cannot show. What it
-costs, only while such a list has the focus and at the weight of the state alone: the list is
-painted with the placed boxes, so a box of the page's placed before it with no z-index is drawn
-under it; a z-index a page gives a box inside the list orders it inside the list; and drawn as a
-picture of its own, a pixel of the refused option may be a level off in a channel where the list
-scrolls itself or a page fills what holds it, or an edge's smoothing a device pixel over at a
+**A list that asks lays a refused option under its ring while it has the focus**, in rows, and in
+columns under forced colours, where no box draws the ring. While a list that asks and holds one has
+the focus, the list is `isolation: isolate` and what it holds directly that is or holds a refused
+option, the option or its group, is `z-index: -1`, under the rest of what the list draws and so
+under its ring. The list still draws its own outline, so a page's ring for it, a list that scrolls
+itself and one the page gives a border are drawn as without this, and in rows a press reaches the
+option as before; the group is laid down whole, so a fill a page gives a group is still drawn under
+its option, where an option laid down alone was hidden under it. A box over the list, as columns
+draw, would have drawn the ring where a list that scrolls itself stood before it scrolled. **A list
+in columns is laid down only under forced colours**: WebKit hit-tests nothing laid under what a box
+lays out in columns, so in WebKitGTK 2.52 a press on a refused option laid down, and on every option
+of a group laid down, enabled ones too, landed on the list and chose nothing, with no hover. Outside
+forced colours the box over a list in columns already draws the ring over a refused option, and
+under them no box is drawn, Chromium hit-tests what is laid down and WebKitGTK forces no colours.
+`focus.spec.js` holds a focused list in columns, flat and in groups, to laying nothing down outside
+forced colours, which is what WebKit's pointer needs and Chromium's hit-testing cannot show. A list
+in rows that asks and holds no refused option is drawn as one that does not ask. What it costs, the
+limits of `over` in rows, only while such a list has the focus and at the weight of the state alone:
+the list is painted with the placed boxes, so a box of the page's placed before it with no z-index
+is drawn under it; a z-index a page gives a box inside the list orders it inside the list; and drawn
+as a picture of its own, a pixel of the refused option may be a level off in a channel where the
+list scrolls itself or a page fills what holds it, or an edge's smoothing a device pixel over at a
 fractional zoom. `focus.spec.js` holds the ring over a refused option that is active, a second
 seat's or hovered, in rows, a list that scrolls itself, groups a page fills and columns, and its
 words drawn as without the rule.

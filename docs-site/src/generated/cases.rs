@@ -2648,6 +2648,72 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "OptionList",
+        "case-option-list-17",
+        &[Node::Component {
+            name: "OptionList",
+            props: &[
+                ("label", Value::Data("Shortcuts")),
+                ("layout", Value::Text("columns")),
+                ("name", Value::Data("menu")),
+                ("ring", Value::Text("over")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Show, focus or hide the sidebar")),
+                        ("shortcut", Value::Data("Space")),
+                        ("value", Value::Data("sidebar")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Open settings")),
+                        ("shortcut", Value::Data("s")),
+                        ("value", Value::Data("settings")),
+                    ],
+                    children: &[],
+                },
+            ],
+        }],
+    ),
+    (
+        "OptionList",
+        "case-option-list-18",
+        &[Node::Component {
+            name: "OptionList",
+            props: &[
+                ("label", Value::Data("Shortcuts")),
+                ("layout", Value::Text("columns")),
+                ("name", Value::Data("menu")),
+                ("ring", Value::Text("outline")),
+            ],
+            children: &[
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Show, focus or hide the sidebar")),
+                        ("shortcut", Value::Data("Space")),
+                        ("value", Value::Data("sidebar")),
+                    ],
+                    children: &[],
+                },
+                Node::Component {
+                    name: "OptionItem",
+                    props: &[
+                        ("label", Value::Data("Open settings")),
+                        ("shortcut", Value::Data("s")),
+                        ("value", Value::Data("settings")),
+                    ],
+                    children: &[],
+                },
+            ],
+        }],
+    ),
+    (
         "OtpField",
         "case-otp-field-0",
         &[Node::Component {

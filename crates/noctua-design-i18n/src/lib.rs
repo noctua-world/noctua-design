@@ -5422,6 +5422,8 @@ pub enum Key {
     ComponentOptionListPropLayoutDoc,
     /// `component.option-list.prop.fit.doc`
     ComponentOptionListPropFitDoc,
+    /// `component.option-list.prop.ring.doc`
+    ComponentOptionListPropRingDoc,
     /// `component.option-list.prop.size.doc`
     ComponentOptionListPropSizeDoc,
     /// `component.option-list.prop.focusable.doc`
@@ -7044,7 +7046,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3460] = [
+    pub const ALL: [Self; 3461] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -9696,6 +9698,7 @@ impl Key {
         Self::ComponentOptionListPropLabelDoc,
         Self::ComponentOptionListPropLayoutDoc,
         Self::ComponentOptionListPropFitDoc,
+        Self::ComponentOptionListPropRingDoc,
         Self::ComponentOptionListPropSizeDoc,
         Self::ComponentOptionListPropFocusableDoc,
         Self::ComponentOptionListPropEmptyLabelDoc,
@@ -13542,6 +13545,7 @@ impl Key {
             Self::ComponentOptionListPropLabelDoc => "component.option-list.prop.label.doc",
             Self::ComponentOptionListPropLayoutDoc => "component.option-list.prop.layout.doc",
             Self::ComponentOptionListPropFitDoc => "component.option-list.prop.fit.doc",
+            Self::ComponentOptionListPropRingDoc => "component.option-list.prop.ring.doc",
             Self::ComponentOptionListPropSizeDoc => "component.option-list.prop.size.doc",
             Self::ComponentOptionListPropFocusableDoc => "component.option-list.prop.focusable.doc",
             Self::ComponentOptionListPropEmptyLabelDoc => {
@@ -20269,6 +20273,9 @@ impl Locale {
                 }
                 Key::ComponentOptionListPropFitDoc => {
                     "Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short."
+                }
+                Key::ComponentOptionListPropRingDoc => {
+                    "How the ring of the focused list is drawn. `outline` is the list's own, which its columns and a disabled option can hide. `over` draws it whole, and a focused list in columns is then placed, over boxes the page placed before it."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum."
@@ -28145,6 +28152,9 @@ impl Locale {
                 }
                 Key::ComponentOptionListPropFitDoc => {
                     "Se cada coluna de uma lista em `columns` tem a largura da sua opção mais larga, nunca abaixo do mínimo. Desligado por padrão. Precisa de `dist/option-list.js`, e cada mudança dispõe a lista mais duas vezes, então mantenha a lista curta."
+                }
+                Key::ComponentOptionListPropRingDoc => {
+                    "Como o anel de foco da lista é desenhado. `outline` é o contorno dela, que as colunas e uma opção desabilitada podem esconder. `over` o desenha inteiro, e a lista em colunas com o foco é posicionada, sobre as caixas que a página posicionou antes."
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "A altura de uma opção: `small`, `medium` ou `large`. Opções são alvos, então os três valores passam do mínimo de 24px da WCAG 2.5.8."
@@ -36183,6 +36193,9 @@ impl Locale {
                 }
                 Key::ComponentOptionListPropFitDoc => {
                     "⟦Wheetheer eeaach cooluumn oof aa liist iin `cooluumns` iis aas wiidee aas iits wiideest ooptiioon, neeveer uundeer thee floooor. OOff by deefaauult. IIt neeeeds `diist/ooptiioon-liist.js`, aand eeaach chaangee laays thee liist oouut twiicee mooree, soo keeeep thee liist shoort.⟧"
+                }
+                Key::ComponentOptionListPropRingDoc => {
+                    "⟦Hoow thee riing oof thee foocuuseed liist iis draawn. `oouutliinee` iis thee liist's oown, whiich iits cooluumns aand aa diisaableed ooptiioon caan hiidee. `ooveer` draaws iit whoolee, aand aa foocuuseed liist iin cooluumns iis theen plaaceed, ooveer booxees thee paagee plaaceed beefooree iit.⟧"
                 }
                 Key::ComponentOptionListPropSizeDoc => {
                     "⟦Thee heeiight oof aan ooptiioon: `smaall`, `meediiuum` oor `laargee`. OOptiioons aaree taargeets, soo aall threeee cleeaar WCAAG 2.5.8's 24px miiniimuum.⟧"

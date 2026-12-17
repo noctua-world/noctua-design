@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { released, servedAndReleased } from "./bands.js";
 import { LOCALES, PAGE, showParts, url } from "./pages.js";
 import { contrast, extremes, pixelAt } from "./pixels.js";
 
@@ -2115,21 +2116,7 @@ test("an expanded notice's glyph keeps its box and its place at a WebKit zoom sa
  * The bands of 0.4.0's sheet that reach a line with an expanded notice, by
  * the source each was copied from (`tests/browser/footer-0.4.0.css`).
  */
-const BAND = /^(?=\/\* --- crates\/noctua-design-styles\/src\/)/m;
-
-/** A sheet's bands, by the source each was copied from, and what comes before the first. */
-function bands(text) {
-  const [lead, ...parts] = text.split(BAND);
-  const named = parts.map((part) => {
-    const name = /^\/\* --- (\S+) ---\n/.exec(part)?.[1];
-    if (!name) throw new Error(`a band with no name: ${part.slice(0, 80)}`);
-    return [name, part];
-  });
-  if (new Set(named.map(([name]) => name)).size !== named.length) throw new Error("a band is named twice");
-  return { lead, named };
-}
-
-const V040 = new Map(bands(readFileSync(new URL("./footer-0.4.0.css", import.meta.url), "utf8")).named);
+const V040 = released("footer-0.4.0.css");
 
 /**
  * Rules a page may have written for 0.4.0's notice, its glyph or its words,
@@ -2181,9 +2168,8 @@ const AS_IN_040 = "nd-as-in-0.4.0";
  * `tests/browser/footer-0.4.0.css` in place of the band of the same name.
  */
 function sheets() {
-  const served = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
-  const { lead, named } = bands(served);
-  return { served, named, asIn040: lead + named.map(([name, band]) => V040.get(name) ?? band).join("") };
+  const { served, named, released: asIn040 } = servedAndReleased(V040);
+  return { served, named, asIn040 };
 }
 
 for (const scale of [1, 1.75]) {

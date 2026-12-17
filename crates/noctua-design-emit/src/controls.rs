@@ -3830,6 +3830,12 @@ const MATCH_TEXT_REACT: &str = r#"  const root = ["nd-match-text", className].fi
 /// A list that does not ask for its columns to be measured is the markup 0.4.0
 /// wrote, with no attribute saying `false`, and `dist/option-list.js` measures
 /// only a list that carries `data-nd-fit="true"` when it is enhanced.
+///
+/// # `data-nd-ring` is written only when it is `over`
+///
+/// A list that does not ask for its ring over what it holds is the markup
+/// 0.4.1 wrote, with no attribute saying `outline`, and `option-list.css`
+/// draws a list that does not carry `data-nd-ring="over"` by 0.4.1's rules.
 const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {class}");
     let root = root.trim().to_owned();
 
@@ -3840,6 +3846,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
             "data-nd-layout": layout.as_str(),
             "data-nd-size": size.as_str(),
             "data-nd-fit": fit.then_some("true"),
+            "data-nd-ring": (ring == OptionListRing::Over).then_some(ring.as_str()),
             ul {
                 class: "nd-option-list-items",
                 id: "{name}",
@@ -3872,6 +3879,7 @@ const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
       "data-nd-layout": layout_,
       "data-nd-size": size_,
       "data-nd-fit": fit ? "true" : undefined,
+      "data-nd-ring": ring === "over" ? "over" : undefined,
       ...rest,
     },
     h(

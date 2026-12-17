@@ -24,19 +24,23 @@
 //    them cuts. Theirs is drawn inside their box, and it is read in pixels: in
 //    the box, at the corner, seen against what is under it, and nowhere outside.
 //    Where a block of code's ring is drawn as a box over the code, a press goes
-//    through the box to the code. A list in columns draws its ring as a box
-//    over its options while it has the focus, which WebKit paints over an
-//    outline inside the list: read over options placed as WebKit paints them,
+//    through the box to the code. A list in columns that asks for its ring
+//    over what it holds (`ring`) draws it as a box over its options while it
+//    has the focus, which WebKit paints over an outline inside the list: read
+//    over options placed as WebKit paints them,
 //    and, with them in the flow, the same pixels as without the box, so the
 //    box draws the list's own ring, once, in a page's colour, style, offset
 //    and corners for it too, none where a page takes it away and under a box
 //    the page places after the list, and what a page puts in the list in the
-//    list's colour is drawn as at rest. A list that holds a refused option,
-//    which its opacity lifts over an outline in both engines, draws its ring
-//    over that option, in rows, in a list that scrolls itself, in groups the
-//    page fills and in columns, and draws nothing else differently; a list in
-//    columns lays nothing under its ring but under forced colours, since
-//    WebKit's pointer misses what is laid under a box's columns. A box whose
+//    list's colour is drawn as at rest. A list that asks and holds a refused
+//    option, which its opacity lifts over an outline in both engines, draws
+//    its ring over that option, in rows, in a list that scrolls itself, in
+//    groups the page fills and in columns, and draws nothing else
+//    differently; a list in columns lays nothing under its ring but under
+//    forced colours, since WebKit's pointer misses what is laid under a box's
+//    columns. A list that does not ask is drawn, hit and placed by 0.4.1's
+//    rules, in pixels, as a pointer finds it and as boxes are placed against
+//    it, with a page's own boxes around it and in it. A box whose
 //    edges what a page puts in it may stand at is marked outside itself,
 //    square, as 0.4.0 marked it: a table, whose header sticks to the edges of
 //    the box that scrolls, a carousel's track, whose slides a page places or
@@ -52,6 +56,7 @@
 
 import { expect, test } from "@playwright/test";
 
+import { released, servedAndReleased } from "./bands.js";
 import { PAGE, forceColours, showParts, url, walker } from "./pages.js";
 import { contrast, differing, pixelAt } from "./pixels.js";
 
@@ -928,8 +933,8 @@ test("a press on a block of code whose ring is drawn reaches the code", async ({
   }
 });
 
-/** The leader menu of the option list's page: a list in columns, enhanced. */
-const COLUMNS = '[data-nd-option-list="leader"][data-nd-layout="columns"][data-nd-enhanced] > .nd-option-list-items';
+/** The leader menu of the option list's page: a list in columns that asks for its ring over its options, enhanced. */
+const COLUMNS = '[data-nd-option-list="leader"][data-nd-layout="columns"][data-nd-ring="over"][data-nd-enhanced] > .nd-option-list-items';
 
 /** Its options placed, which Chromium paints after an outline drawn in the flow, as WebKit paints a box's columns. */
 const PLACED_OPTIONS = '[data-nd-option-list="leader"] .nd-option-item { position: relative; }';
@@ -1116,7 +1121,8 @@ async function withoutColumnsBox(page) {
   });
 }
 
-// A LIST IN COLUMNS DRAWS ITS RING OVER ITS OPTIONS. WebKit paints what a box
+// A LIST IN COLUMNS THAT ASKS DRAWS ITS RING OVER ITS OPTIONS, the leader
+// menu, whose example asks (`ring: over`). WebKit paints what a box
 // lays out in columns over an outline drawn inside that box: in WebKitGTK the
 // active option's fill and bar and a hovered option's fill hid the ring of a
 // focused list in columns where they stand at its edges. Chromium paints the
@@ -1471,23 +1477,25 @@ const REFUSED_LISTS = [
 ];
 
 /**
- * Refuses and marks options that stand at the list's edges, as a reader's
- * keyboard, a second seat's and a pointer would mark them: the active one, at
- * the top and the start, or the last at the foot where none stands at the top
- * (a list scrolled to its end, or one that opens with a group's name); a
- * second seat's, at the top and the end, where one stands there apart from
- * the active one (a list in columns); and a hovered one, the last at the foot.
- * Each is made refused, `aria-disabled="true"`, and what lies between them is
- * left as it was, so the ring is also read where the list shows the page. A
- * list that scrolls itself is scrolled to its end first. Returns, in the
- * window's pixels: the points the ring is read at, along each side from corner
- * to corner and across each marked option at each side it stands at, each
- * with the axis that crosses the ring there; a point of the ground just above
- * the list, which it is drawn on; the middle of the active option, for the
- * pointer; the clip; the clip of the list's inside short of its ring; and the
- * clip of each marked option's words. With `corners` false the sides are read
- * short of their corners, which Chromium's own ring under forced colours
- * rounds for the keyboard.
+ * Refuses and marks options that stand at the list's edges, inside a border
+ * the page gives it, as a reader's keyboard, a second seat's and a pointer
+ * would mark them: the active one, at the top and the start, or the last at
+ * the foot where none stands at the top (a list scrolled to its end, or one
+ * that opens with a group's name), or the first shown where none stands at
+ * either (one that opens with a group's name and ends with a box of the
+ * page's); a second seat's, at the top and the end, where one stands there
+ * apart from the active one (a list in columns); and a hovered one, the last
+ * at the foot. Each is made refused, `aria-disabled="true"`, and what lies
+ * between them is left as it was, so the ring is also read where the list
+ * shows the page. A list that scrolls itself is scrolled to its end first.
+ * Returns, in the window's pixels: the points the ring is read at, along each
+ * side from corner to corner and across each marked option at each side it
+ * stands at, each with the axis that crosses the ring there; a point of the
+ * ground just above the list, which it is drawn on; the middle of the active
+ * option, for the pointer; the clip; the clip of the list's inside short of
+ * its ring; and the clip of each marked option's words. With `corners` false
+ * the sides are read short of their corners, which Chromium's own ring under
+ * forced colours rounds for the keyboard.
  */
 async function markRefused(list, corners = true) {
   return list.evaluate(async (one, square) => {
@@ -1507,27 +1515,36 @@ async function markRefused(list, corners = true) {
     const near = (a, b) => Math.abs(a - b) < 1;
     const start = rtl ? "right" : "left";
     const end = rtl ? "left" : "right";
+    // Inside a border of the page's, where an option stands at an edge.
+    const inner = {
+      top: box.top + Number.parseFloat(style.borderTopWidth),
+      bottom: box.bottom - Number.parseFloat(style.borderBottomWidth),
+      left: box.left + Number.parseFloat(style.borderLeftWidth),
+      right: box.right - Number.parseFloat(style.borderRightWidth),
+    };
     // What of each option is shown, inside the box that scrolls it.
     const shown = options
       .map((option) => {
         const r = option.getBoundingClientRect();
         const rect = {
-          top: Math.max(r.top, box.top),
-          bottom: Math.min(r.bottom, box.bottom),
-          left: Math.max(r.left, box.left),
-          right: Math.min(r.right, box.right),
+          top: Math.max(r.top, inner.top),
+          bottom: Math.min(r.bottom, inner.bottom),
+          left: Math.max(r.left, inner.left),
+          right: Math.min(r.right, inner.right),
         };
         return { option, rect };
       })
       .filter(({ rect }) => rect.bottom - rect.top > 1 && rect.right - rect.left > 1);
     const edges = (r) => ({
-      top: near(r.top, box.top),
-      foot: near(r.bottom, box.bottom),
-      left: near(r.left, box.left),
-      right: near(r.right, box.right),
+      top: near(r.top, inner.top),
+      foot: near(r.bottom, inner.bottom),
+      left: near(r.left, inner.left),
+      right: near(r.right, inner.right),
     });
     const active =
-      shown.find(({ rect }) => edges(rect).top && edges(rect)[start]) ?? shown.findLast(({ rect }) => edges(rect).foot);
+      shown.find(({ rect }) => edges(rect).top && edges(rect)[start]) ??
+      shown.findLast(({ rect }) => edges(rect).foot) ??
+      shown[0];
     const seat = shown.find(({ rect }) => edges(rect).top && edges(rect)[end] && !edges(rect)[start]);
     const hovered = shown.findLast((it) => it !== active && it !== seat && edges(it.rect).foot);
     for (const [mark, it, value] of [
@@ -1682,12 +1699,14 @@ async function withoutRefusedUnder(page, refused) {
 /** The ring is drawn at a point where one of the colours across it is the ring's. */
 const ringAt = (across, ring) => across.some((colour) => near(colour, ring));
 
-// A LIST THAT HOLDS A REFUSED OPTION DRAWS ITS RING OVER IT. A refused option
-// is dimmed by an opacity, which lifts it, and both engines paint a lifted box
-// after an outline drawn inside the list: its fill and its bar, active, a
-// second seat's or hovered, drew over the ring at half strength along every
-// side it stands at, in Chromium and in WebKitGTK, and its bar did so under
-// forced colours whatever marked it. Here the options at the list's edges are
+// A LIST THAT ASKS FOR ITS RING OVER WHAT IT HOLDS DRAWS IT OVER A REFUSED
+// OPTION. A refused option is dimmed by an opacity, which lifts it, and both
+// engines paint a lifted box after an outline drawn inside the list: its fill
+// and its bar, active, a second seat's or hovered, drew over the ring at half
+// strength along every side it stands at, in Chromium and in WebKitGTK, and
+// its bar did so under forced colours whatever marked it. A list that does not
+// ask is drawn so, as in 0.4.1, which a test below holds; each list here
+// asks, `data-nd-ring="over"`. Here the options at the list's edges are
 // refused and marked, and the ring is read along all four sides, from corner
 // to corner, and across each marked option at each side it stands at, against
 // the picture at rest, in a list in rows, in one that scrolls itself, in
@@ -1708,6 +1727,7 @@ for (const mode of COLUMN_MODES) {
       for (const dir of ["ltr", "rtl"]) {
         for (const one of REFUSED_LISTS) {
           const { context, page, list } = await columnsAt(browser, { mode, zoom, dir }, one.list);
+          await list.evaluate((el) => el.closest(".nd-option-list").setAttribute("data-nd-ring", "over"));
           if (one.page) await page.addStyleTag({ content: one.page });
           for (const via of ["keyboard", "seat"]) {
             const where = `${one.name}, ${mode}, at ${zoom}, ${dir}, with the ${via}'s focus`;
@@ -1823,7 +1843,10 @@ for (const mode of COLUMN_MODES) {
   test(`a list in columns lays nothing under its ring but under forced colours, in ${mode}`, async ({ browser }) => {
     for (const one of REFUSED_COLUMNS) {
       const { context, page } = await columnsAt(browser, { mode, zoom: 1, dir: "ltr" }, COLUMNS);
-      await page.locator(one.root).evaluate((root) => root.setAttribute("data-nd-layout", "columns"));
+      await page.locator(one.root).evaluate((root) => {
+        root.setAttribute("data-nd-layout", "columns");
+        root.setAttribute("data-nd-ring", "over");
+      });
       const list = page.locator(`${one.root}[data-nd-enhanced] > .nd-option-list-items`);
       await list.evaluate((el, value) => {
         el.scrollIntoView({ block: "center", behavior: "instant" });
@@ -1854,6 +1877,380 @@ for (const mode of COLUMN_MODES) {
       await context.close();
     }
   });
+}
+
+/** The bands of 0.4.1's sheet that reach an option list (`tests/browser/option-list-0.4.1.css`). */
+const V041 = released("option-list-0.4.1.css");
+
+/** The query a page asks for the sheet with 0.4.1's bands in place of the site's. */
+const AS_IN_041 = "nd-as-in-0.4.1";
+
+/**
+ * The lists held to 0.4.1's rules, each as 0.4.1's markup writes it. The list
+ * in columns with its `ring` taken off, a list in groups in columns and a list
+ * in rows, each with its options at its edges refused and marked, which a list
+ * that asks draws its ring over; and a list in rows that asks and holds no
+ * refused option, which nothing it asks for reaches.
+ */
+const UNASKED = [
+  { name: "the list in columns", root: '[data-nd-option-list="leader"]', refuse: true, ask: false },
+  { name: "a list in groups in columns", root: '[data-nd-option-list="group-columns"]', refuse: true, ask: false },
+  { name: "a list in rows", root: '[data-nd-option-list="states"]', refuse: true, ask: false },
+  { name: "a list in rows that asks and holds no refused option", root: '[data-nd-option-list="mixed"]', refuse: false, ask: true },
+];
+
+/** A box of the page's, placed before the list, and a badge it places on an option. */
+const OWN_BEFORE = "own-before";
+const OWN_BADGE = "own-badge";
+
+/**
+ * What a page gives a list it made for 0.4.1, each case on its own: nothing;
+ * a box placed before the list with no z-index over its start, a badge placed
+ * on its first option, a padding and a place of its own on the list's root,
+ * so the badge is placed against the root, and an `::after` of its own on the
+ * listbox, in the flow; and a list that scrolls itself, scrolled, with a
+ * border of the page's.
+ */
+const UNASKED_PAGE = [
+  { what: "nothing of the page's" },
+  {
+    what: "a box placed before it, a badge on an option, its own place and padding and an `::after` of its own",
+    boxes: true,
+    sheet: (root) => `
+      ${root} { position: relative; padding: var(--noctua-space-4); }
+      ${root} > .nd-option-list-items::after { content: "End of the list"; display: block; }
+      .${OWN_BADGE} {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        inline-size: var(--noctua-space-3);
+        block-size: var(--noctua-space-3);
+        background: var(--nc-color-success);
+        forced-color-adjust: none;
+      }
+      .${OWN_BEFORE} { position: absolute; background: var(--nc-color-danger); forced-color-adjust: none; }
+    `,
+  },
+  {
+    what: "a list that scrolls itself, scrolled, with a border of the page's",
+    sheet: (root) => `
+      ${root} > .nd-option-list-items {
+        max-block-size: var(--noctua-space-24);
+        overflow: auto;
+        border: var(--noctua-border-strong) solid var(--nc-color-border);
+      }
+    `,
+  },
+];
+
+/**
+ * Gives the list what `one` of `UNASKED_PAGE` says, and returns a way to take
+ * it off again. Every element of the list and the page's own boxes is named
+ * for the comparison, so what a pointer hits is told apart by name.
+ */
+async function givePage(page, list, root, one, ask) {
+  const sheet = one.sheet ? await page.addStyleTag({ content: one.sheet(root) }) : null;
+  await list.evaluate(
+    (el, [boxes, before, badge, asks]) => {
+      const holder = el.closest(".nd-option-list");
+      if (asks) holder.setAttribute("data-nd-ring", "over");
+      else holder.removeAttribute("data-nd-ring");
+      if (boxes) {
+        const own = document.createElement("div");
+        own.className = before;
+        holder.before(own);
+        const mark = document.createElement("span");
+        mark.className = badge;
+        el.querySelector(".nd-option-item").append(mark);
+      }
+      [holder, ...holder.querySelectorAll("*")].forEach((one, index) => one.setAttribute("data-ab", `list ${index}`));
+      const own = document.querySelector(`.${before}`);
+      if (own) own.setAttribute("data-ab", "the page's box");
+    },
+    [Boolean(one.boxes), OWN_BEFORE, OWN_BADGE, ask],
+  );
+  return async () => {
+    await list.evaluate(
+      (el, [before, badge]) => {
+        const holder = el.closest(".nd-option-list");
+        document.querySelector(`.${before}`)?.remove();
+        holder.querySelector(`.${badge}`)?.remove();
+        for (const one of document.querySelectorAll("[data-ab]")) one.removeAttribute("data-ab");
+        el.scrollTop = 0;
+        el.scrollLeft = 0;
+      },
+      [OWN_BEFORE, OWN_BADGE],
+    );
+    if (sheet) await sheet.evaluate((tag) => tag.remove());
+  };
+}
+
+/**
+ * Places the page's box before the list over its start, from its top to a
+ * third of its height and a third of its width, and reads what the page draws
+ * and hits there: the boxes of the list's root, its listbox, every option and
+ * group, the page's box and its badge, and what the badge is placed against;
+ * where each of them stands in paint (its place, z-index and isolation, and
+ * the listbox's `::after`); and what a pointer hits at each point of a grid
+ * over the clip, at the middle of the page's box and of the badge.
+ */
+async function readUnasked(list, clip) {
+  return list.evaluate(
+    (el, [before, badge, area]) => {
+      const holder = el.closest(".nd-option-list");
+      const box = el.getBoundingClientRect();
+      const own = document.querySelector(`.${before}`);
+      if (own) {
+        own.style.left = "0";
+        own.style.top = "0";
+        const origin = own.getBoundingClientRect();
+        const rtl = getComputedStyle(el).direction === "rtl";
+        const wide = box.width / 3;
+        own.style.left = `${(rtl ? box.right - wide : box.left) - origin.left}px`;
+        own.style.top = `${box.top - origin.top}px`;
+        own.style.width = `${wide}px`;
+        own.style.height = `${box.height / 3}px`;
+      }
+      const rect = (one) => {
+        const r = one.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height].map((length) => Math.round(length * 1000) / 1000);
+      };
+      const named = (one) => one?.closest?.("[data-ab]")?.getAttribute("data-ab") ?? one?.tagName ?? "nothing";
+      const parts = [holder, ...holder.querySelectorAll("*"), ...(own ? [own] : [])];
+      const mark = holder.querySelector(`.${badge}`);
+      const points = [];
+      for (let i = 0; i < 9; i += 1) {
+        for (let j = 0; j < 7; j += 1) {
+          points.push([area.x + ((i + 0.5) * area.width) / 9, area.y + ((j + 0.5) * area.height) / 7]);
+        }
+      }
+      for (const one of [own, mark]) {
+        if (!one) continue;
+        const r = one.getBoundingClientRect();
+        points.push([(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
+      }
+      const after = getComputedStyle(el, "::after");
+      return {
+        boxes: Object.fromEntries(parts.map((one) => [named(one), rect(one)])),
+        against: mark ? named(mark.offsetParent) : null,
+        paint: Object.fromEntries(
+          parts.map((one) => {
+            const style = getComputedStyle(one);
+            return [named(one), [style.position, style.zIndex, style.isolation, style.transform].join(" ")];
+          }),
+        ),
+        after: [after.content, after.position, after.display, after.outlineStyle, after.outlineWidth].join(" "),
+        hits: points.map(([x, y]) => `${Math.round(x)},${Math.round(y)}: ${named(document.elementFromPoint(x, y))}`),
+      };
+    },
+    [OWN_BEFORE, OWN_BADGE, clip],
+  );
+}
+
+// A LIST THAT DOES NOT ASK FOR ITS RING OVER WHAT IT HOLDS IS DRAWN BY 0.4.1'S
+// RULES. Drawing the ring over what the list holds placed the focused list in
+// columns, which changed what 0.4.1 drew around it: a box of the page's placed
+// before it with no z-index was drawn under it and lost its clicks to it, a
+// badge on an option was placed against it and moved, its own `::after` was
+// taken for the box and left the flow, and a list that scrolls itself, or has
+// a border of the page's, drew the ring where it stood. And laying a refused
+// option under the ring changed the same in rows. A patch release draws
+// 0.4.1's markup as 0.4.1 drew it, so both are asked for with `ring`, and a
+// list that does not ask is drawn by 0.4.1's rules.
+//
+// SO THE SITE'S SHEET IS HELD TO 0.4.1'S, on the same page and the same
+// markup: a list is read with the sheet the site serves, and again with each
+// band of `tests/browser/option-list-0.4.1.css` put in place of the band of
+// the same name, and the picture of the list and what is around it, pixel for
+// pixel, what a pointer hits over it, every box of the list and of the page's
+// boxes, what the badge is placed against, and the place, z-index, isolation
+// and transform of every part of the list and its listbox's `::after` are the
+// same. With the list's options at its edges marked by the keyboard, a second
+// seat and the pointer, refused where the list holds refused options, with the
+// keyboard's focus and a seat's, in both directions, in light, dark and forced
+// colours, at a zoom of 1 and of 1.5 said, with each case of `UNASKED_PAGE`.
+// And a list in rows that asks and holds no refused option is drawn so too.
+//
+// AND NO OTHER BAND REACHES THE LIST, or one that changed since 0.4.1 would
+// be in both sheets and in neither comparison: a rule of every other band,
+// its pseudo-element taken off, matches nothing the list holds, with the
+// focus and its options marked. A band that comes to reach it is copied from
+// 0.4.1's sheet into `tests/browser/option-list-0.4.1.css`.
+//
+// AND THE COMPARISON SEES WHAT ASKING CHANGES: the same lists, asking, are
+// read with the site's sheet, and each but the list in rows that holds no
+// refused option is drawn otherwise than 0.4.1 drew it in some case; in
+// columns the box placed before the list is drawn under it and loses its
+// clicks to it, and the badge is placed against the listbox.
+for (const mode of COLUMN_MODES) {
+  for (const zoom of COLUMN_ZOOMS) {
+    test(`a list that does not ask for its ring over what it holds is drawn by 0.4.1's rules, in ${mode}, at a zoom of ${zoom}`, async ({
+      browser,
+    }) => {
+      test.setTimeout(240_000);
+      const { served, named, released: as041 } = servedAndReleased(V041);
+      for (const name of V041.keys()) {
+        expect(
+          named.map(([one]) => one),
+          `the site's sheet has no band from ${name}`,
+        ).toContain(name);
+      }
+      expect(as041, "0.4.1's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+      const others = named.filter(([name]) => !V041.has(name)).map(([name, text]) => [name, text]);
+      for (const dir of ["ltr", "rtl"]) {
+        const { context, page } = await columnsAt(browser, { mode, zoom, dir });
+        // Which options each list's markup refuses, put back before each read.
+        await page.evaluate((roots) => {
+          window.__ndRefusedAtFirst = roots.map((root) =>
+            [...document.querySelectorAll(`${root} .nd-option-item`)].map((one) => one.getAttribute("aria-disabled")),
+          );
+        }, UNASKED.map((one) => one.root));
+        let asked = 0;
+        await page.route(
+          (address) => address.searchParams.has(AS_IN_041),
+          (route) => {
+            asked += 1;
+            return route.fulfill({ status: 200, contentType: "text/css", body: as041 });
+          },
+        );
+        /** Links the sheet with 0.4.1's bands, or the site's own, and waits for it. */
+        const link = (as) =>
+          page.evaluate(
+            ([on, query]) => {
+              const sheet = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+                new URL(one.href).pathname.endsWith("/components.css"),
+              );
+              if (!sheet) throw new Error("the page links no components.css");
+              const to = new URL(sheet.href);
+              if (on) to.searchParams.set(query, "");
+              else to.searchParams.delete(query);
+              if (to.href === sheet.href) return null;
+              return new Promise((done, fail) => {
+                sheet.addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(done)), { once: true });
+                sheet.addEventListener("error", () => fail(new Error(`${to.href} did not load`)), { once: true });
+                sheet.href = to.href;
+              });
+            },
+            [as, AS_IN_041],
+          );
+        const reads = { served: new Map(), asked: new Map(), released: new Map() };
+        const reached = new Set();
+        let matched = 0;
+        for (const pass of ["served", "asked", "released"]) {
+          await link(pass === "released");
+          for (const one of UNASKED) {
+            const list = page.locator(`${one.root}[data-nd-enhanced] > .nd-option-list-items`);
+            await expect(list, `${one.name}: the list`).toHaveCount(1);
+            const asks = one.ask || pass === "asked";
+            for (const it of UNASKED_PAGE) {
+              const takeOff = await givePage(page, list, one.root, it, asks);
+              for (const via of ["keyboard", "seat"]) {
+                const where = `${one.name}, ${it.what}, ${dir}, with the ${via}'s focus`;
+                await page.evaluate(() => document.activeElement?.blur());
+                await list.evaluate((el, attribute) => el.removeAttribute(attribute), FOCUS);
+                await list.evaluate((el, index) => {
+                  const atFirst = window.__ndRefusedAtFirst[index];
+                  [...el.querySelectorAll(".nd-option-item")].forEach((option, at) => {
+                    if (atFirst[at] === null) option.removeAttribute("aria-disabled");
+                    else option.setAttribute("aria-disabled", atFirst[at]);
+                  });
+                }, UNASKED.indexOf(one));
+                await focusColumns(page, list, via);
+                const marked = await (one.refuse ? markRefused(list) : markColumns(list)).catch((error) => {
+                  throw new Error(`${pass}, ${where}: ${error.message}`);
+                });
+                const clip = {
+                  x: marked.clip.x - 8,
+                  y: marked.clip.y - 8,
+                  width: marked.clip.width + 16,
+                  height: marked.clip.height + 16,
+                };
+                const read = await readUnasked(list, clip);
+                read.shot = await page.screenshot({ clip });
+                reads[pass].set(where, read);
+                if (pass === "served" && !it.sheet) {
+                  // WHAT ELSE REACHES THE LIST, marked and with the focus.
+                  const seen = await list.evaluate((el, bands) => {
+                    const holder = el.closest(".nd-option-list");
+                    const parts = [holder, ...holder.querySelectorAll("*")];
+                    const found = [];
+                    let asked = 0;
+                    for (const [band, text] of bands) {
+                      const sheet = new CSSStyleSheet();
+                      sheet.replaceSync(text);
+                      const walk = (rules) => {
+                        for (const rule of rules) {
+                          if (rule.selectorText !== undefined) {
+                            const selector = rule.selectorText.replace(/::[\w-]+(?:\([^()]*\))?/g, "");
+                            if (selector.trim() !== "") {
+                              asked += 1;
+                              for (const part of parts) {
+                                let hit = false;
+                                try {
+                                  hit = part.matches(selector);
+                                } catch {
+                                  found.push(`${band}: \`${selector}\` cannot be asked`);
+                                }
+                                if (hit) found.push(`${band}: \`${selector}\` reaches ${part.getAttribute("class") || part.tagName}`);
+                              }
+                            }
+                          }
+                          if (rule.cssRules) walk(rule.cssRules);
+                        }
+                      };
+                      walk(sheet.cssRules);
+                    }
+                    return { found: [...new Set(found)], asked };
+                  }, others);
+                  for (const one of seen.found) reached.add(`${where}: ${one}`);
+                  matched += seen.asked;
+                }
+              }
+              await takeOff();
+            }
+          }
+        }
+        await link(false);
+        expect([...reached].slice(0, 20), `a band not in option-list-0.4.1.css reaches a list (${reached.size})`).toEqual([]);
+        expect(matched, "no rule of another band was asked").toBeGreaterThan(1000);
+        expect(asked, "the sheet with 0.4.1's bands was not loaded").toBe(1);
+
+        /** What two reads of one list differ in, but its picture. */
+        const differences = (one, two) =>
+          ["boxes", "against", "paint", "after", "hits"].filter((key) => JSON.stringify(one[key]) !== JSON.stringify(two[key]));
+        for (const [where, now] of reads.served) {
+          const then = reads.released.get(where);
+          const at = `${mode}, at ${zoom}, ${where}`;
+          for (const key of differences(now, then)) {
+            expect(now[key], `${at}: its ${key}, as 0.4.1's rules draw it`).toEqual(then[key]);
+          }
+          expect(await differing(page, now.shot, then.shot), `${at}: the pixels that differ from 0.4.1's`).toBe(0);
+        }
+        // AND ASKING IS SEEN.
+        for (const one of UNASKED.filter((list) => !list.ask)) {
+          let seen = 0;
+          for (const [where, now] of reads.asked) {
+            if (!where.startsWith(`${one.name},`)) continue;
+            const then = reads.released.get(where);
+            if (differences(now, then).length > 0 || (await differing(page, now.shot, then.shot)) > 0) seen += 1;
+          }
+          expect(seen, `${mode}, at ${zoom}, ${dir}: ${one.name}, asking, is drawn as 0.4.1 drew it, so this asks nothing`).toBeGreaterThan(0);
+        }
+        if (mode !== "forced") {
+          for (const one of UNASKED.filter((list) => !list.ask && list.root !== '[data-nd-option-list="states"]')) {
+            for (const via of ["keyboard", "seat"]) {
+              const where = `${one.name}, ${UNASKED_PAGE[1].what}, ${dir}, with the ${via}'s focus`;
+              const now = reads.asked.get(where);
+              const then = reads.released.get(where);
+              expect(now.hits, `${where}: asking, the box before the list still takes its clicks, so this asks nothing`).not.toEqual(then.hits);
+              expect(now.against, `${where}: asking, the badge is placed against what 0.4.1 placed it, so this asks nothing`).not.toEqual(then.against);
+            }
+          }
+        }
+        await context.close();
+      }
+    });
+  }
 }
 
 // A PAGE'S RULE FOR WHATEVER HAS THE FOCUS STILL PLACES A REGION'S RING, as in

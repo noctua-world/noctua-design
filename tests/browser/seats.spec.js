@@ -912,10 +912,14 @@ const UNSEEN = [
   // No example holds a `Lineage` card that is a link.
   "a.nd-lineage-card:hover",
   "a.nd-lineage-card:focus-visible",
-  // No example refuses an option of a list in columns, which lays it under the
-  // ring only under forced colours. `focus.spec.js` refuses one, and reads it.
-  ':where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
-  ':where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
+  // No example of a list that asks for its ring over what it holds refuses an
+  // option, which such a list lays under its ring: in rows, and in columns
+  // under forced colours. `focus.spec.js` refuses and marks them, and reads
+  // the ring across them.
+  ':where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
+  ':where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
+  ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
+  ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
 ];
 
 /**
@@ -961,15 +965,6 @@ const BLIND = [
   // sheet's rule for the bare state draws the same outline in the same place.
   // `focus.spec.js` reads it off the box, over slides placed and dimmed.
   ".nd-carousel-track:focus-visible",
-  // A refused option, or the group that holds one, laid under the ring of the
-  // focused list. Its opacity lifts it over the ring, and what it then hid was
-  // its fill and its bar, which outside forced colours only a mark draws: the
-  // keyboard's, a seat's or the pointer's. The sweeps focus the list and leave
-  // the refused option unmarked, so laid down or not it is drawn in the same
-  // pixels.
-  // `focus.spec.js` marks one at each edge of the list and reads the ring
-  // across it.
-  ':where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
   // THE REST OF THIS LIST IS ONE REASON SIX TIMES: the selector stands in its
   // rule beside the same element at rest, and that one draws every declaration
   // whether the pointer is there or not. The hover half is written for its

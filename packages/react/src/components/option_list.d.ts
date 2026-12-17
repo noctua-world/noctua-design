@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 
 export type OptionListLayout = "rows" | "columns";
+export type OptionListRing = "outline" | "over";
 export type OptionListSize = "small" | "medium" | "large";
 
 export interface OptionListProps {
@@ -18,6 +19,8 @@ export interface OptionListProps {
   layout?: OptionListLayout;
   /** Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short. */
   fit?: boolean;
+  /** How the ring of the focused list is drawn. `outline` is the list's own, which its columns and a disabled option can hide. `over` draws it whole, and a focused list in columns is then placed, over boxes the page placed before it. */
+  ring?: OptionListRing;
   /** The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum. */
   size?: OptionListSize;
   /** Whether the list is a tab stop. Turn it off where another control keeps the focus and names this list in `aria-controls`. That control's arrow keys then move through the options. */

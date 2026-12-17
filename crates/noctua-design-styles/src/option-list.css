@@ -55,66 +55,79 @@
   column-gap: var(--noctua-space-6);
 }
 
-/* IN COLUMNS, WITH THE FOCUS, THE RING IS A BOX DRAWN OVER WHAT THE LIST HOLDS.
+/* THE RING OVER WHAT THE LIST HOLDS, WHERE THE LIST ASKS FOR IT.
  *
- * WebKit paints what a box lays out in columns over an outline drawn inside
- * that box. In WebKitGTK 2.52, at 96, 144 and 168 dots an inch and with the
- * page's zoom said, the ring of a focused list in columns was cut by the
- * active row's fill across the top of the first column, by its bar down the
- * start and by a hovered row's fill, in both modes and both directions, where
- * Chromium draws the ring over them. A list in rows, a tree and a region that
- * scrolls what it holds were drawn whole there, but for a box that lifts itself
- * in them, which both engines paint over an outline inside the box that holds
- * it: a refused option, which its opacity lifts, is one. The box below draws
- * the ring over it too, so it is laid under the ring only where no box is
- * drawn: in rows, and in columns under forced colours (below).
+ * The ring of a focused list is its own outline, drawn inside its box
+ * (`base.css`), and two engines paint things the list holds over an outline
+ * inside it. WebKit paints what a box lays out in columns over it: in
+ * WebKitGTK 2.52, at 96, 144 and 168 dots an inch and with the page's zoom
+ * said, the ring of a focused list in columns was cut by the active row's fill
+ * across the top of the first column, by its bar down the start and by a
+ * hovered row's fill, in both modes and both directions, where Chromium draws
+ * the ring over them. And both engines paint a box the list lifts over it: a
+ * refused option, which its opacity lifts, drew its fill and its bar over the
+ * ring at half strength wherever it stood at an edge (below).
  *
- * So the ring is drawn by a box laid over the list, last of what it holds,
- * which both engines paint over the rows. The box draws the list's own
- * outline, `outline: inherit`, so a page's ring for the list is the ring: its
- * colour, style and offset reach the box, and its `outline: none` takes the
- * ring away. The list keeps that outline and gives it no width, and the box
- * draws it at the width the rule for the focus draws a ring at (`base.css`).
- * So the ring is drawn once, in the list's place, colour and corners, and
- * Chromium draws the same pixels as without the box, at every zoom. Drawn
- * twice, the list's and the box's, its soft edges at a fractional zoom were
- * drawn darker. Nothing the list holds changes: the list's colour is not
- * touched, so a page's own row, a border in `currentColor` and a column rule
- * the page gives no colour are drawn as at rest. A page's width for the
- * list's outline is not the box's: it draws the list's own outline again,
- * under the box's, which keeps the width of the rule for the focus.
+ * DRAWING THE RING OVER THEM CHANGES WHAT 0.4.1 DREW AROUND THE LIST, in
+ * paint order, in what a pointer hits and in what a box is placed against, as
+ * each block below says, so a list asks for it: `ring` writes
+ * `data-nd-ring="over"`, and every rule here asks for that attribute. A list
+ * that does not ask is drawn by 0.4.1's rules alone, its ring cut as it was
+ * there, and `focus.spec.js` holds it to the bands of 0.4.1's sheet that reach
+ * it (`tests/browser/option-list-0.4.1.css`), in pixels, in what a pointer
+ * hits and in what a box is placed against.
+ *
+ * IN COLUMNS, WITH THE FOCUS, THE RING IS A BOX LAID OVER THE LIST, last of
+ * what it holds, which both engines paint over the rows, and over a refused
+ * option as over the rest. The box draws the list's own outline,
+ * `outline: inherit`, so a page's ring for the list is the ring: its colour,
+ * style and offset reach the box, and its `outline: none` takes the ring away.
+ * The list keeps that outline and gives it no width, and the box draws it at
+ * the width the rule for the focus draws a ring at (`base.css`). So the ring
+ * is drawn once, in the list's place, colour and corners, and Chromium draws
+ * the same pixels as without the box, at every zoom. Drawn twice, the list's
+ * and the box's, its soft edges at a fractional zoom were drawn darker.
+ * Nothing the list holds changes: the list's colour is not touched, so a
+ * page's own row, a border in `currentColor` and a column rule the page gives
+ * no colour are drawn as at rest. A page's width for the list's outline is
+ * not the box's: it draws the list's own outline again, under the box's,
+ * which keeps the width of the rule for the focus.
  *
  * The box takes no pointer, so a press reaches the option under it, and no
  * z-index, so it is painted in the order of the page and over nothing the
- * list does not hold. Only in columns and only with the focus, so every other
- * list and this one at rest are 0.4.0's. Not under forced colours: Chromium
- * draws the ring there in a colour of its own, which the box drew again in
- * another, and WebKitGTK, which matches `forced-colors: none`, forces none.
+ * list does not hold. Only with the focus, so the list at rest is 0.4.1's.
+ * Not under forced colours: Chromium draws the ring there in a colour of its
+ * own, which the box drew again in another, and WebKitGTK, which matches
+ * `forced-colors: none`, forces none. There a refused option is laid under
+ * the ring instead (below).
  *
- * THE LIST IS PLACED WHILE IT HAS THE FOCUS, so the box is laid over it, at the
- * weight of the state alone, as a region's ring is (`base.css`): a page's own
- * place for the list, linked after these sheets, wins, and one in a layer loses
- * while the list has the focus. Nothing else lays a box over it: WebKit paints
- * the columns over the list's own outline whatever else the list is given, an
- * `overflow` or an `isolation` included; a box laid where the list stands is
- * placed against the list; and whatever makes the list what a box is placed
- * against, a place, a transform or a containment, paints the list with the
- * placed boxes, as the place does. Placed, it is painted with the placed boxes,
- * in the order of the page: a box of the page's placed before it with no
- * z-index, a header that sticks or an overlay, is drawn under the focused list
- * and loses its clicks to it, and a box placed inside it is placed against it.
- * A page that keeps it in the flow, `position: static`, leaves the box placed
- * against what holds the list. And a box laid over the list scrolls with what
- * it holds and stands inside its border: a list that scrolls itself draws the
- * ring where the list stood before it scrolled, and one the page gives a border
- * draws it inside the border, where the list's own outline lay over it. */
+ * WHAT A LIST IN COLUMNS THAT ASKS TAKES ON WHILE IT HAS THE FOCUS. The list is
+ * placed, so the box is laid over it, at the weight of the state alone, as a
+ * region's ring is (`base.css`): a page's own place for the list, linked after
+ * these sheets, wins, and one in a layer loses while the list has the focus.
+ * Nothing cheaper lays a box over it: WebKit paints the columns over the
+ * list's own outline whatever else the list is given, an `overflow` or an
+ * `isolation` included; a box laid where the list stands is placed against
+ * the list; and whatever makes the list what a box is placed against, a
+ * place, a transform or a containment, paints the list with the placed boxes,
+ * as the place does. Placed, it is painted with the placed boxes, in the
+ * order of the page: a box of the page's placed before it with no z-index, a
+ * header that sticks or an overlay, is drawn under the focused list and loses
+ * its clicks to it, and a box placed inside it, a badge on an option, is
+ * placed against it and moves there as the focus arrives. A page that keeps it
+ * in the flow, `position: static`, leaves the box placed against what holds
+ * the list. A box laid over the list scrolls with what it holds and stands
+ * inside its border: a list that scrolls itself draws the ring where the list
+ * stood before it scrolled, and one the page gives a border draws it inside
+ * the border, where the list's own outline lay over it. And a page's own
+ * `::after` on the listbox is the box's while the list has the focus. */
 @media (forced-colors: none) {
-  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
     position: relative;
     outline-width: 0;
   }
 
-  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus])::after {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus])::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -213,7 +226,8 @@
   opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */
 }
 
-/* A REFUSED OPTION IS LAID UNDER THE RING OF THE LIST THAT HAS THE FOCUS.
+/* A REFUSED OPTION IS LAID UNDER THE RING OF A LIST THAT ASKS FOR ITS RING
+ * OVER WHAT IT HOLDS, while that list has the focus.
  *
  * Its opacity lifts it, and both engines paint a lifted box after an outline
  * drawn inside the box that holds it (`base.css`). So the fill and the bar of
@@ -223,60 +237,64 @@
  * or last; in columns under forced colours, where no box draws the ring. Under
  * forced colours its bar did so marked or not. In Chromium and in WebKitGTK
  * 2.52, light and dark, both directions, at a zoom of 1 and 1.5 said. The
- * ring then stood at 1.8:1 against a light page, where it stands at 3:1.
+ * ring then stood at 1.8:1 against a light page, where it stands at 3:1. A
+ * list that does not ask, `ring` left at `outline`, is drawn so, as in 0.4.1.
  *
- * So while a list that holds one has the focus, the list is a stacking context
- * of its own, `isolation`, and what it holds directly that is or holds a
- * refused option, the option or its group, is laid under the rest of what the
- * list draws, `z-index: -1`, which is under its ring. The option is dimmed as
- * it was, and its group is laid down whole, so a fill a page gives the group
- * or its rows is still drawn under the option and not over it. The list draws
- * its own outline, so a page's ring for the list, a list that scrolls itself
- * and one the page gives a border are drawn as without this, where a box laid
- * over the list drew the ring where a list that scrolls itself stood before it
- * scrolled; and Chromium's own ring under forced colours is drawn over the
- * option, in the colour it is drawn in elsewhere. A press and a pointer reach
- * the option as before in a list in rows, in both engines.
+ * So while a list that asks and holds one has the focus, the list is a
+ * stacking context of its own, `isolation`, and what it holds directly that is
+ * or holds a refused option, the option or its group, is laid under the rest of
+ * what the list draws, `z-index: -1`, which is under its ring. The option is
+ * dimmed as it was, and its group is laid down whole, so a fill a page gives
+ * the group or its rows is still drawn under the option and not over it. The
+ * list draws its own outline, so a page's ring for the list, a list that
+ * scrolls itself and one the page gives a border are drawn as without this,
+ * where the box a list in columns is drawn with (above) draws the ring where a
+ * list that scrolls itself stood before it scrolled; and Chromium's own ring
+ * under forced colours is drawn over the option, in the colour it is drawn in
+ * elsewhere. A press and a pointer reach the option as before in a list in
+ * rows, in both engines. A list in rows that asks and holds no refused option
+ * has nothing laid down, and is drawn as one that does not ask.
  *
  * NOT IN COLUMNS, BUT UNDER FORCED COLOURS. WebKit hit-tests nothing laid under
  * what a box lays out in columns: in WebKitGTK 2.52 a press on an option laid
- * down, and on every option of a group laid down, landed on the list, so it
- * chose nothing, and the option took no hover, where 0.4.1 chose it. A list in
- * columns needs nothing laid down there: the box drawn over it while it has
- * the focus (above) draws the ring over a refused option as over the rest, a
- * placed box painted after the option in the order of the page. So a list in
- * columns is laid down only under forced colours, where no box is drawn, and
- * where Chromium hit-tests what is laid down and WebKitGTK, which forces no
- * colours, never draws it. A list in columns is the system's: one whose root
- * says `data-nd-layout="columns"`, as the rule that lays it out asks.
+ * down, and on every option of a group laid down, enabled ones too, landed on
+ * the list, so it chose nothing, and the option took no hover, where 0.4.1
+ * chose it. A list in columns needs nothing laid down there: the box drawn
+ * over it while it has the focus (above) draws the ring over a refused option
+ * as over the rest, a placed box painted after the option in the order of the
+ * page. So a list in columns is laid down only under forced colours, where no
+ * box is drawn, and where Chromium hit-tests what is laid down and WebKitGTK,
+ * which forces no colours, never draws it. A list in columns is the system's:
+ * one whose root says `data-nd-layout="columns"`, as the rule that lays it out
+ * asks.
  *
- * Only while a list that holds a refused option has the focus, and at the
- * weight of the state alone, so a page's own rule for the list, linked after
- * these sheets, decides. What it costs then: the list is painted with the
- * placed boxes, so a box of the page's placed before it with no z-index, a
- * header that sticks, is drawn under it and loses its clicks to it; a z-index
- * a page gives a box inside the list orders it inside the list; a box placed
- * inside what is laid under is placed against it; and the list is drawn as a
- * picture of its own, so in a list that scrolls itself or over a fill of the
- * page's a pixel of the refused option may be a level off in a channel, and
- * at a zoom that is not whole the smoothed edge of its fill or its bar may
- * fall a device pixel over, neither of which is a colour or a place anyone
- * sees. Its words are drawn as without this, which `focus.spec.js` holds. */
-:where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+ * WHAT A LIST THAT ASKS TAKES ON while it holds a refused option and has the
+ * focus, at the weight of the state alone, so a page's own rule for the list,
+ * linked after these sheets, decides: the list is painted with the placed
+ * boxes, so a box of the page's placed before it with no z-index, a header
+ * that sticks, is drawn under it and loses its clicks to it; a z-index a page
+ * gives a box inside the list orders it inside the list; a box placed inside
+ * what is laid under is placed against it; and the list is drawn as a picture
+ * of its own, so in a list that scrolls itself or over a fill of the page's a
+ * pixel of the refused option may be a level off in a channel, and at a zoom
+ * that is not whole the smoothed edge of its fill or its bar may fall a device
+ * pixel over, neither of which is a colour or a place anyone sees. Its words
+ * are drawn as without this, which `focus.spec.js` holds. */
+:where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
   isolation: isolate;
 }
 
-:where(.nd-option-list-items:not(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items):has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+:where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
   position: relative;
   z-index: -1;
 }
 
 @media (forced-colors: active) {
-  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
     isolation: isolate;
   }
 
-  :where(.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
     position: relative;
     z-index: -1;
   }

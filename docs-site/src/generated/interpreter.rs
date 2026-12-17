@@ -37,16 +37,16 @@ use noctua_design::components::{
     LineageTilt, LineageView, Link, LinkTone, List, ListItem, ListKind, ListMarker, ListSpacing,
     Log, LogLine, Mark, MatchText, Menu, MenuItem, MenuPlacement, MessageBar, MessageBarLive,
     MessageBarPresentation, Meter, MeterSize, NumberInput, NumberInputSize, NumberInputStepping,
-    OptionGroup, OptionItem, OptionList, OptionListLayout, OptionListSize, OtpField, OtpFieldKind,
-    OtpFieldSize, Pagination, PaginationSize, PaginationSpread, Paragraph, ParagraphSize,
-    ParagraphTone, Popover, PopoverPlacement, Progress, ProgressSize, Prompt, Prose, ProseMeasure,
-    Radio, RadioSize, Rating, RatingSize, Search, SearchGroup, SearchPresentation, SearchResult,
-    SearchSize, Segmented, SegmentedAppearance, SegmentedFill, SegmentedItem, SegmentedOrientation,
-    SegmentedSelection, SegmentedShape, SegmentedSize, Select, SelectGroup, SelectOption,
-    SelectSize, Slider, SliderSize, SliderTone, Split, SplitCollapse, SplitHandle, SplitPane,
-    SplitPaneSide, Strong, Swatch, SwatchShape, SwatchSize, Switch, SwitchSize, Tab, TabPanel,
-    Table, TableCell, TableCellAggregate, TableCellAggregateOver, TableCellAlign, TableCellWrap,
-    TableColumn, TableColumnSortAs, TableColumnWidth, TableDensity, TableHeaderCell,
+    OptionGroup, OptionItem, OptionList, OptionListLayout, OptionListRing, OptionListSize,
+    OtpField, OtpFieldKind, OtpFieldSize, Pagination, PaginationSize, PaginationSpread, Paragraph,
+    ParagraphSize, ParagraphTone, Popover, PopoverPlacement, Progress, ProgressSize, Prompt, Prose,
+    ProseMeasure, Radio, RadioSize, Rating, RatingSize, Search, SearchGroup, SearchPresentation,
+    SearchResult, SearchSize, Segmented, SegmentedAppearance, SegmentedFill, SegmentedItem,
+    SegmentedOrientation, SegmentedSelection, SegmentedShape, SegmentedSize, Select, SelectGroup,
+    SelectOption, SelectSize, Slider, SliderSize, SliderTone, Split, SplitCollapse, SplitHandle,
+    SplitPane, SplitPaneSide, Strong, Swatch, SwatchShape, SwatchSize, Switch, SwitchSize, Tab,
+    TabPanel, Table, TableCell, TableCellAggregate, TableCellAggregateOver, TableCellAlign,
+    TableCellWrap, TableColumn, TableColumnSortAs, TableColumnWidth, TableDensity, TableHeaderCell,
     TableHeaderCellAlign, TableHeaderCellScope, TableHeaderCellSort, TableHeaderCellWrap,
     TableHeight, TableLayout, TableRow, TableRowEmphasis, TableRowSelect, TableRules, TableSection,
     TableSectionKind, TableWidth, Tabs, TabsActivation, TabsAppearance, TabsFill, TabsOrientation,
@@ -2848,6 +2848,9 @@ fn option_list(
         )
         .unwrap_or_default();
     let fit_ = scope.flag(props, "fit").unwrap_or(false);
+    let ring_ = scope
+        .pick(props, "ring", &OptionListRing::ALL, OptionListRing::as_str)
+        .unwrap_or_default();
     let size_ = scope
         .pick(props, "size", &OptionListSize::ALL, OptionListSize::as_str)
         .unwrap_or_default();
@@ -2861,6 +2864,7 @@ fn option_list(
             label: label_,
             layout: layout_,
             fit: fit_,
+            ring: ring_,
             size: size_,
             focusable: focusable_,
             empty_label: empty_label_,

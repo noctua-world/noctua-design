@@ -9467,6 +9467,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentOptionListPropFitDoc,
             },
             DocProp {
+                name: "ring",
+                kind: "enum",
+                values: &["outline", "over"],
+                elements: &[],
+                default: Some("outline"),
+                attribute: Some("data-nd-ring"),
+                required: false,
+                variants: false,
+                specimen: None,
+                doc: Key::ComponentOptionListPropRingDoc,
+            },
+            DocProp {
                 name: "size",
                 kind: "enum",
                 values: &["small", "medium", "large"],
