@@ -737,18 +737,21 @@ zoom of 1.75, a query at `30rem` switched at 840 of the page's pixels and one at
 under 0.75 at 360 and 480. Chromium reads the `rem` at the reader's own font size, so a query
 restated in pixels for every page would stop following it. **So each rule in a width query in `rem`
 is written twice**, in a component stylesheet: in the query as 0.4.1 wrote it, each selector ending
-in `:where(:not([data-nd-page-zoom] *))`, so a page that says nothing reads 0.4.1's queries, its
+in `:where(:not([data-nd-page-zoom] *))`, or writing it directly before the pseudo-element it names
+(`.x:where(…)::after`, never `.x::after:where(…)`: a pseudo-class after a pseudo-element matches
+nothing, in Chromium and in WebKit), so a page that says nothing reads 0.4.1's queries, its
 reader's font size included, and a page that says its zoom never does; and directly after that block
 its twin, the same at-rules with the breakpoint in pixels, sixteen to the `rem` (`480px`, `768px`),
 and the same rules in the same order with `:where([data-nd-page-zoom] *)` in place, declaring the
 same. Both weigh nothing, so neither moves a rule in the cascade, and the twin stands where its
-block does. `gates::zoom_twin` refuses a block without its whole twin directly after it, and a query
-in pixels that is no twin. **What it costs a page that says its zoom**: its breakpoints are at
-sixteen pixels to the `rem`, whatever font size a reader sets, since such a page takes its zoom for
-that, and the attribute is read on any element around a component, as a glyph reads it; a component
-in a shadow root, where an attribute outside it is not around it to a selector, reads the block in
-`rem`, as on a page that says nothing. `breakpoints.spec.js` holds a page that says nothing to
-0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand of every part a width query
+block does. `gates::zoom_twin` refuses a block without its whole twin directly after it, a selector
+that does not write the suffix there, and a query in pixels that is no twin. **What it costs a page
+that says its zoom**: its breakpoints are at sixteen pixels to the `rem`, whatever font size a
+reader sets, since such a page takes its zoom for that, and the attribute is read on any element
+around a component, as a glyph reads it; a component in a shadow root, where an attribute outside
+it is not around it to a selector, reads the block in `rem`, as on a page that says nothing.
+`breakpoints.spec.js` holds a page that says nothing to 0.4.1's bands
+(`tests/browser/breakpoints-0.4.1.css`), every longhand of every part a width query
 reaches, switching at 30 and 48 times a reader's font size of 12, 16 and 20 pixels, and a page that
 says its zoom to switching at 480 and 768 at each of them. The suite runs no WebKit: in WebKitGTK
 2.52, read by hand at a zoom of 0.75, 1, 1.5 and 1.75, a page that says its zoom switched at 480 and

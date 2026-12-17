@@ -2007,6 +2007,59 @@ fn selector_list(selector: &str) -> Vec<&str> {
     parts
 }
 
+/// The pseudo-elements CSS 2 wrote with one colon, which a selector may still
+/// write so.
+const ONE_COLON_PSEUDO_ELEMENTS: [&str; 4] = ["before", "after", "first-line", "first-letter"];
+
+/// A selector split where its pseudo-element begins: what comes before it,
+/// and the pseudo-element with whatever follows it, empty when it names none.
+/// A pseudo-element begins at the first `::` outside any bracket or string, or
+/// at one of [`ONE_COLON_PSEUDO_ELEMENTS`] written with one colon.
+fn pseudo_element(selector: &str) -> (&str, &str) {
+    let (mut round, mut square, mut quote, mut escaped) = (0usize, 0usize, None, false);
+    for (at, here) in selector.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match (quote, here) {
+            (_, '\\') => escaped = true,
+            (Some(open), _) if here == open => quote = None,
+            (None, '"' | '\'') => quote = Some(here),
+            (None, '(') => round += 1,
+            (None, ')') => round = round.saturating_sub(1),
+            (None, '[') => square += 1,
+            (None, ']') => square = square.saturating_sub(1),
+            (None, ':') if round == 0 && square == 0 => {
+                let rest = &selector[at + 1..];
+                let one_colon = ONE_COLON_PSEUDO_ELEMENTS.iter().any(|name| {
+                    rest.get(..name.len())
+                        .is_some_and(|written| written.eq_ignore_ascii_case(name))
+                        && !rest[name.len()..].starts_with(|next: char| {
+                            next.is_alphanumeric() || next == '-' || next == '_'
+                        })
+                });
+                if rest.starts_with(':') || one_colon {
+                    return selector.split_at(at);
+                }
+            }
+            (Some(_) | None, _) => {}
+        }
+    }
+    (selector, "")
+}
+
+/// Whether a selector of a rule in a width query in `rem` keeps a page that
+/// says its zoom from reading it: it ends in [`ZOOM_UNSAID`], or, when it
+/// names a pseudo-element, what comes before the pseudo-element does and the
+/// pseudo-element's part names no zoom. A pseudo-class written after a
+/// pseudo-element matches nothing, in Chromium and in `WebKit` alike, so
+/// `.x::after:where(…)` would be a rule no page reads.
+fn keeps_zoom_said_out(selector: &str) -> bool {
+    let (before, pseudo) = pseudo_element(selector);
+    before.ends_with(ZOOM_UNSAID) && !pseudo.contains("data-nd-page-zoom")
+}
+
 /// Every breakpoint is where it was under a zoom a page says.
 ///
 /// # What it holds
@@ -2020,13 +2073,16 @@ fn selector_list(selector: &str) -> Vec<&str> {
 /// stylesheet:
 ///
 /// * **in the query as 0.4.1 wrote it**, each selector ending in
-///   [`ZOOM_UNSAID`], so a page that says nothing reads the query it read, the
-///   reader's own font size included, and a page that says its zoom never does;
+///   [`ZOOM_UNSAID`], or writing it directly before the pseudo-element it
+///   names ([`keeps_zoom_said_out`]), so a page that says nothing reads the
+///   query it read, the reader's own font size included, and a page that says
+///   its zoom never does;
 /// * **and directly after that block, its twin**: the same at-rules with the
 ///   breakpoint in pixels, sixteen to the `rem` ([`twin_pixels`]), and the same
-///   rules in the same order, each selector ending in [`ZOOM_SAID`] in its
-///   place, with the same declarations. Both weigh nothing, so neither moves a
-///   rule in the cascade, and the twin stands where its block stands.
+///   rules in the same order, each selector with [`ZOOM_SAID`] in the place of
+///   [`ZOOM_UNSAID`], with the same declarations. Both weigh nothing, so
+///   neither moves a rule in the cascade, and the twin stands where its block
+///   stands.
 ///
 /// A query in pixels that follows no such block is refused, and so is a block
 /// whose twin is missing, short, reordered or declares otherwise.
@@ -2085,13 +2141,15 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
             checked += 1;
             if !selector_list(&rule.selector)
                 .iter()
-                .all(|one| one.ends_with(ZOOM_UNSAID))
+                .all(|one| keeps_zoom_said_out(one))
             {
                 report(
                     rule.lines.0,
                     format!(
                         "`{}` in `{}`: WebKit reads a `rem` in a query at the zoom a page says, \
-                         so each selector of a rule in a width query in `rem` ends in `{ZOOM_UNSAID}` \
+                         so each selector of a rule in a width query in `rem` ends in `{ZOOM_UNSAID}`, \
+                         or, when it names a pseudo-element, writes it directly before the \
+                         pseudo-element (`.x{ZOOM_UNSAID}::after`: after one it matches nothing), \
                          and its twin in pixels follows the block",
                         rule.selector, context[*at]
                     ),
@@ -2121,7 +2179,7 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
                 format!(
                     "the rules in `{}` have no whole twin directly after them: the same at-rules \
                      with `min-width: {pixels}`, and the same rules in the same order, each selector \
-                     ending in `{ZOOM_SAID}` in place of `{ZOOM_UNSAID}`, with the same declarations, \
+                     with `{ZOOM_SAID}` in place of `{ZOOM_UNSAID}`, with the same declarations, \
                      so a page that says its zoom switches where a page at a zoom of 1 does",
                     context[*at]
                 ),
@@ -2134,9 +2192,9 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
 
 /// Where the twin of the block of rules `block` ends, when the rules directly
 /// after it are its whole twin: as many rules, in the at-rules `said`, in the
-/// same order, each with the same declarations and its selectors ending in
-/// [`ZOOM_SAID`] in place of [`ZOOM_UNSAID`], and no rule more in `said`
-/// after them. `None` when they are not.
+/// same order, each with the same declarations and its selectors with
+/// [`ZOOM_SAID`] in place of [`ZOOM_UNSAID`], wherever the block writes it,
+/// and no rule more in `said` after them. `None` when they are not.
 fn whole_twin(
     rules: &[StyleRule],
     block: std::ops::Range<usize>,
@@ -2626,6 +2684,58 @@ mod tests {
             ".z {{ color: inherit; }}\n{whole}.z {{ color: inherit; }}\n"
         ));
         assert!(findings.is_empty(), "{findings:?}");
+        // A rule for a pseudo-element writes the suffix directly before it,
+        // with two colons or the one CSS 2 wrote, after a bracket or a
+        // string that holds two.
+        for form in [
+            ".p%::after, .q%::placeholder",
+            ".r%:before, .s%::part(t):hover",
+            ".t > :is(.u, .v)%::marker",
+            "[title=\"a::b\"]%::after",
+        ] {
+            let (findings, checked) = zooms(&pseudo_twins(form, form));
+            assert!(findings.is_empty(), "{form}: {findings:?}");
+            assert_eq!(checked, 1, "{form}");
+        }
+    }
+
+    /// A block in `rem` of one rule for the selectors `unsaid`, and directly
+    /// after it a twin for the selectors `said`, each `%` in them the suffix
+    /// of its block.
+    fn pseudo_twins(unsaid: &str, said: &str) -> String {
+        let block = |breakpoint: &str, form: &str, suffix: &str| {
+            format!(
+                "@media (min-width: {breakpoint}) {{\n  {} {{ content: \"\"; }}\n}}\n",
+                form.replace('%', suffix)
+            )
+        };
+        format!(
+            "{}{}",
+            block("30rem", unsaid, ZOOM_UNSAID),
+            block("480px", said, ZOOM_SAID)
+        )
+    }
+
+    /// A selector splits where its pseudo-element begins, and nowhere in a
+    /// bracket, a string or an escape.
+    #[test]
+    fn a_selector_splits_where_its_pseudo_element_begins() {
+        for (selector, before) in [
+            (".a::after", ".a"),
+            (".a:hover::before:hover", ".a:hover"),
+            (".a:AFTER", ".a"),
+            (".a:first-letter", ".a"),
+            (".a :is(.b, .c)::part(d)", ".a :is(.b, .c)"),
+            ("[title=\"a::b\"] .c", "[title=\"a::b\"] .c"),
+            (".a[title='::after']", ".a[title='::after']"),
+            (".md\\:after", ".md\\:after"),
+            (".a:after-b", ".a:after-b"),
+            (".a:not(:first-line)", ".a:not(:first-line)"),
+        ] {
+            let (head, tail) = pseudo_element(selector);
+            assert_eq!(head, before, "{selector}");
+            assert_eq!(format!("{head}{tail}"), selector);
+        }
     }
 
     /// Each way a block in `rem` can miss its twin, or a twin its block.
@@ -2689,6 +2799,31 @@ mod tests {
                     "{}{SAID}",
                     UNSAID.replacen(":where(:not([data-nd-page-zoom] *))", "", 1)
                 ),
+            ),
+            // A pseudo-class after a pseudo-element matches nothing, in
+            // Chromium and in WebKit: a rule no page reads, in either block.
+            (
+                "a suffix after a pseudo-element",
+                pseudo_twins(".p::after%", ".p::after%"),
+            ),
+            (
+                "a suffix after a pseudo-element of one colon",
+                pseudo_twins(".r:after%", ".r:after%"),
+            ),
+            (
+                "a suffix also after a pseudo-element",
+                pseudo_twins(".p%::after%", ".p%::after%"),
+            ),
+            (
+                "one selector of two with its suffix after a pseudo-element",
+                pseudo_twins(
+                    ".p%::after, .q::placeholder%",
+                    ".p%::after, .q::placeholder%",
+                ),
+            ),
+            (
+                "a twin with its suffix after a pseudo-element",
+                pseudo_twins(".p%::after", ".p::after%"),
             ),
         ];
         for (name, text) in cases {
