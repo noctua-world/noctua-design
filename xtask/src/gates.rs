@@ -1912,10 +1912,13 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 /// that is the one place [`zoom_twin`] reads, and holds such a query to its
 /// block in `rem`. Anywhere else a query at `480px` would ignore the reader's
 /// font size with nothing to ask after it, and is refused as any undeclared
-/// width is. A container query has no twin anywhere: `WebKit` zooms a
-/// container's width as it zooms a `rem`, so a container query in `rem`
-/// switches at its width under a page's zoom, and one in pixels would switch
-/// at that width over the zoom.
+/// width is. A container query has no twin anywhere: `WebKit` zooms the
+/// width of a container sized by what holds it, as every component's is, as
+/// it zooms a `rem`, so a container query in `rem` switches at its width there
+/// under a page's zoom, and one in pixels would switch at that width over the
+/// zoom. A container given a length of its own is the limit `AGENTS.md` writes
+/// down ("What the attribute does not fix"): `WebKit` reads that length
+/// unzoomed, and there one in `rem` switches at the zoom times that width.
 fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<String> {
     if code.contains("max-width") {
         return Some(
@@ -1967,9 +1970,10 @@ fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<Str
                 .any(|breakpoint| twin_pixels(breakpoint).as_deref() == Some(value.as_str()));
         if !breakpoints.contains(&value) && !twin {
             let place = if container {
-                "is never a container query's: WebKit zooms a container's width as it \
-                 zooms a `rem`, so a container query in `rem` switches at its width under \
-                 a zoom a page says, and one in pixels at that width over the zoom"
+                "is never a container query's: WebKit zooms the width of a container \
+                 sized by what holds it, as every component's is, as it zooms a `rem`, so \
+                 a container query in `rem` switches at its width there under a zoom a \
+                 page says, and one in pixels at that width over the zoom"
             } else if seated {
                 "is the twin of one, for a page that says its zoom"
             } else {
@@ -3048,10 +3052,16 @@ mod tests {
                 );
             }
         }
-        // A container query in pixels is told why it has no twin.
+        // A container query in pixels is told why it has no twin, of the
+        // container it is right for: one sized by what holds it. WebKit reads
+        // a length a page gives a container of its own unzoomed.
         let refusal =
             media_prelude("@container nd-x (min-width: 480px) {", &breakpoints, true).unwrap();
         assert!(refusal.contains("container"), "{refusal}");
+        assert!(
+            refusal.contains("the width of a container sized by what holds it"),
+            "{refusal}"
+        );
     }
 
     /// A container query is written once, as 0.4.1 wrote it, for a page that
