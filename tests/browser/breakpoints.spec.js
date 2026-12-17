@@ -1,19 +1,26 @@
 // A breakpoint is where it was under a zoom a page says.
 //
-// WebKit reads a `rem` in a media or a container query at the zoom it draws
-// the page at, and a pixel at none, so under a zoom of 1.75 every width query
-// of the system's switched at 1.75 times its width. A page WebKit zooms says
-// so, `data-nd-page-zoom`, and each rule in a width query in `rem` has a twin
-// in pixels that only such a page reads, while the rule itself is kept from
-// it (`AGENTS.md`, "A breakpoint is where it was under a zoom a page says";
-// `gates::zoom_twin` holds the twins to their blocks, rule for rule).
+// WebKit reads a `rem` in a media query at the zoom it draws the page at, and
+// the window's width and a pixel at none, so under a zoom of 1.75 every media
+// query of the system's switched at 1.75 times its width. A page WebKit zooms
+// says so, `data-nd-page-zoom`, and each rule in a media query in `rem` has a
+// twin in pixels that only such a page reads, while the rule itself is kept
+// from it (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
+// says"; `gates::zoom_twin` holds the twins to their blocks, rule for rule).
+// A container query has none: WebKit zooms a container's width as it zooms a
+// `rem`, so every page reads each as 0.4.1 wrote it, and a twin in pixels
+// would switch at the breakpoint over the zoom.
 //
 // WHAT CHROMIUM CAN SHOW, which zooms nothing a page says: that a page that
-// says nothing reads 0.4.1's queries, at the reader's own font size, and that
-// a page that says its zoom switches where a page at sixteen pixels to the
-// `rem` does, whatever font size the reader sets. WebKitGTK, where the zoom
-// is, is not in this suite: its switches were read in WebKitGTK 2.52 by hand,
-// at a zoom of 0.75, 1, 1.5 and 1.75 said.
+// says nothing reads 0.4.1's queries, at the reader's own font size; that a
+// page that says its zoom switches its media queries where a page at sixteen
+// pixels to the `rem` does, whatever font size the reader sets; and that its
+// containers are a page's that says nothing, at every width. WebKitGTK, where
+// the zoom is, is not in this suite: its switches were read in WebKitGTK 2.52
+// by hand, at a zoom of 0.75, 1.5 and 1.75 said and unsaid, each container
+// sized by what holds it, as every component sizes its own. This spec gives
+// each container a length of its own, which Chromium reads as any other, and
+// which WebKitGTK reads unzoomed (`AGENTS.md`).
 
 import { expect, test } from "@playwright/test";
 
@@ -192,7 +199,7 @@ const switches = (reads) =>
     return now.read.some((part, at) => part.switched !== then.read[at].switched) ? [`${then.width}-${now.width}`] : [];
   });
 
-test("a page that says nothing reads 0.4.1's breakpoints, and a page that says its zoom switches at sixteen pixels to the rem", async ({
+test("a page that says nothing reads 0.4.1's breakpoints, and a page that says its zoom switches its media queries at sixteen pixels to the rem", async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -231,26 +238,34 @@ test("a page that says nothing reads 0.4.1's breakpoints, and a page that says i
         const walk = (list, inside) => {
           for (const rule of list) {
             const query = rule.conditionText ?? null;
-            const width = query && /min-width/.test(query) ? query : inside;
-            if (rule.selectorText !== undefined && width) rules.push({ query: width, selector: rule.selectorText, declares: [...rule.style] });
+            const width = query && /min-width/.test(query) ? { query, container: rule instanceof CSSContainerRule } : inside;
+            if (rule.selectorText !== undefined && width) rules.push({ ...width, selector: rule.selectorText, declares: [...rule.style] });
             if (rule.cssRules) walk(rule.cssRules, width);
           }
         };
         walk(sheet.cssRules, null);
-        const mine = said ? /px/ : /rem/;
-        const read = rules.filter(({ query }) => mine.test(query));
+        // A page that says its zoom reads a media query's twin in pixels and
+        // a container query in `rem`; a page that says nothing, both in `rem`.
+        const read = rules.filter(({ query, container }) => (said && !container ? /px/ : /rem/).test(query));
+        const count = (kind, unit) => rules.filter(({ query, container }) => container === kind && unit.test(query)).length;
         return {
           rules: rules.length,
           unreached: read.filter(({ selector }) => !document.querySelector(selector)).map(({ query, selector }) => `${query}: ${selector}`),
           declared: [...new Set(rules.flatMap(({ declares }) => declares))],
           inRem: rules.filter(({ query }) => /rem/.test(query)).length,
-          inPixels: rules.filter(({ query }) => /px/.test(query)).length,
+          mediaInRem: count(false, /rem/),
+          mediaInPixels: count(false, /px/),
+          containersInRem: count(true, /rem/),
+          containersInPixels: count(true, /px/),
         };
       }, at.said);
       if (!at.as041) {
         expect(seen.unreached, `${font}px, ${name}: rules of a width query this page reaches no part with`).toEqual([]);
         expect(seen.inRem, "the sheet holds few rules in width queries in rem").toBeGreaterThanOrEqual(30);
-        expect(seen.inPixels, "each rule in a width query in rem has its twin in pixels").toBe(seen.inRem);
+        expect(seen.mediaInRem, "the sheet holds few rules in media queries in rem").toBeGreaterThan(5);
+        expect(seen.mediaInPixels, "each rule in a media query in rem has its twin in pixels").toBe(seen.mediaInRem);
+        expect(seen.containersInRem, "the sheet holds few rules in container queries in rem").toBeGreaterThan(10);
+        expect(seen.containersInPixels, "a container query has no twin in pixels").toBe(0);
       }
       // AND NO OTHER BAND REACHES WHAT IS READ.
       if (font === 16 && !at.as041) {
@@ -313,11 +328,22 @@ test("a page that says nothing reads 0.4.1's breakpoints, and a page that says i
       expect(switches(unsaid[sweep]), `${font}px, ${sweep}: where a page that says nothing switches`).toEqual(
         sweep === "media" ? [sm, md] : [sm],
       );
-      // A PAGE THAT SAYS ITS ZOOM SWITCHES AT SIXTEEN PIXELS TO THE REM, at
-      // any font size a reader sets, and nowhere else.
+      // A PAGE THAT SAYS ITS ZOOM SWITCHES ITS MEDIA QUERIES AT SIXTEEN
+      // PIXELS TO THE REM, at any font size a reader sets, and nowhere else,
+      // and its containers where a page that says nothing does.
       expect(switches(said[sweep]), `${font}px, ${sweep}: where a page that says its zoom switches`).toEqual(
-        sweep === "media" ? ["479-480", "767-768"] : ["479-480"],
+        sweep === "media" ? ["479-480", "767-768"] : [sm],
       );
+      // AND ITS CONTAINERS ARE A PAGE'S THAT SAYS NOTHING, every longhand of
+      // every part at every width, the window wide enough that every media
+      // query has switched on both.
+      if (sweep === "container") {
+        said.container.forEach(({ width, read }, index) => {
+          read.forEach((part, at) => {
+            expect(differ(part.all, unsaid.container[index].read[at].all), `${font}px, container at ${width}: ${part.part}, said, as unsaid`).toEqual([]);
+          });
+        });
+      }
       // AND IT IS DRAWN AS A PAGE THAT SAYS NOTHING where neither has
       // switched or both have: every longhand of every part, at the narrowest
       // width and the widest.

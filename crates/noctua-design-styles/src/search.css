@@ -165,17 +165,7 @@
   display: none;
 }
 @container (min-width: 30rem) {
-  .nd-search-open > .nd-search-hotkey:where(:not([data-nd-page-zoom] *)) {
-    display: inline-flex;
-  }
-}
-
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
-@container (min-width: 480px) {
-  .nd-search-open > .nd-search-hotkey:where([data-nd-page-zoom] *) {
+  .nd-search-open > .nd-search-hotkey {
     display: inline-flex;
   }
 }
