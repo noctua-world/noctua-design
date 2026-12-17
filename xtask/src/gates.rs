@@ -305,7 +305,7 @@ fn inspect(
         // refused for exactly the reason `@media (max-width: …)` is.
         let prelude = code.trim_start();
         if prelude.starts_with("@media") || prelude.starts_with("@container") {
-            if let Some(message) = media_prelude(&code, breakpoints) {
+            if let Some(message) = media_prelude(&code, breakpoints, is_seated(file)) {
                 findings.push(Finding {
                     file: file.to_owned(),
                     line: number,
@@ -1896,7 +1896,13 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 /// is the box rather than how wide is the window — but the same two answers are
 /// wrong for the same two reasons, and the system has one scale of widths, not
 /// one per at-rule.
-fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
+///
+/// A breakpoint's twin in pixels ([`twin_pixels`]) passes only where `seated`,
+/// in a component stylesheet ([`is_seated`]): that is the one place
+/// [`zoom_twin`] reads, and holds such a query to its block in `rem`. Anywhere
+/// else a query at `480px` would ignore the reader's font size with nothing to
+/// ask after it, and is refused as any undeclared width is.
+fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<String> {
     if code.contains("max-width") {
         return Some(
             "`max-width` in a media query. This system is mobile-first: the base styles \
@@ -1914,16 +1920,22 @@ fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
             .chars()
             .take_while(|c| !c.is_whitespace() && *c != ')')
             .collect();
-        let twin = breakpoints
-            .iter()
-            .any(|breakpoint| twin_pixels(breakpoint).as_deref() == Some(value.as_str()));
+        let twin = seated
+            && breakpoints
+                .iter()
+                .any(|breakpoint| twin_pixels(breakpoint).as_deref() == Some(value.as_str()));
         if !breakpoints.contains(&value) && !twin {
+            let place = if seated {
+                "is the twin of one, for a page that says its zoom"
+            } else {
+                "is the twin of one only in a component stylesheet, directly after its \
+                 block in `rem`, for a page that says its zoom"
+            };
             return Some(format!(
                 "`{value}` is not a declared breakpoint. The scale lives in \
                  spec/tokens.toml under [breakpoint] — {} — and a query at any other \
                  width is a layout nothing else in the system agrees with. A breakpoint \
-                 in pixels, sixteen to the `rem`, is the twin of one, for a page that \
-                 says its zoom",
+                 in pixels, sixteen to the `rem`, {place}",
                 breakpoints.join(", ")
             ));
         }
@@ -2686,16 +2698,74 @@ mod tests {
     }
 
     /// A breakpoint in pixels is a declared one's twin, sixteen to the `rem`,
-    /// or no breakpoint.
+    /// or no breakpoint; and a twin only in a component stylesheet.
     #[test]
     fn a_breakpoint_in_pixels_is_a_declared_ones_twin() {
         assert_eq!(twin_pixels("30rem").as_deref(), Some("480px"));
         assert_eq!(twin_pixels("48rem").as_deref(), Some("768px"));
         assert_eq!(twin_pixels("30px"), None);
-        assert!(!fires("@media (min-width: 480px) {"));
-        assert!(!fires("@container nd-x (min-width: 768px) {"));
-        assert!(fires("@media (min-width: 481px) {"));
-        assert!(fires("@media (min-width: 30px) {"));
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        for twin in [
+            "@media (min-width: 480px) {",
+            "@container nd-x (min-width: 768px) {",
+        ] {
+            assert_eq!(media_prelude(twin, &breakpoints, true), None, "{twin}");
+            assert!(media_prelude(twin, &breakpoints, false).is_some(), "{twin}");
+        }
+        for seated in [true, false] {
+            for other in ["@media (min-width: 481px) {", "@media (min-width: 30px) {"] {
+                assert!(
+                    media_prelude(other, &breakpoints, seated).is_some(),
+                    "{other}"
+                );
+            }
+        }
+    }
+
+    /// A width query in pixels outside a component stylesheet is refused, as
+    /// 0.4.1 refused it, at a breakpoint's twin as at any other width. Only in
+    /// a component stylesheet does [`zoom_twin`] hold it to a block in `rem`
+    /// directly before it, so anywhere else a query at `480px` alone would be
+    /// a breakpoint that ignores the reader's font size, and nothing would ask
+    /// after it.
+    #[test]
+    fn a_width_query_in_pixels_outside_a_component_stylesheet_is_a_finding() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let lone = "@media (min-width: 480px) {\n  .z { color: inherit; }\n}\n";
+        let refused = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings.iter().any(|finding| {
+                finding.message.contains("min-width: 480px") || finding.message.contains("`480px`")
+            })
+        };
+        for file in [
+            "docs-site/assets/shell.css",
+            "docs-site/assets/t.css",
+            "t.rs",
+            "crates/noctua-design-styles/src/t.rs",
+            "crates/noctua-design-styles/t.css",
+        ] {
+            assert!(refused(file, lone), "{file} passed a lone query at 480px");
+            assert!(
+                refused(file, &format!("{UNSAID}{SAID}")),
+                "{file} passed a twin, which only a component stylesheet holds"
+            );
+        }
+        // In a component stylesheet it is the twin gate's to judge: refused
+        // alone, and passed directly after its block in `rem`.
+        let seated = format!("{SEATED}t.css");
+        assert!(refused(&seated, lone), "a lone query at 480px passed");
+        assert!(
+            !refused(&seated, &format!("{UNSAID}{SAID}")),
+            "a whole twin was refused"
+        );
     }
 
     /// The real component stylesheets hold width queries in `rem`, and each

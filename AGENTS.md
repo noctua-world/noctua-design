@@ -726,7 +726,10 @@ declared anywhere and reports any `var()` outside that set.
 **Media queries are minimum-width.** A media query cannot read a custom property, so the token
 gate cannot reach a prelude; `gates::media_prelude` rejects `max-width` outright and requires
 every `min-width` to equal a breakpoint declared in `spec/tokens.toml`, or its twin in pixels
-(below). Write the narrow case unconditionally and override it upward.
+(below) in a component stylesheet, the only sheet where `gates::zoom_twin` holds such a query to
+its block in `rem`; anywhere else, the documentation site's own sheets included, a query at
+`480px` is refused as 0.4.1 refused it. Write the narrow case unconditionally and override it
+upward.
 
 **A breakpoint is where it was under a zoom a page says.** WebKit reads a `rem` in a media or a
 container query at the zoom it draws the page at, and a pixel at none: in WebKitGTK 2.52, under a
