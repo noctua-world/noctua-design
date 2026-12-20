@@ -3830,6 +3830,12 @@ const MATCH_TEXT_REACT: &str = r#"  const root = ["nd-match-text", className].fi
 /// A list that does not ask for its columns to be measured is the markup 0.4.0
 /// wrote, with no attribute saying `false`, and `dist/option-list.js` measures
 /// only a list that carries `data-nd-fit="true"` when it is enhanced.
+///
+/// # `data-nd-ring` is written only when it is `over`
+///
+/// A list that does not ask for its ring over what it holds is the markup
+/// 0.4.1 wrote, with no attribute saying `outline`, and `option-list.css`
+/// draws a list that does not carry `data-nd-ring="over"` by 0.4.1's rules.
 const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {class}");
     let root = root.trim().to_owned();
 
@@ -3840,6 +3846,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
             "data-nd-layout": layout.as_str(),
             "data-nd-size": size.as_str(),
             "data-nd-fit": fit.then_some("true"),
+            "data-nd-ring": (ring == OptionListRing::Over).then_some(ring.as_str()),
             ul {
                 class: "nd-option-list-items",
                 id: "{name}",
@@ -3862,6 +3869,7 @@ const OPTION_LIST_DIOXUS: &str = r#"    let root = format!("nd-option-list {clas
 /// The same list, in React.
 const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
   const size_ = size ?? "medium";
+  const ring_ = ring ?? "outline";
   const root = ["nd-option-list", className].filter(Boolean).join(" ");
 
   return h(
@@ -3872,6 +3880,7 @@ const OPTION_LIST_REACT: &str = r#"  const layout_ = layout ?? "rows";
       "data-nd-layout": layout_,
       "data-nd-size": size_,
       "data-nd-fit": fit ? "true" : undefined,
+      "data-nd-ring": ring_ === "over" ? ring_ : undefined,
       ...rest,
     },
     h(
@@ -4057,6 +4066,12 @@ const OPTION_ITEM_REACT: &str = r#"  const root = ["nd-option-item", className].
 /// once it has grown. Both bodies draw the one chevron, and the stylesheet
 /// turns it from `aria-expanded`, so the glyph is drawn from the attribute that
 /// says the state and a caller that writes the attributes alone draws it right.
+///
+/// # `data-nd-snug` is written only when it is on
+///
+/// A line that does not ask for no empty row under its expanded notice is the
+/// markup 0.4.1 wrote, with no attribute saying `false`, and `footer.css` lays
+/// out a line that does not carry `data-nd-snug="true"` by 0.4.1's rules.
 const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {class}");
     let root = root.trim().to_owned();
     let toggle = if expanded {
@@ -4075,6 +4090,7 @@ const FOOTER_LINE_DIOXUS: &str = r#"    let root = format!("nd-footer-line {clas
             "data-nd-kind": kind.as_str(),
             "data-nd-expanded": expanded.then_some("true"),
             "data-nd-notice": noticed.then_some("true"),
+            "data-nd-snug": snug.then_some("true"),
             if live || noticed {
                 div { class: "nd-footer-line-notice", role: live.then_some("status"),
                     if let Some(said) = notice {
@@ -4113,6 +4129,7 @@ const FOOTER_LINE_REACT: &str = r#"  const kind_ = kind ?? "modeline";
       "data-nd-kind": kind_,
       "data-nd-expanded": expanded ? "true" : undefined,
       "data-nd-notice": said != null ? "true" : undefined,
+      "data-nd-snug": snug ? "true" : undefined,
       ...rest,
     },
     live || said != null

@@ -912,6 +912,14 @@ const UNSEEN = [
   // No example holds a `Lineage` card that is a link.
   "a.nd-lineage-card:hover",
   "a.nd-lineage-card:focus-visible",
+  // No example of a list that asks for its ring over what it holds refuses an
+  // option, which such a list lays under its ring: in rows, and in columns
+  // under forced colours. `focus.spec.js` refuses and marks them, and reads
+  // the ring across them.
+  ':where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
+  ':where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
+  ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
+  ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
 ];
 
 /**

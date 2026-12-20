@@ -68,7 +68,7 @@ const SELECTION: Node = Node::Element {
     ],
 };
 
-/// Every `FooterLine` example. 5 of them.
+/// Every `FooterLine` example. 6 of them.
 pub(crate) const EXAMPLES: &[Tree] = &[
     (
         r"FooterLine { kind: FooterLineKind::Modeline } / FooterLine { kind: FooterLineKind::Info } / FooterLine { kind: FooterLineKind::Prompt }",
@@ -270,6 +270,34 @@ pub(crate) const EXAMPLES: &[Tree] = &[
                         ("action", Value::Text("example-footer-notice")),
                     ],
                     children: &[HOVER, SELECTION],
+                }],
+            }],
+        }],
+    ),
+    (
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, snug: true }"#,
+        // NOTHING UNDER THE NOTICE TAKES NO ROW, because the line asks. A line
+        // that does not ask keeps the content's floor, an empty row under it.
+        &[Node::Element {
+            tag: "div",
+            attributes: EXPAND,
+            children: &[Node::Component {
+                name: "Footer",
+                props: &[("label", Value::Message(Key::ExampleFooterLabel))],
+                children: &[Node::Component {
+                    name: "FooterLine",
+                    props: &[
+                        ("kind", Value::Text("info")),
+                        ("live", Value::Bool(true)),
+                        ("notice", Value::Message(Key::ExampleFooterNotice)),
+                        ("expandable", Value::Bool(true)),
+                        ("expand_label", Value::Message(Key::ExampleFooterExpand)),
+                        ("collapse_label", Value::Message(Key::ExampleFooterCollapse)),
+                        ("expanded", Value::Bool(true)),
+                        ("snug", Value::Bool(true)),
+                        ("action", Value::Text("example-footer-snug")),
+                    ],
+                    children: &[],
                 }],
             }],
         }],

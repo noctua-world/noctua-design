@@ -183,7 +183,7 @@ pub use meter::{Meter, MeterSize};
 pub use number_input::{NumberInput, NumberInputSize, NumberInputStepping};
 pub use option_group::OptionGroup;
 pub use option_item::OptionItem;
-pub use option_list::{OptionList, OptionListLayout, OptionListSize};
+pub use option_list::{OptionList, OptionListLayout, OptionListRing, OptionListSize};
 pub use otp_field::{OtpField, OtpFieldKind, OtpFieldSize};
 pub use pagination::{Pagination, PaginationSize, PaginationSpread};
 pub use paragraph::{Paragraph, ParagraphSize, ParagraphTone};

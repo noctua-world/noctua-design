@@ -32,6 +32,30 @@ impl OptionListLayout {
     }
 }
 
+/// How the ring of the focused list is drawn. `outline` is the list's own, which its columns and a disabled option can hide. `over` draws it whole, and a focused list in columns is then placed, over boxes the page placed before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OptionListRing {
+    #[default]
+    /// `outline`
+    Outline,
+    /// `over`
+    Over,
+}
+
+impl OptionListRing {
+    /// Every value, in the order the spec declares them.
+    pub const ALL: [Self; 2] = [Self::Outline, Self::Over];
+
+    /// The value as it appears in the DOM.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Outline => "outline",
+            Self::Over => "over",
+        }
+    }
+}
+
 /// The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum OptionListSize {
@@ -76,6 +100,9 @@ pub fn OptionList(
     /// Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short.
     #[props(default = false)]
     fit: bool,
+    /// How the ring of the focused list is drawn. `outline` is the list's own, which its columns and a disabled option can hide. `over` draws it whole, and a focused list in columns is then placed, over boxes the page placed before it.
+    #[props(default)]
+    ring: OptionListRing,
     /// The height of an option: `small`, `medium` or `large`. Options are targets, so all three clear WCAG 2.5.8's 24px minimum.
     #[props(default)]
     size: OptionListSize,
@@ -100,6 +127,7 @@ pub fn OptionList(
             "data-nd-layout": layout.as_str(),
             "data-nd-size": size.as_str(),
             "data-nd-fit": fit.then_some("true"),
+            "data-nd-ring": (ring == OptionListRing::Over).then_some(ring.as_str()),
             ul {
                 class: "nd-option-list-items",
                 id: "{name}",

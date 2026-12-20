@@ -141,18 +141,29 @@
  * a fill such a box takes to the region's edge hides the ring there: a block
  * of code, a table's header that sticks. One engine paints some boxes over it
  * that the other paints under it: a video, a canvas and a box that scrolls
- * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
+ * what it holds in WebKitGTK, a meter and a player in Chromium. WebKit also
+ * paints what a box lays out in columns over an outline inside that box, so
+ * the rows of an `OptionList` in columns hid its ring there. And while the
  * region has the focus the ring lies over the outermost ring's width of what it
  * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
- * its own over the code, whose lines it lays out itself. A box whose edges
- * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
- * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
- * panel, any `role="tabpanel"`, which is left out of the roles here. No
- * script reads what a panel holds to draw its ring over it: which boxes an
- * engine paints over an outline is not something a script can read whole, and
- * each one a reading missed was a ring hidden. A page's own region that holds
- * a placed box with a fill at its edge gives that box room, or marks the
- * region off its box the same way.
+ * its own over the code, whose lines it lays out itself. An `OptionList` draws
+ * its ring over what it holds only where it asks, with `ring` (`over`), since
+ * that changes what 0.4.1 drew around it while it has the focus: in columns
+ * it draws its own outline again as a box over its rows, and in rows, and in
+ * columns under forced colours, it lays a refused option, which its opacity
+ * lifts over the ring, under the rest of what it draws, never in columns
+ * otherwise, since WebKit hit-tests nothing laid under a box's columns
+ * (`option-list.css`). A list that does not ask is drawn as 0.4.1 drew it, its
+ * ring cut there. A page's own region laid out in columns, with a
+ * fill at its edge, gives the fill room or draws a ring of its own. A box
+ * whose edges what a page puts in it may stand at is marked off its box, as
+ * 0.4.0 marked it, square, and in the accent: a `Table`, a `Carousel`'s
+ * track, and a tab's panel, any `role="tabpanel"`, which is left out of the
+ * roles here. No script reads what a panel holds to draw its ring over it:
+ * which boxes an engine paints over an outline is not something a script can
+ * read whole, and each one a reading missed was a ring hidden. A page's own
+ * region that holds a placed box with a fill at its edge gives that box room,
+ * or marks the region off its box the same way.
  *
  * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
  * `:where()`. In 0.4.0 a region of no component took its ring from that rule

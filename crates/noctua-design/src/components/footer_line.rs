@@ -65,6 +65,9 @@ pub fn FooterLine(
     live: bool,
     /// A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice.
     notice: Option<String>,
+    /// Whether an expanded line with a notice is as tall as the notice when what it holds holds nothing. Off, that content keeps a floor of one line, an empty row under the notice. What a page draws on the content still takes its room.
+    #[props(default = false)]
+    snug: bool,
     /// Extra classes for the root element.
     #[props(default)]
     class: String,
@@ -89,6 +92,7 @@ pub fn FooterLine(
             "data-nd-kind": kind.as_str(),
             "data-nd-expanded": expanded.then_some("true"),
             "data-nd-notice": noticed.then_some("true"),
+            "data-nd-snug": snug.then_some("true"),
             if live || noticed {
                 div { class: "nd-footer-line-notice", role: live.then_some("status"),
                     if let Some(said) = notice {

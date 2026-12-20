@@ -270,7 +270,7 @@ fn inspect(
     }
 
     cited_sources(file, text, findings);
-    component_sheet(file, text, findings);
+    component_sheet(file, text, breakpoints, findings);
 
     // Tracked across lines, because a CSS block comment's second line contains
     // no `/*` and a line-by-line strip would read its prose as code. Three of
@@ -280,16 +280,12 @@ fn inspect(
     let mut in_block_comment = false;
 
     for (index, line) in text.lines().enumerate() {
-        let was_in_comment = in_block_comment;
-        in_block_comment = block_comment_state(line, in_block_comment);
-        if was_in_comment {
-            continue;
-        }
+        let (uncommented, inside) = uncomment(line, in_block_comment);
+        let was_in_comment = std::mem::replace(&mut in_block_comment, inside);
         if line.contains(ALLOW) {
             continue;
         }
         let number = index + 1;
-        let code = strip_strings_and_comments(line);
 
         // A media prelude is checked by its own gate, which is stricter than
         // the token gate rather than weaker: a length there cannot be a custom
@@ -302,10 +298,11 @@ fn inspect(
         // uselessly, since a container query cannot read a custom property
         // either. Routing it here is the stricter reading of the two: it now
         // has to be a declared breakpoint, and `@container (max-width: …)` is
-        // refused for exactly the reason `@media (max-width: …)` is.
-        let prelude = code.trim_start();
+        // refused for exactly the reason `@media (max-width: …)` is. The line
+        // is read with its comments taken out ([`query_line`]).
+        let prelude = uncommented.trim_start().to_ascii_lowercase();
         if prelude.starts_with("@media") || prelude.starts_with("@container") {
-            if let Some(message) = media_prelude(&code, breakpoints) {
+            if let Some(message) = query_line(&uncommented, breakpoints, is_seated(file)) {
                 findings.push(Finding {
                     file: file.to_owned(),
                     line: number,
@@ -314,6 +311,11 @@ fn inspect(
             }
             continue;
         }
+
+        if was_in_comment {
+            continue;
+        }
+        let code = strip_strings_and_comments(line);
 
         if let Some(message) = color_literal(&code) {
             findings.push(Finding {
@@ -797,13 +799,16 @@ struct StyleRule {
     nesting: bool,
 }
 
-/// One at-rule that has a block, as [`seat_twin`] reads it.
+/// One at-rule that has a block, as [`seat_twin`] and [`zoom_twin`] read it.
 #[derive(Debug)]
 struct AtRule {
     /// 1-indexed line its prelude starts on.
     line: usize,
     /// The prelude, comments removed and blank space collapsed.
     prelude: String,
+    /// Whether it opens inside a style rule: CSS nesting, whose declarations
+    /// written directly in it [`style_rules`] drops.
+    nested: bool,
 }
 
 /// A stylesheet as [`style_rules`] reads it: the style rules in source order,
@@ -847,6 +852,7 @@ fn open_block(
         sheet.queries.push(AtRule {
             line: first,
             prelude: prelude.clone(),
+            nested,
         });
         open.push(OpenBlock::At(prelude));
         return;
@@ -873,8 +879,8 @@ fn open_block(
 /// Not a CSS parser: it knows comments, strings and braces, which is all the
 /// question below needs. It reads a rule nested in a rule as two rules and
 /// drops what an at-rule nested in a rule declares, and marks every rule on
-/// either side of a nesting so that a reader who needs the whole rule can
-/// refuse it.
+/// either side of a nesting, and every at-rule nested in a rule, so that a
+/// reader who needs the whole rule can refuse it.
 fn style_rules(text: &str) -> Sheet {
     let chars: Vec<char> = text.chars().collect();
     let mut sheet = Sheet {
@@ -1725,9 +1731,10 @@ fn seat_twin(file: &str, text: &str, findings: &mut Vec<Finding>) -> usize {
 }
 
 /// The gates that read a component stylesheet rule by rule.
-fn component_sheet(file: &str, text: &str, findings: &mut Vec<Finding>) {
+fn component_sheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
     seat_twin(file, text, findings);
     focus_corners(file, text, findings);
+    zoom_twin(file, text, breakpoints, findings);
 }
 
 /// Refuses a radius in a rule that asks for the focus.
@@ -1815,8 +1822,17 @@ fn corners_marked(body: &[&str]) -> bool {
     setting.peek().is_some() && setting.all(|line| line.contains(ALLOW))
 }
 
-/// Whether the line leaves us inside a `/* … */` block.
-fn block_comment_state(line: &str, was_inside: bool) -> bool {
+/// A line's code with its comments taken out, and whether the line leaves us
+/// inside a `/* … */` block, given whether it began inside one.
+///
+/// TAKEN OUT, NOT CUT OFF AT. [`strip_strings_and_comments`] keeps what
+/// stands before a line's first `/*` and drops the rest, so a media prelude
+/// read through it ended at a comment: `@media /* sm */ (width >= 30rem)` was
+/// an `@media` that asked nothing, and passed every refusal [`media_prelude`]
+/// holds. Code after a comment that closes on the line, the code after one
+/// that began on a line above included, is code.
+fn uncomment(line: &str, was_inside: bool) -> (String, bool) {
+    let mut code = String::new();
     let mut inside = was_inside;
     let chars: Vec<char> = line.chars().collect();
     let mut index = 0;
@@ -1826,11 +1842,11 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
     let mut in_string = false;
     let mut escaped = false;
 
-    while index + 1 < chars.len() {
-        let (here, next) = (chars[index], chars[index + 1]);
+    while index < chars.len() {
+        let (here, next) = (chars[index], chars.get(index + 1).copied());
 
         if inside {
-            if here == '*' && next == '/' {
+            if here == '*' && next == Some('/') {
                 inside = false;
                 index += 2;
             } else {
@@ -1847,6 +1863,7 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
             } else if here == '"' {
                 in_string = false;
             }
+            code.push(here);
             index += 1;
             continue;
         }
@@ -1861,26 +1878,56 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
             // checking the rest of the file**, silently, for a whole stage. It
             // was found only because deleting the comment made two real
             // findings appear out of nowhere.
-            ('/', '/') => return false,
-            ('/', '*') => {
+            ('/', Some('/')) => return (code, false),
+            ('/', Some('*')) => {
                 inside = true;
                 index += 2;
             }
             ('"', _) => {
                 in_string = true;
+                code.push(here);
                 index += 1;
             }
-            _ => index += 1,
+            _ => {
+                code.push(here);
+                index += 1;
+            }
         }
     }
-    inside
+    (code, inside)
+}
+
+/// What a line that opens a `@media` or a `@container` query, in any case, is
+/// told, the line's comments taken out ([`uncomment`]).
+///
+/// READ WITH ITS COMMENTS TAKEN OUT, AND WHOLE ON ITS LINE. Cut off at its
+/// first `/*`, `@media /* sm */ (width >= 30rem)` asked nothing and passed
+/// every refusal, and in a component stylesheet its block had no twin, since
+/// [`zoom_twin`] reads no other spelling of a width. So the line is read with
+/// every comment on it taken out, on a line that begins inside a comment as
+/// well, and its at-keyword in any case; and a prelude that does not reach its
+/// `{` on its line is refused, since what it carries onto the next can stand
+/// there behind a comment as easily, and a line that begins inside one is read
+/// by no other gate. A prelude that does is [`media_prelude`]'s.
+fn query_line(uncommented: &str, breakpoints: &[String], seated: bool) -> Option<String> {
+    if uncommented.contains('{') {
+        return media_prelude(uncommented, breakpoints, seated);
+    }
+    Some(format!(
+        "`{}` opens no block on its line. A query is written whole on one line, up to its `{{`: \
+         the gate reads a prelude on its line, so a condition carried onto the next is read as no \
+         condition, and behind a comment there by no gate at all, a width held to no breakpoint \
+         and no spelling and, in a component stylesheet, given no twin in pixels for a page that \
+         asks for breakpoints in pixels",
+        uncommented.trim()
+    ))
 }
 
 /// Every breakpoint is a **declared minimum width**.
 ///
 /// The prelude of a `@media` **or `@container`** rule.
 ///
-/// Two rules, and the second is the one that has no other enforcement:
+/// Three rules, and the second is the one that has no other enforcement:
 ///
 /// * `max-width` is rejected outright. This system is mobile-first — the base
 ///   styles are the narrow ones — and a `max-width` query is how a layout grows
@@ -1890,12 +1937,32 @@ fn block_comment_state(line: &str, was_inside: bool) -> bool {
 ///   apply here; without this, an undeclared breakpoint is caught by nothing at
 ///   all, which is what made the old blanket exemption a hole rather than a
 ///   rule.
+/// * A width is asked one way, `(min-width: <breakpoint>)` ([`min_width`]).
+///   The two rules above, and [`zoom_twin`] after them, read that spelling
+///   and no other: a range (`width >= 30rem`), another case or other spacing
+///   passed all three unread, an undeclared width or a maximum included, and
+///   in a component stylesheet left a block in `rem` with no twin, switching
+///   at the zoom times its breakpoint on a page that asks for breakpoints in
+///   pixels.
 ///
-/// A container query answers to both. It asks a different question — how wide
-/// is the box rather than how wide is the window — but the same two answers are
-/// wrong for the same two reasons, and the system has one scale of widths, not
-/// one per at-rule.
-fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
+/// A container query answers to all three. It asks a different question — how
+/// wide is the box rather than how wide is the window — but a maximum and an
+/// undeclared width are wrong for the same two reasons, the system has one
+/// scale of widths, not one per at-rule, and one spelling of a width.
+///
+/// A breakpoint's twin in pixels ([`twin_pixels`]) passes only in a media
+/// query and only where `seated`, in a component stylesheet ([`is_seated`]):
+/// that is the one place [`zoom_twin`] reads, and holds such a query to its
+/// block in `rem`. Anywhere else a query at `480px` would ignore the reader's
+/// font size with nothing to ask after it, and is refused as any undeclared
+/// width is. A container query has no twin anywhere: `WebKit` zooms the
+/// width of a container sized by what holds it, as every component's is, as
+/// it zooms a `rem`, so a container query in `rem` switches at its width there
+/// under a page's zoom, and one in pixels would switch at that width over the
+/// zoom. A container given a length of its own is the limit `AGENTS.md` writes
+/// down ("What the attribute does not fix"): `WebKit` reads that length
+/// unzoomed, and there one in `rem` switches at the zoom times that width.
+fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<String> {
     if code.contains("max-width") {
         return Some(
             "`max-width` in a media query. This system is mobile-first: the base styles \
@@ -1905,6 +1972,33 @@ fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
         );
     }
 
+    // Each query on the line, and only its prelude: a rule written after the
+    // `{` on the same line is no condition, whatever its selector holds.
+    let preludes = code.split(['{', '}']).map(str::trim_start).filter(|part| {
+        let part = part.to_ascii_lowercase();
+        part.starts_with("@media") || part.starts_with("@container")
+    });
+    for prelude in preludes {
+        if let Some(condition) = width_conditions(prelude)
+            .into_iter()
+            .find(|condition| min_width(condition).is_none())
+        {
+            return Some(format!(
+                "`({condition}` asks a width in a spelling no gate reads. A width is asked one \
+                 way, `(min-width: <breakpoint>)`: in lower case, with one space after the colon \
+                 and none elsewhere in the brackets. Written as a range (`width >= 30rem`), in \
+                 another case or with other spacing, its width is held to no declared \
+                 breakpoint, and in a component stylesheet its rules get no twin in pixels for \
+                 a page that asks for breakpoints in pixels (`AGENTS.md`, \"Media queries are \
+                 minimum-width\")"
+            ));
+        }
+    }
+
+    let container = code
+        .trim_start()
+        .to_ascii_lowercase()
+        .starts_with("@container");
     let mut rest = code;
     while let Some(at) = rest.find("min-width:") {
         rest = &rest[at + "min-width:".len()..];
@@ -1913,16 +2007,457 @@ fn media_prelude(code: &str, breakpoints: &[String]) -> Option<String> {
             .chars()
             .take_while(|c| !c.is_whitespace() && *c != ')')
             .collect();
-        if !breakpoints.contains(&value) {
+        let twin = seated
+            && !container
+            && breakpoints
+                .iter()
+                .any(|breakpoint| twin_pixels(breakpoint).as_deref() == Some(value.as_str()));
+        if !breakpoints.contains(&value) && !twin {
+            let place = if container {
+                "is never a container query's: WebKit zooms the width of a container \
+                 sized by what holds it, as every component's is, as it zooms a `rem`, so \
+                 a container query in `rem` switches at its width there under a zoom a \
+                 page says, and one in pixels at that width over the zoom"
+            } else if seated {
+                "is the twin of one, for a page that asks for breakpoints in pixels"
+            } else {
+                "is the twin of one only in a component stylesheet, directly after its \
+                 block in `rem`, for a page that asks for breakpoints in pixels"
+            };
             return Some(format!(
                 "`{value}` is not a declared breakpoint. The scale lives in \
                  spec/tokens.toml under [breakpoint] — {} — and a query at any other \
-                 width is a layout nothing else in the system agrees with",
+                 width is a layout nothing else in the system agrees with. A breakpoint \
+                 in pixels, sixteen to the `rem`, {place}",
                 breakpoints.join(", ")
             ));
         }
     }
     None
+}
+
+/// The names a media query or a container query asks a width by.
+const WIDTH_FEATURES: [&str; 9] = [
+    "width",
+    "min-width",
+    "max-width",
+    "inline-size",
+    "min-inline-size",
+    "max-inline-size",
+    "device-width",
+    "min-device-width",
+    "max-device-width",
+];
+
+/// Each condition in brackets in a prelude that names a width
+/// ([`WIDTH_FEATURES`], in any case), as written after its `(`: up to and
+/// with the `)` that closes it, up to a `(` that opens another inside it, or,
+/// left open, to the end of the prelude.
+fn width_conditions(prelude: &str) -> Vec<&str> {
+    let mut conditions = Vec::new();
+    let mut rest = prelude;
+    while let Some(open) = rest.find('(') {
+        let inside = &rest[open + 1..];
+        let (condition, next) = match inside.find(['(', ')']) {
+            Some(at) if inside[at..].starts_with(')') => (&inside[..=at], at + 1),
+            Some(at) => (&inside[..at], at),
+            None => (inside, inside.len()),
+        };
+        let names_a_width = condition
+            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+            .any(|word| {
+                WIDTH_FEATURES
+                    .iter()
+                    .any(|name| word.eq_ignore_ascii_case(name))
+            });
+        if names_a_width {
+            conditions.push(condition);
+        }
+        rest = &inside[next..];
+    }
+    conditions
+}
+
+/// The width a condition from [`width_conditions`] names, when it is written
+/// the one way a width is asked, `min-width: <width>)`; `None` for any other
+/// spelling.
+fn min_width(condition: &str) -> Option<&str> {
+    condition
+        .strip_prefix("min-width: ")?
+        .strip_suffix(')')
+        .filter(|width| !width.is_empty() && !width.contains(char::is_whitespace))
+}
+
+/// What a rule in a width query in `rem` adds to each selector, so that a page
+/// that asks for breakpoints in pixels does not read it ([`zoom_twin`]), and
+/// a page that asks nothing, its zoom said or not, reads it as 0.4.1 wrote it.
+const PIXELS_UNASKED: &str = ":where(:not([data-nd-page-breakpoints=\"px\"] *))";
+
+/// What its twin in pixels adds instead, so that only such a page reads it.
+const PIXELS_ASKED: &str = ":where([data-nd-page-breakpoints=\"px\"] *)";
+
+/// A breakpoint in `rem`, as its twin's pixels: sixteen to the `rem`, a
+/// browser's default font size, whatever font size a reader sets. None for
+/// any other length.
+fn twin_pixels(breakpoint: &str) -> Option<String> {
+    let rems: f64 = breakpoint.strip_suffix("rem")?.parse().ok()?;
+    let pixels = rems * 16.0;
+    (pixels.is_finite() && pixels > 0.0).then(|| format!("{pixels}px"))
+}
+
+/// The width query a media prelude is, as the breakpoint it names and whether
+/// it is that breakpoint's twin in pixels. None for a prelude that asks no
+/// width, asks one that is neither or in another spelling than
+/// `(min-width: <breakpoint>)` ([`min_width`]; [`media_prelude`] refuses
+/// both), or is a container query's, which has no twin ([`zoom_twin`]).
+fn width_query(prelude: &str, breakpoints: &[String]) -> Option<(String, bool)> {
+    if !prelude.to_ascii_lowercase().starts_with("@media") {
+        return None;
+    }
+    let value = width_conditions(prelude).into_iter().find_map(min_width)?;
+    breakpoints.iter().find_map(|breakpoint| {
+        if breakpoint == value {
+            Some((breakpoint.clone(), false))
+        } else if twin_pixels(breakpoint).as_deref() == Some(value) {
+            Some((breakpoint.clone(), true))
+        } else {
+            None
+        }
+    })
+}
+
+/// A selector list's selectors, split at the commas outside any bracket or
+/// string, each trimmed.
+fn selector_list(selector: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let (mut round, mut square, mut quote, mut start) = (0usize, 0usize, None, 0usize);
+    for (at, here) in selector.char_indices() {
+        match (quote, here) {
+            (Some(open), _) if here == open => quote = None,
+            (None, '"' | '\'') => quote = Some(here),
+            (None, '(') => round += 1,
+            (None, ')') => round = round.saturating_sub(1),
+            (None, '[') => square += 1,
+            (None, ']') => square = square.saturating_sub(1),
+            (None, ',') if round == 0 && square == 0 => {
+                parts.push(selector[start..at].trim());
+                start = at + 1;
+            }
+            (Some(_) | None, _) => {}
+        }
+    }
+    parts.push(selector[start..].trim());
+    parts
+}
+
+/// The pseudo-elements CSS 2 wrote with one colon, which a selector may still
+/// write so.
+const ONE_COLON_PSEUDO_ELEMENTS: [&str; 4] = ["before", "after", "first-line", "first-letter"];
+
+/// A selector split where its pseudo-element begins: what comes before it,
+/// and the pseudo-element with whatever follows it, empty when it names none.
+/// A pseudo-element begins at the first `::` outside any bracket or string, or
+/// at one of [`ONE_COLON_PSEUDO_ELEMENTS`] written with one colon.
+fn pseudo_element(selector: &str) -> (&str, &str) {
+    let (mut round, mut square, mut quote, mut escaped) = (0usize, 0usize, None, false);
+    for (at, here) in selector.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match (quote, here) {
+            (_, '\\') => escaped = true,
+            (Some(open), _) if here == open => quote = None,
+            (None, '"' | '\'') => quote = Some(here),
+            (None, '(') => round += 1,
+            (None, ')') => round = round.saturating_sub(1),
+            (None, '[') => square += 1,
+            (None, ']') => square = square.saturating_sub(1),
+            (None, ':') if round == 0 && square == 0 => {
+                let rest = &selector[at + 1..];
+                let one_colon = ONE_COLON_PSEUDO_ELEMENTS.iter().any(|name| {
+                    rest.get(..name.len())
+                        .is_some_and(|written| written.eq_ignore_ascii_case(name))
+                        && !rest[name.len()..].starts_with(|next: char| {
+                            next.is_alphanumeric() || next == '-' || next == '_'
+                        })
+                });
+                if rest.starts_with(':') || one_colon {
+                    return selector.split_at(at);
+                }
+            }
+            (Some(_) | None, _) => {}
+        }
+    }
+    (selector, "")
+}
+
+/// Whether a selector of a rule in a width query in `rem` keeps a page that
+/// asks for breakpoints in pixels from reading it: it ends in
+/// [`PIXELS_UNASKED`], or, when it names a pseudo-element, what comes before
+/// the pseudo-element does and the pseudo-element's part names no such ask.
+/// A pseudo-class written after a pseudo-element matches nothing, in
+/// Chromium and in `WebKit` alike, so `.x::after:where(…)` would be a rule no
+/// page reads.
+fn keeps_pixels_asked_out(selector: &str) -> bool {
+    let (before, pseudo) = pseudo_element(selector);
+    before.ends_with(PIXELS_UNASKED) && !pseudo.contains("data-nd-page-breakpoints")
+}
+
+/// Why a rule in a container query that keeps a page that asks for breakpoints
+/// in pixels from it, or gives it to that page alone, is refused
+/// ([`zoom_twin`]); `None` for any other rule.
+fn zoom_in_a_container(rule: &StyleRule) -> Option<String> {
+    let in_a_container = rule
+        .context
+        .iter()
+        .any(|prelude| prelude.to_ascii_lowercase().starts_with("@container"));
+    (in_a_container
+        && (rule.selector.contains(PIXELS_UNASKED) || rule.selector.contains(PIXELS_ASKED)))
+    .then(|| {
+        format!(
+            "`{}` in a container query: a container query is read by every page as 0.4.1 \
+             wrote it, since WebKit zooms a container's width as it zooms a `rem`, so a \
+             selector that keeps a page that asks for breakpoints in pixels from it, or gives it \
+             to that page alone, moves the breakpoint such a page reads right under a zoom \
+             (`AGENTS.md`, \"A breakpoint is where it was under a zoom only where a page \
+             asks\")",
+            rule.selector
+        )
+    })
+}
+
+/// Reports, through `report`, each width query and each rule of one that
+/// [`zoom_twin`] cannot read whole, with its line and the reason: a media
+/// query's or a container query's width query nested in a rule, and a rule of
+/// a media query that asks a width (`read`, [`zoom_twin`]'s reading of each
+/// rule) that nests a block or is nested in a rule. [`style_rules`] drops what
+/// an at-rule nested in a rule declares directly, so neither a media query's
+/// suffix and twin nor a container query's refusal of either suffix is held
+/// there.
+fn zoom_nested(
+    (rules, queries): (&[StyleRule], &[AtRule]),
+    read: &[Option<(usize, String, bool)>],
+    report: &mut impl FnMut(usize, String),
+) {
+    for query in queries.iter().filter(|query| query.nested) {
+        let lower = query.prelude.to_ascii_lowercase();
+        if (lower.starts_with("@media") || lower.starts_with("@container"))
+            && !width_conditions(&query.prelude).is_empty()
+        {
+            report(
+                query.line,
+                format!(
+                    "`{}` is nested in a rule, and this gate does not read a width query nested \
+                     in a rule whole: what it declares directly stands in no rule the gate reads, \
+                     so a media query's is held to no suffix and no twin in pixels, and switches \
+                     at the zoom times its breakpoint on a page that asks for breakpoints in \
+                     pixels, and a \
+                     container query's is not refused for a suffix in the rule's selector, which \
+                     keeps such a page from the breakpoint it reads right (`AGENTS.md`, \"A \
+                     breakpoint is where it was under a zoom only where a page asks\"). Write a \
+                     width query \
+                     flat, with its rules inside it",
+                    query.prelude
+                ),
+            );
+        }
+    }
+    for (rule, width) in rules.iter().zip(read) {
+        if let (true, Some((at, ..))) = (rule.nesting, width) {
+            report(
+                rule.lines.0,
+                format!(
+                    "`{}` in `{}` nests a block or is nested in a rule, and this gate reads \
+                     neither whole: what a block nested in it declares is held to no twin, so a \
+                     page that asks for breakpoints in pixels could be drawn otherwise there than \
+                     a page that asks nothing at a zoom of 1 (`AGENTS.md`, \"A breakpoint is where \
+                     it was under a zoom only where a page asks\"). Write a rule in a width query \
+                     flat, with any other query around it, and a width query flat, with its rules \
+                     inside it",
+                    rule.selector, rule.context[*at]
+                ),
+            );
+        }
+    }
+}
+
+/// Every breakpoint is where it was under a zoom, only where a page asks.
+///
+/// # What it holds
+///
+/// `WebKit` reads a `rem` in a media query at the zoom it draws the page at,
+/// and the window's width and a pixel at none: under a zoom of 1.75 a media
+/// query at `30rem` switched at 840 of the page's pixels, where it switches at
+/// 480 at a zoom of one. A page that wants the components to switch at 480
+/// under any zoom asks for it, `data-nd-page-breakpoints="px"` on an element
+/// around what it draws. A page that only says its zoom, `data-nd-page-zoom`,
+/// as 0.4.1 told it to for its glyphs, asks nothing: its own media queries in
+/// `rem` and the components' switched together in 0.4.1, and still do. So each
+/// rule in a media query in `rem` is written twice in a component stylesheet:
+///
+/// * **in the query as 0.4.1 wrote it**, each selector ending in
+///   [`PIXELS_UNASKED`], or writing it directly before the pseudo-element it
+///   names ([`keeps_pixels_asked_out`]), so a page that asks nothing, its zoom
+///   said or not, reads the query it read, the reader's own font size
+///   included, and a page that asks never does;
+/// * **and directly after that block, its twin**: the same at-rules with the
+///   breakpoint in pixels, sixteen to the `rem` ([`twin_pixels`]), and the same
+///   rules in the same order, each selector with [`PIXELS_ASKED`] in the place of
+///   [`PIXELS_UNASKED`], with the same declarations. Both weigh nothing, so
+///   neither moves a rule in the cascade, and the twin stands where its block
+///   stands.
+///
+/// A query in pixels that follows no such block is refused, and so is a block
+/// whose twin is missing, short, reordered or declares otherwise.
+///
+/// **A container query is written once, as 0.4.1 wrote it**, for every page.
+/// `WebKit` zooms a container's width as it zooms a `rem`: in `WebKitGTK` 2.52,
+/// under a zoom of 1.75, a container sized by what holds it, as every
+/// component's is, switched at 480 of the page's pixels at `30rem`, and at
+/// `480px` between 270 and 280, 480 over the zoom. So a rule in a container
+/// query that writes [`PIXELS_UNASKED`] or [`PIXELS_ASKED`] is refused: it
+/// would keep a page that asks for breakpoints in pixels from the breakpoint it
+/// reads right under a zoom, or move it there ([`media_prelude`] refuses a
+/// container query in pixels).
+///
+/// **A width query is written flat, with its rules inside it.** This gate
+/// does not read a nested block whole ([`style_rules`]), so a width query, a
+/// media query's or a container query's, nested in a rule is refused: what it
+/// declares directly stands in no rule this gate reads, so neither a media
+/// query's suffix and twin nor a container query's refusal of either suffix
+/// holds there, and `.x { @media (min-width: 30rem) { … } }` switched at the
+/// zoom times its breakpoint on a page that asks for breakpoints in pixels.
+/// So is a rule of a media query that asks a width and nests a block or is
+/// nested in a rule: what a block nested in it declares is held to no twin. A
+/// rule of a container query may nest, since it has no twin and every selector
+/// in it is read with the query around it.
+///
+/// Returns how many rules of media queries in `rem` it read, so a caller can
+/// tell a pass from a sweep that looked at nothing.
+fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) -> usize {
+    if !is_seated(file) {
+        return 0;
+    }
+    let Sheet { rules, queries } = style_rules(text);
+    let mut report = |line: usize, message: String| {
+        findings.push(Finding {
+            file: file.to_owned(),
+            line,
+            message,
+        });
+    };
+    // Where in each rule's at-rules a width query stands, its breakpoint, and
+    // whether it is the twin.
+    let read: Vec<Option<(usize, String, bool)>> = rules
+        .iter()
+        .map(|rule| {
+            rule.context.iter().enumerate().find_map(|(at, prelude)| {
+                width_query(prelude, breakpoints).map(|(breakpoint, twin)| (at, breakpoint, twin))
+            })
+        })
+        .collect();
+    zoom_nested((&rules, &queries), &read, &mut report);
+    let mut checked = 0usize;
+    let mut index = 0usize;
+    while index < rules.len() {
+        let Some((at, breakpoint, twin)) = &read[index] else {
+            if let Some(message) = zoom_in_a_container(&rules[index]) {
+                report(rules[index].lines.0, message);
+            }
+            index += 1;
+            continue;
+        };
+        let context = &rules[index].context;
+        let end = (index..rules.len())
+            .find(|&next| rules[next].context != *context)
+            .unwrap_or(rules.len());
+        let first = rules[index].lines.0;
+        if *twin {
+            report(
+                first,
+                format!(
+                    "a media query in pixels, `{}`, that is no twin: a breakpoint in pixels \
+                     is written only directly after the same block in `rem`, for a page that \
+                     asks for breakpoints in pixels (`AGENTS.md`, \"A breakpoint is where it was \
+                     under a zoom only where a page asks\")",
+                    context[*at]
+                ),
+            );
+            index = end;
+            continue;
+        }
+        for rule in &rules[index..end] {
+            checked += 1;
+            if !selector_list(&rule.selector)
+                .iter()
+                .all(|one| keeps_pixels_asked_out(one))
+            {
+                report(
+                    rule.lines.0,
+                    format!(
+                        "`{}` in `{}`: WebKit reads a `rem` in a media query at the zoom it draws a \
+                         page at, so each selector of a rule in a media query in `rem` ends in `{PIXELS_UNASKED}`, \
+                         or, when it names a pseudo-element, writes it directly before the \
+                         pseudo-element (`.x{PIXELS_UNASKED}::after`: after one it matches nothing), \
+                         and its twin in pixels follows the block",
+                        rule.selector, context[*at]
+                    ),
+                );
+            }
+        }
+        let pixels = twin_pixels(breakpoint).unwrap_or_default();
+        let said: Vec<String> = context
+            .iter()
+            .enumerate()
+            .map(|(place, prelude)| {
+                if place == *at {
+                    prelude.replace(
+                        &format!("min-width: {breakpoint}"),
+                        &format!("min-width: {pixels}"),
+                    )
+                } else {
+                    prelude.clone()
+                }
+            })
+            .collect();
+        if let Some(after) = whole_twin(&rules, index..end, &said) {
+            index = after;
+        } else {
+            report(
+                first,
+                format!(
+                    "the rules in `{}` have no whole twin directly after them: the same at-rules \
+                     with `min-width: {pixels}`, and the same rules in the same order, each selector \
+                     with `{PIXELS_ASKED}` in place of `{PIXELS_UNASKED}`, with the same declarations, \
+                     so a page that asks for breakpoints in pixels switches at them under any zoom",
+                    context[*at]
+                ),
+            );
+            index = end;
+        }
+    }
+    checked
+}
+
+/// Where the twin of the block of rules `block` ends, when the rules directly
+/// after it are its whole twin: as many rules, in the at-rules `said`, in the
+/// same order, each with the same declarations and its selectors with
+/// [`PIXELS_ASKED`] in place of [`PIXELS_UNASKED`], wherever the block writes it,
+/// and no rule more in `said` after them. `None` when they are not.
+fn whole_twin(
+    rules: &[StyleRule],
+    block: std::ops::Range<usize>,
+    said: &[String],
+) -> Option<usize> {
+    let end = block.end + block.len();
+    let twins = rules.get(block.end..end)?;
+    let whole = twins.iter().zip(&rules[block]).all(|(twin, rule)| {
+        twin.context == said
+            && twin.declarations == rule.declarations
+            && twin.selector == rule.selector.replace(PIXELS_UNASKED, PIXELS_ASKED)
+    }) && rules.get(end).is_none_or(|after| after.context != said);
+    whole.then_some(end)
 }
 
 /// Removes a line comment, keeping the string literals before it.
@@ -2345,6 +2880,903 @@ mod tests {
     fn generated_files_are_exempt() {
         let generated = "// Generated by noctua-design — do not edit.\nlet c = \"#ff0000\";";
         assert!(!fires(generated));
+    }
+
+    /// What [`zoom_twin`] says about one stylesheet: its findings, and how
+    /// many rules of width queries in `rem` it read.
+    fn zooms(text: &str) -> (Vec<Finding>, usize) {
+        let mut findings = Vec::new();
+        let checked = zoom_twin(
+            &format!("{SEATED}t.css"),
+            text,
+            &["30rem".to_owned(), "48rem".to_owned()],
+            &mut findings,
+        );
+        (findings, checked)
+    }
+
+    /// A block in `rem`, a page that asks for breakpoints in pixels kept from
+    /// it, and its twin.
+    const UNSAID: &str = "@media (min-width: 30rem) {\n  \
+        .a:where(:not([data-nd-page-breakpoints=\"px\"] *)),\n  .b > :is(.c, .d):where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n  \
+        .e:where(:not([data-nd-page-breakpoints=\"px\"] *)) { display: none; }\n}\n";
+    const SAID: &str = "@media (min-width: 480px) {\n  \
+        .a:where([data-nd-page-breakpoints=\"px\"] *),\n  .b > :is(.c, .d):where([data-nd-page-breakpoints=\"px\"] *) { color: inherit; }\n  \
+        .e:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n}\n";
+
+    /// A media query in `rem` and its twin directly after it, at either
+    /// breakpoint.
+    #[test]
+    fn a_width_query_in_rem_with_its_twin_directly_after_it_passes() {
+        let whole = format!("{UNSAID}\n/* The twin. */\n{SAID}");
+        let (findings, checked) = zooms(&whole);
+        assert!(findings.is_empty(), "{findings:?}");
+        assert_eq!(checked, 2);
+        let other = whole
+            .replace("@media (min-width: 30rem)", "@media (min-width: 48rem)")
+            .replace("@media (min-width: 480px)", "@media (min-width: 768px)");
+        let (findings, checked) = zooms(&other);
+        assert!(findings.is_empty(), "at 48rem: {findings:?}");
+        assert_eq!(checked, 2, "at 48rem");
+        // And a rule outside any width query, around them, is not asked.
+        let (findings, _) = zooms(&format!(
+            ".z {{ color: inherit; }}\n{whole}.z {{ color: inherit; }}\n"
+        ));
+        assert!(findings.is_empty(), "{findings:?}");
+        // A rule for a pseudo-element writes the suffix directly before it,
+        // with two colons or the one CSS 2 wrote, after a bracket or a
+        // string that holds two.
+        for form in [
+            ".p%::after, .q%::placeholder",
+            ".r%:before, .s%::part(t):hover",
+            ".t > :is(.u, .v)%::marker",
+            "[title=\"a::b\"]%::after",
+        ] {
+            let (findings, checked) = zooms(&pseudo_twins(form, form));
+            assert!(findings.is_empty(), "{form}: {findings:?}");
+            assert_eq!(checked, 1, "{form}");
+        }
+    }
+
+    /// A block in `rem` of one rule for the selectors `unsaid`, and directly
+    /// after it a twin for the selectors `said`, each `%` in them the suffix
+    /// of its block.
+    fn pseudo_twins(unsaid: &str, said: &str) -> String {
+        let block = |breakpoint: &str, form: &str, suffix: &str| {
+            format!(
+                "@media (min-width: {breakpoint}) {{\n  {} {{ content: \"\"; }}\n}}\n",
+                form.replace('%', suffix)
+            )
+        };
+        format!(
+            "{}{}",
+            block("30rem", unsaid, PIXELS_UNASKED),
+            block("480px", said, PIXELS_ASKED)
+        )
+    }
+
+    /// A selector splits where its pseudo-element begins, and nowhere in a
+    /// bracket, a string or an escape.
+    #[test]
+    fn a_selector_splits_where_its_pseudo_element_begins() {
+        for (selector, before) in [
+            (".a::after", ".a"),
+            (".a:hover::before:hover", ".a:hover"),
+            (".a:AFTER", ".a"),
+            (".a:first-letter", ".a"),
+            (".a :is(.b, .c)::part(d)", ".a :is(.b, .c)"),
+            ("[title=\"a::b\"] .c", "[title=\"a::b\"] .c"),
+            (".a[title='::after']", ".a[title='::after']"),
+            (".md\\:after", ".md\\:after"),
+            (".a:after-b", ".a:after-b"),
+            (".a:not(:first-line)", ".a:not(:first-line)"),
+        ] {
+            let (head, tail) = pseudo_element(selector);
+            assert_eq!(head, before, "{selector}");
+            assert_eq!(format!("{head}{tail}"), selector);
+        }
+    }
+
+    /// Each way a block in `rem` can miss its twin, or a twin its block.
+    #[test]
+    fn a_width_query_in_rem_without_its_whole_twin_after_it_is_a_finding() {
+        let between = ".z { color: inherit; }\n";
+        let cases = [
+            ("no twin", UNSAID.to_owned()),
+            ("a twin alone", SAID.to_owned()),
+            ("a twin before it", format!("{SAID}{UNSAID}")),
+            ("a rule between", format!("{UNSAID}{between}{SAID}")),
+            (
+                "a twin that declares otherwise",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace("display: none", "display: block")
+                ),
+            ),
+            (
+                "a twin at another width",
+                format!("{UNSAID}{}", SAID.replace("480px", "768px")),
+            ),
+            (
+                "a twin in another at-rule",
+                format!("{UNSAID}{}", SAID.replace("@media", "@container")),
+            ),
+            (
+                "a twin reordered",
+                format!(
+                    "{UNSAID}@media (min-width: 480px) {{\n  .e:where([data-nd-page-breakpoints=\"px\"] *) {{ display: none; }}\n  \
+                     .a:where([data-nd-page-breakpoints=\"px\"] *),\n  .b > :is(.c, .d):where([data-nd-page-breakpoints=\"px\"] *) {{ color: inherit; }}\n}}\n"
+                ),
+            ),
+            (
+                "a twin short of a rule",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace(
+                        "  .e:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n",
+                        ""
+                    )
+                ),
+            ),
+            (
+                "a twin with a rule more",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace(
+                        "}\n}\n",
+                        "}\n  .f:where([data-nd-page-breakpoints=\"px\"] *) { order: 1; }\n}\n"
+                    )
+                ),
+            ),
+            (
+                "a twin a page that asks nothing reads",
+                format!(
+                    "{UNSAID}{}",
+                    SAID.replace(":where([data-nd-page-breakpoints=\"px\"] *)", "")
+                ),
+            ),
+            (
+                "a rule a page that asks for breakpoints in pixels reads",
+                format!(
+                    "{}{SAID}",
+                    UNSAID.replacen(":where(:not([data-nd-page-breakpoints=\"px\"] *))", "", 1)
+                ),
+            ),
+            // A pseudo-class after a pseudo-element matches nothing, in
+            // Chromium and in WebKit: a rule no page reads, in either block.
+            (
+                "a suffix after a pseudo-element",
+                pseudo_twins(".p::after%", ".p::after%"),
+            ),
+            (
+                "a suffix after a pseudo-element of one colon",
+                pseudo_twins(".r:after%", ".r:after%"),
+            ),
+            (
+                "a suffix also after a pseudo-element",
+                pseudo_twins(".p%::after%", ".p%::after%"),
+            ),
+            (
+                "one selector of two with its suffix after a pseudo-element",
+                pseudo_twins(
+                    ".p%::after, .q::placeholder%",
+                    ".p%::after, .q::placeholder%",
+                ),
+            ),
+            (
+                "a twin with its suffix after a pseudo-element",
+                pseudo_twins(".p%::after", ".p::after%"),
+            ),
+        ];
+        for (name, text) in cases {
+            let (findings, _) = zooms(&text);
+            assert!(!findings.is_empty(), "{name} passed:\n{text}");
+        }
+    }
+
+    /// A breakpoint in pixels is a declared one's twin, sixteen to the `rem`,
+    /// or no breakpoint; a twin only in a media query, and only in a
+    /// component stylesheet.
+    #[test]
+    fn a_breakpoint_in_pixels_is_a_declared_ones_twin() {
+        assert_eq!(twin_pixels("30rem").as_deref(), Some("480px"));
+        assert_eq!(twin_pixels("48rem").as_deref(), Some("768px"));
+        assert_eq!(twin_pixels("30px"), None);
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        for twin in ["@media (min-width: 480px) {", "@media (min-width: 768px) {"] {
+            assert_eq!(media_prelude(twin, &breakpoints, true), None, "{twin}");
+            assert!(media_prelude(twin, &breakpoints, false).is_some(), "{twin}");
+        }
+        for seated in [true, false] {
+            for other in [
+                "@media (min-width: 481px) {",
+                "@media (min-width: 30px) {",
+                "@container (min-width: 480px) {",
+                "@container nd-x (min-width: 768px) {",
+                "@CONTAINER nd-x (min-width: 480px) {",
+            ] {
+                assert!(
+                    media_prelude(other, &breakpoints, seated).is_some(),
+                    "{other}"
+                );
+            }
+            for declared in [
+                "@container (min-width: 30rem) {",
+                "@container nd-x (min-width: 48rem) {",
+            ] {
+                assert_eq!(
+                    media_prelude(declared, &breakpoints, seated),
+                    None,
+                    "{declared}"
+                );
+            }
+        }
+        // A container query in pixels is told why it has no twin, of the
+        // container it is right for: one sized by what holds it. WebKit reads
+        // a length a page gives a container of its own unzoomed.
+        let refusal =
+            media_prelude("@container nd-x (min-width: 480px) {", &breakpoints, true).unwrap();
+        assert!(refusal.contains("container"), "{refusal}");
+        assert!(
+            refusal.contains("the width of a container sized by what holds it"),
+            "{refusal}"
+        );
+    }
+
+    /// A container query is written once, as 0.4.1 wrote it, for a page that
+    /// asks for breakpoints in pixels and a page that asks nothing: `WebKit`
+    /// zooms a container's width as it zooms a `rem`, so a twin in pixels
+    /// would switch at the breakpoint over the zoom, and a rule kept from a
+    /// page that asks would never switch there.
+    #[test]
+    fn a_container_query_is_written_once_for_every_page() {
+        let once = "@container (min-width: 30rem) {\n  .a { color: inherit; }\n}\n\
+                    @container nd-x (min-width: 48rem) {\n  .b::after { content: \"\"; }\n}\n";
+        let (findings, checked) = zooms(once);
+        assert!(findings.is_empty(), "{findings:?}");
+        assert_eq!(checked, 0, "a container query's rules have no twin to read");
+        let container = |text: &str| {
+            text.replace(
+                "@media (min-width: 30rem)",
+                "@container nd-x (min-width: 30rem)",
+            )
+            .replace(
+                "@media (min-width: 480px)",
+                "@container nd-x (min-width: 480px)",
+            )
+        };
+        for (name, text) in [
+            ("a twin", container(&format!("{UNSAID}{SAID}"))),
+            (
+                "a block kept from a page that asks for breakpoints in pixels",
+                container(UNSAID),
+            ),
+            (
+                "a rule for a page that asks for breakpoints in pixels alone",
+                container(SAID),
+            ),
+            (
+                "a twin of a rule for a pseudo-element",
+                container(&pseudo_twins(".p%::after", ".p%::after")),
+            ),
+        ] {
+            let (findings, _) = zooms(&text);
+            assert!(!findings.is_empty(), "{name} passed:\n{text}");
+        }
+        // And `inspect`, as `run` reaches a component stylesheet, refuses the
+        // twin in pixels and passes the query as 0.4.1 wrote it.
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let inspected = |text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                &format!("{SEATED}t.css"),
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings
+        };
+        let twin = inspected(&container(&format!("{UNSAID}{SAID}")));
+        assert!(
+            twin.iter()
+                .any(|finding| finding.message.contains("`480px`")),
+            "{twin:?}"
+        );
+        let as_041 = inspected(once);
+        assert!(
+            !as_041
+                .iter()
+                .any(|finding| finding.message.contains("container")),
+            "{as_041:?}"
+        );
+    }
+
+    /// A width query in pixels outside a component stylesheet is refused, as
+    /// 0.4.1 refused it, at a breakpoint's twin as at any other width. Only in
+    /// a component stylesheet does [`zoom_twin`] hold it to a block in `rem`
+    /// directly before it, so anywhere else a query at `480px` alone would be
+    /// a breakpoint that ignores the reader's font size, and nothing would ask
+    /// after it.
+    #[test]
+    fn a_width_query_in_pixels_outside_a_component_stylesheet_is_a_finding() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let lone = "@media (min-width: 480px) {\n  .z { color: inherit; }\n}\n";
+        let refused = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings.iter().any(|finding| {
+                finding.message.contains("min-width: 480px") || finding.message.contains("`480px`")
+            })
+        };
+        for file in [
+            "docs-site/assets/shell.css",
+            "docs-site/assets/t.css",
+            "t.rs",
+            "crates/noctua-design-styles/src/t.rs",
+            "crates/noctua-design-styles/t.css",
+        ] {
+            assert!(refused(file, lone), "{file} passed a lone query at 480px");
+            assert!(
+                refused(file, &format!("{UNSAID}{SAID}")),
+                "{file} passed a twin, which only a component stylesheet holds"
+            );
+        }
+        // In a component stylesheet it is the twin gate's to judge: refused
+        // alone, and passed directly after its block in `rem`.
+        let seated = format!("{SEATED}t.css");
+        assert!(refused(&seated, lone), "a lone query at 480px passed");
+        assert!(
+            !refused(&seated, &format!("{UNSAID}{SAID}")),
+            "a whole twin was refused"
+        );
+    }
+
+    /// A width is asked one way, `(min-width: <breakpoint>)`, in a media query
+    /// and in a container query, in a component stylesheet and anywhere else.
+    /// A range, another case or other spacing would be a width no gate reads:
+    /// in a component stylesheet a block in `rem` with no twin and no suffix
+    /// that passed, and anywhere an undeclared width or a maximum that passed.
+    /// It is refused as the spelling, naming the one spelling, and never as a
+    /// twin that is missing, which a block and its twin both written the other
+    /// way would be told while the twin stands after it.
+    #[test]
+    fn a_width_is_asked_one_way() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let inspected = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings
+        };
+        // A media query in `rem` written so, and its twin written so in
+        // pixels after it, whole in every other respect; a container query,
+        // which has no twin, written so alone.
+        let twinned = |written: &str| {
+            format!(
+                "{}{}",
+                UNSAID.replace("@media (min-width: 30rem)", written),
+                SAID.replace(
+                    "@media (min-width: 480px)",
+                    &written.replace("30rem", "480px")
+                )
+            )
+        };
+        let alone = |written: &str| format!("{written} {{\n  .a {{ order: 1; }}\n}}\n");
+        let seated = format!("{SEATED}t.css");
+        let one_way = "`(min-width: <breakpoint>)`";
+        let media = [
+            "@media (width >= 30rem)",
+            "@media (30rem <= width)",
+            "@media (30rem <= width < 48rem)",
+            "@media (min-width:30rem)",
+            "@media (min-width : 30rem)",
+            "@media (min-width:  30rem)",
+            "@media ( min-width: 30rem )",
+            "@media (MIN-WIDTH: 30rem)",
+            "@media (min-width: calc(30rem))",
+            "@media (min-width: 30rem",
+            "@media screen and (width >= 30rem)",
+            "@media (min-width: 30rem) and (width < 48rem)",
+        ];
+        let containers = [
+            "@container (inline-size >= 30rem)",
+            "@container nd-x (width >= 30rem)",
+            "@container nd-x (min-width:30rem)",
+            "@container nd-x (MIN-WIDTH: 30rem)",
+        ];
+        let texts = media
+            .iter()
+            .map(|written| (*written, twinned(written)))
+            .chain(containers.iter().map(|written| (*written, alone(written))));
+        for (written, text) in texts {
+            for file in [seated.as_str(), "docs-site/assets/t.css"] {
+                let findings = inspected(file, &text);
+                assert!(
+                    findings.iter().any(|finding| finding.line == 1),
+                    "{file}: `{written}` passed: {findings:?}"
+                );
+                assert!(
+                    findings
+                        .iter()
+                        .all(|finding| finding.message.contains(one_way)),
+                    "{file}: `{written}` was told something else: {findings:?}"
+                );
+            }
+        }
+        // A query that opens inside another on the line is read as well.
+        assert!(
+            media_prelude(
+                "@media (min-width: 30rem) { @media (width >= 48rem) {",
+                &breakpoints,
+                true
+            )
+            .is_some_and(|message| message.contains(one_way))
+        );
+        // The one spelling passes: a block and its twin in a component
+        // stylesheet, a block alone anywhere else, and a width beside another
+        // condition, in a query or in a container whose name, or whose rule
+        // on the same line, holds `width`.
+        let screen = twinned("@media screen and (min-width: 30rem)");
+        for (file, text) in [
+            (seated.as_str(), format!("{UNSAID}{SAID}")),
+            (seated.as_str(), screen),
+            ("docs-site/assets/t.css", UNSAID.to_owned()),
+            (
+                "docs-site/assets/t.css",
+                alone("@media screen and (min-width: 48rem)"),
+            ),
+        ] {
+            let findings = inspected(file, &text);
+            assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
+        }
+        for file in [seated.as_str(), "docs-site/assets/t.css"] {
+            for text in [
+                alone("@media (orientation: landscape)"),
+                alone("@container nd-width (min-width: 30rem)"),
+                "@container nd-x (min-width: 48rem) { .a:has(> .width) { order: 1; } }\n"
+                    .to_owned(),
+            ] {
+                let findings = inspected(file, &text);
+                assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
+            }
+        }
+    }
+
+    /// A comment in a width query's prelude switches no refusal off. The gate
+    /// read each line cut off at its first `/*`, so `@media /* sm */ (width >=
+    /// 30rem)` was an `@media` that asked nothing: a range, a maximum, an
+    /// undeclared width and a container query in pixels all passed behind
+    /// one, and in a component stylesheet a block in `rem` so asked had no
+    /// twin, since [`zoom_twin`] reads no other spelling. A prelude is read
+    /// with its comments taken out, wherever they stand on its line, the
+    /// at-keyword in any case; and it is written whole on one line, up to its
+    /// `{`, since a line that begins inside a comment is read by no other
+    /// gate.
+    #[test]
+    fn a_comment_in_a_width_query_switches_no_refusal_off() {
+        let breakpoints = ["30rem".to_owned(), "48rem".to_owned()];
+        let inspected = |file: &str, text: &str| {
+            let mut findings = Vec::new();
+            inspect(
+                file,
+                text,
+                &breakpoints,
+                &std::collections::BTreeSet::new(),
+                &mut findings,
+            );
+            findings
+        };
+        let body = " {\n  .a { order: 1; }\n}\n";
+        let seated = format!("{SEATED}t.css");
+        let one_way = "`(min-width: <breakpoint>)`";
+        let one_line = "opens no block on its line";
+        for (written, line, told) in [
+            ("@media /* sm */ (width >= 30rem)", 1, one_way),
+            ("@media/* sm */(width >= 30rem)", 1, one_way),
+            ("/* sm */ @media (width >= 30rem)", 1, one_way),
+            (
+                "@media (min-width: 30rem) and /* sm */ (width < 48rem)",
+                1,
+                one_way,
+            ),
+            ("@MEDIA /* sm */ (width >= 30rem)", 1, one_way),
+            ("@container nd-x /* sm */ (width >= 30rem)", 1, one_way),
+            ("@container /* sm */ (min-width: 480px)", 1, "`480px`"),
+            ("@media /* sm */ (max-width: 30rem)", 1, "`max-width`"),
+            ("@media /* sm */ (min-width: 31rem)", 1, "`31rem`"),
+            (
+                "/* a note\n   on two lines */ @media (width >= 30rem)",
+                2,
+                one_way,
+            ),
+            (
+                "@media /* the small\n   one */ (width >= 30rem)",
+                1,
+                one_line,
+            ),
+            (
+                "@container nd-x\n  /* sm */ (min-width: 480px)",
+                1,
+                one_line,
+            ),
+        ] {
+            let text = format!("{written}{body}");
+            for file in [seated.as_str(), "docs-site/assets/t.css"] {
+                let findings = inspected(file, &text);
+                assert!(
+                    findings
+                        .iter()
+                        .any(|finding| finding.line == line && finding.message.contains(told)),
+                    "{file}: `{written}` passed: {findings:?}"
+                );
+            }
+        }
+        // Taken out, the comment is not read either: a `max-width` or a `{`
+        // in it is no condition and no block, and a block in `rem` and its
+        // twin, each with a comment in its prelude, are whole.
+        let twinned = format!(
+            "{}{}",
+            UNSAID.replace(
+                "@media (min-width: 30rem)",
+                "@media /* sm */ (min-width: 30rem)"
+            ),
+            SAID.replace(
+                "@media (min-width: 480px)",
+                "@media /* sm */ (min-width: 480px)"
+            )
+        );
+        for (file, text) in [
+            (seated.as_str(), twinned),
+            (
+                seated.as_str(),
+                format!("@container nd-x /* sm */ (min-width: 30rem){body}"),
+            ),
+            (
+                "docs-site/assets/t.css",
+                format!("@media (min-width: 48rem) /* not max-width, nor a {{ */{body}"),
+            ),
+            (
+                "docs-site/assets/t.css",
+                format!("/* a note\n   on two lines */ @media (min-width: 48rem){body}"),
+            ),
+        ] {
+            let findings = inspected(file, &text);
+            assert!(findings.is_empty(), "{file}: {findings:?}\n{text}");
+        }
+    }
+
+    /// What a width query nested in a rule declares directly has no selector
+    /// to write a suffix on and is in no rule this gate compares, and what a
+    /// block nested in a rule of a width query declares is not in the rule
+    /// its twin is compared with: `.x { @media (min-width: 30rem) { … } }`
+    /// switched at 840 of a page's pixels under a zoom of 1.75 that page
+    /// says, and a twin that left out what its block declared in a nested
+    /// `@supports` passed as whole.
+    #[test]
+    fn a_width_query_on_either_side_of_css_nesting_is_a_finding() {
+        for (wrong, expected) in [
+            (
+                ".nd-x {\n  color: inherit;\n  @media (min-width: 30rem) {\n    display: none;\n  }\n}\n",
+                vec![3],
+            ),
+            (
+                ".nd-x {\n  @media (min-width: 480px) {\n    display: none;\n  }\n}\n",
+                vec![2],
+            ),
+            (
+                ".x {\n  @media (min-width: 30rem) {\n    & > .y:where(:not([data-nd-page-breakpoints=\"px\"] *)) { display: none; }\n  }\n  \
+                 @media (min-width: 480px) {\n    & > .y:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n  }\n}\n",
+                vec![2, 3, 5, 6],
+            ),
+            (
+                ".a {\n  @media screen {\n    @media (min-width: 30rem) { display: none; }\n  }\n}\n",
+                vec![3],
+            ),
+            (
+                ".a:where([data-nd-page-breakpoints=\"px\"] *) {\n  @container nd-x (min-width: 30rem) { display: none; }\n}\n",
+                vec![2],
+            ),
+            (
+                ".a {\n  @container (min-width: 48rem) { display: none; }\n}\n",
+                vec![2],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) {\n    color: inherit;\n    \
+                 @supports (display: grid) { display: grid; }\n  }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    color: inherit;\n  }\n}\n",
+                vec![2],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    color: inherit;\n    \
+                 @media (hover: hover) { color: unset; }\n  }\n}\n",
+                vec![5],
+            ),
+            (
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) {\n    \
+                 & .b:where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n  }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    \
+                 & .b:where([data-nd-page-breakpoints=\"px\"] *) { color: inherit; }\n  }\n}\n",
+                vec![2, 3, 7, 8],
+            ),
+        ] {
+            let (findings, _) = zooms(wrong);
+            let mut lines: Vec<usize> = findings.iter().map(|finding| finding.line).collect();
+            lines.sort_unstable();
+            assert_eq!(lines, expected, "{wrong}\n{findings:?}");
+            for finding in &findings {
+                assert!(
+                    finding.message.contains("nested in a rule")
+                        && finding.message.contains("flat"),
+                    "{wrong}: {}",
+                    finding.message
+                );
+            }
+        }
+        // And `inspect`, as `run` reaches a component stylesheet, refuses it.
+        let mut findings = Vec::new();
+        inspect(
+            &format!("{SEATED}t.css"),
+            ".nd-x {\n  color: inherit;\n  @media (min-width: 30rem) {\n    display: none;\n  }\n}\n",
+            &["30rem".to_owned(), "48rem".to_owned()],
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(
+            findings.iter().any(|finding| finding.line == 3),
+            "{findings:?}"
+        );
+        // Nesting with no width query on either side is not this gate's
+        // concern, and a rule of a container query, which has no twin, may
+        // nest: every selector in it is read with the query around it.
+        for text in [
+            ".a {\n  .b { color: inherit; }\n  @media print { color: unset; }\n}\n",
+            "@media print {\n  .a {\n    @supports (display: grid) { display: grid; }\n  }\n}\n",
+            "@container nd-x (min-width: 30rem) {\n  .a {\n    .b { color: inherit; }\n    \
+             @supports (display: grid) { display: grid; }\n  }\n}\n",
+        ] {
+            let (findings, _) = zooms(text);
+            assert!(findings.is_empty(), "{text}\n{findings:?}");
+        }
+    }
+
+    /// The real component stylesheets hold media queries in `rem`, and each
+    /// has its twin, asked through [`inspect`] as `run` reaches them; and
+    /// they hold container queries, each in `rem` with no twin and every rule
+    /// in it for every page.
+    #[test]
+    fn every_width_query_in_rem_in_the_component_stylesheets_has_its_twin() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let spec = noctua_design_spec::load(root.join("spec/tokens.toml")).expect("spec");
+        let breakpoints: Vec<String> = spec.breakpoint.values().cloned().collect();
+        let mut checked = 0usize;
+        let mut containers = 0usize;
+        for path in sources(&root).expect("sources") {
+            let relative = path
+                .strip_prefix(&root)
+                .expect("under the root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !is_seated(&relative) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("readable");
+            let mut findings = Vec::new();
+            checked += zoom_twin(&relative, &text, &breakpoints, &mut findings);
+            assert!(findings.is_empty(), "{findings:?}");
+            for rule in style_rules(&text).rules {
+                for prelude in &rule.context {
+                    if prelude.starts_with("@container") && prelude.contains("min-width:") {
+                        containers += 1;
+                        assert_eq!(
+                            media_prelude(prelude, &breakpoints, true),
+                            None,
+                            "{relative}: {prelude}"
+                        );
+                    }
+                }
+            }
+        }
+        assert!(
+            checked > 5,
+            "the component stylesheets hold {checked} rules in media queries in `rem`"
+        );
+        assert!(
+            containers > 10,
+            "the component stylesheets hold {containers} rules in container queries"
+        );
+        assert!(
+            checked + containers > 20,
+            "the component stylesheets hold {} rules in width queries in `rem`",
+            checked + containers
+        );
+        // And `inspect` is what calls it.
+        let mut findings = Vec::new();
+        inspect(
+            &format!("{SEATED}t.css"),
+            UNSAID,
+            &breakpoints,
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(!findings.is_empty(), "inspect did not ask for the twin");
+    }
+
+    /// Each README that tells a page to say its zoom tells it what that does
+    /// to a breakpoint, nothing: a component's media queries switch where
+    /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how
+    /// to ask for the widths in pixels, `data-nd-page-breakpoints="px"`, the
+    /// widths a component's media queries then switch at, each one the
+    /// component stylesheets hold, and what the ask does not move, container
+    /// queries, the bridge's breakpoints and a component in a shadow root;
+    /// that a page that asks writes its own media queries in pixels, and its
+    /// container queries by how the container is sized, in `rem` for one
+    /// sized by what holds it and in pixels for one it gives a length of its
+    /// own. A page that asks and reads only of its icons there lays its own
+    /// layout out at breakpoints the zoom still moves, beside components it
+    /// no longer does.
+    #[test]
+    fn a_readme_that_tells_a_page_to_say_its_zoom_says_where_a_component_then_switches() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let spec = noctua_design_spec::load(root.join("spec/tokens.toml")).expect("spec");
+        let breakpoints: Vec<String> = spec.breakpoint.values().cloned().collect();
+        let mut widths = std::collections::BTreeSet::new();
+        for path in sources(&root).expect("sources") {
+            let relative = path
+                .strip_prefix(&root)
+                .expect("under the root")
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !is_seated(&relative) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("readable");
+            for rule in style_rules(&text).rules {
+                for prelude in &rule.context {
+                    if let Some((breakpoint, true)) = width_query(prelude, &breakpoints) {
+                        widths.extend(twin_pixels(&breakpoint));
+                    }
+                }
+            }
+        }
+        assert!(
+            widths.len() > 1,
+            "the component stylesheets switch at {widths:?}"
+        );
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            // From the passage's own heading or label to the next one, its
+            // lines joined as a reader reads them.
+            let lines: Vec<&str> = text.lines().collect();
+            let start = lines
+                .iter()
+                .position(|line| line.contains("A page WebKit zooms"))
+                .unwrap_or_else(|| panic!("{readme} tells no page to say its zoom"));
+            let end = (start + 1..lines.len())
+                .find(|&at| lines[at].starts_with('#') || lines[at].starts_with("**"))
+                .unwrap_or(lines.len());
+            let passage = collapse(&lines[start..end].join("\n"));
+            assert!(
+                passage.contains("data-nd-page-zoom"),
+                "{readme}:\n{passage}"
+            );
+            // The zoom said moves no breakpoint: a page 0.4.1 told to say it
+            // switches its own queries in `rem` with the components', as it
+            // did in 0.4.1, until it asks for the twins with an attribute of
+            // their own.
+            for told in [
+                "moves no breakpoint",
+                "where 0.4.1's did",
+                "data-nd-page-breakpoints=\"px\"",
+            ] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say `{told}` of a page that says its zoom:\n{passage}"
+                );
+            }
+            for width in &widths {
+                assert!(
+                    passage.contains(&format!("`{width}`")),
+                    "{readme} does not say a component switches at {width} on a page that \
+                     asks for breakpoints in pixels:\n{passage}"
+                );
+            }
+            for told in ["bridge", "--noctua-breakpoint-*", "shadow root"] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say the ask leaves a breakpoint where it was for \
+                     `{told}`:\n{passage}"
+                );
+            }
+            // Pixels for a page's own media queries. A container query goes
+            // by how the container is sized: WebKit zooms the width of one
+            // sized by what holds it as it zooms a `rem`, so one in pixels
+            // switches there at its breakpoint over the zoom; and it reads a
+            // length a page gives one of its own, in `width` or `inline-size`,
+            // a `calc()` of lengths alone as well, unzoomed, so one in `rem`
+            // switches there at the zoom times its breakpoint and one in
+            // pixels at it. WebKitGTK 2.52.4, under 1.75: `30rem` at 480 and
+            // `480px` at 280 for the first, 840 and 480 for the second.
+            for told in [
+                "media queries in pixels",
+                "`inline-size`",
+                "`calc()` of lengths alone",
+                "in `rem` for one sized by what holds it",
+                "where one in pixels switches at its breakpoint over the zoom",
+                "a length of its own, where one in pixels switches at its breakpoint under any \
+                 zoom and one in `rem` at the zoom times it",
+                "container `inline-size: 100%`",
+            ] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say `{told}` on a page that asks for breakpoints in \
+                     pixels:\n{passage}"
+                );
+            }
+            for wrong in [
+                "Where the zoom is said, a component's",
+                "The attribute moves the components' media breakpoints",
+                "width queries in pixels",
+                "or a container query at the zoom",
+                "one in pixels switches at its width over the zoom",
+                "keep your container queries in `rem`",
+                "keeps its container queries in `rem`",
+            ] {
+                assert!(
+                    !passage.contains(wrong),
+                    "{readme} tells a page under a zoom `{wrong}`:\n{passage}"
+                );
+            }
+        }
+    }
+
+    /// `AGENTS.md`, which says why the READMEs say so, counts a `calc()` of
+    /// lengths alone as a container's length of its own, which `WebKit` reads
+    /// unzoomed as it reads a length, and only a percentage, alone or mixed
+    /// into one, out of it. In `WebKitGTK` 2.52.4 under 1.75, a query at
+    /// `30rem` switched on a container of `calc(Wpx)` from a `W` of 840, as on
+    /// one of `Wpx`, and on one of `calc(Wpx - 0%)` from 480, as on one of
+    /// `100%` in a box of `Wpx`.
+    #[test]
+    fn agents_md_counts_a_calc_of_lengths_alone_as_a_containers_own_length() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let agents = collapse(&std::fs::read_to_string(root.join("AGENTS.md")).expect("readable"));
+        let at = agents
+            .find("**What the attribute does not fix**")
+            .expect("AGENTS.md says what the attribute does not fix");
+        let limit = &agents[at..];
+        let limit = &limit[..limit.find("`breakpoints.spec.js`").unwrap_or(limit.len())];
+        for told in [
+            "`width` or `inline-size`, in any unit, a `calc()`, `min()`, `max()` or `clamp()` of \
+             lengths alone included",
+            "a percentage, alone or in a `calc()`",
+            "a query in pixels there at its breakpoint under any zoom",
+        ] {
+            assert!(
+                limit.contains(told),
+                "AGENTS.md does not say `{told}` of a container's own length:\n{limit}"
+            );
+        }
+        assert!(
+            !limit.contains("(not a percentage, a `calc()`"),
+            "AGENTS.md takes every `calc()` out of a container's own length:\n{limit}"
+        );
     }
 
     /// What [`seat_twin`] says about one stylesheet: its findings, and how
@@ -3472,8 +4904,8 @@ mod tests {
     /// behind it.
     #[test]
     fn a_glob_in_a_line_comment_does_not_open_a_block_comment() {
-        assert!(!block_comment_state("// see spec/components/*.toml", false));
-        assert!(!block_comment_state("let path = \"a/*.toml\";", false));
+        assert!(!uncomment("// see spec/components/*.toml", false).1);
+        assert!(!uncomment("let path = \"a/*.toml\";", false).1);
         assert!(
             !findings_for("// see spec/components/*.toml\nlet c = \"#ff0000\";").is_empty(),
             "a finding after a globbing comment was swallowed"
@@ -3484,9 +4916,9 @@ mod tests {
     /// for: a CSS comment's second line contains no `/*` of its own.
     #[test]
     fn a_real_block_comment_still_spans_lines() {
-        assert!(block_comment_state("/* explaining 13px", false));
-        assert!(block_comment_state("   and more prose", true));
-        assert!(!block_comment_state("   and it ends */", true));
+        assert!(uncomment("/* explaining 13px", false).1);
+        assert!(uncomment("   and more prose", true).1);
+        assert!(!uncomment("   and it ends */", true).1);
         let seen = findings_for("/* padding: 13px is what this explains\n   and 13px again */");
         assert!(
             seen.is_empty(),

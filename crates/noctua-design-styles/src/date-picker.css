@@ -112,7 +112,17 @@
 }
 
 @media (min-width: 48rem) {
-  .nd-date-picker-pane:not(:first-child) {
+  .nd-date-picker-pane:not(:first-child):where(:not([data-nd-page-breakpoints="px"] *)) {
+    display: table;
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
+@media (min-width: 768px) {
+  .nd-date-picker-pane:not(:first-child):where([data-nd-page-breakpoints="px"] *) {
     display: table;
   }
 }

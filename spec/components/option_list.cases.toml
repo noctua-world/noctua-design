@@ -242,3 +242,31 @@ props = { value = "sidebar", label = "Show, focus or hide the sidebar", shortcut
 [[case.child]]
 component = "OptionItem"
 props = { value = "settings", label = "Open settings", shortcut = "s" }
+
+[[case]]
+name = "a list that asks for its ring over what it holds says so on its root"
+note = "`option-list.css` draws the ring of the focused list over what it holds only on a list that carries this, in columns as a box over the list and in rows by laying a refused option under the ring."
+props = { name = "menu", label = "Shortcuts", layout = "columns", ring = "over" }
+expect = { attrs = { "data-nd-layout" = "columns", "data-nd-ring" = "over" } }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "sidebar", label = "Show, focus or hide the sidebar", shortcut = "Space" }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "settings", label = "Open settings", shortcut = "s" }
+
+[[case]]
+name = "a list that leaves its ring as the list's own outline writes nothing of it"
+note = "Written only when it is `over`, so a list that does not ask, `outline` named or left out, is the markup 0.4.1 wrote, which the stylesheet draws by 0.4.1's rules."
+props = { name = "menu", label = "Shortcuts", layout = "columns", ring = "outline" }
+expect = { attrs = { "data-nd-layout" = "columns" }, absent = ["data-nd-ring"] }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "sidebar", label = "Show, focus or hide the sidebar", shortcut = "Space" }
+
+[[case.child]]
+component = "OptionItem"
+props = { value = "settings", label = "Open settings", shortcut = "s" }

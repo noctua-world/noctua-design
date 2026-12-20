@@ -2373,6 +2373,10 @@ const FOOTER_LINE: &[Example] = &[
         r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, … }"#,
         Key::ExampleFooterLineNoticeExpanded
     ),
+    example!(
+        r#"FooterLine { kind: FooterLineKind::Info, live: true, notice: "…", expandable: true, expanded: true, snug: true }"#,
+        Key::ExampleFooterLineSnug
+    ),
 ];
 
 const FOOTER_CORNER: &[Example] = &[
@@ -2639,7 +2643,7 @@ const OPTION_LIST: &[Example] = &[
         Key::ExampleOptionListWalk
     ),
     example!(
-        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small, fit: true }",
+        r"OptionList { layout: OptionListLayout::Columns, size: OptionListSize::Small, fit: true, ring: OptionListRing::Over }",
         Key::ExampleOptionListColumns
     ),
     example!(r"OptionList { size: OptionListSize::Large }"),

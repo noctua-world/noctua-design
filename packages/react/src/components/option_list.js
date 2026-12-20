@@ -11,9 +11,10 @@
 
 import { createElement as h } from "react";
 
-export function OptionList({ name, label, layout, fit, size, focusable, emptyLabel, className, children, ...rest }) {
+export function OptionList({ name, label, layout, fit, ring, size, focusable, emptyLabel, className, children, ...rest }) {
   const layout_ = layout ?? "rows";
   const size_ = size ?? "medium";
+  const ring_ = ring ?? "outline";
   const root = ["nd-option-list", className].filter(Boolean).join(" ");
 
   return h(
@@ -24,6 +25,7 @@ export function OptionList({ name, label, layout, fit, size, focusable, emptyLab
       "data-nd-layout": layout_,
       "data-nd-size": size_,
       "data-nd-fit": fit ? "true" : undefined,
+      "data-nd-ring": ring_ === "over" ? ring_ : undefined,
       ...rest,
     },
     h(

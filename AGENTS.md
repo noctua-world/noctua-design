@@ -216,7 +216,10 @@ Every cargo this tool starts goes through one door (`check::cargo_command`), whi
 the verdict each one that builds is asked again, in its own directory and build directory, with
 `--message-format=json` and nothing else changed, every unit cargo reports is placed in the
 directory it is — an uplifted binary or example by the unit whose output it is a link or a copy
-of — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
+of — a link by the length and the time it shares with that output, which an earlier version's output
+of the same bytes, compiled at another time, does not share, and a copy by its bytes; the files of
+one report in the one unit they are all of, and both units where no file of the report tells them
+apart — and what nothing places is a refusal rather than a guess. Cargo's two directories are read
 apart, as `cargo metadata` names them for each cargo: its units are in the build directory, which
 `build.build-dir` moves, and what it uplifts is in the target directory. What the gate's builds use
 is written down in the workspace's build directory, filed by verb and by workspace so two checkouts
@@ -722,8 +725,88 @@ declared anywhere and reports any `var()` outside that set.
 
 **Media queries are minimum-width.** A media query cannot read a custom property, so the token
 gate cannot reach a prelude; `gates::media_prelude` rejects `max-width` outright and requires
-every `min-width` to equal a breakpoint declared in `spec/tokens.toml`. Write the narrow case
-unconditionally and override it upward.
+every `min-width` to equal a breakpoint declared in `spec/tokens.toml`, or, in a media query, its
+twin in pixels (below) in a component stylesheet, the only sheet where `gates::zoom_twin` holds
+such a query to its block in `rem`; anywhere else, the documentation site's own sheets included,
+a query at `480px` is refused as 0.4.1 refused it, and a container query in pixels is refused
+everywhere. Write the narrow case unconditionally and override it upward. **A width is asked one
+way**, `(min-width: <breakpoint>)`, in lower case with one space after the colon and none elsewhere
+in the brackets, in a media query and in a container query: the two rules above and
+`gates::zoom_twin` read that spelling and no other, so a range (`width >= 30rem`), another case or
+other spacing passed them unread, an undeclared width or a maximum included, and in a component
+stylesheet left a block in `rem` with no twin, switching at the zoom times its breakpoint on a page
+that asks for breakpoints in pixels. `gates::media_prelude` refuses any other spelling of a width,
+naming this one.
+**A prelude is written whole on its line**, up to its `{`. `gates::query_line` reads it with every
+comment on the line taken out, and refuses one that does not reach its `{` there: a condition
+carried onto the next line can stand behind a comment as easily, and a line that begins inside a
+comment is read by no other gate. Cut off at its first `/*`, as the gate once read it,
+`@media /* sm */ (width >= 30rem)` asked nothing and passed every rule above.
+
+**A breakpoint is where it was under a zoom only where a page asks.** WebKit reads a `rem` in a
+media query at the zoom it draws the page at, and the window's width and a pixel at none: in
+WebKitGTK 2.52, under a zoom of 1.75, a media query at `30rem` switched at 840 of the page's pixels
+and one at `480px` at 480, and under 0.75 at 360 and 480. Chromium reads the `rem` at the reader's
+own font size, so a query restated in pixels for every page would stop following it. **And a page
+that says its zoom keeps 0.4.1's queries**: 0.4.1 told a page WebKit zooms to say so,
+`data-nd-page-zoom`, for its glyphs, and there the page's own media queries in `rem` switched with
+the components' at the zoom times their width. Moved to pixels under that attribute, the components'
+would have switched apart from the page's own until it rewrote them, a change a caller of 0.4.1 had
+to act on: in WebKitGTK 2.52.4 at 96 dpi, under 1.75, a `.nd-panel` took its place at 480 of the
+page's pixels and the page's own query at `30rem` at 840, where with 0.4.1's sheet both did at 840,
+and under 0.75 at 480 and 360, where both did at 360. So the twins are asked for, by an attribute of
+their own, `data-nd-page-breakpoints="px"` on an element around the components, and a page that asks
+nothing, its zoom said or not, switches where 0.4.1 did. **So each rule in a media query in `rem` is
+written twice**, in a component stylesheet: in the query as 0.4.1 wrote it, each selector ending in
+`:where(:not([data-nd-page-breakpoints="px"] *))`, or writing it directly before the pseudo-element
+it names (`.x:where(…)::after`, never `.x::after:where(…)`: a pseudo-class after a pseudo-element
+matches nothing, in Chromium and in WebKit), so a page that asks nothing reads 0.4.1's queries, its
+reader's font size included, and a page that asks never does; and directly after that block its
+twin, the same at-rules with the breakpoint in pixels, sixteen to the `rem` (`480px`, `768px`), and
+the same rules in the same order with `:where([data-nd-page-breakpoints="px"] *)` in place,
+declaring the same. Both weigh nothing, so neither moves a rule in the cascade, and the twin stands
+where its block does. `gates::zoom_twin` refuses a block without its whole twin directly after it, a
+selector that does not write the suffix there, and a query in pixels that is no twin. **A container
+query is written once, as 0.4.1 wrote it, for every page.** WebKit zooms a container's width as it
+zooms a `rem`: in WebKitGTK 2.52.4, under a zoom of 1.75, said or set by the screen's resolution at
+168 dpi, a container sized by what holds it switched at 480 of the page's pixels at `30rem`, and at
+`480px` between 270 and 280, the breakpoint over the zoom; under 0.75 at 480 and 640. Every
+component sizes its container so (`inline-size: 100%`, or a block's own width), so a twin in pixels
+would move every component's container breakpoint for a page that asks. `gates::media_prelude`
+refuses a container query in pixels, and `gates::zoom_twin` a rule in a container query that writes
+either suffix. **A width query is written flat, with its rules inside it**: the gate does not read a
+nested block whole, so `gates::zoom_twin` refuses a media or a container width query nested in a
+rule, whose own declarations stand in no rule the gate reads, so that neither a media query's suffix
+and twin nor a container query's refusal of either suffix holds there (`.x { @media (min-width:
+30rem) { … } }` switched at 840 under 1.75), and a rule of a media width query that nests a block or
+is nested in a rule, whose nested declarations are held to no twin. **What it costs a page that
+asks**: its media breakpoints are at sixteen pixels to the `rem`, whatever font size a reader sets,
+while its container breakpoints stay at the reader's font size; its own media queries in `rem`, the
+bridge's `sm:` and `md:` among them, still switch at the zoom times their width, so it writes them
+in pixels where they switch with the components; and the attribute is read on any element around a
+component; a component in a shadow root, where an attribute outside it is not around it to a
+selector, reads the block in `rem`, as on a page that asks nothing. **What the attribute does not
+fix**: a container a page gives a length of its own in `width` or `inline-size`, in any unit, a
+`calc()`, `min()`, `max()` or `clamp()` of lengths alone included, which WebKitGTK 2.52 reads
+unzoomed while it still reads the `rem` at the zoom, switches at the zoom times its breakpoint, at
+840 under 1.75 and 360 under 0.75, as in 0.4.1, said or not, and a query in pixels there at its
+breakpoint under any zoom. Not so `auto`, a percentage, alone or in a `calc()` or a `min()`, a
+`min-width`, a `max-width`, a flex basis or a grid track: under each, read in WebKitGTK 2.52.4 at
+1.75, at 0.75 and at 168 dpi, a query at `30rem` switched at 480 and one at `480px` at 480 over the
+zoom. A twin in pixels would have been right for a length of its own and wrong for every container
+sized by what holds it, so the consumer READMEs tell a page to write such a container's queries in
+pixels, or to give its length to a box around it and the container `inline-size: 100%`.
+`breakpoints.spec.js` holds a page that says nothing, and a page that says its zoom and asks
+nothing, to 0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand of every part a
+width query reaches, switching at 30 and 48 times a reader's font size of 12, 16 and 20 pixels; a
+page that asks to switching its media queries at 480 and 768 at each of them; and its containers to
+a page's that says nothing, every longhand at every width. The suite runs no WebKit. Read by hand in
+WebKitGTK 2.52.4 at 96 dpi, under 1.75 and 0.75, a page that asks switched a `.nd-panel` at 480 of
+its pixels and a date picker's second month at 768, and a page that says its zoom and asks nothing
+switched them with its own query at `30rem` as with 0.4.1's sheet, at 840 and 1344 under 1.75 and at
+360 and 576 under 0.75; and a component's container, sized as the components size them, switched at
+480 at 0.75, at 1.75 and at 168 dpi, as on a page that says nothing and with 0.4.1's sheet. No
+container query reads either attribute.
 
 **Every state rule has its seat twin.** The engine keeps `:hover`, `:focus-visible` and `:active`
 for one pointer and one keyboard, so every other seat's state arrives as an attribute and is
@@ -828,6 +911,74 @@ its ring as a box over its code, because numbered lines are placed boxes and a m
 lay over a ring of the code's own, and its fade keeps the ring's edges while the code has the
 focus. **That box takes no pointer**, `pointer-events: none`: it lies over the whole of the code,
 and one that took the pointer took a press on the code, which left the code without the focus.
+**A list of choices draws its ring over what it holds only where it asks, `ring` (`over`).**
+WebKit paints what a box lays out in columns over an outline inside that box: in WebKitGTK 2.52 the
+active option's fill and bar and a hovered option's fill hid the ring of a focused `OptionList` in
+columns, at every zoom read, where Chromium draws it whole. And the opacity that dims a refused
+option lifts it, so both engines painted its fill and bar over the ring of a focused list along
+every side it stood at, in rows and in columns: at half strength, 1.8:1 against a light page where
+the ring stands at 3:1. **What draws the ring whole changes what 0.4.1 drew around the list**, its
+place in paint, what a pointer hits and what a box inside it is placed against, so it is the
+list's to ask for: `data-nd-ring="over"`, written only when it asks, and every rule that draws the
+ring whole asks for that attribute. A list that does not ask is drawn by 0.4.1's rules, its ring
+cut as in 0.4.1. `focus.spec.js` holds such a list, in columns, in groups in columns and in rows,
+its options at its edges refused and marked, with a page's boxes, place, padding and `::after`
+around it and as a list that scrolls itself with a border, to 0.4.1's bands
+(`tests/browser/option-list-0.4.1.css`, copied byte for byte from the tagged sheet): pixel for
+pixel, what a pointer hits, every box, what a badge is placed against and where each part stands in
+paint, in both directions, three modes and two zooms; and it asks that no other band reaches it.
+**A list in columns that asks draws its ring as a box over its options while it has the focus.**
+While it has the focus the listbox is placed and its `::after`, laid over it with no z-index and
+taking no pointer, draws the list's own outline, `outline: inherit`; the list keeps that outline
+with no width, and the box draws it at the width of the rule for the focus, so the ring is drawn
+once and a page's colour, style and offset for the list's ring reach the box. **The list's colour is
+never the carrier**: a list drawn in a transparent colour hid what a page puts in it in that colour
+— its own row, a border in `currentColor`, a column rule with no colour of its own — while it had
+the focus. Drawn twice, the ring's soft edges at a fractional zoom were darker; drawn once, Chromium
+draws the pixels it drew without the box, with a page's colour, style and offset for the ring and
+its `outline: none` as without it, which `focus.spec.js` holds at a zoom of 1 and 1.5, with what a
+page puts in the list in the list's colour drawn as at rest. A page's width for the list's ring is
+not the box's: it draws the list's own outline again, under the box's. Not under forced colours,
+where Chromium's ring is its own and the box drew it again in another colour. **What the place costs
+while the list has the focus**, the limits of `over`, at the weight of the state alone and outside
+any layer, and nothing cheaper lays a box over WebKit's columns where the list stands — the columns
+are painted over the list's own outline whatever else the list is given, an `overflow` or an
+`isolation` included, a box laid where the list stands is placed against the list, and whatever
+makes the list what a box is placed against (a place, a transform, a containment) paints it with the
+placed boxes: the list is painted with them, so a box of the page's placed before it with no
+z-index, a header that sticks or an overlay, is drawn under it and loses its clicks to it, while one
+placed after it is drawn over its ring as without the box, which `focus.spec.js` holds, a page's
+layered place for the listbox loses, a box placed inside it is placed against it, a list that
+scrolls itself draws the ring where it stood before it scrolled, one the page gives a border draws
+it inside the border, and a page's own `::after` on the listbox is the box's. A page's own region
+laid out in columns is cut in WebKit as the list was.
+**A list that asks lays a refused option under its ring while it has the focus**, in rows, and in
+columns under forced colours, where no box draws the ring. While a list that asks and holds one has
+the focus, the list is `isolation: isolate` and what it holds directly that is or holds a refused
+option, the option or its group, is `z-index: -1`, under the rest of what the list draws and so
+under its ring. The list still draws its own outline, so a page's ring for it, a list that scrolls
+itself and one the page gives a border are drawn as without this, and in rows a press reaches the
+option as before; the group is laid down whole, so a fill a page gives a group is still drawn under
+its option, where an option laid down alone was hidden under it. A box over the list, as columns
+draw, would have drawn the ring where a list that scrolls itself stood before it scrolled. **A list
+in columns is laid down only under forced colours**: WebKit hit-tests nothing laid under what a box
+lays out in columns, so in WebKitGTK 2.52 a press on a refused option laid down, and on every option
+of a group laid down, enabled ones too, landed on the list and chose nothing, with no hover. Outside
+forced colours the box over a list in columns already draws the ring over a refused option, and
+under them no box is drawn, Chromium hit-tests what is laid down and WebKitGTK forces no colours.
+`focus.spec.js` holds a focused list in columns, flat and in groups, to laying nothing down outside
+forced colours, which is what WebKit's pointer needs and Chromium's hit-testing cannot show. A list
+in rows that asks and holds no refused option is drawn as one that does not ask. What it costs, the
+limits of `over` in rows, and in columns under forced colours, only while a list that holds a
+refused option has the focus and at the weight of the state alone: the list is painted with the
+placed boxes, so a box of the page's placed before it with no z-index, a header that sticks, is
+drawn under it and loses its clicks to it; a z-index a page gives a box inside the list orders it
+inside the list; a box placed inside what is laid down, the option or its group, is placed against
+it; and drawn as a picture of its own, a pixel of the refused option may be a level off in a
+channel where the list scrolls itself or a page fills what holds it, or an edge's smoothing a
+device pixel over at a fractional zoom. `focus.spec.js` holds the ring over a
+refused option that is active, a second seat's or hovered, in rows, a list that scrolls itself,
+groups a page fills and columns, and its words drawn as without the rule.
 **A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
 marked it, square and in the accent: a `Table`, whose header and frozen columns stick to the edges
 of the box that scrolls, a `Carousel`'s track, whose slides a page places for a caption or dims
@@ -852,7 +1003,12 @@ slides, and a tab panel's, still, scrolled to its end, and holding a block of co
 whose header sticks, and a page's own panel's beside a fill at its edge; it holds a panel the box
 in the flow 0.4.0 drew, under a page's own header and moving nothing it holds, at rest and with
 the keyboard's or a seat's focus; it presses through the box a block of code's ring is drawn as,
-with the keyboard's focus and a seat's, to the code, which keeps the focus; and it holds a page's
+with the keyboard's focus and a seat's, to the code, which keeps the focus; it reads a list in
+columns' ring over its options placed as WebKit paints them, at all four sides and over options
+marked at the top, the start, the end and the foot, with the keyboard's focus and a seat's, in both
+modes and directions, at a zoom of 1 and of 1.5 said, a pointer reaching the option through the
+box, and with its options in the flow the same pixels as with the box's rules taken out, under
+forced colours too; and it holds a page's
 rule for whatever has the focus placing the ring of a list of choices and of a region of its own,
 and not a log's or a panel's.
 
@@ -1291,7 +1447,21 @@ beside the middle one once they wrap. A grid that held the glyph on the first li
 placing what they placed, in a patch release. `footer.spec.js` holds the notice's boxes and its
 computed styles to 0.4.0's rules (`tests/browser/footer-0.4.0.css`), with a page's own rules on
 the notice, its glyph and its words, and holds a glyph a WebKit zoom is said around to its box and
-its place at a zoom of 1.
+its place at a zoom of 1. **An expanded notice over content that holds nothing draws no empty row
+only where the line asks, `snug`.** The content keeps a floor of one line under an expanded
+notice, so where it held nothing 0.4.0 and 0.4.1 drew an empty row under the notice. Put away on
+every line, that content took with it what a page draws on it, a placeholder in `:empty::before`,
+an `::after` of its own or a border, and no rule tells content that draws nothing from content a
+page draws on, so it is the line's to ask: `data-nd-snug="true"`, written only when it asks. There
+content that holds no element and no text, `:empty` (a comment, as Dioxus writes for no children,
+and an empty text node leave it so), loses its floor and nothing else, at the floor's own weight
+and after it: what a page draws on it takes the room it draws, and a page's own floor for it beats
+the rule where it beat the floor. What draws only in the room the floor gave it, a page's
+background on that content, draws nothing there: the limit of `snug`. Content that holds anything,
+white space or an empty element included, keeps its floor, and a line that does not ask is laid
+out by 0.4.1's rules, the empty row included. `footer.spec.js` holds both to 0.4.1's bands
+(`tests/browser/footer-0.4.1.css`) in each locale at a scale of 1 and 1.75: in both directions, and
+left to right with a page's placeholder, `::after`, border and floor on the content.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
@@ -2478,9 +2648,17 @@ anything.
   without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
   `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
   refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
-  `unset` there, a box of `auto` and a line of 1. Not `--nd-zoom`, a `Lineage` camera's, and not
-  a CSS `zoom` on an element, under which WebKit still draws a glyph unzoomed and its lines
-  heavier. `icon.spec.js` plays both rules in Chromium on
+  `unset` there, a box of `auto` and a line of 1. The attribute moves no breakpoint, so a page's
+  own media queries in `rem` switch with the components' as in 0.4.1. A page that asks,
+  `data-nd-page-breakpoints="px"`, has every component media breakpoint's twin in pixels ("A
+  breakpoint is where it was under a zoom only where a page asks"), no container breakpoint, which
+  WebKit reads at the zoom it reads the container's width at, and no breakpoint of the page's own:
+  the bridge's and the `--noctua-breakpoint-*` tokens stay in `rem`, so the three consumer READMEs
+  tell a page that asks to write its own media queries in pixels, and a page under a zoom its
+  container queries in `rem` for a container sized by what holds it and in pixels for one it gives
+  a length of its own, a `calc()` of lengths alone included, where one in `rem` switches at the
+  zoom times its breakpoint; and that a component in a shadow root is not reached. Not `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which
+  WebKit still draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
   at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which
   WebKit zooms, cannot be told from one read off the `em`, which it does not; `choices.spec.js`

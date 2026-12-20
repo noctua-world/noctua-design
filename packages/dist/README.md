@@ -57,6 +57,34 @@ attribute with no zoom reaching it, as where a policy refuses that inline style,
 is a zoom of 1. This is for a page's zoom only, not a CSS `zoom` on an element,
 under which WebKit draws an icon as 0.4.0 did.
 
+The attribute moves no breakpoint. WebKit reads a `rem` in a media query at the
+zoom, so under 1.75 a media query at `30rem` switches at 840 of the page's
+pixels. Said or not, a component's media queries switch where 0.4.1's did, at
+the reader's font size and in WebKit at the zoom times their width, with your
+own in `rem`, as in 0.4.1. To have them switch at their width under the zoom,
+ask for it on the root, `data-nd-page-breakpoints="px"`: there a component's
+media queries switch at `480px` and `768px`, sixteen pixels to the `rem`,
+whatever font size a reader sets. Container queries do not move, asked or not:
+WebKit zooms a container's width as it zooms a `rem`, so a component's, in
+`rem`, switch at their width under any zoom, for a container sized by what
+holds it, as each component's is. Give one a length of your own in `width` or
+`inline-size`, in any unit, a `calc()` of lengths alone included, and
+WebKitGTK 2.52 reads it unzoomed, so a query in `rem` switches at the zoom
+times its breakpoint, as in 0.4.1. Your own breakpoints do not move: those of
+`dist/tailwind/bridge.css` and the `--noctua-breakpoint-*` tokens stay in
+`rem`, and a media query at one of them still switches at the zoom. Where you
+ask, write your own media queries in pixels, sixteen to the `rem`, where they
+have to switch with the components. Under a zoom, write your container queries
+by how the container is sized: in `rem` for one sized by what holds it
+(`auto`, a percentage, alone or in a `calc()`, a flex or grid track, a
+`min-width` or a `max-width`), where one in pixels switches at its breakpoint
+over the zoom; in pixels for one you give a length of its own, where one in
+pixels switches at its breakpoint under any zoom and one in `rem` at the zoom
+times it. Or, to keep such a query in `rem`, give that length to a box around
+the container and make the container `inline-size: 100%`. A component in a
+shadow root is not reached by the ask outside it, and its media queries switch
+in `rem`.
+
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `@noctua-world/design-fonts` is those files with their licences: copy its

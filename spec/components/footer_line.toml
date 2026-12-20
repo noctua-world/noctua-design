@@ -72,6 +72,8 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # all the line shows, after the info glyph the line draws for it. On an
 # expanded line it comes first and the content stands under it, so content
 # that opens on an info glyph of its own leaves it out while a notice is shown.
+# The content keeps a floor of one line, so content that holds nothing draws an
+# empty row under the notice, as in 0.4.0 and 0.4.1, unless the line is `snug`.
 
 [prop.kind]
 type = "enum"
@@ -111,6 +113,23 @@ doc = "Whether the line's notices are announced. On, `notice` is in a polite `ro
 [prop.notice]
 type = "text"
 doc = "A notice, such as *The setting was saved.* It takes a line of one line from what the line holds, after an info glyph, and comes first in an expanded line. Empty is no notice."
+
+# NO EMPTY ROW UNDER AN EXPANDED NOTICE, WHEN THE CALLER ASKS FOR IT. What the
+# line holds keeps a floor of one line under an expanded notice, so where it
+# holds nothing the line drew an empty row under the notice. Taken away on
+# every line, it took with it what a page draws on that empty content itself,
+# a placeholder in `:empty::before`, an `::after` or a border, and no rule can
+# tell the two apart: so the line asks. On, content that holds no element and
+# no text, a comment or an empty text node at most, has no floor there, and
+# what the page draws on it takes the room it draws. Content that holds
+# anything keeps its floor. `footer.css` says how, `footer.spec.js` holds it.
+#
+# Written only when it is on, so a line that does not ask is the markup it was.
+[prop.snug]
+type = "bool"
+default = "false"
+attribute = "data-nd-snug"
+doc = "Whether an expanded line with a notice is as tall as the notice when what it holds holds nothing. Off, that content keeps a floor of one line, an empty row under the notice. What a page draws on the content still takes its room."
 
 [prop.children]
 type = "children"

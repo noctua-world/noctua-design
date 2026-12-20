@@ -140,11 +140,11 @@ export default () => <Button label="Save" />;
 ```toml
 # Cargo.toml
 [dependencies]
-noctua-design = "0.4.1"
+noctua-design = "0.4.2"
 dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks"] }
 
 [build-dependencies]
-noctua-design-dist = "0.4.1"
+noctua-design-dist = "0.4.2"
 ```
 
 ```rust
@@ -228,6 +228,46 @@ a rule in one does not; WebKit zooms a stroke width the page gives, as before.
 This is for a page's zoom only: under a CSS `zoom` on an element, WebKit draws
 an icon at its unzoomed size and its lines that zoom times as heavy, as 0.4.0
 did, and `data-nd-page-zoom` is not for it.
+
+The attribute moves no breakpoint. WebKit reads a `rem` in a media query at
+the zoom it draws the page at, and the window's width at none, so under a zoom
+of 1.75 a media query at `30rem` switches at 840 of the page's pixels, where it
+switches at 480 at a zoom of 1. On a page that says its zoom, as on one that
+says nothing, a component's media queries switch where 0.4.1's did, at its
+reader's font size and in WebKit at the zoom times their width, so the page's
+own media queries in `rem` switch with them, as they did in 0.4.1. A page that
+wants the components to switch at their width under the zoom asks for it, on
+its root as well:
+
+```html
+<html data-nd-page-zoom data-nd-page-breakpoints="px" style="--nd-page-zoom: 1.25">
+```
+
+Where it asks, a component's media queries switch at `480px` and `768px`,
+sixteen pixels to the `rem`, whatever font size a reader sets. The ask moves no
+container query: WebKit zooms a container's width as it zooms a `rem`, so a
+component's container queries, in `rem` as 0.4.1 wrote them, switch at their
+width under any zoom, asked or not. That holds for a container sized by what
+holds it, as each component's is; where a page gives one a length of its own
+in `width` or `inline-size`, in any unit, a `calc()` of lengths alone
+included, WebKitGTK 2.52 reads that width unzoomed, and a query in `rem`
+switches at the zoom times its breakpoint, as in 0.4.1. The ask moves no
+breakpoint of the page's own either: the bridge's breakpoints (`sm:`, `md:`)
+and the `--noctua-breakpoint-*` tokens stay in `rem`, so on a page that asks a
+media query at one of them still switches at the zoom, at 840 pixels for
+`30rem` under 1.75, while the components beside it switch at `480px`. Such a
+page writes its own media queries in pixels, sixteen to the `rem`, where they
+have to switch with the components. Under a zoom, a page's container queries
+go by how the container is sized: in `rem` for one sized by what holds it
+(`auto`, a percentage, alone or in a `calc()`, a flex or grid track, a
+`min-width` or a `max-width`), where one in pixels switches at its breakpoint
+over the zoom; in pixels for one the page gives a length of its own, where one
+in pixels switches at its breakpoint under any zoom and one in `rem` at the
+zoom times it. Or, to keep such a query in `rem`, the page gives that length to
+a box around the container and makes the container `inline-size: 100%`. And
+the ask does not reach into a shadow root: to a selector, a component in one is
+not inside the element that carries it, so its media queries switch in `rem`,
+as on a page that asks nothing.
 
 ### With Tailwind
 
@@ -324,7 +364,7 @@ package produces:
 Cargo can take the crate straight from a tag:
 
 ```toml
-noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.1" }
+noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.2" }
 ```
 
 A project inside the workspace, as `noctua-central` is, depends on

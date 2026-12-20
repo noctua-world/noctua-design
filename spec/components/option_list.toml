@@ -89,6 +89,48 @@ default = "false"
 attribute = "data-nd-fit"
 doc = "Whether each column of a list in `columns` is as wide as its widest option, never under the floor. Off by default. It needs `dist/option-list.js`, and each change lays the list out twice more, so keep the list short."
 
+# THE RING OVER WHAT THE LIST HOLDS, WHEN THE CALLER ASKS FOR IT. The ring of a
+# focused list is its own outline, inside its box, and engines paint some of
+# what it holds over that: WebKit paints what a box lays out in columns over
+# it, so the active option's fill and bar and a hovered option's fill hid the
+# ring of a focused list in columns in WebKitGTK; and both engines paint a
+# refused option, which its opacity lifts, over it, in rows and in columns. With
+# `outline`, the default, the list is drawn as in 0.4.1 and its ring is cut
+# there. With `over` it is whole (`option-list.css`).
+#
+# WHAT `over` COSTS, only while the list has the focus. In columns, outside
+# forced colours, the focused listbox is placed and draws its own outline again,
+# once, as its `::after`, which Chromium draws in the pixels it drew without it:
+# a box of the page's placed before it with no z-index, a header that sticks or
+# an overlay, is drawn under it and loses its clicks to it, a page's place for
+# the listbox in a cascade layer loses, a box placed inside it, a badge on an
+# option, is placed against it, a list that scrolls itself draws the ring where
+# it stood before it scrolled, one the page gives a border draws it inside the
+# border, a page's own `::after` on the listbox is the box's, and a page's width
+# for the ring is not the box's: it draws the list's own outline again, under
+# the box's. Nothing cheaper lays a box over WebKit's columns: one laid where
+# the list stands is placed against the list, and whatever makes it what a box
+# is placed against paints it with the placed boxes. In rows, and in columns
+# under forced colours, where no box is drawn, and only while it holds a refused
+# option, the list is made a stacking context and the option, or its group, is
+# laid under the rest of what it draws: a box of the page's placed before it with
+# no z-index, a header that sticks, is drawn under it and loses its clicks to it,
+# a z-index a page gives a box inside the list orders it inside the list, and a
+# box placed inside what is laid down is placed against it. A list in rows that
+# holds no refused option is drawn as with `outline`.
+#
+# Written only when it is `over`, so a list that does not ask is the markup it
+# was. NO VARIANT GRID: the two values draw one picture at rest, since they
+# differ only while the list has the focus, and a grid of a list at rest would
+# say the prop does nothing (`focus.spec.js` reads both with the focus).
+[prop.ring]
+type = "enum"
+values = ["outline", "over"]
+variants = false
+default = "outline"
+attribute = "data-nd-ring"
+doc = "How the ring of the focused list is drawn. `outline` is the list's own, which its columns and a disabled option can hide. `over` draws it whole, and a focused list in columns is then placed, over boxes the page placed before it."
+
 [prop.size]
 type = "enum"
 values = ["small", "medium", "large"]

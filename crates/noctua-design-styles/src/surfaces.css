@@ -37,7 +37,7 @@
 }
 
 @media (min-width: 30rem) {
-  .nd-panel {
+  .nd-panel:where(:not([data-nd-page-breakpoints="px"] *)) {
     position: absolute;
     inset-block-start: calc(100% + var(--noctua-space-2));
     inset-inline: auto 0;
@@ -48,6 +48,24 @@
        that stops it wrapping is the width that buys the extra air for free:
        the panel is the same height at 28rem with every gap doubled as it was
        at 24rem with them halved. */
+    inline-size: min(
+      calc(var(--noctua-space-64) + var(--noctua-space-48)),
+      calc(100vw - var(--noctua-space-4))
+    );
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
+@media (min-width: 480px) {
+  .nd-panel:where([data-nd-page-breakpoints="px"] *) {
+    position: absolute;
+    inset-block-start: calc(100% + var(--noctua-space-2));
+    inset-inline: auto 0;
     inline-size: min(
       calc(var(--noctua-space-64) + var(--noctua-space-48)),
       calc(100vw - var(--noctua-space-4))

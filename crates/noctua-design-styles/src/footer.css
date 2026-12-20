@@ -334,6 +334,35 @@
   grid-column: 1;
 }
 
+/* NOTHING UNDER THE NOTICE TAKES NO ROW, WHERE THE LINE ASKS, `snug`.
+ *
+ * The content's floor of one line drew an empty row under an expanded notice
+ * where it held nothing, in 0.4.0 and 0.4.1. On a line that carries
+ * `data-nd-snug="true"`, content that holds no element and no text, `:empty`,
+ * has no floor there: a comment leaves it empty, so the placeholder Dioxus
+ * writes for no children does too, and so does a text node with no text. What
+ * the content draws itself, a page's `::before` or `::after` on it, its border
+ * or its padding, still takes the room it draws, and only that: the floor goes
+ * and nothing else. What draws only in the room the floor gave, a page's
+ * background on that content, draws nothing there, the limit of `snug`.
+ * Content that holds anything, white space or an empty element included,
+ * keeps its floor and the row 0.4.1 gave it.
+ *
+ * IT IS THE LINE'S TO ASK, because no rule can tell content that draws nothing
+ * from content a page draws on itself: put away on every line, empty content
+ * took with it what a page drew on it, a placeholder in `:empty::before`, an
+ * `::after` of its own or a border, in a patch release. A line that does not
+ * ask is laid out by 0.4.1's rules, the empty row with them.
+ *
+ * AT THE WEIGHT OF THE FLOOR IT TAKES AWAY, and after it, so a page's own floor
+ * for the content beats it where it beat the floor. `footer.spec.js` holds a
+ * line that does not ask to 0.4.1's bands, and one that asks to them less the
+ * floor of content that holds nothing. */
+.nd-footer-line:where([data-nd-notice="true"][data-nd-snug="true"])[data-nd-expanded="true"]
+  > .nd-footer-line-content:where(:empty) {
+  min-block-size: 0;
+}
+
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-toggle {
   grid-row: 1;
   grid-column: 2;

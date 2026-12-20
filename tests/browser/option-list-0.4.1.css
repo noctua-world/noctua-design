@@ -1,0 +1,583 @@
+/* 0.4.1'S RULES FOR AN OPTION LIST, KEPT TO HOLD 0.4.2 TO THEM.
+ *
+ * Every band of 0.4.1's `dist/components.css` with a rule that reaches an
+ * `OptionList` that does not ask for its ring over what it holds: the list,
+ * its listbox, its options and groups and what they draw, at rest and with
+ * the focus, marked, hovered and refused. Each is copied byte for byte from
+ * the sheet tagged `v0.4.1`, its own header included. `focus.spec.js` puts
+ * each in place of the band of the same name in the sheet the site serves and
+ * asks that such a list is drawn, hit and placed the same under both, and that
+ * no other band reaches it. Never edit it: it is what 0.4.1 shipped, and a
+ * patch release draws 0.4.1's markup as 0.4.1 drew it.
+ */
+
+/* --- crates/noctua-design-styles/src/base.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+ *
+ * This layer holds one rule: the cut a `FooterLine` makes across the line, on
+ * the part of a page's that gives way, which `dist/footer-line.js` asks for
+ * (`footer.css`). Written in it, the part's own overflow and the page's beat
+ * it, in a layer of the page's own or in none. A layer is ordered by where it
+ * is first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there a page's
+ * layered overflow on that part loses to the cut. 0.4.0 had neither the script
+ * nor the layer, so a page made for 0.4.0 meets neither.
+ *
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The corners a control that draws no box of its own rounds its ring with are
+ * not here: they are set with the focus, outside any layer, as 0.4.0 set them
+ * (below). */
+@layer noctua-defaults;
+
+:root {
+  --nd-header-h: var(--noctua-space-16);
+  /* How much of a content surface survives, so the background pattern reads
+     THROUGH it. Content sitting on an opaque sheet was the other half of why
+     the patterns were invisible; §9.7 already says text sits directly on the
+     background and cards are not used. Code keeps a heavier veil — a pattern
+     behind monospace is noise, and `readability.spec.js` is the guard. */
+  --nd-veil: 72%;
+  --nd-veil-code: 90%;
+  /* How many lines a collapsed code block shows, and where its numbering
+     starts. Declared here so `gates::unknown_token` can see them: the component
+     writes both into a style attribute, and a `var()` naming a property nothing
+     declares is dropped with no error anywhere. */
+  --nd-code-max: 20;
+  /* How much accent marks the value in force in a group. It was written `14%`
+     three times, and the third was mine — a wash that has to survive being laid
+     over frosted glass as a separate layer, which is the moment two copies of a
+     number stop agreeing. A ratio rather than a colour, so it can be mixed at
+     the point of use and never freezes to a palette. */
+  --nd-veil-checked: 14%;
+  /* How much of the page a modal surface takes away. It is the largest of the
+     veils because it is the only one whose job is to stop a reader reading:
+     `Dialog` shipped at `--nd-veil-checked`, which is a mark on the value in
+     force wearing a scrim's hat, and at 14% every word behind an open dialog
+     was legible. A ratio rather than a colour, mixed at the point of use —
+     against a SURFACE, so the page fades toward its own ground and the token
+     the colour system already solved answers both appearances at once. */
+  --nd-veil-modal: 82%;
+  /* How much of a control's own colour survives in its frosted pane. The
+     tone's `-bg` step was the obvious candidate and measured 0.975 lightness at
+     zero chroma — a tint nobody can see, which made a primary button identical
+     to a secondary one the moment both were frosted. Mixed from the tone's
+     SOLID step against the surface instead, so it is visibly the tone in both
+     modes and the page's own ink still reads on it. */
+  --nd-tint: 32%;
+  /* How much of the ink a secondary line keeps. A ratio rather than a colour,
+     so it can be mixed against `currentColor` at the point of use and stays
+     right on a solid fill — where no `-muted` token was ever solved against
+     the fill's own colour. */
+  --nd-ink-quiet: 70%;
+}
+
+
+/* `hidden` has to win, and this is the one `!important` in the file.
+ *
+ * The browser's own `[hidden] { display: none }` is a USER-AGENT rule, so any
+ * author rule beats it — including `display: flex` on a class that happens to
+ * also carry the attribute. Every `hidden` in this shell then does nothing:
+ * the React example stays visible behind its replacement, the search results
+ * show before anything is typed, and the markup reads as though it were
+ * working. Two browser tests failed on exactly this and the JavaScript setting
+ * the attribute was correct in both.
+ *
+ * `display: revert` would leave the same hole open one layer down; the whole
+ * point is that `hidden` outranks whatever the element's class says. */
+[hidden] {
+  display: none !important;
+}
+
+/* THE RING IS EVERY FOCUSED ELEMENT'S, AND A CONTROL'S IS ROUNDED, AS 0.4.0
+ * DREW BOTH.
+ *
+ * The rule for the focus draws the ring, and a second rule at its weight, a
+ * state alone, gives what has the focus a control's corners, which an outline
+ * takes. A link, a bare button, a stepper, a menu's item and a split's handle
+ * draw no box of their own, so those corners shape their ring and nothing
+ * else, on the system's controls and on a page's own: written for fifteen of
+ * the system's controls alone, every other one, and every link and button of a
+ * page's, had a square ring where 0.4.0 drew a rounded one. A rule of a
+ * component's own that sets its corners, heavier or later, decides them, as in
+ * 0.4.0; one written in a layer of the page's does not, as in 0.4.0, so a
+ * reset a page keeps in one, as Tailwind's preflight is, leaves the ring
+ * rounded.
+ *
+ * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
+ * a log, a grid and a tree are as wide as what holds them, and rounded they
+ * were a frame round the page, so they keep their own corners, and all but a
+ * tab's panel are marked inside themselves (below). And a segment inside a
+ * joined group shares its edges with its neighbours, so rounded it stood apart
+ * from them where they meet. `gates::focus_corners` lets a radius into a rule
+ * for the focus only on a line that says why. */
+:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+:is(:focus-visible, [data-nd-seat-focus]):where(
+    :not(
+      [role="region"],
+      [role="listbox"],
+      [role="tabpanel"],
+      [role="log"],
+      [role="grid"],
+      [role="treegrid"],
+      [role="tree"],
+      .nd-segmented:not([data-nd-appearance="spread"]) > .nd-segmented-item
+    )
+  ) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
+}
+
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a log, a
+ * grid and a tree are as wide as the space they stand in, so a ring outside
+ * them is a frame round the page, and whatever holds them cuts it to its
+ * corners. Drawn inside, nothing that holds the region cuts the ring, and it
+ * is square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on.
+ *
+ * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
+ * region holds that is placed (positioned, or lifted by a transform, an
+ * opacity, a z-index or any other property that makes a stacking context), so
+ * a fill such a box takes to the region's edge hides the ring there: a block
+ * of code, a table's header that sticks. One engine paints some boxes over it
+ * that the other paints under it: a video, a canvas and a box that scrolls
+ * what it holds in WebKitGTK, a meter and a player in Chromium. And while the
+ * region has the focus the ring lies over the outermost ring's width of what it
+ * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
+ * its own over the code, whose lines it lays out itself. A box whose edges
+ * what a page puts in it may stand at is marked off its box, as 0.4.0 marked
+ * it, square, and in the accent: a `Table`, a `Carousel`'s track, and a tab's
+ * panel, any `role="tabpanel"`, which is left out of the roles here. No
+ * script reads what a panel holds to draw its ring over it: which boxes an
+ * engine paints over an outline is not something a script can read whole, and
+ * each one a reading missed was a ring hidden. A page's own region that holds
+ * a placed box with a fill at its edge gives that box room, or marks the
+ * region off its box the same way.
+ *
+ * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
+ * `:where()`. In 0.4.0 a region of no component took its ring from that rule
+ * alone, so a page's own rule for whatever has the focus, linked after these
+ * sheets, placed the ring of a list of choices or a region of its own. Asked
+ * in `:is()`, the roles made this rule heavier than the page's, which lost on
+ * every element with one of them. A component's own rule for its region, a
+ * class and a state (a log's, a tab panel's, a table's), still decides its
+ * ring over a page's rule for whatever has the focus, as it did in 0.4.0. */
+:where(
+    [role="region"],
+    [role="listbox"],
+    [role="log"],
+    [role="grid"],
+    [role="treegrid"],
+    [role="tree"]
+  ):is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+/* --- crates/noctua-design-styles/src/icon-glyph.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* `.nd-icon` and `.nd-icon--small` are gone. They were a class anything could
+   take, on a control that might or might not have had a name — the header's
+   menu trigger and four cycling scope controls wore them. All five are
+   `Button` or `Segmented` now, which cannot be built without a name. */
+
+/* The generated `Icon` writes `width="1em" height="1em"`, so its box is the
+   font size these rules give it: a step of the type scale whatever the text
+   around it, or a font size a page gives the glyph itself. */
+.nd-icon-glyph {
+  font-size: var(--noctua-size-body);
+  flex: none;
+}
+
+.nd-icon-glyph[data-nd-size="small"] {
+  font-size: var(--noctua-size-small);
+}
+
+.nd-icon-glyph[data-nd-size="large"] {
+  font-size: var(--noctua-size-h3);
+}
+
+/* AT A ZOOM THE PAGE SAYS, THE BOX IS `1em` TIMES THAT ZOOM.
+ *
+ * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and every glyph
+ * has one declared: the rules above, a component's, a `Rating`'s and a toggle's
+ * `inherit`, or a page's own. WebKitGTK zooms a page by the screen's resolution
+ * over 96, which is how Noctua Central's window is drawn where a person scales
+ * their text, and there a glyph's `1em` was its font size over the zoom:
+ * 10.29 pixels beside text of 18 at a zoom of 1.75, on every page of the site,
+ * in WebKitGTK 2.52 (Safari is the same engine, and was not measured). A `px`
+ * and a `rem` are zoomed, so a page's own `width` in them is right as it stands.
+ *
+ * No stylesheet can read that a page is zoomed, nor tell a glyph WebKit drew
+ * small from one a page made small, so the page says it: `data-nd-page-zoom`
+ * on an element around its glyphs, and `--nd-page-zoom` there, the zoom WebKit
+ * draws it at. Not `--nd-zoom`, which is a `Lineage` camera's, set on every
+ * scene. NOTHING READS `--nd-page-zoom` OUTSIDE `[data-nd-page-zoom]`, so a
+ * page that says neither draws every glyph as 0.4.0 drew it. Measured in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said: every glyph
+ * on every page of the site is the box it is at a zoom of 1, but two avatars
+ * a turned `Lineage` scene projects otherwise at each zoom, and a font size a
+ * page gives a glyph, larger or smaller than its step, is the size of the
+ * same font size given to a `<span>`.
+ *
+ * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
+ *
+ * Only where the glyph's own attribute is `1em`, so a page's `width` or
+ * `height` attribute sizes the glyph as it did, and at no specificity, so a
+ * page's own rule does too, outside a cascade layer: this is not in one. */
+:where([data-nd-page-zoom] .nd-icon-glyph[width="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  width: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+:where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+/* AND ITS LINES ARE THE WEIGHT `spec/icons.toml` GIVES, AS AT A ZOOM OF 1.
+ *
+ * WEBKIT ZOOMS A STROKE WIDTH ON THE OUTERMOST SVG, AND NOT THE SHAPES THAT
+ * DRAW IT. The root is a CSS box, so its `stroke-width` is zoomed as any
+ * length on a box is, the attribute `Icon` writes included. The shapes inside
+ * it are not zoomed: they inherit that width and draw it in units of the
+ * drawing's own 24-unit grid, which the box already scales by the zoom. So
+ * every line was the zoom times its weight, said or not: 3.07 units where the
+ * spec says 1.75 at a zoom of 1.75, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5, past the 6 at which its notch closes (`checkbox.css`).
+ * Chromium at a ratio of 1.75 draws 1.75 and 5.
+ *
+ * Where the page says its zoom, the root's width is the weight over that zoom,
+ * which WebKit zooms back to the weight: 1.75 and 5 units, measured as ink in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said on the root
+ * or on the glyph's parent. Only where the glyph's own attribute is the weight
+ * `Icon` writes, so a page's own attribute draws as it did, and at no
+ * specificity, so a page's own rule does too, outside a cascade layer; WebKit
+ * zooms either, as it did before. A component that gives its glyphs a weight
+ * of its own says it over the zoom beside its rule, as `checkbox.css` does for
+ * the tick. The weight is written twice here, and a test in
+ * `crates/noctua-design-emit` holds both to `spec/icons.toml`.
+ *
+ * A PAGE'S ZOOM, AND NOT A CSS `zoom` ON AN ELEMENT, which these rules are
+ * not for: under `zoom: 2` WebKitGTK 2.52 draws a body-step glyph at 18
+ * pixels and its line at 3.5 units, as 0.4.0 did, where Chromium draws 36 and
+ * 1.75. */
+:where([data-nd-page-zoom] .nd-icon-glyph[stroke-width="1.75"]) { /* allow-literal: the weight the generated `Icon` writes, `spec/icons.toml`'s `stroke_width` */
+  stroke-width: calc(1.75px / var(--nd-page-zoom, 1)); /* allow-literal: `spec/icons.toml`'s `stroke_width`, over the zoom the page says, which WebKit zooms back */
+}
+/* --- crates/noctua-design-styles/src/match-text.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- MatchText -------------------------------------------------------------
+ *
+ * A name in a list filtered by typing, with the characters each word of the
+ * query matched marked (`NOCTUA.md §12.4`). Three tones: the first word, the
+ * second, and one shared by the third and every later word.
+ *
+ * NEVER BY COLOUR ALONE. The palette cannot keep two colours apart for every
+ * reader (`NOCTUA.md §8.8.6`), so each tone is a line under the letters in a
+ * style of its own: solid, dashed, dotted. The style is the signal.
+ *
+ * NO WEIGHT AND NO PADDING. A match is a run of letters inside a word, and it
+ * changes on every keystroke: a heavier face or a padded box moves the letters
+ * after it each time, in a list a reader is trying to read. `Mark` does both,
+ * rightly, for a phrase in prose.
+ *
+ * `.nd-match` IS NOT ONLY THIS COMPONENT'S. `dist/search.js` writes the same
+ * element over a result's label, so `Search` draws a match exactly as every
+ * other list does. */
+.nd-match {
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--noctua-border-strong);
+  text-underline-offset: var(--noctua-space-1);
+  /* A dash that stops for every descender is a dash a reader cannot count. */
+  text-decoration-skip-ink: none;
+}
+
+/* THE INK IS THE PAGE'S, IN EVERY TONE. The match colour as ink on the match
+ * tint measured 3.2:1 in the default palette, which is not text a reader can
+ * read in a list of small names, and the `match` context declares no ink of
+ * its own for its tint. So the letters keep the ink they had, and the tone is
+ * what is drawn around them: a tint and a line, a line, a quieter line. */
+
+/* The first word, the strongest: the match tint, over a solid line. */
+.nd-match[data-nd-word="1"] {
+  background: var(--nc-color-match-bg);
+  color: var(--nc-color-fg);
+  text-decoration-style: solid;
+  text-decoration-color: var(--nc-color-match);
+}
+
+/* The second, softer: the same line colour broken into dashes, and no tint. */
+.nd-match[data-nd-word="2"] {
+  background: none;
+  color: var(--nc-color-fg);
+  text-decoration-style: dashed;
+  text-decoration-color: var(--nc-color-match);
+}
+
+/* The third and every later word, the discreet one: a dotted line in the
+   neutral the palette keeps for them. */
+.nd-match[data-nd-word="3"] {
+  background: none;
+  color: var(--nc-color-fg);
+  text-decoration-style: dotted;
+  text-decoration-color: var(--nc-color-match-rest);
+}
+
+/* --- crates/noctua-design-styles/src/option-list.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- OptionList ------------------------------------------------------------
+ *
+ * The list a reader walks with the keyboard: the command list and the leader
+ * menu of `NOCTUA.md §12.9`, and any list of things to choose among. It sits
+ * directly on the background, with no border, no box and no shadow.
+ *
+ * THE ROW'S HEIGHT IS DECLARED, because a row is a target and a target that is
+ * its font size and padding added up agrees with its neighbour by accident.
+ * A size is the floor and the air together: a line of text is taller than the
+ * two smaller floors, so a floor alone drew `small` and `medium` as one row. */
+.nd-option-list {
+  --nd-option-row: var(--noctua-space-8);
+  --nd-option-air: var(--noctua-space-1);
+  /* IT FILLS THE LINE IT IS GIVEN, wherever it is put. A list that shrank to
+     its longest name inside a flex parent would draw the active row's fill as
+     wide as that name, and would measure its columns against a width that
+     holds one. */
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.nd-option-list[data-nd-size="small"] {
+  --nd-option-row: var(--noctua-space-6);
+  --nd-option-air: var(--noctua-space-0);
+  font-size: var(--noctua-size-small);
+}
+
+.nd-option-list[data-nd-size="large"] {
+  --nd-option-row: var(--noctua-space-12);
+  --nd-option-air: var(--noctua-space-3);
+}
+
+.nd-option-list-items,
+.nd-option-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The ring is drawn inside the list's own box, so a list at the edge of a
+   drawer does not lose half of it to the clip. */
+.nd-option-list-items {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+/* COLUMNS ARE THE PLATFORM'S, NOT A GRID. A multi-column box fills down and
+   then across, which is the order the arrows walk and the order a screen
+   reader reads, so the Down arrow never moves the mark sideways. It makes as
+   many columns as the width holds and one where it holds one, with nothing to
+   decide at a breakpoint. */
+.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items {
+  column-width: var(--noctua-space-64);
+  column-gap: var(--noctua-space-6);
+}
+
+/* A COLUMN AS WIDE AS ITS WIDEST OPTION, WHERE THE LIST ASKS FOR IT, and never
+ * under the floor. `fit` writes `data-nd-fit="true"`, `dist/option-list.js`
+ * measures the widest option of such a list on one line and writes it on the
+ * root as `--nd-option-column`, and the column is the larger of it and the
+ * floor. The floor is declared on the list that asks, so it is the floor until
+ * the script has measured, and with no script. A list that does not ask is
+ * drawn by the rule above alone, as in 0.4.0. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] {
+  --nd-option-column: var(--noctua-space-64);
+}
+
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items {
+  column-width: max(var(--noctua-space-64), var(--nd-option-column));
+}
+
+/* While the script reads it, a list that fits is one column as wide as its
+   widest option, where it stands. Taken off in the same task, so it is never
+   drawn, and laid out in a layout of its own, so the page keeps its place:
+   Chromium keeps the rows a reader sees in place as options above them change,
+   but not through a layout that also changed the size of a box around them.
+   The script holds the list at the block size it was drawn at, since a list
+   whose names wrap is shorter on one line, and what scrolls it would take back
+   the room a reader scrolled into. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
+  column-width: auto;
+  inline-size: max-content;
+}
+
+.nd-option-item {
+  display: flex;
+  align-items: center;
+  gap: var(--noctua-space-3);
+  min-block-size: max(var(--nd-option-row), var(--noctua-target-min));
+  padding-block: var(--nd-option-air);
+  padding-inline: var(--noctua-space-3);
+  /* THE BAR'S ROOM IS ALWAYS THERE. The active row draws a bar down its
+     leading edge, and a border that arrived with the state would move every
+     name in the row by its width on every arrow. */
+  border-inline-start: var(--noctua-border-rule) solid transparent;
+  color: var(--nc-color-fg);
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+.nd-option-item:is(:hover, [data-nd-seat-hover]) {
+  background: color-mix(in oklab, var(--nc-color-surface-raised) var(--nd-veil), transparent);
+}
+
+/* WHERE THE KEYBOARD IS: A FILL AND A BAR. The focus never enters the list,
+ * so this is all a sighted reader has to say which option Enter will choose.
+ * The fill is the neutral raised surface and never a tint of the accent,
+ * because the matched characters in the row are drawn in the accent and have
+ * to stay legible on it (`NOCTUA.md §12.4`). The bar is the half that is not a
+ * colour.
+ *
+ * After the hover rule, so a row that is both reads as active.
+ *
+ * AND A SECOND SEAT'S PLACE IN THE LIST IS DRAWN BY THE SAME RULE. The mark is
+ * one attribute on one option, so another seat's keyboard has nowhere to be
+ * written but its own attribute, `data-nd-seat-option` (`dist/seats.js`), and
+ * `seat_twin` refuses the mark written without it. */
+.nd-option-item:is([data-nd-active="true"], [data-nd-seat-option]) {
+  background: var(--nc-color-surface-raised);
+  border-inline-start-color: var(--nc-color-selected);
+}
+
+/* UNDER FORCED COLOURS THE BAR IS ALL THAT IS LEFT, SO IT IS NAMED IN THE
+ * SYSTEM'S OWN COLOURS. The system paints every fill as the window and every
+ * border as the text, so the room each row keeps for the bar became a bar on
+ * every row, and the active row looked like the rest. A system colour is the
+ * one value forced colours keep: the window's own, where the keyboard is not,
+ * and the highlight where it is. */
+@media (forced-colors: active) {
+  .nd-option-item {
+    border-inline-start-color: Canvas;
+  }
+
+  .nd-option-item:is([data-nd-active="true"], [data-nd-seat-option]) {
+    border-inline-start-color: Highlight;
+  }
+}
+
+.nd-option-item[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+/* THE KEY, AS PLAIN TEXT. No box, no border and no background: the leader
+   menu is a key and a name and nothing drawn around either. */
+.nd-option-item-shortcut {
+  flex: none;
+  font-family: var(--noctua-font-mono);
+  font-size: var(--noctua-size-caption);
+  color: var(--nc-color-fg-muted);
+}
+
+/* In rows the key is a hint at the trailing edge. It stays first in the
+   markup, so it is still read before the name. */
+.nd-option-list[data-nd-layout="rows"] .nd-option-item-shortcut {
+  order: 1;
+}
+
+/* In columns it leads, at one width, so the names under each other line up. */
+.nd-option-list[data-nd-layout="columns"] .nd-option-item-shortcut {
+  min-inline-size: var(--noctua-space-12);
+}
+
+.nd-option-item-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.nd-option-item-label,
+.nd-option-item-detail {
+  overflow-wrap: anywhere;
+}
+
+.nd-option-item-detail {
+  font-size: var(--noctua-size-caption);
+  color: var(--nc-color-fg-muted);
+}
+
+/* The tick: what was chosen, said by a shape. After the key in a row. */
+.nd-option-item-mark {
+  display: flex;
+  flex: none;
+  order: 2;
+  color: var(--nc-color-selected);
+}
+
+.nd-option-group-label {
+  padding-block: var(--noctua-space-2);
+  /* Under the names, not under the bar: the leading inset is an option's own,
+     its padding and the room its bar keeps. */
+  padding-inline: calc(var(--noctua-space-3) + var(--noctua-border-rule)) var(--noctua-space-3);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-semibold);
+  letter-spacing: var(--noctua-tracking-caps);
+  text-transform: uppercase;
+  color: var(--nc-color-fg-muted);
+  /* A name at the foot of one column and its options at the head of the next
+     is a name over nothing. */
+  break-after: avoid;
+}
+
+/* A group with no option showing is a name over nothing, too. */
+.nd-option-group:not(:has(.nd-option-item:not([hidden]))) {
+  display: none;
+}
+
+/* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.
+ *
+ * The sentence is in the markup from the start and shown by this rule alone,
+ * so a list a framework re-renders says it without a script noticing. The
+ * listbox goes with it: an empty `role="listbox"` is a tab stop onto nothing
+ * and a container that owes options it does not have. */
+.nd-option-list-empty {
+  display: none;
+  padding-block: var(--noctua-space-2);
+  padding-inline: calc(var(--noctua-space-3) + var(--noctua-border-rule)) var(--noctua-space-3);
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-option-list:not(:has(.nd-option-item:not([hidden]))) .nd-option-list-empty {
+  display: block;
+}
+
+.nd-option-list:not(:has(.nd-option-item:not([hidden]))) > .nd-option-list-items {
+  display: none;
+}
+

@@ -8,14 +8,18 @@
 // and what opens it, that a cut line ends in an ellipsis, when the control
 // that expands a line shows, and that an expanded notice, and a notice of one
 // line with no script, is drawn as 0.4.0's rules draw it
-// (`tests/browser/footer-0.4.0.css`). And what a screen reader
-// is told, read from the engine's own accessibility tree: a notice, and never
-// what a pointer or a keyboard is on (`NOCTUA.md §12.6`).
+// (`tests/browser/footer-0.4.0.css`), and what it holds under the notice as
+// 0.4.1's rules lay it out, but the empty row a `snug` line takes away
+// (`tests/browser/footer-0.4.1.css`).
+// And what a screen reader is told, read from the engine's own accessibility
+// tree: a notice, and never what a pointer or a keyboard is on
+// (`NOCTUA.md §12.6`).
 
 import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { released, servedAndReleased } from "./bands.js";
 import { LOCALES, PAGE, showParts, url } from "./pages.js";
 import { contrast, extremes, pixelAt } from "./pixels.js";
 
@@ -2115,21 +2119,7 @@ test("an expanded notice's glyph keeps its box and its place at a WebKit zoom sa
  * The bands of 0.4.0's sheet that reach a line with an expanded notice, by
  * the source each was copied from (`tests/browser/footer-0.4.0.css`).
  */
-const BAND = /^(?=\/\* --- crates\/noctua-design-styles\/src\/)/m;
-
-/** A sheet's bands, by the source each was copied from, and what comes before the first. */
-function bands(text) {
-  const [lead, ...parts] = text.split(BAND);
-  const named = parts.map((part) => {
-    const name = /^\/\* --- (\S+) ---\n/.exec(part)?.[1];
-    if (!name) throw new Error(`a band with no name: ${part.slice(0, 80)}`);
-    return [name, part];
-  });
-  if (new Set(named.map(([name]) => name)).size !== named.length) throw new Error("a band is named twice");
-  return { lead, named };
-}
-
-const V040 = new Map(bands(readFileSync(new URL("./footer-0.4.0.css", import.meta.url), "utf8")).named);
+const V040 = released("footer-0.4.0.css");
 
 /**
  * Rules a page may have written for 0.4.0's notice, its glyph or its words,
@@ -2181,9 +2171,8 @@ const AS_IN_040 = "nd-as-in-0.4.0";
  * `tests/browser/footer-0.4.0.css` in place of the band of the same name.
  */
 function sheets() {
-  const served = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
-  const { lead, named } = bands(served);
-  return { served, named, asIn040: lead + named.map(([name, band]) => V040.get(name) ?? band).join("") };
+  const { served, named, released: asIn040 } = servedAndReleased(V040);
+  return { served, named, asIn040 };
 }
 
 for (const scale of [1, 1.75]) {
@@ -2207,7 +2196,9 @@ for (const scale of [1, 1.75]) {
     // control that expands it, is the same. On a notice of one line and of
     // many, with and without content under it, left to right and right to
     // left, with nothing of the page's and with each rule in `PAGE_RULES`
-    // linked after the sheets.
+    // linked after the sheets. The line does not ask to be `snug`, so content
+    // that holds nothing keeps the row 0.4.0 drew under the notice (the test
+    // below holds a line that asks).
     //
     // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.0
     // would be in both sheets and in neither comparison: a rule of every
@@ -2271,6 +2262,7 @@ for (const scale of [1, 1.75]) {
           const states = [false, true].flatMap((many) =>
             [false, true].flatMap((empty) => [false, true].map((rtl) => ({ many, empty, rtl }))),
           );
+          if (line.hasAttribute("data-nd-snug")) throw new Error("the line asks to be snug");
           const enter = ({ many, empty, rtl }) => {
             said.textContent = many ? Array(12).fill(words).join(" ") : words;
             if (empty) content.replaceChildren();
@@ -2446,6 +2438,371 @@ for (const scale of [1, 1.75]) {
       }
     }
     expect(asked, "the sheet with 0.4.0's bands was not loaded once a locale").toBe(LOCALES.length);
+    await context.close();
+  });
+}
+
+/**
+ * The bands of 0.4.1's sheet that reach a line with an expanded notice, by
+ * the source each was copied from (`tests/browser/footer-0.4.1.css`).
+ */
+const V041 = released("footer-0.4.1.css");
+
+/** The query a page asks for the sheet with 0.4.1's bands in place of these. */
+const AS_IN_041 = "nd-as-in-0.4.1";
+
+/**
+ * What the content under an expanded notice may hold, and whether that is
+ * nothing: no node at all; a comment, as Dioxus writes one where a caller
+ * gives no children; a text node with no text, as a caller that writes an
+ * empty string leaves; white space; an element with nothing in it; and words.
+ * Built in the page by its place in this list (`fill` there).
+ */
+const UNDER_NOTICE = [
+  { what: "no node", nothing: true },
+  { what: "a comment, as Dioxus writes for no children", nothing: true },
+  { what: "a text node with no text", nothing: true },
+  { what: "white space", nothing: false },
+  { what: "an element with nothing in it", nothing: false },
+  { what: "words", nothing: false },
+];
+
+/**
+ * What a page may draw on the content itself, in a sheet linked after the
+ * system's: a placeholder where it holds nothing, an `::after` of its own, a
+ * rule above it, and a floor of its own at the weight of the system's. With
+ * `draws`, it draws on content that holds nothing; with `floor`, it gives the
+ * content a floor of its own. 0.4.2 put content that holds nothing away on
+ * every line, and with it all three drawings and the page's floor.
+ */
+const ON_CONTENT = [
+  { what: "nothing of the page's", rule: "" },
+  {
+    what: "a placeholder of the page's where it holds nothing",
+    rule: '.nd-footer .nd-footer-line-content:empty::before { content: "No details"; }',
+    draws: true,
+  },
+  {
+    what: "an ::after of the page's",
+    rule: '.nd-footer .nd-footer-line-content::after { content: "More"; }',
+    draws: true,
+  },
+  {
+    what: "a rule of the page's above it",
+    rule: ".nd-footer .nd-footer-line-content { border-block-start: var(--noctua-border-strong) solid; }",
+    draws: true,
+  },
+  {
+    what: "a floor of the page's at the weight of the system's",
+    rule:
+      '.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-content ' +
+      "{ min-block-size: calc(var(--noctua-shell-line) + var(--noctua-space-2)); }",
+    floor: true,
+  },
+];
+
+for (const scale of [1, 1.75]) {
+  test(`under an expanded notice, content is laid out as in 0.4.1, and a snug line takes the floor from content that holds nothing, at a scale of ${scale}`, async ({
+    browser,
+  }) => {
+    // AN EMPTY ROW UNDER AN EXPANDED NOTICE. The content stands under the
+    // notice with a floor of one line, so in 0.4.0 and 0.4.1 a line whose
+    // content held nothing drew an empty row of one line under its notice.
+    // Put away on every line, content that holds nothing took with it what a
+    // page draws on it, and no rule tells the two apart, so a line asks for
+    // the row to go: `snug`, `data-nd-snug="true"` (`footer.css`).
+    //
+    // SO THE SITE'S SHEET IS HELD TO 0.4.1'S, on the same page and the same
+    // markup, as the test above holds it to 0.4.0's: the line is read with
+    // the sheet the site serves, and again with each band of
+    // `tests/browser/footer-0.4.1.css` put in place of the band of the same
+    // name. A line that does not ask is laid out as 0.4.1 laid it out, the
+    // empty row included: every box of the footer, the line, the notice, its
+    // glyph and its words, the content and what it holds, and the control
+    // that expands the line, and the content's display, floor and place. So
+    // is a line that asks, where its content holds something, white space or
+    // an empty element included. Where it holds nothing, a line that asks is
+    // laid out as 0.4.1 laid out the same line with no content at all, and
+    // the content is still laid out, no taller than nothing; and where the
+    // page draws on that content, as 0.4.1 laid out the line with the
+    // content's floor taken off and nothing else, so the page's drawing takes
+    // the room it draws. A floor of the page's at the system's weight is the
+    // content's floor on both, as in 0.4.1. With nothing of the page's on a
+    // notice of one line and of many, left to right and right to left, and
+    // with each drawing of the page's on a notice of one line, left to right;
+    // in each locale.
+    //
+    // AND THE COMPARISON SEES THE ROW: with 0.4.1's rules a line that asks,
+    // whose content holds nothing, is taller than the site draws it, by the
+    // floor where the page draws nothing on the content.
+    //
+    // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.1
+    // would be in both sheets and in neither comparison.
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const { served, named, released: asIn041 } = servedAndReleased(V041);
+    for (const name of V041.keys()) {
+      expect(
+        named.map(([one]) => one),
+        `the site's sheet has no band from ${name}`,
+      ).toContain(name);
+    }
+    expect(asIn041, "0.4.1's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+    let asked = 0;
+    await page.route(
+      (url) => url.searchParams.has(AS_IN_041),
+      (route) => {
+        asked += 1;
+        return route.fulfill({ status: 200, contentType: "text/css", body: asIn041 });
+      },
+    );
+    const others = named.filter(([name]) => !V041.has(name));
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      await page.evaluate(() => document.fonts.ready);
+      const floor = await token(page, "--noctua-shell-line");
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const seen = await grown.evaluate(
+        async (line, [cases, drawn, others, query]) => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (!line.matches('[data-nd-notice="true"][data-nd-expanded="true"]')) {
+            throw new Error("the line is not an expanded notice");
+          }
+          if (line.hasAttribute("data-nd-snug")) throw new Error("the line asks to be snug before the test asks");
+          const footer = line.closest(".nd-footer");
+          const notice = line.querySelector(":scope > .nd-footer-line-notice");
+          const parts = {
+            footer,
+            line,
+            notice,
+            glyph: notice.querySelector(":scope > .nd-icon-glyph"),
+            said: notice.querySelector(":scope > .nd-footer-line-said"),
+            toggle: line.querySelector(":scope > .nd-footer-line-toggle"),
+          };
+          const content = line.querySelector(":scope > .nd-footer-line-content");
+          for (const [name, el] of Object.entries({ ...parts, content })) {
+            if (!el) throw new Error(`the line has no ${name}`);
+          }
+          if (content.hasAttribute("style")) throw new Error("the content has a style of its own");
+          const { said, toggle } = parts;
+          const words = said.textContent;
+          const held = [...content.childNodes];
+          const dir = footer.getAttribute("dir");
+          const fill = (index) =>
+            [
+              () => [],
+              () => [document.createComment("placeholder")],
+              () => [document.createTextNode("")],
+              () => [document.createTextNode(" ")],
+              () => [document.createElement("span")],
+              () => [document.createTextNode(words)],
+            ][index]();
+          // Every case with nothing of the page's, on a notice of one line and
+          // of many, in both directions; and every case under each drawing of
+          // the page's, on a notice of one line, left to right. Each asking
+          // and not.
+          const states = drawn.flatMap((on, rule) =>
+            cases.flatMap((it, index) =>
+              (rule === 0 ? [false, true] : [false]).flatMap((many) =>
+                [false, true].flatMap((snug) =>
+                  (rule === 0 ? [false, true] : [false]).map((rtl) => ({
+                    ...it,
+                    index,
+                    rule,
+                    on: on.what,
+                    draws: on.draws === true,
+                    floored: on.floor === true,
+                    many,
+                    snug,
+                    rtl,
+                  })),
+                ),
+              ),
+            ),
+          );
+          // With `asIn041`, a line that asks and whose content holds nothing
+          // is laid out as 0.4.1 would lay it out less the floor: with no
+          // content, where the page draws nothing on it, and with the floor
+          // taken off the content alone where the page draws on it. A floor
+          // of the page's is the content's own in both.
+          const away = (state) => state.snug && state.nothing && !state.draws && !state.floored;
+          const unfloored = (state) => state.snug && state.nothing && state.draws;
+          let sheet = null;
+          const enter = (state, asIn041 = false) => {
+            said.textContent = state.many ? Array(12).fill(words).join(" ") : words;
+            content.replaceChildren(...fill(state.index));
+            if (drawn[state.rule].rule !== "") {
+              sheet = document.createElement("style");
+              sheet.textContent = drawn[state.rule].rule;
+              document.head.append(sheet);
+            }
+            if (state.snug) line.setAttribute("data-nd-snug", "true");
+            if (asIn041 && away(state)) content.remove();
+            if (asIn041 && unfloored(state)) content.style.setProperty("min-block-size", "0px");
+            if (state.rtl) footer.setAttribute("dir", "rtl");
+          };
+          const leave = () => {
+            said.textContent = words;
+            if (!content.isConnected) toggle.before(content);
+            content.replaceChildren(...held);
+            content.removeAttribute("style");
+            sheet?.remove();
+            sheet = null;
+            line.removeAttribute("data-nd-snug");
+            if (dir === null) footer.removeAttribute("dir");
+            else footer.setAttribute("dir", dir);
+          };
+          const read = () => {
+            const corner = line.getBoundingClientRect();
+            const rect = (el) => {
+              const at = el.getBoundingClientRect();
+              return [at.left - corner.left, at.top - corner.top, at.width, at.height].map(
+                (length) => Math.round(length * 1000) / 1000,
+              );
+            };
+            const style = content.isConnected ? getComputedStyle(content) : null;
+            return {
+              height: corner.height,
+              boxes: Object.fromEntries(Object.entries(parts).map(([name, el]) => [name, rect(el)])),
+              content: style && {
+                display: style.display,
+                floor: style.minBlockSize,
+                box: rect(content),
+                held: [...content.children].map(rect),
+                grid: [style.gridRowStart, style.gridColumnStart],
+              },
+            };
+          };
+          // `only` reads the states it names, and none of the others.
+          const run = async (asIn041, only = () => true) => {
+            const readings = [];
+            for (const state of states) {
+              if (!only(state)) {
+                readings.push(null);
+                continue;
+              }
+              enter(state, asIn041);
+              await frame();
+              readings.push({ ...state, ...read() });
+              leave();
+            }
+            await frame();
+            return readings;
+          };
+
+          // WHAT ELSE REACHES THE LINE, in every state, with the site's sheet.
+          const selectors = others.map(([band, text]) => {
+            const parsed = new CSSStyleSheet();
+            parsed.replaceSync(text);
+            const list = [];
+            const walk = (rules) => {
+              for (const rule of rules) {
+                if (rule.selectorText !== undefined) {
+                  list.push(rule.selectorText.replace(/::[\w-]+(?:\([^()]*\))?/g, ""));
+                }
+                if (rule.cssRules) walk(rule.cssRules);
+              }
+            };
+            walk(parsed.cssRules);
+            return [band, list];
+          });
+          const reached = new Set();
+          const unasked = new Set();
+          let asked = 0;
+          for (const state of states.filter((one) => one.rule === 0)) {
+            enter(state);
+            const reach = { ...parts, content, ...Object.fromEntries([...content.children].map((el, at) => [`content's ${at}`, el])) };
+            for (const [band, list] of selectors) {
+              for (const selector of list) {
+                if (selector.trim() === "") continue;
+                asked += 1;
+                for (const [name, el] of Object.entries(reach)) {
+                  try {
+                    if (el.matches(selector)) reached.add(`${band}: \`${selector}\` reaches the ${name}`);
+                  } catch {
+                    unasked.add(`${band}: \`${selector}\``);
+                  }
+                }
+              }
+            }
+            leave();
+          }
+
+          const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+            new URL(one.href).pathname.endsWith("/components.css"),
+          );
+          if (!link) throw new Error("the page links no components.css");
+          const href = link.href;
+          const swap = (to) =>
+            new Promise((done, fail) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
+              link.href = to;
+            });
+          const now = await run(false);
+          const url = new URL(href);
+          url.searchParams.set(query, "");
+          await swap(url.href);
+          await frame();
+          const then = await run(true);
+          // 0.4.1's own line, where `then` is read otherwise.
+          const kept = await run(false, (state) => away(state) || unfloored(state));
+          await swap(href);
+          await frame();
+          return { now, then, kept: kept.map((one, index) => one ?? then[index]), reached: [...reached], unasked: [...unasked], asked };
+        },
+        [UNDER_NOTICE, ON_CONTENT, others, AS_IN_041],
+      );
+      expect(seen.reached, `${locale}: a band not in footer-0.4.1.css reaches the line`).toEqual([]);
+      expect(seen.unasked, `${locale}: selectors of another band that cannot be asked`).toEqual([]);
+      expect(seen.asked, `${locale}: no rule of another band was asked`).toBeGreaterThan(1000);
+      seen.now.forEach((at, index) => {
+        const was = seen.then[index];
+        const kept = seen.kept[index];
+        const where =
+          `${locale}, ${at.snug ? "snug" : "not snug"}, ${at.what}, ${at.on}, ` +
+          `${at.many ? "many lines" : "one line"}, ${at.rtl ? "right to left" : "left to right"}`;
+        expect(at.boxes, `${where}: the line's parts, as 0.4.1 drew them`).toEqual(was.boxes);
+        if (at.snug && at.nothing && !at.draws && !at.floored) {
+          // NO ROW, and the content still laid out: no taller than nothing,
+          // with 0.4.1's display.
+          expect(was.content, `${where}: 0.4.1's line was read with its content`).toBeNull();
+          expect(at.content.display, `${where}: the content's display`).toBe(kept.content.display);
+          expect(at.content.floor, `${where}: the content keeps a floor`).toBe("0px");
+          expect(at.content.box[3], `${where}: the content takes a row`).toBe(0);
+          expect(
+            Math.abs(kept.height - at.height - floor),
+            `${where}: 0.4.1's rules drew no row of one line, so this asks nothing`,
+          ).toBeLessThan(0.5);
+        } else {
+          expect(at.content, `${where}: the content, as 0.4.1 laid it out`).toEqual(was.content);
+        }
+        if (at.snug && at.nothing && at.draws) {
+          // WHAT THE PAGE DRAWS ON IT TAKES THE ROOM IT DRAWS, and the floor
+          // no more.
+          expect(at.content.floor, `${where}: the content keeps a floor`).toBe("0px");
+          expect(at.content.box[3], `${where}: what the page draws takes no room`).toBeGreaterThan(0);
+          expect(kept.height - at.height, `${where}: 0.4.1's rules drew no taller line, so this asks nothing`).toBeGreaterThan(
+            0.5,
+          );
+        }
+        if (!at.snug) {
+          expect(at.content, `${where}: the content, as 0.4.1 laid it out with what it holds`).toEqual(kept.content);
+          if (!at.floored) {
+            expect(at.content.box[3], `${where}: the content is under its floor`).toBeGreaterThanOrEqual(floor - 0.01);
+          }
+        }
+        if (at.floored) {
+          expect(at.content.floor, `${where}: the page's floor is not the content's`).toBe(kept.content.floor);
+          expect(at.content.floor, `${where}: the page's floor is the system's, so this asks nothing`).not.toBe(
+            `${floor}px`,
+          );
+        }
+      });
+    }
+    expect(asked, "the sheet with 0.4.1's bands was not loaded once a locale").toBe(LOCALES.length);
     await context.close();
   });
 }
