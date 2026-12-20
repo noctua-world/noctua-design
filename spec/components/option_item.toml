@@ -78,11 +78,13 @@ doc = "Whether this option is the answer the list holds. It writes `aria-selecte
 # `option-list.css` makes the list a stacking context and lays what it holds
 # directly that is or holds the option, the option or its group, under the rest
 # of what it draws, and so under its ring. Then a box of the page's placed
-# before the list with no z-index is drawn under it, and a z-index a page gives
-# a box inside the list orders it inside the list. A list in columns that asks
-# is laid down only under forced colours: WebKit hit-tests nothing laid under a
-# box's columns, so a press there landed on the list, and outside forced
-# colours the box drawn over such a list draws the ring over the option.
+# before the list with no z-index is drawn under it and loses its clicks to it,
+# a z-index a page gives a box inside the list orders it inside the list, and a
+# box placed inside the option or its group is placed against it. A list in
+# columns that asks is laid down only under forced colours: WebKit hit-tests
+# nothing laid under a box's columns, so a press there landed on the list, and
+# outside forced colours the box drawn over such a list draws the ring over the
+# option.
 [prop.disabled]
 type = "bool"
 default = "false"
