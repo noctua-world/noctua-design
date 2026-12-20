@@ -955,13 +955,14 @@ under them no box is drawn, Chromium hit-tests what is laid down and WebKitGTK f
 `focus.spec.js` holds a focused list in columns, flat and in groups, to laying nothing down outside
 forced colours, which is what WebKit's pointer needs and Chromium's hit-testing cannot show. A list
 in rows that asks and holds no refused option is drawn as one that does not ask. What it costs, the
-limits of `over` in rows, only while such a list has the focus and at the weight of the state alone:
-the list is painted with the placed boxes, so a box of the page's placed before it with no z-index,
-a header that sticks, is drawn under it and loses its clicks to it; a z-index a page gives a box
-inside the list orders it inside the list; a box placed inside what is laid down, the option or its
-group, is placed against it; and drawn as a picture of its own, a pixel of the refused option may
-be a level off in a channel where the list scrolls itself or a page fills what holds it, or an
-edge's smoothing a device pixel over at a fractional zoom. `focus.spec.js` holds the ring over a
+limits of `over` in rows, and in columns under forced colours, only while a list that holds a
+refused option has the focus and at the weight of the state alone: the list is painted with the
+placed boxes, so a box of the page's placed before it with no z-index, a header that sticks, is
+drawn under it and loses its clicks to it; a z-index a page gives a box inside the list orders it
+inside the list; a box placed inside what is laid down, the option or its group, is placed against
+it; and drawn as a picture of its own, a pixel of the refused option may be a level off in a
+channel where the list scrolls itself or a page fills what holds it, or an edge's smoothing a
+device pixel over at a fractional zoom. `focus.spec.js` holds the ring over a
 refused option that is active, a second seat's or hovered, in rows, a list that scrolls itself,
 groups a page fills and columns, and its words drawn as without the rule.
 **A box whose edges what a page puts in it may stand at is marked outside itself**, as 0.4.0
