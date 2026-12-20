@@ -6,7 +6,7 @@ they read — embedded, with one call that writes them out.
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.1"
+noctua-design-dist = "0.4.2"
 ```
 
 ```rust
