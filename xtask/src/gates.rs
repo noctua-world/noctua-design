@@ -1918,7 +1918,7 @@ fn query_line(uncommented: &str, breakpoints: &[String], seated: bool) -> Option
          the gate reads a prelude on its line, so a condition carried onto the next is read as no \
          condition, and behind a comment there by no gate at all, a width held to no breakpoint \
          and no spelling and, in a component stylesheet, given no twin in pixels for a page that \
-         says its zoom",
+         asks for breakpoints in pixels",
         uncommented.trim()
     ))
 }
@@ -1942,7 +1942,8 @@ fn query_line(uncommented: &str, breakpoints: &[String], seated: bool) -> Option
 ///   and no other: a range (`width >= 30rem`), another case or other spacing
 ///   passed all three unread, an undeclared width or a maximum included, and
 ///   in a component stylesheet left a block in `rem` with no twin, switching
-///   at the zoom times its breakpoint on a page that says its zoom.
+///   at the zoom times its breakpoint on a page that asks for breakpoints in
+///   pixels.
 ///
 /// A container query answers to all three. It asks a different question — how
 /// wide is the box rather than how wide is the window — but a maximum and an
@@ -1988,7 +1989,8 @@ fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<Str
                  and none elsewhere in the brackets. Written as a range (`width >= 30rem`), in \
                  another case or with other spacing, its width is held to no declared \
                  breakpoint, and in a component stylesheet its rules get no twin in pixels for \
-                 a page that says its zoom (`AGENTS.md`, \"Media queries are minimum-width\")"
+                 a page that asks for breakpoints in pixels (`AGENTS.md`, \"Media queries are \
+                 minimum-width\")"
             ));
         }
     }
@@ -2017,10 +2019,10 @@ fn media_prelude(code: &str, breakpoints: &[String], seated: bool) -> Option<Str
                  a container query in `rem` switches at its width there under a zoom a \
                  page says, and one in pixels at that width over the zoom"
             } else if seated {
-                "is the twin of one, for a page that says its zoom"
+                "is the twin of one, for a page that asks for breakpoints in pixels"
             } else {
                 "is the twin of one only in a component stylesheet, directly after its \
-                 block in `rem`, for a page that says its zoom"
+                 block in `rem`, for a page that asks for breakpoints in pixels"
             };
             return Some(format!(
                 "`{value}` is not a declared breakpoint. The scale lives in \
@@ -2087,14 +2089,16 @@ fn min_width(condition: &str) -> Option<&str> {
 }
 
 /// What a rule in a width query in `rem` adds to each selector, so that a page
-/// that says its zoom does not read it ([`zoom_twin`]).
-const ZOOM_UNSAID: &str = ":where(:not([data-nd-page-zoom] *))";
+/// that asks for breakpoints in pixels does not read it ([`zoom_twin`]), and
+/// a page that asks nothing, its zoom said or not, reads it as 0.4.1 wrote it.
+const PIXELS_UNASKED: &str = ":where(:not([data-nd-page-breakpoints=\"px\"] *))";
 
 /// What its twin in pixels adds instead, so that only such a page reads it.
-const ZOOM_SAID: &str = ":where([data-nd-page-zoom] *)";
+const PIXELS_ASKED: &str = ":where([data-nd-page-breakpoints=\"px\"] *)";
 
-/// A breakpoint in `rem`, as its twin's pixels: sixteen to the `rem`, the root
-/// font size a page that says its zoom is drawn at. None for any other length.
+/// A breakpoint in `rem`, as its twin's pixels: sixteen to the `rem`, a
+/// browser's default font size, whatever font size a reader sets. None for
+/// any other length.
 fn twin_pixels(breakpoint: &str) -> Option<String> {
     let rems: f64 = breakpoint.strip_suffix("rem")?.parse().ok()?;
     let pixels = rems * 16.0;
@@ -2189,35 +2193,38 @@ fn pseudo_element(selector: &str) -> (&str, &str) {
 }
 
 /// Whether a selector of a rule in a width query in `rem` keeps a page that
-/// says its zoom from reading it: it ends in [`ZOOM_UNSAID`], or, when it
-/// names a pseudo-element, what comes before the pseudo-element does and the
-/// pseudo-element's part names no zoom. A pseudo-class written after a
-/// pseudo-element matches nothing, in Chromium and in `WebKit` alike, so
-/// `.x::after:where(…)` would be a rule no page reads.
-fn keeps_zoom_said_out(selector: &str) -> bool {
+/// asks for breakpoints in pixels from reading it: it ends in
+/// [`PIXELS_UNASKED`], or, when it names a pseudo-element, what comes before
+/// the pseudo-element does and the pseudo-element's part names no such ask.
+/// A pseudo-class written after a pseudo-element matches nothing, in
+/// Chromium and in `WebKit` alike, so `.x::after:where(…)` would be a rule no
+/// page reads.
+fn keeps_pixels_asked_out(selector: &str) -> bool {
     let (before, pseudo) = pseudo_element(selector);
-    before.ends_with(ZOOM_UNSAID) && !pseudo.contains("data-nd-page-zoom")
+    before.ends_with(PIXELS_UNASKED) && !pseudo.contains("data-nd-page-breakpoints")
 }
 
-/// Why a rule in a container query that keeps a page that says its zoom from
-/// it, or gives it to that page alone, is refused ([`zoom_twin`]); `None` for
-/// any other rule.
+/// Why a rule in a container query that keeps a page that asks for breakpoints
+/// in pixels from it, or gives it to that page alone, is refused
+/// ([`zoom_twin`]); `None` for any other rule.
 fn zoom_in_a_container(rule: &StyleRule) -> Option<String> {
     let in_a_container = rule
         .context
         .iter()
         .any(|prelude| prelude.to_ascii_lowercase().starts_with("@container"));
-    (in_a_container && (rule.selector.contains(ZOOM_UNSAID) || rule.selector.contains(ZOOM_SAID)))
-        .then(|| {
-            format!(
-                "`{}` in a container query: a container query is read by every page as 0.4.1 \
-                 wrote it, since WebKit zooms a container's width as it zooms a `rem`, so a \
-                 selector that keeps a page that says its zoom from it, or gives it to that page \
-                 alone, moves the breakpoint such a page reads right (`AGENTS.md`, \"A breakpoint \
-                 is where it was under a zoom a page says\")",
-                rule.selector
-            )
-        })
+    (in_a_container
+        && (rule.selector.contains(PIXELS_UNASKED) || rule.selector.contains(PIXELS_ASKED)))
+    .then(|| {
+        format!(
+            "`{}` in a container query: a container query is read by every page as 0.4.1 \
+             wrote it, since WebKit zooms a container's width as it zooms a `rem`, so a \
+             selector that keeps a page that asks for breakpoints in pixels from it, or gives it \
+             to that page alone, moves the breakpoint such a page reads right under a zoom \
+             (`AGENTS.md`, \"A breakpoint is where it was under a zoom only where a page \
+             asks\")",
+            rule.selector
+        )
+    })
 }
 
 /// Reports, through `report`, each width query and each rule of one that
@@ -2244,10 +2251,12 @@ fn zoom_nested(
                     "`{}` is nested in a rule, and this gate does not read a width query nested \
                      in a rule whole: what it declares directly stands in no rule the gate reads, \
                      so a media query's is held to no suffix and no twin in pixels, and switches \
-                     at the zoom times its breakpoint on a page that says its zoom, and a \
+                     at the zoom times its breakpoint on a page that asks for breakpoints in \
+                     pixels, and a \
                      container query's is not refused for a suffix in the rule's selector, which \
                      keeps such a page from the breakpoint it reads right (`AGENTS.md`, \"A \
-                     breakpoint is where it was under a zoom a page says\"). Write a width query \
+                     breakpoint is where it was under a zoom only where a page asks\"). Write a \
+                     width query \
                      flat, with its rules inside it",
                     query.prelude
                 ),
@@ -2261,10 +2270,11 @@ fn zoom_nested(
                 format!(
                     "`{}` in `{}` nests a block or is nested in a rule, and this gate reads \
                      neither whole: what a block nested in it declares is held to no twin, so a \
-                     page that says its zoom could be drawn otherwise there than a page at a \
-                     zoom of 1 (`AGENTS.md`, \"A breakpoint is where it was under a zoom a page \
-                     says\"). Write a rule in a width query flat, with any other query around \
-                     it, and a width query flat, with its rules inside it",
+                     page that asks for breakpoints in pixels could be drawn otherwise there than \
+                     a page that asks nothing at a zoom of 1 (`AGENTS.md`, \"A breakpoint is where \
+                     it was under a zoom only where a page asks\"). Write a rule in a width query \
+                     flat, with any other query around it, and a width query flat, with its rules \
+                     inside it",
                     rule.selector, rule.context[*at]
                 ),
             );
@@ -2272,27 +2282,29 @@ fn zoom_nested(
     }
 }
 
-/// Every breakpoint is where it was under a zoom a page says.
+/// Every breakpoint is where it was under a zoom, only where a page asks.
 ///
 /// # What it holds
 ///
 /// `WebKit` reads a `rem` in a media query at the zoom it draws the page at,
 /// and the window's width and a pixel at none: under a zoom of 1.75 a media
 /// query at `30rem` switched at 840 of the page's pixels, where it switches at
-/// 480 at a zoom of one. A page that `WebKit` zooms says so,
-/// `data-nd-page-zoom` on an element around what it draws, as it does for its
-/// glyphs (`icon-glyph.css`). So each rule in a media query in `rem` is
-/// written twice in a component stylesheet:
+/// 480 at a zoom of one. A page that wants the components to switch at 480
+/// under any zoom asks for it, `data-nd-page-breakpoints="px"` on an element
+/// around what it draws. A page that only says its zoom, `data-nd-page-zoom`,
+/// as 0.4.1 told it to for its glyphs, asks nothing: its own media queries in
+/// `rem` and the components' switched together in 0.4.1, and still do. So each
+/// rule in a media query in `rem` is written twice in a component stylesheet:
 ///
 /// * **in the query as 0.4.1 wrote it**, each selector ending in
-///   [`ZOOM_UNSAID`], or writing it directly before the pseudo-element it
-///   names ([`keeps_zoom_said_out`]), so a page that says nothing reads the
-///   query it read, the reader's own font size included, and a page that says
-///   its zoom never does;
+///   [`PIXELS_UNASKED`], or writing it directly before the pseudo-element it
+///   names ([`keeps_pixels_asked_out`]), so a page that asks nothing, its zoom
+///   said or not, reads the query it read, the reader's own font size
+///   included, and a page that asks never does;
 /// * **and directly after that block, its twin**: the same at-rules with the
 ///   breakpoint in pixels, sixteen to the `rem` ([`twin_pixels`]), and the same
-///   rules in the same order, each selector with [`ZOOM_SAID`] in the place of
-///   [`ZOOM_UNSAID`], with the same declarations. Both weigh nothing, so
+///   rules in the same order, each selector with [`PIXELS_ASKED`] in the place of
+///   [`PIXELS_UNASKED`], with the same declarations. Both weigh nothing, so
 ///   neither moves a rule in the cascade, and the twin stands where its block
 ///   stands.
 ///
@@ -2304,9 +2316,10 @@ fn zoom_nested(
 /// under a zoom of 1.75, a container sized by what holds it, as every
 /// component's is, switched at 480 of the page's pixels at `30rem`, and at
 /// `480px` between 270 and 280, 480 over the zoom. So a rule in a container
-/// query that writes [`ZOOM_UNSAID`] or [`ZOOM_SAID`] is refused: it would
-/// keep a page that says its zoom from the breakpoint it reads right, or move
-/// it there ([`media_prelude`] refuses a container query in pixels).
+/// query that writes [`PIXELS_UNASKED`] or [`PIXELS_ASKED`] is refused: it
+/// would keep a page that asks for breakpoints in pixels from the breakpoint it
+/// reads right under a zoom, or move it there ([`media_prelude`] refuses a
+/// container query in pixels).
 ///
 /// **A width query is written flat, with its rules inside it.** This gate
 /// does not read a nested block whole ([`style_rules`]), so a width query, a
@@ -2314,11 +2327,11 @@ fn zoom_nested(
 /// declares directly stands in no rule this gate reads, so neither a media
 /// query's suffix and twin nor a container query's refusal of either suffix
 /// holds there, and `.x { @media (min-width: 30rem) { … } }` switched at the
-/// zoom times its breakpoint on a page that says its zoom. So is a rule of a
-/// media query that asks a width and nests a block or is nested in a rule:
-/// what a block nested in it declares is held to no twin. A rule of a
-/// container query may nest, since it has no twin and every selector in it is
-/// read with the query around it.
+/// zoom times its breakpoint on a page that asks for breakpoints in pixels.
+/// So is a rule of a media query that asks a width and nests a block or is
+/// nested in a rule: what a block nested in it declares is held to no twin. A
+/// rule of a container query may nest, since it has no twin and every selector
+/// in it is read with the query around it.
 ///
 /// Returns how many rules of media queries in `rem` it read, so a caller can
 /// tell a pass from a sweep that looked at nothing.
@@ -2366,8 +2379,8 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
                 format!(
                     "a media query in pixels, `{}`, that is no twin: a breakpoint in pixels \
                      is written only directly after the same block in `rem`, for a page that \
-                     says its zoom (`AGENTS.md`, \"A breakpoint is where it was under a zoom a \
-                     page says\")",
+                     asks for breakpoints in pixels (`AGENTS.md`, \"A breakpoint is where it was \
+                     under a zoom only where a page asks\")",
                     context[*at]
                 ),
             );
@@ -2378,15 +2391,15 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
             checked += 1;
             if !selector_list(&rule.selector)
                 .iter()
-                .all(|one| keeps_zoom_said_out(one))
+                .all(|one| keeps_pixels_asked_out(one))
             {
                 report(
                     rule.lines.0,
                     format!(
-                        "`{}` in `{}`: WebKit reads a `rem` in a media query at the zoom a page \
-                         says, so each selector of a rule in a media query in `rem` ends in `{ZOOM_UNSAID}`, \
+                        "`{}` in `{}`: WebKit reads a `rem` in a media query at the zoom it draws a \
+                         page at, so each selector of a rule in a media query in `rem` ends in `{PIXELS_UNASKED}`, \
                          or, when it names a pseudo-element, writes it directly before the \
-                         pseudo-element (`.x{ZOOM_UNSAID}::after`: after one it matches nothing), \
+                         pseudo-element (`.x{PIXELS_UNASKED}::after`: after one it matches nothing), \
                          and its twin in pixels follows the block",
                         rule.selector, context[*at]
                     ),
@@ -2416,8 +2429,8 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
                 format!(
                     "the rules in `{}` have no whole twin directly after them: the same at-rules \
                      with `min-width: {pixels}`, and the same rules in the same order, each selector \
-                     with `{ZOOM_SAID}` in place of `{ZOOM_UNSAID}`, with the same declarations, \
-                     so a page that says its zoom switches where a page at a zoom of 1 does",
+                     with `{PIXELS_ASKED}` in place of `{PIXELS_UNASKED}`, with the same declarations, \
+                     so a page that asks for breakpoints in pixels switches at them under any zoom",
                     context[*at]
                 ),
             );
@@ -2430,7 +2443,7 @@ fn zoom_twin(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<
 /// Where the twin of the block of rules `block` ends, when the rules directly
 /// after it are its whole twin: as many rules, in the at-rules `said`, in the
 /// same order, each with the same declarations and its selectors with
-/// [`ZOOM_SAID`] in place of [`ZOOM_UNSAID`], wherever the block writes it,
+/// [`PIXELS_ASKED`] in place of [`PIXELS_UNASKED`], wherever the block writes it,
 /// and no rule more in `said` after them. `None` when they are not.
 fn whole_twin(
     rules: &[StyleRule],
@@ -2442,7 +2455,7 @@ fn whole_twin(
     let whole = twins.iter().zip(&rules[block]).all(|(twin, rule)| {
         twin.context == said
             && twin.declarations == rule.declarations
-            && twin.selector == rule.selector.replace(ZOOM_UNSAID, ZOOM_SAID)
+            && twin.selector == rule.selector.replace(PIXELS_UNASKED, PIXELS_ASKED)
     }) && rules.get(end).is_none_or(|after| after.context != said);
     whole.then_some(end)
 }
@@ -2882,13 +2895,14 @@ mod tests {
         (findings, checked)
     }
 
-    /// A block in `rem`, a page that says its zoom kept from it, and its twin.
+    /// A block in `rem`, a page that asks for breakpoints in pixels kept from
+    /// it, and its twin.
     const UNSAID: &str = "@media (min-width: 30rem) {\n  \
-        .a:where(:not([data-nd-page-zoom] *)),\n  .b > :is(.c, .d):where(:not([data-nd-page-zoom] *)) { color: inherit; }\n  \
-        .e:where(:not([data-nd-page-zoom] *)) { display: none; }\n}\n";
+        .a:where(:not([data-nd-page-breakpoints=\"px\"] *)),\n  .b > :is(.c, .d):where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n  \
+        .e:where(:not([data-nd-page-breakpoints=\"px\"] *)) { display: none; }\n}\n";
     const SAID: &str = "@media (min-width: 480px) {\n  \
-        .a:where([data-nd-page-zoom] *),\n  .b > :is(.c, .d):where([data-nd-page-zoom] *) { color: inherit; }\n  \
-        .e:where([data-nd-page-zoom] *) { display: none; }\n}\n";
+        .a:where([data-nd-page-breakpoints=\"px\"] *),\n  .b > :is(.c, .d):where([data-nd-page-breakpoints=\"px\"] *) { color: inherit; }\n  \
+        .e:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n}\n";
 
     /// A media query in `rem` and its twin directly after it, at either
     /// breakpoint.
@@ -2936,8 +2950,8 @@ mod tests {
         };
         format!(
             "{}{}",
-            block("30rem", unsaid, ZOOM_UNSAID),
-            block("480px", said, ZOOM_SAID)
+            block("30rem", unsaid, PIXELS_UNASKED),
+            block("480px", said, PIXELS_ASKED)
         )
     }
 
@@ -2990,15 +3004,18 @@ mod tests {
             (
                 "a twin reordered",
                 format!(
-                    "{UNSAID}@media (min-width: 480px) {{\n  .e:where([data-nd-page-zoom] *) {{ display: none; }}\n  \
-                     .a:where([data-nd-page-zoom] *),\n  .b > :is(.c, .d):where([data-nd-page-zoom] *) {{ color: inherit; }}\n}}\n"
+                    "{UNSAID}@media (min-width: 480px) {{\n  .e:where([data-nd-page-breakpoints=\"px\"] *) {{ display: none; }}\n  \
+                     .a:where([data-nd-page-breakpoints=\"px\"] *),\n  .b > :is(.c, .d):where([data-nd-page-breakpoints=\"px\"] *) {{ color: inherit; }}\n}}\n"
                 ),
             ),
             (
                 "a twin short of a rule",
                 format!(
                     "{UNSAID}{}",
-                    SAID.replace("  .e:where([data-nd-page-zoom] *) { display: none; }\n", "")
+                    SAID.replace(
+                        "  .e:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n",
+                        ""
+                    )
                 ),
             ),
             (
@@ -3007,22 +3024,22 @@ mod tests {
                     "{UNSAID}{}",
                     SAID.replace(
                         "}\n}\n",
-                        "}\n  .f:where([data-nd-page-zoom] *) { order: 1; }\n}\n"
+                        "}\n  .f:where([data-nd-page-breakpoints=\"px\"] *) { order: 1; }\n}\n"
                     )
                 ),
             ),
             (
-                "a twin a page that says nothing reads",
+                "a twin a page that asks nothing reads",
                 format!(
                     "{UNSAID}{}",
-                    SAID.replace(":where([data-nd-page-zoom] *)", "")
+                    SAID.replace(":where([data-nd-page-breakpoints=\"px\"] *)", "")
                 ),
             ),
             (
-                "a rule a page that says its zoom reads",
+                "a rule a page that asks for breakpoints in pixels reads",
                 format!(
                     "{}{SAID}",
-                    UNSAID.replacen(":where(:not([data-nd-page-zoom] *))", "", 1)
+                    UNSAID.replacen(":where(:not([data-nd-page-breakpoints=\"px\"] *))", "", 1)
                 ),
             ),
             // A pseudo-class after a pseudo-element matches nothing, in
@@ -3107,10 +3124,10 @@ mod tests {
     }
 
     /// A container query is written once, as 0.4.1 wrote it, for a page that
-    /// says its zoom and a page that says nothing: `WebKit` zooms a
-    /// container's width as it zooms a `rem`, so a twin in pixels would switch
-    /// at the breakpoint over the zoom, and a rule kept from a page that says
-    /// its zoom would never switch there.
+    /// asks for breakpoints in pixels and a page that asks nothing: `WebKit`
+    /// zooms a container's width as it zooms a `rem`, so a twin in pixels
+    /// would switch at the breakpoint over the zoom, and a rule kept from a
+    /// page that asks would never switch there.
     #[test]
     fn a_container_query_is_written_once_for_every_page() {
         let once = "@container (min-width: 30rem) {\n  .a { color: inherit; }\n}\n\
@@ -3131,11 +3148,11 @@ mod tests {
         for (name, text) in [
             ("a twin", container(&format!("{UNSAID}{SAID}"))),
             (
-                "a block kept from a page that says its zoom",
+                "a block kept from a page that asks for breakpoints in pixels",
                 container(UNSAID),
             ),
             (
-                "a rule for a page that says its zoom alone",
+                "a rule for a page that asks for breakpoints in pixels alone",
                 container(SAID),
             ),
             (
@@ -3459,8 +3476,8 @@ mod tests {
                 vec![2],
             ),
             (
-                ".x {\n  @media (min-width: 30rem) {\n    & > .y:where(:not([data-nd-page-zoom] *)) { display: none; }\n  }\n  \
-                 @media (min-width: 480px) {\n    & > .y:where([data-nd-page-zoom] *) { display: none; }\n  }\n}\n",
+                ".x {\n  @media (min-width: 30rem) {\n    & > .y:where(:not([data-nd-page-breakpoints=\"px\"] *)) { display: none; }\n  }\n  \
+                 @media (min-width: 480px) {\n    & > .y:where([data-nd-page-breakpoints=\"px\"] *) { display: none; }\n  }\n}\n",
                 vec![2, 3, 5, 6],
             ),
             (
@@ -3468,7 +3485,7 @@ mod tests {
                 vec![3],
             ),
             (
-                ".a:where([data-nd-page-zoom] *) {\n  @container nd-x (min-width: 30rem) { display: none; }\n}\n",
+                ".a:where([data-nd-page-breakpoints=\"px\"] *) {\n  @container nd-x (min-width: 30rem) { display: none; }\n}\n",
                 vec![2],
             ),
             (
@@ -3476,22 +3493,22 @@ mod tests {
                 vec![2],
             ),
             (
-                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) {\n    color: inherit;\n    \
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) {\n    color: inherit;\n    \
                  @supports (display: grid) { display: grid; }\n  }\n}\n\
-                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    color: inherit;\n  }\n}\n",
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    color: inherit;\n  }\n}\n",
                 vec![2],
             ),
             (
-                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) { color: inherit; }\n}\n\
-                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    color: inherit;\n    \
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    color: inherit;\n    \
                  @media (hover: hover) { color: unset; }\n  }\n}\n",
                 vec![5],
             ),
             (
-                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-zoom] *)) {\n    \
-                 & .b:where(:not([data-nd-page-zoom] *)) { color: inherit; }\n  }\n}\n\
-                 @media (min-width: 480px) {\n  .a:where([data-nd-page-zoom] *) {\n    \
-                 & .b:where([data-nd-page-zoom] *) { color: inherit; }\n  }\n}\n",
+                "@media (min-width: 30rem) {\n  .a:where(:not([data-nd-page-breakpoints=\"px\"] *)) {\n    \
+                 & .b:where(:not([data-nd-page-breakpoints=\"px\"] *)) { color: inherit; }\n  }\n}\n\
+                 @media (min-width: 480px) {\n  .a:where([data-nd-page-breakpoints=\"px\"] *) {\n    \
+                 & .b:where([data-nd-page-breakpoints=\"px\"] *) { color: inherit; }\n  }\n}\n",
                 vec![2, 3, 7, 8],
             ),
         ] {
@@ -3597,16 +3614,19 @@ mod tests {
         assert!(!findings.is_empty(), "inspect did not ask for the twin");
     }
 
-    /// Each README that tells a page to say its zoom tells it what the
-    /// attribute does to a breakpoint: the widths in pixels a component's
-    /// media queries then switch at, each one the component stylesheets hold,
-    /// and what it does not move, container queries, the bridge's breakpoints
-    /// and a component in a shadow root; that a page's own media queries go
-    /// to pixels, and its container queries by how the container is sized,
-    /// in `rem` for one sized by what holds it and in pixels for one it gives
-    /// a length of its own. A page that reads only of its icons there lays
-    /// its own layout out at breakpoints the zoom still moves, beside
-    /// components it no longer does.
+    /// Each README that tells a page to say its zoom tells it what that does
+    /// to a breakpoint, nothing: a component's media queries switch where
+    /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how
+    /// to ask for the widths in pixels, `data-nd-page-breakpoints="px"`, the
+    /// widths a component's media queries then switch at, each one the
+    /// component stylesheets hold, and what the ask does not move, container
+    /// queries, the bridge's breakpoints and a component in a shadow root;
+    /// that a page that asks writes its own media queries in pixels, and its
+    /// container queries by how the container is sized, in `rem` for one
+    /// sized by what holds it and in pixels for one it gives a length of its
+    /// own. A page that asks and reads only of its icons there lays its own
+    /// layout out at breakpoints the zoom still moves, beside components it
+    /// no longer does.
     #[test]
     fn a_readme_that_tells_a_page_to_say_its_zoom_says_where_a_component_then_switches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3656,18 +3676,32 @@ mod tests {
                 passage.contains("data-nd-page-zoom"),
                 "{readme}:\n{passage}"
             );
+            // The zoom said moves no breakpoint: a page 0.4.1 told to say it
+            // switches its own queries in `rem` with the components', as it
+            // did in 0.4.1, until it asks for the twins with an attribute of
+            // their own.
+            for told in [
+                "moves no breakpoint",
+                "where 0.4.1's did",
+                "data-nd-page-breakpoints=\"px\"",
+            ] {
+                assert!(
+                    passage.contains(told),
+                    "{readme} does not say `{told}` of a page that says its zoom:\n{passage}"
+                );
+            }
             for width in &widths {
                 assert!(
                     passage.contains(&format!("`{width}`")),
                     "{readme} does not say a component switches at {width} on a page that \
-                     says its zoom:\n{passage}"
+                     asks for breakpoints in pixels:\n{passage}"
                 );
             }
             for told in ["bridge", "--noctua-breakpoint-*", "shadow root"] {
                 assert!(
                     passage.contains(told),
-                    "{readme} does not say the attribute leaves a breakpoint where it was \
-                     for `{told}`:\n{passage}"
+                    "{readme} does not say the ask leaves a breakpoint where it was for \
+                     `{told}`:\n{passage}"
                 );
             }
             // Pixels for a page's own media queries. A container query goes
@@ -3691,10 +3725,13 @@ mod tests {
             ] {
                 assert!(
                     passage.contains(told),
-                    "{readme} does not say `{told}` on a page that says its zoom:\n{passage}"
+                    "{readme} does not say `{told}` on a page that asks for breakpoints in \
+                     pixels:\n{passage}"
                 );
             }
             for wrong in [
+                "Where the zoom is said, a component's",
+                "The attribute moves the components' media breakpoints",
                 "width queries in pixels",
                 "or a container query at the zoom",
                 "one in pixels switches at its width over the zoom",
@@ -3703,7 +3740,7 @@ mod tests {
             ] {
                 assert!(
                     !passage.contains(wrong),
-                    "{readme} tells a page that says its zoom `{wrong}`:\n{passage}"
+                    "{readme} tells a page under a zoom `{wrong}`:\n{passage}"
                 );
             }
         }

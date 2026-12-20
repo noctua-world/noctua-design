@@ -735,64 +735,78 @@ in the brackets, in a media query and in a container query: the two rules above 
 `gates::zoom_twin` read that spelling and no other, so a range (`width >= 30rem`), another case or
 other spacing passed them unread, an undeclared width or a maximum included, and in a component
 stylesheet left a block in `rem` with no twin, switching at the zoom times its breakpoint on a page
-that says its zoom. `gates::media_prelude` refuses any other spelling of a width, naming this one.
+that asks for breakpoints in pixels. `gates::media_prelude` refuses any other spelling of a width,
+naming this one.
 **A prelude is written whole on its line**, up to its `{`. `gates::query_line` reads it with every
 comment on the line taken out, and refuses one that does not reach its `{` there: a condition
 carried onto the next line can stand behind a comment as easily, and a line that begins inside a
 comment is read by no other gate. Cut off at its first `/*`, as the gate once read it,
 `@media /* sm */ (width >= 30rem)` asked nothing and passed every rule above.
 
-**A breakpoint is where it was under a zoom a page says.** WebKit reads a `rem` in a media query
-at the zoom it draws the page at, and the window's width and a pixel at none: in WebKitGTK 2.52,
-under a zoom of 1.75, a media query at `30rem` switched at 840 of the page's pixels and one at
-`480px` at 480, and under 0.75 at 360 and 480. Chromium reads the `rem` at the reader's own font
-size, so a query restated in pixels for every page would stop following it. **So each rule in a
-media query in `rem` is written twice**, in a component stylesheet: in the query as 0.4.1 wrote it,
-each selector ending in `:where(:not([data-nd-page-zoom] *))`, or writing it directly before the
-pseudo-element it names (`.x:where(…)::after`, never `.x::after:where(…)`: a pseudo-class after a
-pseudo-element matches nothing, in Chromium and in WebKit), so a page that says nothing reads
-0.4.1's queries, its reader's font size included, and a page that says its zoom never does; and
-directly after that block its twin, the same at-rules with the breakpoint in pixels, sixteen to the
-`rem` (`480px`, `768px`), and the same rules in the same order with `:where([data-nd-page-zoom] *)`
-in place, declaring the same. Both weigh nothing, so neither moves a rule in the cascade, and the
-twin stands where its block does. `gates::zoom_twin` refuses a block without its whole twin
-directly after it, a selector that does not write the suffix there, and a query in pixels that is
-no twin. **A container query is written once, as 0.4.1 wrote it, for every page.** WebKit zooms a
-container's width as it zooms a `rem`: in WebKitGTK 2.52.4, under a zoom of 1.75, said or set by the
-screen's resolution at 168 dpi, a container sized by what holds it switched at 480 of the page's
-pixels at `30rem`, and at `480px` between 270 and 280, the breakpoint over the zoom; under 0.75 at
-480 and 640. Every component sizes its container so (`inline-size: 100%`, or a block's own width),
-so a twin in pixels would move every component's container breakpoint for a page that says its
-zoom. `gates::media_prelude` refuses a container query in pixels, and `gates::zoom_twin` a rule in
-a container query that writes either suffix. **A width query is written flat, with its rules
-inside it**: the gate does not read a nested block whole, so `gates::zoom_twin` refuses a media
-or a container width query nested in a rule, whose own declarations stand in no rule the gate
-reads, so that neither a media query's suffix and twin nor a container query's refusal of either
-suffix holds there (`.x { @media (min-width: 30rem) { … } }` switched at 840 under 1.75), and a
-rule of a media width query that nests a block or is nested in a rule, whose nested declarations
-are held to no twin. **What it costs a page that says its zoom**: its media
-breakpoints are at sixteen pixels to the `rem`, whatever font size a reader sets, since such a page
-takes its zoom for that, while its container breakpoints stay at the reader's font size; and the
-attribute is read on any element around a component, as a glyph reads it; a component in a shadow
-root, where an attribute outside it is not around it to a selector, reads the block in `rem`, as on
-a page that says nothing. **What the attribute does not fix**: a container a page gives a length of
-its own in `width` or `inline-size`, in any unit, a `calc()`, `min()`, `max()` or `clamp()` of
-lengths alone included, which WebKitGTK 2.52 reads unzoomed while it still reads the `rem` at the
-zoom, switches at the zoom times its breakpoint, at 840 under 1.75 and 360 under 0.75, as in
-0.4.1, said or not, and a query in pixels there at its breakpoint under any zoom. Not so `auto`, a
-percentage, alone or in a `calc()` or a `min()`, a `min-width`, a `max-width`, a flex basis or a
-grid track: under each, read in WebKitGTK 2.52.4 at 1.75, at 0.75 and at 168 dpi, a query at
-`30rem` switched at 480 and one at `480px` at 480 over the zoom. A twin in pixels would have been
-right for a length of its own and wrong for every container sized by what holds it, so the
-consumer READMEs tell a page to write such a container's queries in pixels, or to give its length
-to a box around it and the container `inline-size: 100%`. `breakpoints.spec.js` holds
-a page that says nothing to 0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand
-of every part a width query reaches, switching at 30 and 48 times a reader's font size of 12, 16
-and 20 pixels; a page that says its zoom to switching its media queries at 480 and 768 at each of
-them; and its containers to a page's that says nothing, every longhand at every width. The suite
-runs no WebKit: in WebKitGTK 2.52.4, read by hand at a zoom of 0.75 and 1.75 and at 168 dpi, a
-page that says its zoom switched its media queries at 480 and 768 of its pixels, and its containers,
-sized as the components size them, at 480, as a page that says nothing and 0.4.1's sheet did.
+**A breakpoint is where it was under a zoom only where a page asks.** WebKit reads a `rem` in a
+media query at the zoom it draws the page at, and the window's width and a pixel at none: in
+WebKitGTK 2.52, under a zoom of 1.75, a media query at `30rem` switched at 840 of the page's pixels
+and one at `480px` at 480, and under 0.75 at 360 and 480. Chromium reads the `rem` at the reader's
+own font size, so a query restated in pixels for every page would stop following it. **And a page
+that says its zoom keeps 0.4.1's queries**: 0.4.1 told a page WebKit zooms to say so,
+`data-nd-page-zoom`, for its glyphs, and there the page's own media queries in `rem` switched with
+the components' at the zoom times their width. Moved to pixels under that attribute, the components'
+would have switched apart from the page's own until it rewrote them, a change a caller of 0.4.1 had
+to act on: in WebKitGTK 2.52.4 at 96 dpi, under 1.75, a `.nd-panel` took its place at 480 of the
+page's pixels and the page's own query at `30rem` at 840, where with 0.4.1's sheet both did at 840,
+and under 0.75 at 480 and 360, where both did at 360. So the twins are asked for, by an attribute of
+their own, `data-nd-page-breakpoints="px"` on an element around the components, and a page that asks
+nothing, its zoom said or not, switches where 0.4.1 did. **So each rule in a media query in `rem` is
+written twice**, in a component stylesheet: in the query as 0.4.1 wrote it, each selector ending in
+`:where(:not([data-nd-page-breakpoints="px"] *))`, or writing it directly before the pseudo-element
+it names (`.x:where(…)::after`, never `.x::after:where(…)`: a pseudo-class after a pseudo-element
+matches nothing, in Chromium and in WebKit), so a page that asks nothing reads 0.4.1's queries, its
+reader's font size included, and a page that asks never does; and directly after that block its
+twin, the same at-rules with the breakpoint in pixels, sixteen to the `rem` (`480px`, `768px`), and
+the same rules in the same order with `:where([data-nd-page-breakpoints="px"] *)` in place,
+declaring the same. Both weigh nothing, so neither moves a rule in the cascade, and the twin stands
+where its block does. `gates::zoom_twin` refuses a block without its whole twin directly after it, a
+selector that does not write the suffix there, and a query in pixels that is no twin. **A container
+query is written once, as 0.4.1 wrote it, for every page.** WebKit zooms a container's width as it
+zooms a `rem`: in WebKitGTK 2.52.4, under a zoom of 1.75, said or set by the screen's resolution at
+168 dpi, a container sized by what holds it switched at 480 of the page's pixels at `30rem`, and at
+`480px` between 270 and 280, the breakpoint over the zoom; under 0.75 at 480 and 640. Every
+component sizes its container so (`inline-size: 100%`, or a block's own width), so a twin in pixels
+would move every component's container breakpoint for a page that asks. `gates::media_prelude`
+refuses a container query in pixels, and `gates::zoom_twin` a rule in a container query that writes
+either suffix. **A width query is written flat, with its rules inside it**: the gate does not read a
+nested block whole, so `gates::zoom_twin` refuses a media or a container width query nested in a
+rule, whose own declarations stand in no rule the gate reads, so that neither a media query's suffix
+and twin nor a container query's refusal of either suffix holds there (`.x { @media (min-width:
+30rem) { … } }` switched at 840 under 1.75), and a rule of a media width query that nests a block or
+is nested in a rule, whose nested declarations are held to no twin. **What it costs a page that
+asks**: its media breakpoints are at sixteen pixels to the `rem`, whatever font size a reader sets,
+while its container breakpoints stay at the reader's font size; its own media queries in `rem`, the
+bridge's `sm:` and `md:` among them, still switch at the zoom times their width, so it writes them
+in pixels where they switch with the components; and the attribute is read on any element around a
+component; a component in a shadow root, where an attribute outside it is not around it to a
+selector, reads the block in `rem`, as on a page that asks nothing. **What the attribute does not
+fix**: a container a page gives a length of its own in `width` or `inline-size`, in any unit, a
+`calc()`, `min()`, `max()` or `clamp()` of lengths alone included, which WebKitGTK 2.52 reads
+unzoomed while it still reads the `rem` at the zoom, switches at the zoom times its breakpoint, at
+840 under 1.75 and 360 under 0.75, as in 0.4.1, said or not, and a query in pixels there at its
+breakpoint under any zoom. Not so `auto`, a percentage, alone or in a `calc()` or a `min()`, a
+`min-width`, a `max-width`, a flex basis or a grid track: under each, read in WebKitGTK 2.52.4 at
+1.75, at 0.75 and at 168 dpi, a query at `30rem` switched at 480 and one at `480px` at 480 over the
+zoom. A twin in pixels would have been right for a length of its own and wrong for every container
+sized by what holds it, so the consumer READMEs tell a page to write such a container's queries in
+pixels, or to give its length to a box around it and the container `inline-size: 100%`.
+`breakpoints.spec.js` holds a page that says nothing, and a page that says its zoom and asks
+nothing, to 0.4.1's bands (`tests/browser/breakpoints-0.4.1.css`), every longhand of every part a
+width query reaches, switching at 30 and 48 times a reader's font size of 12, 16 and 20 pixels; a
+page that asks to switching its media queries at 480 and 768 at each of them; and its containers to
+a page's that says nothing, every longhand at every width. The suite runs no WebKit. Read by hand in
+WebKitGTK 2.52.4 at 96 dpi, under 1.75 and 0.75, a page that asks switched a `.nd-panel` at 480 of
+its pixels and a date picker's second month at 768, and a page that says its zoom and asks nothing
+switched them with its own query at `30rem` as with 0.4.1's sheet, at 840 and 1344 under 1.75 and at
+360 and 576 under 0.75; and a component's container, sized as the components size them, switched at
+480 at 0.75, at 1.75 and at 168 dpi, as on a page that says nothing and with 0.4.1's sheet. No
+container query reads either attribute.
 
 **Every state rule has its seat twin.** The engine keeps `:hover`, `:focus-visible` and `:active`
 for one pointer and one keyboard, so every other seat's state arrives as an attribute and is
@@ -2634,15 +2648,16 @@ anything.
   without `data-nd-page-zoom`, so a page that says neither is 0.4.0's, and every rule reads
   `var(--nd-page-zoom, 1)`, so the attribute with no zoom reaching it, as under a policy that
   refuses the inline style carrying it, keeps every glyph's box and weight: a bare `var()` is
-  `unset` there, a box of `auto` and a line of 1. The attribute also moves every component media
-  breakpoint to its twin in pixels ("A breakpoint is where it was under a zoom a page says"), no
-  container breakpoint, which WebKit reads at the zoom it reads the container's width at, and no
-  breakpoint of the page's own: the bridge's and the `--noctua-breakpoint-*` tokens stay in `rem`,
-  so the three consumer READMEs tell a page that says its zoom to write its own media queries in
-  pixels, and its container queries in `rem` for a container sized by what holds it and in pixels
-  for one it gives a length of its own, a `calc()` of lengths alone included, where one in `rem`
-  switches at the zoom times its breakpoint; and that a component in a shadow root is not
-  reached. Not `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which
+  `unset` there, a box of `auto` and a line of 1. The attribute moves no breakpoint, so a page's
+  own media queries in `rem` switch with the components' as in 0.4.1. A page that asks,
+  `data-nd-page-breakpoints="px"`, has every component media breakpoint's twin in pixels ("A
+  breakpoint is where it was under a zoom only where a page asks"), no container breakpoint, which
+  WebKit reads at the zoom it reads the container's width at, and no breakpoint of the page's own:
+  the bridge's and the `--noctua-breakpoint-*` tokens stay in `rem`, so the three consumer READMEs
+  tell a page that asks to write its own media queries in pixels, and a page under a zoom its
+  container queries in `rem` for a container sized by what holds it and in pixels for one it gives
+  a length of its own, a `calc()` of lengths alone included, where one in `rem` switches at the
+  zoom times its breakpoint; and that a component in a shadow root is not reached. Not `--nd-zoom`, a `Lineage` camera's, and not a CSS `zoom` on an element, under which
   WebKit still draws a glyph unzoomed and its lines heavier. `icon.spec.js` plays both rules in Chromium on
   every page, said, unsaid and said with no zoom, that last also under WebKit's rule at 1.75 and
   at 0.75, since in Chromium a glyph's `1em` is its step and a margin read off the step, which

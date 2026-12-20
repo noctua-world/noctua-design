@@ -1634,17 +1634,17 @@
 }
 
 @media (min-width: 48rem) {
-  .nd-date-picker-pane:not(:first-child):where(:not([data-nd-page-zoom] *)) {
+  .nd-date-picker-pane:not(:first-child):where(:not([data-nd-page-breakpoints="px"] *)) {
     display: table;
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 768px) {
-  .nd-date-picker-pane:not(:first-child):where([data-nd-page-zoom] *) {
+  .nd-date-picker-pane:not(:first-child):where([data-nd-page-breakpoints="px"] *) {
     display: table;
   }
 }
@@ -2571,7 +2571,7 @@
 }
 
 @media (min-width: 30rem) {
-  .nd-panel:where(:not([data-nd-page-zoom] *)) {
+  .nd-panel:where(:not([data-nd-page-breakpoints="px"] *)) {
     position: absolute;
     inset-block-start: calc(100% + var(--noctua-space-2));
     inset-inline: auto 0;
@@ -2591,12 +2591,12 @@
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-panel:where([data-nd-page-zoom] *) {
+  .nd-panel:where([data-nd-page-breakpoints="px"] *) {
     position: absolute;
     inset-block-start: calc(100% + var(--noctua-space-2));
     inset-inline: auto 0;
@@ -4083,7 +4083,7 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
 }
 
 @media (min-width: 30rem) {
-  .nd-panel.nd-tag-picker-panel:where(:not([data-nd-page-zoom] *)) {
+  .nd-panel.nd-tag-picker-panel:where(:not([data-nd-page-breakpoints="px"] *)) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-tag-picker-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -4091,12 +4091,12 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-panel.nd-tag-picker-panel:where([data-nd-page-zoom] *) {
+  .nd-panel.nd-tag-picker-panel:where([data-nd-page-breakpoints="px"] *) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-tag-picker-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -7671,7 +7671,7 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 @media (min-width: 30rem) {
-  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where(:not([data-nd-page-zoom] *)) {
+  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where(:not([data-nd-page-breakpoints="px"] *)) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-search-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -7679,12 +7679,12 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where([data-nd-page-zoom] *) {
+  .nd-search[data-nd-presentation="popover"][data-nd-enhanced] > .nd-search-panel:where([data-nd-page-breakpoints="px"] *) {
     inset-inline: auto var(--nd-anchor-inline, 0);
     inline-size: var(--nd-search-width, 100%);
     border: var(--noctua-border-hairline) solid var(--nc-color-border);
@@ -7836,15 +7836,15 @@ dl.nd-list > .nd-list-item + .nd-list-term {
   border-radius: 0;
 }
 @media (min-width: 30rem) {
-  .nd-search-dialog[open]:where(:not([data-nd-page-zoom] *)) { border-radius: var(--noctua-radius-surface); }
+  .nd-search-dialog[open]:where(:not([data-nd-page-breakpoints="px"] *)) { border-radius: var(--noctua-radius-surface); }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-search-dialog[open]:where([data-nd-page-zoom] *) { border-radius: var(--noctua-radius-surface); }
+  .nd-search-dialog[open]:where([data-nd-page-breakpoints="px"] *) { border-radius: var(--noctua-radius-surface); }
 }
 
 .nd-search[data-nd-presentation="dialog"] > .nd-search-panel { display: none; }
@@ -11983,18 +11983,18 @@ because a specimen of a `needs_name` component must not render a
 /* From the `sm` step up the surface is round, so it clips and the body inside
    it scrolls: the clipping context, which must never scroll itself. */
 @media (min-width: 30rem) {
-  .nd-dialog-surface[open]:where(:not([data-nd-page-zoom] *)) {
+  .nd-dialog-surface[open]:where(:not([data-nd-page-breakpoints="px"] *)) {
     overflow: hidden;
     border-radius: var(--noctua-radius-surface);
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-dialog-surface[open]:where([data-nd-page-zoom] *) {
+  .nd-dialog-surface[open]:where([data-nd-page-breakpoints="px"] *) {
     overflow: hidden;
     border-radius: var(--noctua-radius-surface);
   }
@@ -12136,19 +12136,19 @@ because a specimen of a `needs_name` component must not render a
 }
 
 @media (min-width: 30rem) {
-  .nd-dialog-body:where(:not([data-nd-page-zoom] *)) {
+  .nd-dialog-body:where(:not([data-nd-page-breakpoints="px"] *)) {
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior-block: contain;
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-dialog-body:where([data-nd-page-zoom] *) {
+  .nd-dialog-body:where([data-nd-page-breakpoints="px"] *) {
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior-block: contain;

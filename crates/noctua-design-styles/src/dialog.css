@@ -117,18 +117,18 @@
 /* From the `sm` step up the surface is round, so it clips and the body inside
    it scrolls: the clipping context, which must never scroll itself. */
 @media (min-width: 30rem) {
-  .nd-dialog-surface[open]:where(:not([data-nd-page-zoom] *)) {
+  .nd-dialog-surface[open]:where(:not([data-nd-page-breakpoints="px"] *)) {
     overflow: hidden;
     border-radius: var(--noctua-radius-surface);
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-dialog-surface[open]:where([data-nd-page-zoom] *) {
+  .nd-dialog-surface[open]:where([data-nd-page-breakpoints="px"] *) {
     overflow: hidden;
     border-radius: var(--noctua-radius-surface);
   }
@@ -270,19 +270,19 @@
 }
 
 @media (min-width: 30rem) {
-  .nd-dialog-body:where(:not([data-nd-page-zoom] *)) {
+  .nd-dialog-body:where(:not([data-nd-page-breakpoints="px"] *)) {
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior-block: contain;
   }
 }
 
-/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE SAYS ITS ZOOM, which WebKit
-   reads a `rem` in a query at: in pixels, which it does not zoom, and only
-   there (`AGENTS.md`, "A breakpoint is where it was under a zoom a page
-   says"). */
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
 @media (min-width: 480px) {
-  .nd-dialog-body:where([data-nd-page-zoom] *) {
+  .nd-dialog-body:where([data-nd-page-breakpoints="px"] *) {
     flex: 0 1 auto;
     overflow-y: auto;
     overscroll-behavior-block: contain;
