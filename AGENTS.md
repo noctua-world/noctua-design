@@ -1461,7 +1461,14 @@ background on that content, draws nothing there: the limit of `snug`. Content th
 white space or an empty element included, keeps its floor, and a line that does not ask is laid
 out by 0.4.1's rules, the empty row included. `footer.spec.js` holds both to 0.4.1's bands
 (`tests/browser/footer-0.4.1.css`) in each locale at a scale of 1 and 1.75: in both directions, and
-left to right with a page's placeholder, `::after`, border and floor on the content.
+left to right with a page's placeholder, `::after`, border and floor on the content. **What an
+expanded line holds starts under its notice whatever their heights**: each row of its grid is at
+least as tall as what it holds (`grid-auto-rows: minmax(min-content, auto)`). The notice and the
+content each declare a floor of one line, and a row of `auto` kept only that floor where the page
+made the line shorter than both, one that shrinks in a footer of a bounded height and scrolls
+itself, so the content was drawn over the notice's words. A line as tall as what it holds, or
+taller, is laid out as 0.4.2 laid it out, and `footer.spec.js` holds it to 0.4.2's bands
+(`tests/browser/footer-0.4.2.css`), and a short line's every box but the content's.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

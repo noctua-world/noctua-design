@@ -312,10 +312,23 @@
    so beside the middle one once they wrap. A grid that held the glyph on the
    first line drew 0.4.0's markup otherwise in a patch release, and a page's
    own rules for the row stopped placing what they placed. `footer.spec.js`
-   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`).
+
+   EACH ROW IS AT LEAST AS TALL AS WHAT IT HOLDS, so what the line holds
+   starts under the notice whatever their heights. The notice and the content
+   each declare a floor of one line, and that floor, not their height, was all
+   a row of `auto` kept: a line the page makes shorter than both, one that
+   shrinks in a footer of a bounded height and scrolls itself, shared its
+   height between the two rows, and the content was drawn over the notice's
+   words: in a window of 320 by 240, a first row of 89 pixels under a notice
+   of 168 in WebKitGTK 2.52.4, and of 144 in Chromium. A row's least is its
+   content's now, and its most is still `auto`, so a
+   line as tall as what it holds, or taller, is laid out as 0.4.2 laid it out
+   (`tests/browser/footer-0.4.2.css`). */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-rows: minmax(min-content, auto);
   align-items: start;
 }
 

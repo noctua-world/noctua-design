@@ -72,6 +72,8 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # all the line shows, after the info glyph the line draws for it. On an
 # expanded line it comes first and the content stands under it, so content
 # that opens on an info glyph of its own leaves it out while a notice is shown.
+# It starts under the notice whatever their heights, in a line a page makes
+# shorter than both too, which then scrolls what it holds or lets it hang out.
 # The content keeps a floor of one line, so content that holds nothing draws an
 # empty row under the notice, as in 0.4.0 and 0.4.1, unless the line is `snug`.
 
