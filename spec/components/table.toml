@@ -79,13 +79,21 @@ default = "auto"
 attribute = "data-nd-height"
 doc = "A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls."
 
+# `fit` IS ASKED FOR, AND `auto` STAYS WHAT IT WAS. `auto` stacks under a
+# box of `30rem` and scrolls sideways over it, so a table of many columns
+# scrolled in a box that held a stack well, and one of three stacked in a box
+# that held it whole. `fit` stacks while its columns at their least do not fit
+# the box, at any width, measured by `dist/table.js`. Moved into `auto`, that
+# would have stacked every wide table a page of 0.4.2 drew scrolling, and
+# drawn a table every narrow one drew stacked: a drawing no caller asked for.
+# With no script `fit` is `auto`, so a page that never runs one loses nothing.
 [prop.layout]
 type = "enum"
-values = ["auto", "scroll", "stack"]
+values = ["auto", "scroll", "stack", "fit"]
 variants = false
 default = "auto"
 attribute = "data-nd-layout"
-doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen."
+doc = "The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice."
 
 [prop.sticky_header]
 type = "bool"
@@ -252,7 +260,7 @@ attribute = "data-nd-scrollable"
 # the tab stop are server-rendered and the script only ever removes them, which
 # is the safe direction: a scrolling box nobody can reach by keyboard is a
 # defect, and a script that never runs must not be able to cause one.
-doc = """Set when the table is wider than its box. The `role="region"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one."""
+doc = """Set when the table is wider than its box. The `role="region"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one. Under `fit` they stay while the box scrolls either way."""
 
 [state.sorted]
 attribute = "data-nd-sorted"
@@ -261,6 +269,10 @@ doc = "Which column the rows are ordered by, or absent in document order. Writte
 [state.filtered]
 attribute = "data-nd-filtered"
 doc = "Set when rows are hidden by a filter. Rows are hidden, never removed, so clearing the filter restores the table. Every total in the foot is recounted from what is left."
+
+[state.fit]
+attribute = "data-nd-fit"
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"

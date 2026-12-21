@@ -150,10 +150,12 @@ test("the caption of a wide table is its heading, at its width and above it", as
         drop: box.top - whole.top,
         // Roomy AND allowed to undo the stack. `layout: "stack"` is the caller
         // fixing the choice, and it is a block caption at every width.
+        // `fit` is laid out as a table where the script judged its columns fit.
         roomy:
-          table.getAttribute("data-nd-layout") === "auto" &&
-          !!scroll &&
-          scroll.getBoundingClientRect().width >= room,
+          (table.getAttribute("data-nd-layout") === "auto" &&
+            !!scroll &&
+            scroll.getBoundingClientRect().width >= room) ||
+          (table.getAttribute("data-nd-layout") === "fit" && table.getAttribute("data-nd-fit") === "table"),
       };
       if (table.getAttribute("data-nd-caption-hidden") === "true") hidden.push(entry);
       else visible.push(entry);

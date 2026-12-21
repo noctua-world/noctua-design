@@ -450,7 +450,7 @@ pub(crate) const PASSING_4209: &[Value] = &[
     Value::Text("passing"),
 ];
 
-/// Every `Table` example. 13 of them.
+/// Every `Table` example. 14 of them.
 pub(crate) const EXAMPLES: &[Tree] = &[
     (
         r"Table { name, caption, note } with a Tag in a cell",
@@ -1523,6 +1523,29 @@ TableRow { emphasis } and TableCell { aggregate }: subtotal, tax, total",
                                 children: &[Node::Text(Value::Data("R$ 1.240,00"))],
                             },
                         ],
+                    }],
+                },
+            ],
+        }],
+    ),
+    (
+        r"Table { layout: TableLayout::Fit }",
+        &[Node::Component {
+            name: "Table",
+            props: &[
+                ("name", Value::Text("invoices-fit")),
+                ("caption", Value::Message(Key::ExampleTableInvoices)),
+                ("layout", Value::Text("fit")),
+            ],
+            children: &[
+                Node::Fragment(INVOICE_COLUMNS),
+                Node::Fragment(INVOICE_HEADINGS),
+                Node::Component {
+                    name: "TableSection",
+                    props: &[],
+                    children: &[Node::Each {
+                        over: Each::Rows(&[AURORA, BRACKEN, CINTRA]),
+                        body: INVOICE_ROW,
                     }],
                 },
             ],

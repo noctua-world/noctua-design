@@ -47,7 +47,9 @@
 //     case a media query cannot see. The corollary: a table left to shrink to
 //     its content inside a flex column becomes a box under the breakpoint and
 //     stacks itself, taking its heading row and every sort control with it. A
-//     table in a stack takes the width.
+//     table in a stack takes the width. `fit` is measured instead: the
+//     table at its least against its box, by `wireFit`, which is a table while
+//     it fits and stacked while it does not, at any width.
 //  d. THE UN-STACKING QUERY MUST RESTORE ALIGNMENT. The stacked rule is one
 //     class and two attributes deep, so it outranks `[data-nd-align]` at every
 //     width — invisible, because a heading is a flex column that ends its own
@@ -75,6 +77,18 @@ const COARSE = 10;
 
 /** Per-table state, so nothing is recomputed on every keystroke. */
 const tables = new WeakMap();
+
+/**
+ * What a `fit` table measured at its least, kept from its release to its next
+ * enhancement, with a copy of the table as it was released.
+ *
+ * A PAGE THAT DRAWS A REGION AGAIN RELEASES AND ENHANCES IT WHOLE, unchanged
+ * tables and all, on every draw. Measured again, each `fit` table was laid out
+ * at its least on each of them. So a table that comes back as it went, in the
+ * same faces, takes what it measured, and only one that changed is laid out:
+ * comparing a copy is a walk of the markup and lays nothing out.
+ */
+const gauged = new WeakMap();
 
 /** One collator per language, because building one per comparison is slow. */
 const collators = new Map();
@@ -109,8 +123,10 @@ function reader(table) {
 export function enhanceTables(root = document) {
   for (const element of root.querySelectorAll("[data-nd-table]")) {
     if (element.dataset.ndEnhanced) continue;
+    // Read before anything is written, so the table is compared as it was released.
+    const kept = keptLeast(element);
     element.dataset.ndEnhanced = "table";
-    enhance(element, new AbortController());
+    enhance(element, new AbortController(), kept);
   }
 }
 
@@ -132,7 +148,8 @@ export function enhanceTables(root = document) {
 export function releaseTables(root = document) {
   for (const element of root.querySelectorAll("[data-nd-table]")) {
     if (element.dataset.ndEnhanced !== "table") continue;
-    tables.get(element)?.binding?.abort();
+    const state = tables.get(element);
+    state?.binding?.abort();
     tables.delete(element);
     delete element.dataset.ndEnhanced;
     // What the grid quieted goes back to what it was, because a router that
@@ -143,10 +160,14 @@ export function releaseTables(root = document) {
       if (before === "") widget.removeAttribute("tabindex");
       else widget.setAttribute("tabindex", before);
     }
+    const least = state?.fit?.least ?? null;
+    if (least !== null) {
+      gauged.set(element, { copy: element.cloneNode(true), least, faces: faces(), font: fontOf(element) });
+    }
   }
 }
 
-function enhance(table, binding) {
+function enhance(table, binding, kept = null) {
   const signal = binding.signal;
   const at = reader(table);
   const frame = table.closest(".nd-table-frame");
@@ -277,12 +298,16 @@ function enhance(table, binding) {
   // Once, so the empty row is hidden before a reader has searched for
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
+  wireFit(state, kept);
   measure(state);
   recount(state);
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
   // with the first.
-  const watch = new ResizeObserver(() => measure(state));
+  const watch = new ResizeObserver(() => {
+    if (state.fit) judge(state);
+    measure(state);
+  });
   watch.observe(scroll ?? table);
   signal.addEventListener("abort", () => watch.disconnect());
   if (tools && tools.querySelector("details, button")) tools.hidden = false;
@@ -1465,11 +1490,14 @@ function measure(state) {
   if (!scroll) return;
   // The same measurement twice is not a change, and acting on it is what makes
   // an observer that watches what it writes never settle.
-  const seen = `${scroll.scrollWidth}x${scroll.clientWidth}`;
+  const seen = `${scroll.scrollWidth}x${scroll.clientWidth}x${scroll.scrollHeight}x${scroll.clientHeight}`;
   if (state.measured === seen) return;
   state.measured = seen;
-  const scrolls = scroll.scrollWidth > scroll.clientWidth + 1;
-  table.toggleAttribute("data-nd-scrollable", scrolls);
+  const wide = scroll.scrollWidth > scroll.clientWidth + 1;
+  // A `fit` box that scrolls down, under a `height`, is a way in as well: it
+  // is a stop while it scrolls either way, and only then.
+  const scrolls = wide || (state.fit !== undefined && scroll.scrollHeight > scroll.clientHeight + 1);
+  table.toggleAttribute("data-nd-scrollable", wide);
   if (scrolls) {
     scroll.setAttribute("role", "region");
     scroll.setAttribute("tabindex", "0");
@@ -1478,4 +1506,112 @@ function measure(state) {
     scroll.removeAttribute("tabindex");
   }
   paintPins(state);
+}
+
+// --- Fit ---------------------------------------------------------------------
+
+/**
+ * `fit`: a table while its columns, at their least, fit the box, and stacked
+ * while they do not.
+ *
+ * THE LEAST IS MEASURED ONCE AND THE BOX AS OFTEN AS IT MOVES. The table at
+ * its least is laid out by `gauge`, which is the work, and only when what sets
+ * it changes: its rows, cells, words and what hides them, and the faces they
+ * are drawn in. The box's width comes with each resize, so a drawer that
+ * animates or a sidebar that opens costs a comparison per frame and a write
+ * when the answer changes. Nothing here walks the document, and a table drawn
+ * again as it was takes what it measured (`gauged`).
+ *
+ * WHAT DOES NOT MOVE IT: a column a reader resizes, whose width is a
+ * preference the table lays out between its least and its most, and an
+ * attribute of the table's own a page changes while it is enhanced. A table
+ * that changes its layout is drawn again.
+ */
+function wireFit(state, kept) {
+  const { table, scroll, signal } = state;
+  if (!scroll || table.getAttribute("data-nd-layout") !== "fit") return;
+  state.fit = { least: kept };
+  if (state.fit.least === null) gauge(state);
+  judge(state);
+  const again = () => {
+    gauge(state);
+    judge(state);
+    measure(state);
+  };
+  // WHAT IS IN IT. Rows that come, go or move, words that change, and what a
+  // filter or a hidden column hides. Not `class` or `style`, which the pins
+  // write on every resize, and not what this file writes on the table itself.
+  const watch = new MutationObserver(again);
+  watch.observe(table, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["hidden", "colspan", "data-nd-wrap", "data-nd-density", "data-nd-rules"],
+  });
+  signal.addEventListener("abort", () => watch.disconnect());
+  // AND THE FACES IT IS DRAWN IN, which a late font widens or narrows without
+  // the box moving.
+  document.fonts?.addEventListener("loadingdone", again, { signal });
+}
+
+/**
+ * The table's width at its least, as it is drawn as a table: its longest words
+ * whole, its headings wrapped at theirs. Null while it is not drawn at all,
+ * so a table in a closed panel is measured when it opens.
+ */
+function gauge(state) {
+  const { table, fit } = state;
+  if (!table.isConnected || table.getClientRects().length === 0) {
+    fit.least = null;
+    return;
+  }
+  const judged = table.getAttribute("data-nd-fit");
+  const styled = table.hasAttribute("style");
+  const before = table.style.getPropertyValue("inline-size");
+  const priority = table.style.getPropertyPriority("inline-size");
+  table.setAttribute("data-nd-fit", "table");
+  table.style.setProperty("inline-size", "min-content", "important");
+  // In layout pixels, as the box's `clientWidth` is, so a `scale()` around the
+  // table moves neither, and rounded as both are drawn.
+  fit.least = table.offsetWidth;
+  if (before) table.style.setProperty("inline-size", before, priority);
+  else table.style.removeProperty("inline-size");
+  if (!styled) table.removeAttribute("style");
+  if (judged === null) table.removeAttribute("data-nd-fit");
+  else table.setAttribute("data-nd-fit", judged);
+}
+
+/** A table while it fits the box, stacked while it does not. */
+function judge(state) {
+  const { table, scroll, fit } = state;
+  if (fit.least === null) gauge(state);
+  if (fit.least === null) return;
+  const now = fit.least <= scroll.clientWidth ? "table" : "stack";
+  // Only when it changes: a write is a style change, and the observer above
+  // would see the table it lays out again.
+  if (table.getAttribute("data-nd-fit") !== now) table.setAttribute("data-nd-fit", now);
+}
+
+/** What a released table measured, if it comes back as it went, in the same faces. */
+function keptLeast(table) {
+  const kept = gauged.get(table);
+  if (!kept) return null;
+  gauged.delete(table);
+  if (!kept.copy.isEqualNode(table)) return null;
+  if (kept.faces !== faces() || kept.font !== fontOf(table)) return null;
+  return kept.least;
+}
+
+/** How many faces the document has loaded, which a late font changes. */
+function faces() {
+  let loaded = 0;
+  for (const face of document.fonts ?? []) if (face.status === "loaded") loaded += 1;
+  return loaded;
+}
+
+/** What the table's words are drawn in, which the page around it may change. */
+function fontOf(table) {
+  const style = getComputedStyle(table);
+  return `${style.font} ${style.letterSpacing} ${style.wordSpacing}`;
 }

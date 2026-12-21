@@ -2121,6 +2121,33 @@ resizing by pointer *and* by Alt with the arrows, column visibility, several pin
 copy that writes tab-separated text and never reads the clipboard. Every sentence it says is the
 caller's, with named holes; every number it writes is `Intl`'s, in the document's own locale.
 
+**`fit` stacks while the columns at their least do not fit the box, at any width, and is asked
+for.** `auto` turns at a box of `30rem`, so a table of many columns scrolled sideways in a box that
+held its stack and one of three stacked in a box that held it whole. `dist/table.js` lays a `fit`
+table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
+fits the box's `clientWidth` and `stack` while it does not, both in layout pixels, so a zoom or a
+`scale()` around it moves neither. **The least is laid out only when what sets it changes**: at
+enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it (a
+`MutationObserver`), and as a face loads (`loadingdone`). The box's width comes with each resize
+of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
+where the answer changes, and nothing walks the document. **A table drawn again as it was keeps
+what it measured**: a page that draws a region again releases and enhances every table in it, so
+`releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
+table is the copy (`isEqualNode`), in the same faces and font, and lays out only one that changed.
+**While it is a table its least is its longest words**: a column's heading wraps at its words in
+place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what
+it holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
+letter and a table of columns a letter wide fits every box and stacks in none. A row's heading is
+a value and keeps its `wrap`. **Stacked, a value breaks where it must** (`anywhere`, and `nowrap`
+wraps), so one with no break in it, a path or a hash, stands in the box under its column's
+`label`. **Its box is a stop while it scrolls either way**, down under a `height` as well as
+sideways, and only then. With no script `fit` is `auto`, its selectors beside `auto`'s at their
+weight. What does not move it: a column a reader resizes, whose width is a preference laid out
+between the least and the most, and an attribute of the table's own changed while it is enhanced;
+a table that changes its layout is drawn again. `table-fit.spec.js` holds each, and every table
+on the page laid out as `auto`, `scroll` and `stack` to 0.4.2's band
+(`tests/browser/table-0.4.2.css`).
+
 **No prop value names a domain.** `TableRow.emphasis` is `subtle` or `strong` — **weights, not
 meanings** — answering *where does this section end* and *which line is the answer*: a subtotal
 and a total in a ledger, a regional count above a fleet-wide one, a baseline above the run it is

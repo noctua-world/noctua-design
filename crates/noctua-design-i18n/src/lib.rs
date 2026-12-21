@@ -3042,6 +3042,8 @@ pub enum Key {
     ExampleTableNoteSticky,
     /// `example.table.note-stack`
     ExampleTableNoteStack,
+    /// `example.table.note-fit`
+    ExampleTableNoteFit,
     /// `example.table.note-columns`
     ExampleTableNoteColumns,
     /// `example.table.note-empty`
@@ -6298,6 +6300,8 @@ pub enum Key {
     ComponentTableStateSortedDoc,
     /// `component.table.state.filtered.doc`
     ComponentTableStateFilteredDoc,
+    /// `component.table.state.fit.doc`
+    ComponentTableStateFitDoc,
     /// `component.table.state.interactive.doc`
     ComponentTableStateInteractiveDoc,
     /// `component.table.key.arrow-keys.name`
@@ -7050,7 +7054,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3463] = [
+    pub const ALL: [Self; 3465] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -8512,6 +8516,7 @@ impl Key {
         Self::ExampleTableNoteDensity,
         Self::ExampleTableNoteSticky,
         Self::ExampleTableNoteStack,
+        Self::ExampleTableNoteFit,
         Self::ExampleTableNoteColumns,
         Self::ExampleTableNoteEmpty,
         Self::ExampleTableNoteColumnWidth,
@@ -10140,6 +10145,7 @@ impl Key {
         Self::ComponentTableStateScrollableDoc,
         Self::ComponentTableStateSortedDoc,
         Self::ComponentTableStateFilteredDoc,
+        Self::ComponentTableStateFitDoc,
         Self::ComponentTableStateInteractiveDoc,
         Self::ComponentTableKeyArrowKeysName,
         Self::ComponentTableKeyArrowKeysAction,
@@ -11981,6 +11987,7 @@ impl Key {
             Self::ExampleTableNoteDensity => "example.table.note-density",
             Self::ExampleTableNoteSticky => "example.table.note-sticky",
             Self::ExampleTableNoteStack => "example.table.note-stack",
+            Self::ExampleTableNoteFit => "example.table.note-fit",
             Self::ExampleTableNoteColumns => "example.table.note-columns",
             Self::ExampleTableNoteEmpty => "example.table.note-empty",
             Self::ExampleTableNoteColumnWidth => "example.table.note-column-width",
@@ -14095,6 +14102,7 @@ impl Key {
             Self::ComponentTableStateScrollableDoc => "component.table.state.scrollable.doc",
             Self::ComponentTableStateSortedDoc => "component.table.state.sorted.doc",
             Self::ComponentTableStateFilteredDoc => "component.table.state.filtered.doc",
+            Self::ComponentTableStateFitDoc => "component.table.state.fit.doc",
             Self::ComponentTableStateInteractiveDoc => "component.table.state.interactive.doc",
             Self::ComponentTableKeyArrowKeysName => "component.table.key.arrow-keys.name",
             Self::ComponentTableKeyArrowKeysAction => "component.table.key.arrow-keys.action",
@@ -17235,6 +17243,9 @@ impl Locale {
                 }
                 Key::ExampleTableNoteStack => {
                     "`layout: TableLayout::Stack` turns each row into label-and-value pairs. `auto` is the same layout, measured on the box."
+                }
+                Key::ExampleTableNoteFit => {
+                    "`TableLayout::Fit` stacks while its columns at their least do not fit the box. Narrow the frame until a word no longer fits."
                 }
                 Key::ExampleTableNoteColumns => {
                     "Drag a column's edge to resize it, or reach the handle with the keyboard and press Alt with the arrow keys."
@@ -21374,7 +21385,7 @@ impl Locale {
                     "A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls."
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen."
+                    "The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice."
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "Whether the heading row is pinned to the top of the scrolling box. For a long table, where a row of numbers means nothing without the words above it. Wants a `height`, and does nothing in a stacked table."
@@ -21460,13 +21471,16 @@ impl Locale {
                     "The `TableColumn` declarations first, then the `TableSection` bands. Columns come before rows because that is the order `<table>` requires."
                 }
                 Key::ComponentTableStateScrollableDoc => {
-                    "Set when the table is wider than its box. The `role=\"region\"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one."
+                    "Set when the table is wider than its box. The `role=\"region\"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one. Under `fit` they stay while the box scrolls either way."
                 }
                 Key::ComponentTableStateSortedDoc => {
                     "Which column the rows are ordered by, or absent in document order. Written on the table rather than on the heading, so the stylesheet can mark the whole column."
                 }
                 Key::ComponentTableStateFilteredDoc => {
                     "Set when rows are hidden by a filter. Rows are hidden, never removed, so clearing the filter restores the table. Every total in the foot is recounted from what is left."
+                }
+                Key::ComponentTableStateFitDoc => {
+                    "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Absent with no script, where `fit` is `auto`."
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "Set when the table is a `grid`, which happens when something in it is sortable, filterable, resizable, selectable or expandable. **Derived and never declared.**"
@@ -21528,7 +21542,7 @@ impl Locale {
                     "Which of the colour system's tones the cell is painted from, named rather than chosen from a closed list: `overdue`, `shipped`, `degraded`. A name no family declares fails the build. **Never the only signal** (`NOCTUA.md §8.8.6`)."
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "What a long value does. `wrap` is the default. `nowrap` is for a value that means nothing broken across two lines, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**."
+                    "What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps every value."
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "How many columns this cell covers. It renders as a real `colspan`, which is what a screen reader counts and what the layout is built from. Text rather than a number, like every prop that crosses the two languages."
@@ -21619,7 +21633,7 @@ impl Locale {
                     "Which of the colour system's tones the heading is painted from. The palette declares 352 semantic families, and a name none of them declares fails the build. Without it no attribute is written."
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column."
+                    "What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column. Under `fit`, `nowrap` wraps at its words."
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "How many columns this heading covers. It writes the real `colspan`, and it needs `scope = \"colgroup\"` beside it so the span is stated in the markup."
@@ -25104,6 +25118,9 @@ impl Locale {
                 }
                 Key::ExampleTableNoteStack => {
                     "`layout: TableLayout::Stack` transforma cada linha em pares de rótulo e valor. `auto` é o mesmo layout, medido pela caixa."
+                }
+                Key::ExampleTableNoteFit => {
+                    "`TableLayout::Fit` empilha enquanto as colunas, no mínimo, não cabem na caixa. Estreite o quadro até uma palavra não caber."
                 }
                 Key::ExampleTableNoteColumns => {
                     "Arraste a borda de uma coluna para redimensioná-la, ou alcance a alça pelo teclado e aperte Alt com as setas."
@@ -29257,7 +29274,7 @@ impl Locale {
                     "Um teto para a altura da caixa que rola, para que uma tabela longa não empurre o resto da página para baixo. **Obrigatório na prática pelo `sticky_header`**, que não faz nada numa caixa que nunca rola."
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "O layout de tela estreita. `auto` rola para o lado onde há espaço e empilha em pares de rótulo e valor onde não há. `scroll` e `stack` fixam a escolha. É uma container query, então uma tabela numa coluna estreita empilha numa tela larga."
+                    "O layout de tela estreita. `auto` rola para o lado numa caixa larga e empilha em pares de rótulo e valor numa estreita, por container query. `fit` empilha enquanto as colunas, no mínimo, não cabem na caixa. `scroll` e `stack` fixam a escolha."
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "Se a linha de títulos fica presa ao topo da caixa que rola. Para uma tabela longa, onde uma linha de números não significa nada sem as palavras acima dela. Quer um `height`, e não faz nada numa tabela empilhada."
@@ -29345,13 +29362,16 @@ impl Locale {
                     "As declarações `TableColumn` primeiro, depois as faixas `TableSection`. As colunas vêm antes das linhas porque é a ordem que o `<table>` exige."
                 }
                 Key::ComponentTableStateScrollableDoc => {
-                    "Definido quando a tabela é mais larga que a caixa dela. O `role=\"region\"` e a parada de tabulação vêm renderizados, e o script os tira de uma tabela que cabe. Uma melhoria pode tirar um caminho de entrada, nunca criar um."
+                    "Definido quando a tabela é mais larga que a caixa dela. O `role=\"region\"` e a parada de tabulação vêm renderizados, e o script os tira de uma tabela que cabe. Uma melhoria pode tirar um caminho, nunca criar um. Em `fit`, ficam enquanto a caixa rola."
                 }
                 Key::ComponentTableStateSortedDoc => {
                     "Por qual coluna as linhas estão ordenadas, ou ausente na ordem do documento. Escrito na tabela e não no título, para que a folha de estilo possa marcar a coluna inteira."
                 }
                 Key::ComponentTableStateFilteredDoc => {
                     "Definido quando há linhas escondidas por um filtro. As linhas são escondidas, nunca removidas, então limpar o filtro devolve a tabela. Todo total do rodapé é recontado do que sobrou."
+                }
+                Key::ComponentTableStateFitDoc => {
+                    "Em `fit`, o que o `dist/table.js` julgou: `table` enquanto as colunas, no mínimo, cabem na caixa, `stack` enquanto não cabem. Ausente sem script, onde `fit` é `auto`."
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "Definido quando a tabela é um `grid`, o que acontece quando algo nela é ordenável, filtrável, redimensionável, selecionável ou expansível. **Derivado e nunca declarado.**"
@@ -29413,7 +29433,7 @@ impl Locale {
                     "De qual tom do sistema de cores a célula é pintada, nomeado em vez de escolhido numa lista fechada: `overdue`, `shipped`, `degraded`. Um nome que nenhuma família declara falha no build. **Nunca o único sinal** (`NOCTUA.md §8.8.6`)."
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "O que um valor longo faz. `wrap` é o padrão. `nowrap` serve a um valor que não significa nada quebrado em duas linhas, como uma data ou um código. `truncate` corta com reticências e **mantém o valor inteiro na marcação**."
+                    "O que um valor longo faz. `wrap` é o padrão. `nowrap` serve a um valor que não significa nada quebrado, como data ou código. `truncate` corta com reticências e **mantém o valor inteiro na marcação**. Uma tabela `fit` empilhada quebra todo valor."
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "Quantas colunas esta célula cobre. Renderiza como um `colspan` de verdade, que é o que o leitor de tela conta e do que o layout é feito. Texto em vez de número, como toda prop que atravessa as duas linguagens."
@@ -29504,7 +29524,7 @@ impl Locale {
                     "De qual tom do sistema de cores o cabeçalho é pintado. A paleta declara 352 famílias semânticas, e um nome que nenhuma delas declara quebra o build. Sem ele nenhum atributo é escrito."
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "O que um cabeçalho longo faz. `nowrap` por padrão, o oposto do padrão de uma célula, então o cabeçalho fica com uma linha de altura. Use `wrap` para um cabeçalho longo sobre uma coluna estreita."
+                    "O que um cabeçalho longo faz. `nowrap` por padrão, o oposto do padrão de uma célula, então o cabeçalho fica com uma linha de altura. Use `wrap` para um cabeçalho longo sobre uma coluna estreita. Em `fit`, `nowrap` quebra entre palavras."
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "Quantas colunas este cabeçalho cobre. Escreve o `colspan` real, e precisa de `scope = \"colgroup\"` ao lado para que a extensão fique declarada na marcação."
@@ -33091,6 +33111,9 @@ impl Locale {
                 }
                 Key::ExampleTableNoteStack => {
                     "⟦`laayoouut: TaableeLaayoouut::Staack` tuurns eeaach roow iintoo laabeel-aand-vaaluuee paaiirs. `aauutoo` iis thee saamee laayoouut, meeaasuureed oon thee boox.⟧"
+                }
+                Key::ExampleTableNoteFit => {
+                    "⟦`TaableeLaayoouut::Fiit` staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox. Naarroow thee fraamee uuntiil aa woord noo loongeer fiits.⟧"
                 }
                 Key::ExampleTableNoteColumns => {
                     "⟦Draag aa cooluumn's eedgee too reesiizee iit, oor reeaach thee haandlee wiith thee keeybooaard aand preess AAlt wiith thee aarroow keeys.⟧"
@@ -37322,7 +37345,7 @@ impl Locale {
                     "⟦AA caap oon thee heeiight oof thee scroolliing boox, soo aa loong taablee dooees noot puush thee reest oof thee paagee doown. **Reequuiireed iin praactiicee by `stiicky_heeaadeer`**, whiich dooees noothiing iin aa boox thaat neeveer scroolls.⟧"
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "⟦Thee naarroow-screeeen laayoouut. `aauutoo` scroolls siideewaays wheeree theeree iis roooom aand staacks iintoo laabeel-aand-vaaluuee paaiirs wheeree theeree iis noot. `scrooll` aand `staack` fiix thee chooiicee. IIt iis aa coontaaiineer quueery, soo aa taablee iin aa naarroow cooluumn staacks oon aa wiidee screeeen.⟧"
+                    "⟦Thee naarroow-screeeen laayoouut. `aauutoo` scroolls siideewaays iin aa roooomy boox aand staacks iintoo laabeel-aand-vaaluuee paaiirs iin aa naarroow oonee, by aa coontaaiineer quueery. `fiit` staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox. `scrooll` aand `staack` fiix thee chooiicee.⟧"
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "⟦Wheetheer thee heeaadiing roow iis piinneed too thee toop oof thee scroolliing boox. Foor aa loong taablee, wheeree aa roow oof nuumbeers meeaans noothiing wiithoouut thee woords aaboovee iit. Waants aa `heeiight`, aand dooees noothiing iin aa staackeed taablee.⟧"
@@ -37412,13 +37435,16 @@ impl Locale {
                     "⟦Thee `TaableeCooluumn` deeclaaraatiioons fiirst, theen thee `TaableeSeectiioon` baands. Cooluumns coomee beefooree roows beecaauusee thaat iis thee oordeer `<taablee>` reequuiirees.⟧"
                 }
                 Key::ComponentTableStateScrollableDoc => {
-                    "⟦Seet wheen thee taablee iis wiideer thaan iits boox. Thee `roolee=\"reegiioon\"` aand thee taab stoop aaree reendeereed, aand thee scriipt taakees theem ooff aa taablee thaat fiits. AAn eenhaanceemeent maay reemoovee aa waay iin, neeveer aadd oonee.⟧"
+                    "⟦Seet wheen thee taablee iis wiideer thaan iits boox. Thee `roolee=\"reegiioon\"` aand thee taab stoop aaree reendeereed, aand thee scriipt taakees theem ooff aa taablee thaat fiits. AAn eenhaanceemeent maay reemoovee aa waay iin, neeveer aadd oonee. UUndeer `fiit` theey staay whiilee thee boox scroolls eeiitheer waay.⟧"
                 }
                 Key::ComponentTableStateSortedDoc => {
                     "⟦Whiich cooluumn thee roows aaree oordeereed by, oor aabseent iin doocuumeent oordeer. Wriitteen oon thee taablee raatheer thaan oon thee heeaadiing, soo thee styleesheeeet caan maark thee whoolee cooluumn.⟧"
                 }
                 Key::ComponentTableStateFilteredDoc => {
                     "⟦Seet wheen roows aaree hiiddeen by aa fiilteer. Roows aaree hiiddeen, neeveer reemooveed, soo cleeaariing thee fiilteer reestoorees thee taablee. EEveery tootaal iin thee foooot iis reecoouunteed froom whaat iis leeft.⟧"
+                }
+                Key::ComponentTableStateFitDoc => {
+                    "⟦UUndeer `fiit`, whaat `diist/taablee.js` juudgeed: `taablee` whiilee thee cooluumns aat theeiir leeaast fiit thee boox, `staack` whiilee theey doo noot. AAbseent wiith noo scriipt, wheeree `fiit` iis `aauutoo`.⟧"
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "⟦Seet wheen thee taablee iis aa `griid`, whiich haappeens wheen soomeethiing iin iit iis soortaablee, fiilteeraablee, reesiizaablee, seeleectaablee oor eexpaandaablee. **Deeriiveed aand neeveer deeclaareed.**⟧"
@@ -37480,7 +37506,7 @@ impl Locale {
                     "⟦Whiich oof thee cooloouur systeem's toonees thee ceell iis paaiinteed froom, naameed raatheer thaan chooseen froom aa clooseed liist: `ooveerduuee`, `shiippeed`, `deegraadeed`. AA naamee noo faamiily deeclaarees faaiils thee buuiild. **Neeveer thee oonly siignaal** (`NOOCTUUAA.md §8.8.6`).⟧"
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "⟦Whaat aa loong vaaluuee dooees. `wraap` iis thee deefaauult. `noowraap` iis foor aa vaaluuee thaat meeaans noothiing brookeen aacrooss twoo liinees, suuch aas aa daatee oor aa coodee. `truuncaatee` cuuts iit wiith aan eelliipsiis aand **keeeeps thee whoolee vaaluuee iin thee maarkuup**.⟧"
+                    "⟦Whaat aa loong vaaluuee dooees. `wraap` iis thee deefaauult. `noowraap` suuiits aa vaaluuee thaat meeaans noothiing brookeen, suuch aas aa daatee oor aa coodee. `truuncaatee` cuuts iit wiith aan eelliipsiis aand **keeeeps thee whoolee vaaluuee iin thee maarkuup**. AA staackeed `fiit` taablee wraaps eeveery vaaluuee.⟧"
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "⟦Hoow maany cooluumns thiis ceell cooveers. IIt reendeers aas aa reeaal `coolspaan`, whiich iis whaat aa screeeen reeaadeer coouunts aand whaat thee laayoouut iis buuiilt froom. Teext raatheer thaan aa nuumbeer, liikee eeveery proop thaat croossees thee twoo laanguuaagees.⟧"
@@ -37571,7 +37597,7 @@ impl Locale {
                     "⟦Whiich oof thee cooloouur systeem's toonees thee heeaadiing iis paaiinteed froom. Thee paaleettee deeclaarees 352 seemaantiic faamiiliiees, aand aa naamee noonee oof theem deeclaarees faaiils thee buuiild. Wiithoouut iit noo aattriibuutee iis wriitteen.⟧"
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "⟦Whaat aa loong heeaadiing dooees. `noowraap` by deefaauult, thee ooppoosiitee oof aa ceell's deefaauult, soo thee heeaad staays oonee liinee taall. UUsee `wraap` foor aa loong heeaadiing ooveer aa naarroow cooluumn.⟧"
+                    "⟦Whaat aa loong heeaadiing dooees. `noowraap` by deefaauult, thee ooppoosiitee oof aa ceell's deefaauult, soo thee heeaad staays oonee liinee taall. UUsee `wraap` foor aa loong heeaadiing ooveer aa naarroow cooluumn. UUndeer `fiit`, `noowraap` wraaps aat iits woords.⟧"
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "⟦Hoow maany cooluumns thiis heeaadiing cooveers. IIt wriitees thee reeaal `coolspaan`, aand iit neeeeds `scoopee = \"coolgroouup\"` beesiidee iit soo thee spaan iis staateed iin thee maarkuup.⟧"

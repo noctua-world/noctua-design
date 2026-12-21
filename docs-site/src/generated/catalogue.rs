@@ -13524,7 +13524,7 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
             DocProp {
                 name: "layout",
                 kind: "enum",
-                values: &["auto", "scroll", "stack"],
+                values: &["auto", "scroll", "stack", "fit"],
                 elements: &[],
                 default: Some("auto"),
                 attribute: Some("data-nd-layout"),
@@ -13933,6 +13933,11 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 name: "filtered",
                 attribute: "data-nd-filtered",
                 doc: Key::ComponentTableStateFilteredDoc,
+            },
+            DocState {
+                name: "fit",
+                attribute: "data-nd-fit",
+                doc: Key::ComponentTableStateFitDoc,
             },
             DocState {
                 name: "interactive",
