@@ -269,6 +269,24 @@ the ask does not reach into a shadow root: to a selector, a component in one is
 not inside the element that carries it, so its media queries switch in `rem`,
 as on a page that asks nothing.
 
+### Words that break at a hyphen
+
+A heading, an option's name and its detail break a word only where it is wider
+than the line, at the last letter that fits. A page that would rather they
+broke it at a hyphen asks, on an element around the components:
+
+```html
+<html lang="pt-BR" data-nd-page-hyphens="auto">
+```
+
+There the three are `hyphens: auto`, and the engine breaks such a word at a
+hyphen in the element's `lang`, where it has a dictionary for that language;
+a fragment of `Code` in them never hyphenates. It also hyphenates a word at
+the end of a line that a page that asks nothing carries whole to the next, so
+ask only where that is wanted. No box is wider or narrower at its least for
+the ask. An engine with no dictionary for the language draws them as a page
+that asks nothing.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.

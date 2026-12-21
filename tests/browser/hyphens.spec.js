@@ -1,0 +1,114 @@
+// A heading's words, and an option's, break at a hyphen where a page asks.
+//
+// `data-nd-page-hyphens="auto"`, on an element around the components, gives a
+// heading, an option's name and its detail `hyphens: auto`, and the code they
+// hold `hyphens: manual` back, since a hyphen drawn in code is a character the
+// code does not have. A page that does not ask draws every part as 0.4.2 did.
+// Each part keeps `overflow-wrap: anywhere`, so no box is wider or narrower at
+// its least than in 0.4.2, which this file measures with the ask and without.
+//
+// WHAT IS NOT ASKED HERE: where a word breaks. Hyphenation is the engine's,
+// from a dictionary for the element's language, and neither the Chromium the
+// suite runs nor WebKitGTK on a machine without one has any, so the breaks
+// are drawn as without the ask there. What is asked is what each part is
+// given, and that the ask reaches no part outside the element that asks.
+
+import { expect, test } from "@playwright/test";
+
+import { LOCALES, PAGE, showParts, url } from "./pages.js";
+
+/** The parts the ask reaches, by class. */
+const KINDS = ["nd-heading", "nd-option-item-label", "nd-option-item-detail"];
+const PARTS = KINDS.map((kind) => `.${kind}`).join(", ");
+
+/** Each part's `hyphens`, `overflow-wrap`, least width, and the `hyphens` of the code in it. */
+function read(page) {
+  return page.evaluate(([selector, kinds]) => [...document.querySelectorAll(selector)].map((part) => {
+    const style = getComputedStyle(part);
+    // Its least width: its box at `min-content`, in fractions of a pixel, put back after.
+    const before = part.style.inlineSize;
+    part.style.inlineSize = "min-content";
+    const least = part.getBoundingClientRect().width;
+    part.style.inlineSize = before;
+    const kind = kinds.find((name) => part.classList.contains(name));
+    return {
+      kind,
+      part: `${kind} "${part.textContent.trim().slice(0, 32)}"`,
+      hyphens: style.hyphens,
+      wrap: style.overflowWrap,
+      least,
+      code: [...part.querySelectorAll(".nd-code-inline")].map((code) => getComputedStyle(code).hyphens),
+      lang: part.closest("[lang]")?.getAttribute("lang") ?? "",
+    };
+  }), [PARTS, KINDS]);
+}
+
+/** The pages, and the parts each shows: `PAGE.component` is the heading's page. */
+const PAGES = [
+  [PAGE.component, ["nd-heading"]],
+  [PAGE.optionList, ["nd-option-item-label", "nd-option-item-detail"]],
+];
+
+for (const locale of LOCALES) {
+  for (const [slug, shown] of PAGES) {
+    test(`${locale} ${slug}: a heading's and an option's words break at a hyphen only where a page asks`, async ({ page }) => {
+      await page.goto(url(slug, locale));
+      await showParts(page);
+      await page.evaluate(() => document.fonts.ready);
+      // A fragment of code in the first heading and the first name of each
+      // kind, as a page writes one, so the code's own rule is read.
+      await page.evaluate(([selector, kinds]) => {
+        const seen = new Set();
+        for (const part of document.querySelectorAll(selector)) {
+          const kind = kinds.find((name) => part.classList.contains(name));
+          if (seen.has(kind)) continue;
+          seen.add(kind);
+          const code = document.createElement("code");
+          code.className = "nd-code-inline";
+          code.textContent = "commands.dispatch";
+          part.append(" ", code);
+        }
+      }, [PARTS, KINDS]);
+
+      const unasked = await read(page);
+      const kinds = new Set(unasked.map(({ kind }) => kind));
+      expect(PAGE.component).toBe("heading/");
+      for (const kind of shown) expect(kinds.has(kind), `a ${kind} on ${slug}`).toBe(true);
+      for (const part of unasked) {
+        expect(part.hyphens, `${part.part}, unasked`).toBe("manual");
+        expect(part.wrap, `${part.part}, unasked`).toBe("anywhere");
+        expect(part.code.every((hyphens) => hyphens === "manual"), `the code in ${part.part}, unasked`).toBe(true);
+        // A dictionary is for a language, so the part says one.
+        expect(part.lang, `${part.part}'s language`).toBe(locale);
+      }
+
+      // Asked on the first example's stage: what is in it hyphenates, what is not does not.
+      const marked = await page.evaluate((selector) => {
+        const stage = [...document.querySelectorAll(".nd-example-stage")].find((s) => s.querySelector(selector));
+        stage.setAttribute("data-nd-page-hyphens", "auto");
+        return [...document.querySelectorAll(selector)].map((part) => stage.contains(part));
+      }, PARTS);
+      expect(marked.some(Boolean), "a stage that holds a part").toBe(true);
+      expect(marked.some((inside) => !inside), "a part outside that stage").toBe(true);
+      const some = await read(page);
+      some.forEach((part, index) => {
+        expect(part.hyphens, `${part.part}, ${marked[index] ? "inside" : "outside"} the stage that asks`).toBe(marked[index] ? "auto" : "manual");
+        expect(part.code.every((hyphens) => hyphens === "manual"), `the code in ${part.part}, asked around it`).toBe(true);
+      });
+
+      // Asked on the root: every part hyphenates, and none is wider or narrower at its least.
+      await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-hyphens", "auto"));
+      const asked = await read(page);
+      expect(asked.length).toBe(unasked.length);
+      asked.forEach((part, index) => {
+        expect(part.hyphens, `${part.part}, asked`).toBe("auto");
+        expect(part.wrap, `${part.part}, asked`).toBe("anywhere");
+        expect(part.code.every((hyphens) => hyphens === "manual"), `the code in ${part.part}, asked`).toBe(true);
+        expect(part.code.length, `the code in ${part.part}`).toBe(unasked[index].code.length);
+        expect(Math.abs(part.least - unasked[index].least), `${part.part}'s least width, asked against unasked`).toBeLessThan(0.01);
+      });
+      // The code is on the parts it was put in: one of each kind.
+      expect(asked.filter((part) => part.code.length > 0).length).toBe(kinds.size);
+    });
+  }
+}

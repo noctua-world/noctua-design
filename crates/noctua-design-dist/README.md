@@ -93,6 +93,15 @@ the container and make the container `inline-size: 100%`. A component in a
 shadow root is not reached by the ask outside it, and its media queries switch
 in `rem`.
 
+**A word wider than its line breaks at a hyphen where you ask.** A heading, an
+option's name and its detail break such a word at the last letter that fits.
+With `data-nd-page-hyphens="auto"` on an element around the components they are
+`hyphens: auto`, so the engine breaks it at a hyphen in the element's `lang`,
+where it has a dictionary for that language, and a fragment of `Code` in them
+never hyphenates. The engine then also hyphenates a word at the end of a line
+that it carries whole without the ask, so ask only where that is wanted. No box
+is wider or narrower at its least for it.
+
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `noctua-design-fonts` is those files with their licences:

@@ -332,6 +332,11 @@
   overflow-wrap: anywhere;
 }
 
+/* At a hyphen where a page asks, as a heading does (`heading.css`). */
+:is(.nd-option-item-label, .nd-option-item-detail):where([data-nd-page-hyphens="auto"] *) {
+  hyphens: auto;
+}
+
 .nd-option-item-detail {
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);

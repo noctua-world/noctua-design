@@ -2256,6 +2256,21 @@ during review, is absent from the menu and from every link, and is reached only 
 is a routed locale like the other two, browsable link by link, and a row in the width sweep, which
 is where a layout that fits only because English is short shows up.
 
+**A word wider than its box breaks at a hyphen only where a page asks.** A heading, an option's
+name and its detail keep `overflow-wrap: anywhere`: at a width of their own it breaks a word only
+where the word is wider than the line, exactly where `break-word` does, and it alone keeps their
+least width at a letter, which a box sized by what it holds reads (`break-word` there stood a
+heading of the `Heading` page's variants 7 pixels past its stage at 320, in pt-BR). A page that
+asks, `data-nd-page-hyphens="auto"` on an element around the components, has the three
+`hyphens: auto`, so the engine breaks such a word at a hyphen in the element's `lang`, and the
+`Code` in them `hyphens: manual`, since a hyphen drawn in code is a character the code does not
+have. It is asked for because the engine then also hyphenates a word at the end of a line that it
+carried whole before, wherever it has a dictionary for the language. Neither the Chromium the
+suite runs nor WebKitGTK 2.52.4 with no `hyphen` dictionary installed has one, and both draw every
+part as without the ask, so nothing here shows where a word breaks: `hyphens.spec.js` holds what
+each part is given, asked on the root and around one example, and that no part's least width
+moves.
+
 ## The documentation site
 
 The rules of `docs-site/`, from `NOCTUA.md §9.10`. Its scope, build and open gaps are
