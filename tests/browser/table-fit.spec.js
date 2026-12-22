@@ -32,6 +32,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
+import { TOLD } from "./faces.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 
 /** The page's `fit` example. */
@@ -270,28 +271,7 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   expect(new Set(samples.map((at) => at.fit)).size, "the animation turned it neither way").toBe(2);
 });
 
-/**
- * How an engine tells a page a face has loaded. Chromium fires `loading` and
- * `loadingdone` on `document.fonts`; WebKitGTK 2.52.4, the engine Noctua
- * Central's window runs in, fires `loading` alone, for a `FontFace` a script
- * loads and for a face a stylesheet names, read by hand there with a face held
- * back by its server. So the page is told as each tells it: as WebKitGTK, every
- * `loadingdone` a listener asks for is never fired.
- */
-const TOLD = {
-  "as Chromium tells it": null,
-  "as WebKitGTK tells it, with no loadingdone": () => {
-    // The set's own prototype: Chromium has no `FontFaceSet` on the window.
-    const set = Object.getPrototypeOf(document.fonts);
-    const add = set.addEventListener;
-    set.addEventListener = function (type, listener, options) {
-      if (type === "loadingdone") return undefined;
-      return add.call(this, type, listener, options);
-    };
-    Object.defineProperty(set, "onloadingdone", { configurable: true, get: () => null, set() {} });
-  },
-};
-
+// The page is told a face has loaded as each engine tells it (`faces.js`).
 for (const [told, engine] of Object.entries(TOLD)) test(`a face that arrives late is measured again, ${told}`, async ({ page }) => {
   // THE SAME WORDS AT ANOTHER WIDTH, and the box does not move for it. The face
   // is held back until the table has been judged in the one before it.

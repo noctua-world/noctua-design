@@ -1275,7 +1275,13 @@ each way it was tried, what a page made for 0.4.0 saw, so measuring is asked for
 later is measured from its next enhancement, and one that loses it has its column taken off at once.
 On a list that fits, it measures again as the options, the list's `size`, `layout`, `fit` or classes,
 its width or a face change, and as a name is renamed where it stands, which Dioxus and React do by
-writing the text an option holds and which a list heard only for its children never heard. Words an
+writing the text an option holds and which a list heard only for its children never heard. **A face
+is heard as it starts loading** (`loading`) and measured once the page's faces are `ready`, as a
+`fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
+column it measured in the face before, and a list enhanced while a face loads, which heard none of
+its `loading`, waits for the set too; `option-list.spec.js` tells a page of a face as each engine
+tells it (`tests/browser/faces.js`), and holds a list with no face arriving late to 0.4.2's script
+(`tests/browser/option-list-0.4.2.js`). Words an
 option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
 shadow root is heard only where it changes the list's size, since no observer hears into one.
 **Each measure lays the whole list out twice more**, as one column for the read and back as it was,

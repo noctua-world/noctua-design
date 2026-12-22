@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { PAGE, showParts, url } from "./pages.js";
+import { TOLD } from "./faces.js";
+import { OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
 
 async function open(page, locale = "en") {
@@ -443,7 +444,12 @@ test("in columns a list that does not ask to fit is enhanced as 0.4.0 enhanced i
         () => {
           holder.hidden = false;
         },
-        () => document.fonts.dispatchEvent(new Event("loadingdone")),
+        // A face that loads, told as Chromium tells it, which is WebKitGTK's
+        // `loading` and then the `loadingdone` WebKitGTK never fires.
+        () => {
+          document.fonts.dispatchEvent(new Event("loading"));
+          document.fonts.dispatchEvent(new Event("loadingdone"));
+        },
       ];
       for (const change of changes) {
         change();
@@ -517,12 +523,16 @@ test("in columns a list that does not ask to fit is enhanced as 0.4.0 enhanced i
   expect(facts.dropped.drawn, "a list that stops asking is not drawn at the floor").toBeCloseTo(floor, 1);
 });
 
-test("in columns a face that arrives late is measured again, and no name wraps", async ({ page }) => {
-  // THE SAME NAMES AT ANOTHER WIDTH, and no box changes size for it: the menu
-  // stands as wide as the drawer of a window this wide, its two rails taken
-  // off, and as tall as the drawer holds it, whatever face its names are drawn
-  // in. The face is held back until the list has been measured in the one
-  // before it, then let in.
+/**
+ * The site's menu in columns, its names in a face held back: as wide as the
+ * drawer of a window this wide, its two rails taken off, and as tall as the
+ * drawer holds it, whatever face its names are drawn in, so no box changes
+ * size for the face. Told a face has loaded as `engine` tells it
+ * (`faces.js`). Returns the list, what lets the face in, and the column the
+ * list was measured at before it came.
+ */
+async function heldFace(page, engine) {
+  if (engine) await page.addInitScript(engine);
   await page.setViewportSize({ width: 1460, height: 900 });
   const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
   let arrive;
@@ -580,30 +590,257 @@ test("in columns a face that arrives late is measured again, and no name wraps",
     await page.evaluate(() => document.fonts.check('16px "NdProbeLateOption"')), // allow-literal: a size to ask the engine about the face with, which draws nothing
     "the face arrived before the list was measured, so this asks nothing",
   ).toBe(false);
-  arrive();
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(await page.evaluate(() => document.fonts.status), "the face is not loading, so this asks nothing").toBe(
+    "loading",
+  );
+  return { root, arrive, before };
+}
 
-  const most = await root.evaluate(widest);
-  expect(most, "the face draws the names no wider, so this asks nothing").toBeGreaterThan(before + 1);
-  expect(await column(), "a face that arrived late is not measured").toBeCloseTo(most, 1);
-  const facts = await root.evaluate((one) => {
-    const items = one.querySelector(".nd-option-list-items");
-    const range = document.createRange();
-    return {
-      inline: items.getBoundingClientRect().width,
-      gap: Number.parseFloat(getComputedStyle(items).columnGap),
-      columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
-      wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
-        range.selectNodeContents(label);
-        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
-      }).length,
-    };
+/**
+ * When a list is enhanced, against the face its names are drawn in: before
+ * the face starts loading, as a page draws a list and then names a face for
+ * it; and while it loads, as a page that draws as it opens does, its faces
+ * still coming, where the face started loading before the list could hear it.
+ */
+const ENHANCED = ["before the face starts loading", "while the face loads"];
+
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const when of ENHANCED) {
+    test(`in columns a face that arrives late is measured again, and no name wraps, enhanced ${when}, ${told}`, async ({
+      page,
+    }) => {
+      // THE SAME NAMES AT ANOTHER WIDTH, and no box changes size for it. The
+      // face is held back until the list has been measured in the one before
+      // it, then let in.
+      const held = await heldFace(page, engine);
+      const { root, arrive } = held;
+      let { before } = held;
+      const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+      if (when === "while the face loads") {
+        // Measured in the face that stands in for the one that loads.
+        before = await root.evaluate(async (one) => {
+          const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+          releaseOptionLists(one.parentElement);
+          enhanceOptionLists(one.parentElement);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return Number.parseFloat(one.style.getPropertyValue("--nd-option-column"));
+        });
+        expect(before, "the list enhanced while the face loads is not measured, so this asks nothing").toBeGreaterThan(0);
+        expect(await page.evaluate(() => document.fonts.status), "the face loaded before the list was enhanced").toBe(
+          "loading",
+        );
+      }
+      arrive();
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+      const most = await root.evaluate(widest);
+      expect(most, "the face draws the names no wider, so this asks nothing").toBeGreaterThan(before + 1);
+      expect(await column(), "a face that arrived late is not measured").toBeCloseTo(most, 1);
+      const facts = await root.evaluate((one) => {
+        const items = one.querySelector(".nd-option-list-items");
+        const range = document.createRange();
+        return {
+          inline: items.getBoundingClientRect().width,
+          gap: Number.parseFloat(getComputedStyle(items).columnGap),
+          columns: new Set(
+            [...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left)),
+          ).size,
+          wrapped: [...items.querySelectorAll(".nd-option-item-label")].filter((label) => {
+            range.selectNodeContents(label);
+            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+          }).length,
+        };
+      });
+      const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
+      expect(facts.wrapped, "a name wraps in a column measured in the face before").toBe(0);
+      expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
+      // AND THE COLUMN IS THE ONE A LIST ENHANCED IN THAT FACE IS GIVEN:
+      // released and enhanced again where it stands, it writes what it kept.
+      const kept = await column();
+      const fresh = await root.evaluate(async (one) => {
+        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+        releaseOptionLists(one.parentElement);
+        enhanceOptionLists(one.parentElement);
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return Number.parseFloat(one.style.getPropertyValue("--nd-option-column"));
+      });
+      expect(kept, "the column a late face left is not the one the list is given enhanced in it").toBe(fresh);
+    });
+  }
+
+  test(`in columns a list released while a face loads is not measured as it arrives, ${told}`, async ({ page }) => {
+    // A PAGE THAT DRAWS A REGION AGAIN releases its list while the face its
+    // names are drawn in is still coming. The list is the page's again: the
+    // face that arrives writes nothing on it, as nothing is written on a list
+    // released with every face loaded.
+    const { root, arrive } = await heldFace(page, engine);
+    await root.evaluate(async (one) => {
+      const { releaseOptionLists } = await import("../../assets/option-list.js");
+      releaseOptionLists(one.parentElement);
+      const out = [];
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) out.push(`${record.target.className}: ${record.attributeName}`);
+      });
+      watcher.observe(one, { subtree: true, attributes: true, attributeFilter: ["style", "data-nd-measuring"] });
+      window.ndProbeWritten = { watcher, out };
+    });
+    arrive();
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const after = await root.evaluate((one) => {
+      const { watcher, out } = window.ndProbeWritten;
+      watcher.disconnect();
+      return {
+        written: out,
+        column: one.style.getPropertyValue("--nd-option-column"),
+        loaded: document.fonts.check('16px "NdProbeLateOption"'), // allow-literal: a size to ask the engine about the face with, which draws nothing
+      };
+    });
+    expect(after.loaded, "the face did not arrive, so this asks nothing").toBe(true);
+    expect(after.written, "a list released while a face loads is measured as it arrives").toEqual([]);
+    expect(after.column, "a list released while a face loads has its column written back").toBe("");
   });
-  const fit = Math.max(1, Math.floor((facts.inline + facts.gap) / (most + facts.gap)));
-  expect(facts.wrapped, "a name wraps in a column measured in the face before").toBe(0);
-  expect(facts.columns, "not as many columns as hold every name in the face that arrived").toBe(Math.min(fit, 7));
-});
+}
+
+/** 0.4.2's `dist/option-list.js`, copied byte for byte from the release. */
+const SCRIPT_042 = readFileSync(new URL("./option-list-0.4.2.js", import.meta.url), "utf8");
+
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const locale of OFFERED) {
+    test(`${locale}: with no face arriving late, every list is measured as 0.4.2's script measured it, ${told}`, async ({
+      browser,
+    }) => {
+      // THE SCRIPT CHANGED HOW IT HEARS A FACE, AND NOTHING ELSE. Every list on
+      // the page asks to fit, and is driven by this script on one side and by
+      // 0.4.2's on the other, each page in its own context: drawn again with
+      // every face loaded, in columns, as a face no list draws loads, narrower,
+      // with a name written again where it stands, at another size, in rows
+      // and in columns again, and drawn again. Every box of every part, and
+      // every attribute either script writes, the column among them, the same.
+      test.setTimeout(120_000);
+      const drive = async (script) => {
+        const context = await browser.newContext({ viewport: { width: 1460, height: 900 } });
+        const page = await context.newPage();
+        if (engine) await page.addInitScript(engine);
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(String(error)));
+        // THE PAGE'S OWN FACES ON BOTH SIDES, waited for and drawn when they
+        // come, as `table-fit.spec.js` says why.
+        await page.route("**/fonts.css", async (route) => {
+          const response = await route.fetch();
+          const sheet = await response.text();
+          const waited = sheet.replaceAll("font-display: optional", "font-display: block");
+          expect(waited, "fonts.css no longer preloads a face it may leave unused, so this route asks nothing").not.toBe(
+            sheet,
+          );
+          await route.fulfill({ response, body: waited });
+        });
+        await page.route(
+          (at) => at.pathname === url(PAGE.optionList, locale),
+          async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replaceAll(
+              'class="nd-option-list" data-nd-option-list="',
+              'class="nd-option-list" data-nd-fit="true" data-nd-option-list="',
+            );
+            await route.fulfill({ response, body });
+          },
+        );
+        if (script) {
+          await page.route(
+            (at) => at.pathname === "/assets/option-list.js",
+            (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: script }),
+          );
+        }
+        await page.goto(url(PAGE.optionList, locale));
+        await showParts(page);
+        await page.evaluate(() => document.fonts.ready);
+        const readings = await page.evaluate(async () => {
+          const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const { enhanceOptionLists, releaseOptionLists } = await import("/assets/option-list.js");
+          const roots = [...document.querySelectorAll("[data-nd-option-list]")];
+          const read = () =>
+            roots.flatMap((root) => {
+              const corner = root.getBoundingClientRect();
+              return [root, ...root.querySelectorAll("*")].map((part) => {
+                const box = part.getBoundingClientRect();
+                return [
+                  `${root.getAttribute("data-nd-option-list")} ${part.localName}.${part.className}`,
+                  [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                    .map((length) => Math.round(length * 1000) / 1000)
+                    .join(","),
+                  [...part.attributes].map((one) => `${one.name}=${one.value}`).sort().join(" "),
+                ].join(" ");
+              });
+            });
+          const out = {};
+          const step = async (name, change) => {
+            await change();
+            await frames();
+            out[name] = read();
+          };
+          await step("drawn again with every face loaded", () => {
+            releaseOptionLists(document);
+            enhanceOptionLists(document);
+          });
+          await step("in columns", () => {
+            for (const root of roots) root.dataset.ndLayout = "columns";
+          });
+          await step("as a face no list draws loads", async () => {
+            const face = new FontFace("NdProbeUnused", 'url("/assets/fonts/NoctuaIosevka-Regular.woff2")'); // allow-literal: a face the test loads, which no list draws
+            document.fonts.add(face);
+            await face.load();
+          });
+          await step("narrower", () => {
+            for (const root of roots) root.style.maxInlineSize = "480px"; // allow-literal: a narrow box for the lists, which no token names
+          });
+          await step("with a name written again where it stands", () => {
+            for (const root of roots) {
+              const label = root.querySelector(".nd-option-item-label");
+              const words = label?.firstChild;
+              if (words?.nodeType === Node.TEXT_NODE) words.data = `${words.data}, and every page it opened`;
+            }
+          });
+          await step("at another size", () => {
+            for (const root of roots) root.dataset.ndSize = root.dataset.ndSize === "small" ? "large" : "small";
+          });
+          await step("in rows", () => {
+            for (const root of roots) root.dataset.ndLayout = "rows";
+          });
+          await step("in columns again", () => {
+            for (const root of roots) root.dataset.ndLayout = "columns";
+          });
+          await step("drawn again", () => {
+            releaseOptionLists(document);
+            enhanceOptionLists(document);
+          });
+          return out;
+        });
+        await context.close();
+        return { readings, errors };
+      };
+      const now = await drive(null);
+      const then = await drive(SCRIPT_042);
+      expect(now.errors, "this script threw").toEqual([]);
+      expect(then.errors, "0.4.2's script threw").toEqual([]);
+      const differences = [];
+      for (const [step, lines] of Object.entries(now.readings)) {
+        lines.forEach((line, index) => {
+          if (line !== then.readings[step][index]) differences.push(`${step}: ${line}\n  0.4.2: ${then.readings[step][index]}`);
+        });
+        if (lines.length < 300) differences.push(`${step}: only ${lines.length} parts read`);
+        // Every list in columns is measured, so a step there that measured few
+        // asked little.
+        const columns = lines.filter((line) => line.includes("--nd-option-column")).length;
+        if (!["drawn again with every face loaded", "in rows"].includes(step) && columns < 10) {
+          differences.push(`${step}: only ${columns} lists measured`);
+        }
+      }
+      expect(differences.slice(0, 12)).toEqual([]);
+    });
+  }
+}
 
 test("in columns a name a caller relabels in place is measured again, and no name wraps", async ({ page }) => {
   // THE SAME OPTIONS, ONE OF THEM RENAMED WHERE IT STANDS, and no box changes
@@ -1084,7 +1321,15 @@ test("in columns a released list is measured no more as its options, size, class
           one.dataset.ndFit = "true";
         },
       ],
-      ["a face that loads", () => document.fonts.dispatchEvent(new Event("loadingdone"))],
+      [
+        // Told as Chromium tells it, which is WebKitGTK's `loading` and then
+        // the `loadingdone` WebKitGTK never fires.
+        "a face that loads",
+        () => {
+          document.fonts.dispatchEvent(new Event("loading"));
+          document.fonts.dispatchEvent(new Event("loadingdone"));
+        },
+      ],
     ];
     const heard = async (when) => {
       const said = {};
