@@ -321,7 +321,10 @@ function enhance(table, binding, kept = null) {
   // over a box animated from 1280 to 320 and back with a second observer on
   // it, and none in Chromium.
   const box = scroll ?? table;
-  const watch = new ResizeObserver(() => {
+  const watch = new ResizeObserver((entries) => {
+    // What `judge` holds a `fit` table's least to: the box's content box, less
+    // a scrollbar, as it is laid out, unrounded.
+    if (state.fit) state.fit.room = entries[entries.length - 1].contentBoxSize[0].inlineSize;
     if (state.fit && judge(state)) {
       watch.unobserve(box);
       requestAnimationFrame(() => {
@@ -1653,9 +1656,9 @@ function gauge(state) {
   const priority = table.style.getPropertyPriority("inline-size");
   table.setAttribute("data-nd-fit", "table");
   table.style.setProperty("inline-size", "min-content", "important");
-  // In layout pixels, as the box's `clientWidth` is, so a `scale()` around the
-  // table moves neither, and rounded as both are drawn.
-  fit.least = table.offsetWidth;
+  // In layout pixels, as the box's observer tells its width, so a zoom or a
+  // `scale()` around the table moves neither, and unrounded (`judge` says why).
+  fit.least = Number.parseFloat(getComputedStyle(table).inlineSize);
   if (before) table.style.setProperty("inline-size", before, priority);
   else table.style.removeProperty("inline-size");
   if (!styled) table.removeAttribute("style");
@@ -1666,6 +1669,13 @@ function gauge(state) {
   fit.font = fontOf(table);
   fit.ratio = devicePixelRatio;
 }
+
+/**
+ * How much wider than its box a table may be and still be judged to fit it:
+ * what its least is read to. Chromium 150 writes a computed length to six
+ * figures, within a two-hundredth of a pixel of its layout under 10000.
+ */
+const READ = 0.005;
 
 /** A table while it fits the box, stacked while it does not. Says whether it wrote. */
 function judge(state) {
@@ -1680,7 +1690,17 @@ function judge(state) {
   // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it.
   if (fit.least === null || fit.font !== fontOf(table)) gauge(state);
   if (fit.least === null) return false;
-  const now = fit.least <= scroll.clientWidth ? "table" : "stack";
+  // UNROUNDED, BOTH OF THEM. Compared as whole pixels, the table's
+  // `offsetWidth` against the box's `clientWidth`, a least of 609.15 pixels
+  // was judged to fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom
+  // of 1.75, and the box scrolled a device pixel sideways with no tab stop.
+  // The box is the one its observer last told; at enhancement, before it has
+  // told one, its `clientWidth`, and it tells one before the frame is drawn.
+  // WebKitGTK at a zoom tells it up to a sixty-fourth of a pixel under its
+  // layout, so there a box that close over the least may stack, and scroll
+  // nothing.
+  const room = fit.room ?? scroll.clientWidth;
+  const now = fit.least <= room + READ ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
   // would see the table it lays out again.
   if (table.getAttribute("data-nd-fit") === now) return false;

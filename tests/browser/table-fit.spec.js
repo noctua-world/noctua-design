@@ -34,6 +34,18 @@ const FIT = '[data-nd-table="invoices-fit"]';
 /** The widths a box is given, in a reader's order: narrowing, then widening. */
 const WIDTHS = [1280, 800, 600, 320, 600, 800, 1280];
 
+/**
+ * A sixty-fourth of a pixel, the unit Chromium 150 and WebKitGTK 2.52.4 lay a
+ * box out in: a box that much narrower than its least is narrower than it.
+ */
+const UNIT = 1 / 64;
+
+/**
+ * What the script reads a least to: Chromium 150 writes a computed length to
+ * six figures. A box within that of its least may be judged either way.
+ */
+const READ = 0.005;
+
 /** Opens the tables page in a locale, its folds open and the `fit` table in view. */
 async function open(page, locale = "en") {
   await page.goto(url(PAGE.tables, locale));
@@ -56,13 +68,14 @@ async function helpers(page) {
     const frame = table.closest(".nd-table-frame");
     const scroll = table.closest(".nd-table-scroll");
     const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    // The table's least, measured as a table, outside the script.
+    // The table's least, measured as a table, outside the script, unrounded:
+    // this page draws it at no `scale()`, so its box as drawn is its layout.
     const least = () => {
       const judged = table.getAttribute("data-nd-fit");
       const style = table.getAttribute("style");
       table.setAttribute("data-nd-fit", "table");
       table.style.setProperty("inline-size", "min-content", "important");
-      const width = table.offsetWidth;
+      const width = table.getBoundingClientRect().width;
       if (style === null) table.removeAttribute("style");
       else table.setAttribute("style", style);
       table.setAttribute("data-nd-fit", judged);
@@ -95,13 +108,19 @@ async function helpers(page) {
       }
       return cut;
     };
+    // The width the box gives the table, unrounded: its width as drawn, less
+    // what a scrollbar and its borders take.
+    const room = () => scroll.getBoundingClientRect().width - (scroll.offsetWidth - scroll.clientWidth);
     const read = () => {
       const box = scroll.getBoundingClientRect();
       const values = [...table.querySelectorAll("tbody .nd-table-cell")].filter((cell) => !cell.hidden);
       return {
         fit: table.getAttribute("data-nd-fit"),
         least: least(),
-        client: scroll.clientWidth,
+        client: room(),
+        // How far the table stands past the box, which a table judged to fit
+        // must not, by a fraction of a pixel either.
+        over: table.getBoundingClientRect().width - room(),
         wide: scroll.scrollWidth > scroll.clientWidth + 1,
         tall: scroll.scrollHeight > scroll.clientHeight + 1,
         role: scroll.getAttribute("role"),
@@ -152,6 +171,7 @@ function holds(at, where) {
   if (at.fit === "table") {
     expect(at.display, where).toBe("table");
     expect(at.wide, `${where}: a table judged to fit scrolls sideways`).toBe(false);
+    expect(at.over, `${where}: a table judged to fit stands past its box`).toBeLessThanOrEqual(READ);
     expect(at.broken, `${where}: words broken inside while it is a table`).toEqual([]);
     expect(at.named, `${where}: a label drawn while it is a table`).toBe(0);
   } else {
@@ -180,11 +200,16 @@ for (const scale of [1, 1.75]) {
         holds(at, `${locale}, ${px}`);
         seen.add(at.fit);
       }
-      // And a pixel either side of its least, which is where it turns.
+      // And either side of its least, which is where it turns: a pixel, and
+      // the unit a box is laid out in, which a least and a box compared as
+      // whole pixels cannot tell apart. Compared so, a least of 609.15 was
+      // judged to fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom
+      // of 1.75, and the box scrolled a device pixel sideways.
       const least = await page.evaluate(() => window.ndFit.least());
       for (const [px, fit] of [
         [least, "table"],
         [least - 1, "stack"],
+        [least - UNIT, "stack"],
         [least, "table"],
         [least + 1, "table"],
       ]) {
@@ -213,9 +238,11 @@ test("it is judged again on every frame of a box that changes width", async ({ p
     await width(1280);
     const least = window.ndFit.least();
     const seen = [];
-    // Observed after the table's own observer, so it reads what that one wrote.
-    const watch = new ResizeObserver(() => {
-      seen.push({ fit: table.getAttribute("data-nd-fit"), client: scroll.clientWidth, least });
+    // Observed after the table's own observer, so it reads what that one
+    // wrote, and the box as it is laid out, unrounded.
+    const watch = new ResizeObserver((entries) => {
+      const client = entries[entries.length - 1].contentBoxSize[0].inlineSize;
+      seen.push({ fit: table.getAttribute("data-nd-fit"), client, least });
     });
     watch.observe(scroll);
     // The widths the test opens with, a box a reader narrows and widens again.
@@ -230,7 +257,9 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   expect(samples.errors, "what the window heard").toEqual([]);
   samples = samples.seen;
   expect(samples.length, "the box changed width on too few frames to say").toBeGreaterThan(10);
-  const wrong = samples.filter((at) => at.fit !== (at.least <= at.client ? "table" : "stack"));
+  const wrong = samples.filter(
+    (at) => Math.abs(at.least - at.client) > READ && at.fit !== (at.least <= at.client ? "table" : "stack"),
+  );
   expect(wrong, "a frame judged on a box it no longer had").toEqual([]);
   expect(new Set(samples.map((at) => at.fit)).size, "the animation turned it neither way").toBe(2);
 });

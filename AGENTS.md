@@ -2130,8 +2130,17 @@ held its stack and one of three stacked in a box that held it whole. **It is a p
 writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML writes by hand, and the
 sheet and the script read nothing else. `dist/table.js` lays a `fit`
 table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
-fits the box's `clientWidth` and `stack` while it does not, both in layout pixels, so a zoom or a
-`scale()` around it moves neither. **The least is laid out only when what sets it changes**: at
+fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
+as its own `ResizeObserver` last told its content box, less a scrollbar (its `clientWidth` at
+enhancement, before it has told one, which it does before the frame is drawn), both in layout
+pixels, so a zoom or a `scale()` around it moves neither. **And both unrounded**: compared as whole
+pixels, the table's `offsetWidth` against the box's `clientWidth`, a least of 609.15 was judged to
+fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
+pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
+since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's
+width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
+the least may stack (one as wide as the least did, at 1.75). **The least is laid out only when what
+sets it changes**: at
 enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it (a
 `MutationObserver`), and as a face loads, once the face set is `ready` again: WebKitGTK 2.52.4
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
