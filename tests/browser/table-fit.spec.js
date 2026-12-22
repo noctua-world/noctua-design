@@ -68,15 +68,20 @@ async function helpers(page) {
       return width;
     };
     // Each word drawn across two lines, in what a reader sees: a stacked
-    // table's heading row is off the screen.
+    // table's heading row is off the screen. A run of a language written with
+    // no spaces is a word in a column's heading, which holds it whole, and in
+    // a value it breaks where its language breaks, as under `auto`.
+    const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
     const broken = () => {
       const cut = [];
       const stacked = table.getAttribute("data-nd-fit") === "stack";
       for (const cell of table.querySelectorAll(".nd-table-cell, .nd-table-header-cell")) {
-        if (stacked && cell.closest("thead")) continue;
+        const heading = cell.closest("thead") !== null;
+        if (stacked && heading) continue;
         const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           for (const word of node.data.matchAll(/\S+/g)) {
+            if (!heading && unspaced.test(word[0])) continue;
             const range = document.createRange();
             range.setStart(node, word.index);
             range.setEnd(node, word.index + word[0].length);
@@ -505,40 +510,52 @@ test("what a table holds changing is measured again, and stacked a value breaks 
   expect(words[1].lines, "the heading kept to one line at the table's least").toBeGreaterThan(1);
 });
 
-test("written with no spaces, its runs are held whole while it is a table", async ({ page }) => {
+/** The docs example written in Japanese, as a page in that language draws it. */
+const JAPANESE = {
+  headings: ["請求書番号", "取引先の名前", "支払期限日", "支払い状況", "請求金額"],
+  rows: [
+    ["請求書一", "オーロラ", "三月三日", "支払済み", "四千九百円"],
+    ["請求書二", "ブラッケン", "三月十一日", "未払い", "千二百四十円"],
+    ["請求書三", "シントラ", "三月二十四日", "期限切れ", "六百八十円"],
+  ],
+};
+
+/** Writes the `fit` example's words as `words` has them, in `lang`. */
+async function rewrite(page, words, lang) {
+  await page.evaluate(
+    async ([{ headings, rows }, lang]) => {
+      const { table } = window.ndFit;
+      table.setAttribute("lang", lang);
+      [...table.querySelectorAll("thead .nd-table-heading-words")].forEach((words, at) => {
+        words.textContent = headings[at];
+      });
+      [...table.querySelectorAll("tbody .nd-table-row")].slice(0, rows.length).forEach((row, at) => {
+        const cells = [...row.children];
+        cells[0].querySelector(".nd-table-heading-words").textContent = rows[at][0];
+        cells.slice(1).forEach((cell, column) => {
+          cell.querySelector(".nd-table-value").textContent = rows[at][column + 1];
+          cell.querySelector(".nd-table-label").textContent = headings[column + 1];
+        });
+      });
+      for (const row of [...table.querySelectorAll("tbody .nd-table-row")].slice(rows.length)) row.remove();
+      await document.fonts.ready;
+      await window.ndFit.frames();
+    },
+    [words, lang],
+  );
+}
+
+test("written with no spaces, a heading's runs are held whole while it is a table", async ({ page }) => {
   // A LANGUAGE WRITTEN WITH NO SPACES may break between any two of its
   // characters, so its least is a character: a table of Japanese columns fitted
   // every box down to 369 pixels in Chromium 150 and in WebKitGTK 2.52.4,
   // drawing a heading of six characters on six lines, where `auto` stacked it
-  // under 480. While it is a table, such a run is held whole as a word is, so
-  // the table stacks before one has to break.
+  // under 480. While it is a table, a column's heading holds such a run whole,
+  // so the table stacks before one has to break.
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
-  await page.evaluate(async () => {
-    const { table } = window.ndFit;
-    const headings = ["請求書番号", "取引先の名前", "支払期限日", "支払い状況", "請求金額"];
-    const rows = [
-      ["請求書一", "オーロラ", "三月三日", "支払済み", "四千九百円"],
-      ["請求書二", "ブラッケン", "三月十一日", "未払い", "千二百四十円"],
-      ["請求書三", "シントラ", "三月二十四日", "期限切れ", "六百八十円"],
-    ];
-    table.setAttribute("lang", "ja");
-    [...table.querySelectorAll("thead .nd-table-heading-words")].forEach((words, at) => {
-      words.textContent = headings[at];
-    });
-    [...table.querySelectorAll("tbody .nd-table-row")].slice(0, rows.length).forEach((row, at) => {
-      const cells = [...row.children];
-      cells[0].querySelector(".nd-table-heading-words").textContent = rows[at][0];
-      cells.slice(1).forEach((cell, column) => {
-        cell.querySelector(".nd-table-value").textContent = rows[at][column + 1];
-        cell.querySelector(".nd-table-label").textContent = headings[column + 1];
-      });
-    });
-    for (const row of [...table.querySelectorAll("tbody .nd-table-row")].slice(rows.length)) row.remove();
-    await document.fonts.ready;
-    await window.ndFit.frames();
-  });
+  await rewrite(page, JAPANESE, "ja");
   const steps = [];
   for (const px of WIDTHS) {
     steps.push([`at ${px}`, await page.evaluate(async (to) => {
@@ -555,6 +572,49 @@ test("written with no spaces, its runs are held whole while it is a table", asyn
   }
   for (const [where, at] of steps) holds(at, where);
   expect(new Set(steps.map(([, at]) => at.fit)).size, "the widths turned it neither way").toBe(2);
+});
+
+test("a value of sentences written with no spaces breaks where its language does while it is a table", async ({
+  page,
+}) => {
+  // HELD WHOLE, A SENTENCE IS A WORD AS WIDE AS ITSELF. With every run of a
+  // value held whole as a heading's is (`keep-all`), this table's least was
+  // 888 pixels in Chromium 150 and 1086 in WebKitGTK 2.52.4, whose `keep-all`
+  // breaks after neither 、 nor 。: it stacked in a box of 700, and in WebKitGTK
+  // in one of 1000, where `auto` drew it with each value on four lines and on
+  // two. A value breaks where its language does, and the least is 647 in both,
+  // its headings' runs and its words written with spaces.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const address = "東京都千代田区丸の内一丁目の本社ビル、十二階の経理部";
+  const notes = "支払いは月末までにお願いします。遅れる場合はご連絡ください。";
+  await rewrite(
+    page,
+    {
+      headings: JAPANESE.headings,
+      rows: JAPANESE.rows.map(([number, , due, status, amount], at) => [number, at === 1 ? notes : address, due, status, amount]),
+    },
+    "ja",
+  );
+  const steps = [];
+  for (const px of [1000, 700]) {
+    steps.push([`at ${px}`, await page.evaluate(async (to) => {
+      await window.ndFit.width(to);
+      const lines = (cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell.querySelector(".nd-table-value").firstChild);
+        return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+      };
+      const client = [...window.ndFit.table.querySelectorAll('tbody .nd-table-cell[data-nd-column="client"]')];
+      return { ...window.ndFit.read(), lines: client.map(lines) };
+    }, px)]);
+  }
+  for (const [where, at] of steps) {
+    holds(at, where);
+    expect(at.fit, `${where}: a least of ${at.least}, the sentences held whole`).toBe("table");
+  }
+  expect(Math.min(...steps[1][1].lines), "at 700 the sentences fitted on one line, so this asks nothing").toBeGreaterThan(1);
 });
 
 test("asked to fit and judged a table, every heading sits over its own column, a pinned one too", async ({ page }) => {

@@ -1165,12 +1165,21 @@
  * code carries, takes a column's least down to a letter, and a
  * table of columns a letter wide fits any box, never stacks, and breaks every
  * word at every letter instead. So the table's least is its longest words, and
- * it stacks before one has to break. A language written with no spaces breaks
- * between any two of its characters on its own, which is that again: a table
- * of Japanese columns fitted every box down to 369 pixels, a heading of six
- * characters on six lines, in Chromium 150 and in WebKitGTK 2.52.4. So such a
- * run is held whole as a word is (`keep-all`, which changes no break in a
- * language written with spaces), and breaks where its punctuation lets it.
+ * it stacks before one has to break.
+ *
+ * A HEADING IN A LANGUAGE WRITTEN WITH NO SPACES IS HELD WHOLE. Such a language
+ * breaks between any two of its characters on its own, so a heading in one had
+ * a least of a character: a table of Japanese columns fitted every box down to
+ * 369 pixels, a heading of six characters on six lines, in Chromium 150 and in
+ * WebKitGTK 2.52.4. So a column's heading holds such a run whole (`keep-all`),
+ * and its column is never narrower than it. A value breaks where its language
+ * breaks, as under `auto`. Held whole, a sentence of Japanese in a value
+ * stacked a table whose columns fitted a box of 700 with the sentence on four
+ * lines; and WebKitGTK's `keep-all` also allows no break after 、 or 。, nor at a
+ * hyphen or a dash between letters, where Chromium's does, so a value's least
+ * was the engine's: "INV-0044" was 71 pixels there and 37 in Chromium. A
+ * heading of words joined by a hyphen is held whole in WebKitGTK, as 0.4.2's
+ * `nowrap` held it, and may break at the hyphen in Chromium.
  *
  * STACKED, A VALUE BREAKS WHERE IT MUST. Each has the box's width to itself,
  * under the label that names its column, and one with no break in it, a path
@@ -1179,6 +1188,10 @@
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell),
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
   overflow-wrap: break-word;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell,
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell :where(*) {
   word-break: keep-all;
 }
 
