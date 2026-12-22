@@ -2133,8 +2133,18 @@ table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `t
 fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
 as its own `ResizeObserver` last told its content box, less a scrollbar (its `clientWidth` at a
 first enhancement, before it has told one, which it does before the frame is drawn), both in layout
-pixels, so a zoom or a `scale()` around it moves neither. **And both unrounded**: compared as whole
-pixels, the table's `offsetWidth` against the box's `clientWidth`, a least of 609.15 was judged to
+pixels, so a zoom or a `scale()` around it moves neither. **A scrollbar the stack shows is room the
+box does not give**: with scrollbars that take room, a table stacked in a box that then scrolls down,
+under a `height`, or in a page only the stack makes scroll, is a table again only once its box is
+that scrollbar's width wider than its least (10 pixels in Chromium 150, 21 in WebKitGTK 2.52.4 with
+overlay scrolling off), and reached from a wider box it is a table at its least; `auto` turns so at
+`30rem` too, and an overlay scrollbar, WebKitGTK's own, takes none. Judged on the room it would have
+without that scrollbar, a stacked table would be laid out as a table to learn whether the scrollbar
+stays, a layout of the page per judgement in that band, so the band is said rather than measured
+away. `table-fit.spec.js` starts a browser that draws its scrollbars and holds the band to the
+scrollbar's width, and a table judged to fit to the room a scrollbar leaves.
+**And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
+`clientWidth`, a least of 609.15 was judged to
 fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
 pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
 since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's

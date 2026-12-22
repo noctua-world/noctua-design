@@ -14,7 +14,10 @@
 // inherits changes, as the page's zoom, the zoom it says on its root or a
 // `zoom` around it changes, as what the table holds changes, and not when a
 // page draws it again as it was, released before what it holds and enhanced
-// after it.
+// after it. And in a browser that draws its scrollbars, in the room a
+// scrollbar leaves: stacked under a `height`, it is a table again once its
+// box is that scrollbar's width wider than its least, and no sooner is
+// promised.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -1033,6 +1036,84 @@ test("its box is a stop while it scrolls either way, and only then", async ({ pa
   expect(free[1].role, "the stacked box was a stop with nothing to scroll").toBe(null);
   expect(capped[1].tall, "the cap scrolled nothing, so this asks nothing").toBe(true);
   expect(capped[1].role).toBe("region");
+});
+
+test("with scrollbars that take room, a stacked table is a table again once its box is a scrollbar wider than its least", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE ROOM IS THE BOX LESS A SCROLLBAR IT SHOWS. The runner hides every
+  // scrollbar, so a box is as wide inside whether it scrolls or not, as under
+  // overlay scrollbars, WebKitGTK's default; a window with classic scrollbars
+  // draws them, and so does the browser this test starts. A table stacked
+  // under a `height` scrolls down, and its scrollbar takes the room it is
+  // judged on, so it is a table again only once its box is that scrollbar's
+  // width wider than its least; reached from a wider box, where it scrolls
+  // nothing, it is a table at its least. `auto` turns so at `30rem`. Asked:
+  // whatever is judged holds what it claims in the room the scrollbar leaves;
+  // a pixel past its least and the scrollbar it is a table from either side;
+  // and under a `height` its table scrolls down as well, the scrollbar it then
+  // shows as a table is not counted as room.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    await open(page);
+    await helpers(page);
+    for (const height of ["medium", "short"]) {
+      const { bar, steps } = await page.evaluate(async (cap) => {
+        const { table, scroll, frames, width, least, read } = window.ndFit;
+        table.setAttribute("data-nd-height", cap);
+        await width(320);
+        await frames();
+        const style = getComputedStyle(scroll);
+        const borders = parseFloat(style.borderInlineStartWidth) + parseFloat(style.borderInlineEndWidth);
+        const bar = scroll.offsetWidth - scroll.clientWidth - borders;
+        await width(1280);
+        await frames();
+        const at = least();
+        const steps = [];
+        for (const [from, over] of [
+          [1280, 1],
+          [320, 1],
+          [1280, bar / 2],
+          [320, bar / 2],
+          [1280, bar + 1],
+          [320, bar + 1],
+          [1280, -1],
+          [320, -1],
+        ]) {
+          await width(from);
+          await frames();
+          await width(at + over);
+          await frames();
+          steps.push({ from, over, at: read() });
+        }
+        table.removeAttribute("data-nd-height");
+        await frames();
+        return { bar, steps };
+      }, height);
+      expect(bar, `${height}: the stacked box drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
+      for (const { from, over, at } of steps) {
+        const where = `${height}, from ${from} to ${over} over its least of ${at.least}, a scrollbar of ${bar}`;
+        holds(at, where);
+        if (over === bar + 1) expect(at.fit, `${where}: its columns fit what the scrollbar leaves`).toBe("table");
+        if (height === "medium" && from === 1280 && over === 1) {
+          expect(at.fit, `${where}: a table that scrolls nothing`).toBe("table");
+          expect(at.tall, `${where}: the table scrolled down, so this asks nothing`).toBe(false);
+        }
+        if (height === "short" && at.fit === "table") {
+          expect(at.tall, `${where}: the table scrolled nothing down, so this asks nothing`).toBe(true);
+        }
+      }
+      expect(
+        steps.some(({ at }) => at.fit === "table" && at.tall),
+        `${height}: no table scrolled down`,
+      ).toBe(height === "short");
+    }
+  } finally {
+    await browser.close();
+  }
 });
 
 test("a table drawn again as it was is not laid out again", async ({ page }) => {

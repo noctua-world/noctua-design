@@ -1758,6 +1758,15 @@ function judge(state, again = false) {
   // WebKitGTK at a zoom tells it up to a sixty-fourth of a pixel under its
   // layout, so there a box that close over the least may stack, and scroll
   // nothing.
+  //
+  // A SCROLLBAR THE STACK BRINGS IS NOT ROOM. Where scrollbars take room, a
+  // table stacked in a box that then scrolls down, under a `height` or in a
+  // page only the stack makes scroll, is judged on what that scrollbar leaves
+  // of the box, so it is a table again only once the box is the scrollbar's
+  // width wider than its least (10 pixels in Chromium 150, 21 in WebKitGTK
+  // 2.52.4 with overlay scrolling off), as `auto` is at `30rem`. Judged on the
+  // room it would have without it, it would be laid out as a table to learn
+  // whether the scrollbar stays, a layout of the page per judgement there.
   const room = fit.room ?? scroll.clientWidth;
   const now = fit.least <= room + READ ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above

@@ -287,7 +287,13 @@ doc = "Set when rows are hidden by a filter. Rows are hidden, never removed, so 
 
 [state.fit]
 attribute = "data-nd-fit"
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Absent with no script, where `fit` is `auto`."
+# A SCROLLBAR THE STACK BRINGS NARROWS THE BOX. The box is its content box,
+# which a scrollbar that takes room leaves out: the box's own under a
+# `height`, or the page's where only the stack makes it scroll. So a table
+# stacked there is a table again only once its box is that scrollbar's width
+# wider than its least, as `auto` is at `30rem`, and one reached from a wider
+# box is a table at its least. Overlay scrollbars take no room.
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. A scrollbar the stack brings narrows the box. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"
