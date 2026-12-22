@@ -540,7 +540,7 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
-  const [unchanged, changed] = await page.evaluate(async () => {
+  const [unchanged, changed, footed] = await page.evaluate(async () => {
     const { table, frame, frames, width, read } = window.ndFit;
     await width(600);
     const { releaseTables, enhanceTables } = await import("/assets/table.js");
@@ -563,12 +563,36 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
     const twice = await draw(() => {
       words.data = `${words.data} Holdings`;
     });
-    return [once, twice];
+    // AND ONE WITH A TOTAL IN ITS FOOT, which the script writes again at each
+    // enhancement: a value written as it was is no change to what it holds.
+    await draw(() => {
+      const foot = document.createElement("tfoot");
+      foot.className = "nd-table-section";
+      foot.setAttribute("role", "rowgroup");
+      const row = table.querySelector("tbody .nd-table-row").cloneNode(true);
+      const cells = [...row.children];
+      cells[0].querySelector(".nd-table-heading-words").textContent = "Total";
+      for (const cell of cells.slice(1)) {
+        cell.querySelector(".nd-table-value").textContent = "";
+        cell.removeAttribute("data-nd-sort-value");
+      }
+      const amount = row.querySelector('[data-nd-column="amount"]');
+      amount.setAttribute("data-nd-aggregate", "sum");
+      amount.querySelector(".nd-table-value").textContent = "R$ 0,00";
+      foot.append(row);
+      table.append(foot);
+    });
+    const total = table.querySelector('tfoot [data-nd-column="amount"] .nd-table-value').textContent;
+    const footed = await draw(() => {});
+    return [once, twice, { ...footed, total }];
   });
   holds(unchanged.at, "drawn again as it was");
   holds(changed.at, "drawn again with a word changed");
+  holds(footed.at, "drawn again as it was, with a total");
   expect(unchanged.writes, "the table was laid out at its least again").toEqual([]);
   expect(changed.writes, "a changed table kept what it measured before").toContain("style");
+  expect(footed.total, "the total was not counted, so this asks nothing").not.toBe("R$ 0,00");
+  expect(footed.writes, "a table with a total was laid out at its least again").toEqual([]);
 });
 
 test("with the script blocked, a fit table is an auto table", async ({ browser }) => {

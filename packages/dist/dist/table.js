@@ -814,7 +814,14 @@ function recount(state) {
       .join(tail?.[1] ?? ".")
       .split("\u0000")
       .join(digits.replace(/[\d]/g, "").replace(/[\s]/g, "").replace(tail?.[1] ?? "", "") || ",");
-    value.textContent = found ? shape.replace(found[0].trimEnd(), written) : written;
+    const next = found ? shape.replace(found[0].trimEnd(), written) : written;
+    // A `fit` TABLE'S TOTAL IS WRITTEN ONLY WHERE IT READS OTHERWISE. Its
+    // contents are watched (`wireFit`), and a total written again as it was is
+    // a change to them there: enhancement counts the foot twice, so a table with
+    // a total was laid out at its least on every draw, unchanged or not. Every
+    // other table's is written each time, as 0.4.2 wrote it.
+    const same = value.childNodes.length === 1 && value.firstChild.nodeType === Node.TEXT_NODE && value.firstChild.data === next;
+    if (state.fit === undefined || !same) value.textContent = next;
   }
 
   if (!state.summary) return;
