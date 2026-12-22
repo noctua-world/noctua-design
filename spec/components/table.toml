@@ -116,6 +116,13 @@ doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and
 # while the table is released, between `releaseTables` and `enhanceTables`,
 # where the table is not its copy and is measured again. The three READMEs
 # say so beside `releaseX`.
+#
+# A PAGE'S OWN `ResizeObserver` AROUND IT IS TOLD OF A TURN. The verdict is
+# written where the table's box is heard, before the frame is drawn, and it
+# resizes every box around the table there, so an observer a page keeps on
+# one of them is told "ResizeObserver loop completed with undelivered
+# notifications" on the window, at most once a turn of the verdict, in
+# Chromium and WebKitGTK alike. An `auto` table tells none.
 [prop.fit]
 type = "bool"
 default = "false"

@@ -315,10 +315,16 @@ function enhance(table, binding, kept = null) {
   // WebKitGTK 2.52.4 alike, and a page that counts its errors counts it. So
   // where `judge` writes, the box stops being heard for the rest of the frame
   // and is heard again from the next, which tells its size then as a new
-  // observation does (`option-list.js` does the same). A page's own observer
-  // on a box the verdict resizes is still told in WebKitGTK: two such errors
-  // over a box animated from 1280 to 320 and back with a second observer on
-  // it, and none in Chromium.
+  // observation does (`option-list.js` does the same). THAT COVERS THIS BOX
+  // ALONE. The verdict resizes every box around the table as well, inside
+  // this delivery, and a page's own observer on one of them is told so, at a
+  // turn of the verdict, in both engines: with one on the page's body, five
+  // over seven turns in Chromium 150 and seven in WebKitGTK 2.52.4, where an
+  // `auto` table told none; with one on a box the page sizes around the
+  // table, none in Chromium and seven in WebKitGTK. Written after the
+  // delivery, a verdict would be drawn a frame late at every turn, a table
+  // that does not fit scrolling sideways for that frame, so this is said
+  // (AGENTS.md, Tables) rather than paid for.
   const box = scroll ?? table;
   const watch = new ResizeObserver((entries) => {
     const { fit } = state;

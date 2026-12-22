@@ -2238,7 +2238,16 @@ width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard
 again until the next frame, since the verdict changes the box's height inside the delivery that
-heard it, and the window would hear an undelivered notification. **A table drawn again as it was keeps
+heard it, and the window would hear an undelivered notification. **That covers its own box alone**:
+the verdict resizes every box around the table inside that delivery, so a page's own observer on
+one of them is told so (`ResizeObserver loop completed with undelivered notifications` on the
+window) at a turn of the verdict, at most once a turn, in Chromium 150 and WebKitGTK 2.52.4 alike:
+with one on the page's body, five over seven turns in Chromium and seven in WebKitGTK, and on a box
+the page sizes around the table, none in Chromium and seven in WebKitGTK. An `auto` table tells
+none, as in 0.4.2. Written after the delivery, the verdict would be drawn a frame late at every
+turn, a table that does not fit scrolling sideways for that frame, so the limit is said rather than
+paid for, and `table-fit.spec.js` holds it to at most one a turn, none while the verdict holds and
+none around `auto`. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at

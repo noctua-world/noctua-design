@@ -26,7 +26,9 @@
 // that scrollbar's width wider than its least, from either side, and drawn
 // again as it was it is not drawn as a table to learn it again; a box a page
 // narrows for a frame and gives back is taken for no scrollbar where none
-// takes room, and for no more than two where they do.
+// takes room, and for no more than two where they do. A page's own observer
+// around it is told of a turn of its verdict at most once a turn, and of
+// nothing while the verdict holds or around `auto`.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -333,6 +335,73 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   );
   expect(wrong, "a frame judged on a box it no longer had").toEqual([]);
   expect(new Set(samples.map((at) => at.fit)).size, "the animation turned it neither way").toBe(2);
+});
+
+test("a page's own observer around it is told of a turn of its verdict, at most once a turn, and never around auto", async ({
+  page,
+}) => {
+  // A VERDICT RESIZES EVERY BOX AROUND THE TABLE, inside the delivery its own
+  // box is heard in, and an engine tells the window of an observation it could
+  // not deliver there ("ResizeObserver loop completed with undelivered
+  // notifications"). The table's own box stops being heard for that frame,
+  // which covers that box alone: an observer a page keeps on an element the
+  // verdict resizes, its body here, is told so at a turn, in Chromium 150 as
+  // in WebKitGTK 2.52.4, where an earlier account said WebKitGTK alone and on
+  // the table's own box. Written after the delivery, a verdict would be drawn
+  // a frame late at every turn, so the limit is said instead. Asked: around a
+  // `fit` table, at most one a turn and none while its verdict holds, and
+  // around an `auto` table, as in 0.4.2, none.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  const runs = await page.evaluate(async () => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const errors = [];
+    window.addEventListener("error", (event) => errors.push(event.message));
+    const own = new ResizeObserver(() => {});
+    own.observe(document.body);
+    const drive = async (name, widths) => {
+      const table = document.querySelector(`[data-nd-table="${name}"]`);
+      const frame = table.closest(".nd-table-frame");
+      frame.style.setProperty("max-inline-size", "none");
+      frame.style.setProperty("flex", "none");
+      frame.style.setProperty("inline-size", `${widths[0]}px`);
+      await frames();
+      await frames();
+      // Each verdict written is a turn: the script writes only one that changes.
+      let turned = 0;
+      const turns = new MutationObserver((records) => {
+        turned += records.length;
+      });
+      turns.observe(table, { attributes: true, attributeFilter: ["data-nd-fit"] });
+      errors.length = 0;
+      for (const px of widths.slice(1)) {
+        frame.style.setProperty("inline-size", `${px}px`);
+        await frames();
+      }
+      await frames();
+      turned += turns.takeRecords().length;
+      turns.disconnect();
+      return { name, widths, turned, heard: [...errors] };
+    };
+    const out = [
+      await drive("invoices-fit", [1280, 400, 1280, 400, 1280]),
+      await drive("invoices-fit", [1280, 1000, 1280, 900, 1280]),
+      await drive("invoices", [1280, 400, 1280, 400, 1280]),
+    ];
+    own.disconnect();
+    return out;
+  });
+  const [turning, holding, auto] = runs;
+  expect(turning.turned, "the widths turned it neither way, so this asks nothing").toBe(4);
+  expect(turning.heard.length, "the window was told more than once a turn").toBeLessThanOrEqual(turning.turned);
+  expect(
+    turning.heard.length,
+    "the window was told of no turn: the limit `table.js` and AGENTS.md say is no longer the engine's, so say so",
+  ).toBeGreaterThan(0);
+  for (const message of turning.heard) expect(message).toContain("ResizeObserver loop");
+  expect(holding.turned, "the widths turned it, so this asks nothing").toBe(0);
+  expect(holding.heard, "told while its verdict held").toEqual([]);
+  expect(auto.heard, "told around an `auto` table, as 0.4.2 never was").toEqual([]);
 });
 
 /**
