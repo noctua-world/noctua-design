@@ -11,13 +11,14 @@
 // 1280 pixels, a pixel either side of its least and a sixty-fourth of one
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, where it is laid out at its least on
-// none of them, as a face arrives late, as the font it inherits changes, as
-// the page's zoom, the zoom it says on its root or a `zoom` around it
-// changes, as what the table holds changes, and not when a page draws it
-// again as it was, released before what it holds and enhanced after it. And
-// in a browser that draws its scrollbars, in the room a scrollbar leaves:
-// stacked under a `height`, it is a table again once its box is that
-// scrollbar's width wider than its least, and no sooner is promised.
+// none of them, as a face arrives late, enhanced as it starts loading or
+// while it loads, as the font it inherits changes, as the page's zoom, the
+// zoom it says on its root or a `zoom` around it changes, as what the table
+// holds changes, and not when a page draws it again as it was, released
+// before what it holds and enhanced after it. And in a browser that draws its
+// scrollbars, in the room a scrollbar leaves: stacked under a `height`, it is
+// a table again once its box is that scrollbar's width wider than its least,
+// and no sooner is promised.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -321,8 +322,20 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   expect(new Set(samples.map((at) => at.fit)).size, "the animation turned it neither way").toBe(2);
 });
 
+/**
+ * When a table is enhanced, against the face its words are drawn in: as the
+ * face starts loading, the face named for a table its enhancement lays out;
+ * and while it loads, as a page that draws a region again does while its
+ * faces are still coming, where the face started loading, and the document
+ * said so, before the table could hear it. Only the document's `status` says
+ * it then: with it not read, the table kept the least it measured in the face
+ * before, and stayed a table of 587 pixels at its least in a box of 566, which
+ * scrolled sideways, and nothing else in this file saw it.
+ */
+const ENHANCED = ["as the face starts loading", "while the face loads"];
+
 // The page is told a face has loaded as each engine tells it (`faces.js`).
-for (const [told, engine] of Object.entries(TOLD)) test(`a face that arrives late is measured again, ${told}`, async ({ page }) => {
+for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) test(`a face that arrives late is measured again, enhanced ${when}, ${told}`, async ({ page }) => {
   // THE SAME WORDS AT ANOTHER WIDTH, and the box does not move for it. The face
   // is held back until the table has been judged in the one before it.
   if (engine) await page.addInitScript(engine);
@@ -361,20 +374,41 @@ for (const [told, engine] of Object.entries(TOLD)) test(`a face that arrives lat
   });
   expect(after, "the face that arrives late is no wider, so this asks nothing").toBeGreaterThan(before + 2);
   const box = Math.round((before + after) / 2);
-  const judged = await page.evaluate(async (px) => {
-    const { table, frame, frames, width } = window.ndFit;
-    await width(px);
-    const late = new FontFace("NdProbeLate", 'url("/nd-probe-late.woff2")'); // allow-literal: a face the test holds back, which no token names
-    document.fonts.add(late);
-    const { releaseTables, enhanceTables } = await import("/assets/table.js");
-    releaseTables(frame);
-    // Drawn in the late face, with the face it has now standing in for it.
-    table.style.setProperty("font-family", `"NdProbeLate", ${getComputedStyle(table).fontFamily}`);
-    enhanceTables(frame);
-    await frames();
-    return { fit: table.getAttribute("data-nd-fit"), status: late.status };
-  }, box);
+  const judged = await page.evaluate(
+    async ([px, loading]) => {
+      const { table, frame, frames, width } = window.ndFit;
+      await width(px);
+      const late = new FontFace("NdProbeLate", 'url("/nd-probe-late.woff2")'); // allow-literal: a face the test holds back, which no token names
+      document.fonts.add(late);
+      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      releaseTables(frame);
+      // Drawn in the late face, with the face it has now standing in for it.
+      table.style.setProperty("font-family", `"NdProbeLate", ${getComputedStyle(table).fontFamily}`);
+      // Released, it starts the face loading as it is laid out, and the
+      // document says so a frame later, to no table.
+      let said = false;
+      if (loading) {
+        document.fonts.addEventListener("loading", () => {
+          said = true;
+        });
+        table.getBoundingClientRect();
+        await frames();
+      }
+      const before = { said, status: document.fonts.status, late: late.status };
+      enhanceTables(frame);
+      await frames();
+      return { fit: table.getAttribute("data-nd-fit"), status: late.status, before };
+    },
+    [box, when === "while the face loads"],
+  );
   expect(judged.status, "the face arrived before the table was judged").not.toBe("loaded");
+  if (when === "while the face loads") {
+    expect(judged.before, "the face was not loading, and said so, before the table was enhanced").toEqual({
+      said: true,
+      status: "loading",
+      late: "loading",
+    });
+  }
   expect(judged.fit, `its least in the face it has fits a box of ${box}`).toBe("table");
   arrive();
   await page.evaluate(async () => {
