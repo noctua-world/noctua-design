@@ -1153,27 +1153,95 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
 });
 
 test("with the script blocked, a fit table is an auto table", async ({ browser }) => {
-  for (const width of [390, 1280]) {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
-    const page = await context.newPage();
-    await page.goto(url(PAGE.tables));
-    await showParts(page);
-    const [fit, auto] = await page.locator(FIT).evaluate((table) => {
-      const read = () =>
-        [table, ...table.querySelectorAll("*")].map((part) => {
-          const style = getComputedStyle(part);
-          const box = part.getBoundingClientRect();
-          return [style.display, style.position, style.whiteSpace, style.overflowWrap, box.width, box.height].join(" ");
-        });
-      const fit = read();
-      table.setAttribute("data-nd-layout", "auto");
-      const auto = read();
-      table.setAttribute("data-nd-layout", "fit");
-      return [fit, auto];
-    });
-    expect(fit, `at ${width}`).toEqual(auto);
-    await context.close();
+  // EVERY TWIN, EVERY LONGHAND, EVERY PLACE. With no script `fit` is `auto`
+  // because each of `auto`'s rules, stacked and in its query, names `fit`
+  // beside it at its weight. A twin taken out of a rule that moves no box, the
+  // query's `text-align: end`, or that this table's density and rules do not
+  // reach, its compact padding, drew a column of amounts at the start, or
+  // default padding where `auto` draws compact, in a test that read four
+  // longhands and each part's size on the table as drawn. So every longhand
+  // but a colour, and where each part stands in its frame, is read as `fit`
+  // and as `auto`, as drawn and then under every density and every rule, with
+  // a column at the centre, one at the end and one pinned, each of which a
+  // twin of its own lays out; either side of the query's `30rem`.
+  test.setTimeout(120_000);
+  const displays = new Set();
+  for (const locale of OFFERED) {
+    for (const width of [390, 600, 1280]) {
+      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      await page.goto(url(PAGE.tables, locale));
+      await showParts(page);
+      await page.evaluate(() => document.fonts.ready);
+      const seen = await page.locator(FIT).evaluate((table) => {
+        const frame = table.closest(".nd-table-frame");
+        const names = [...getComputedStyle(document.documentElement)].filter(
+          (name) =>
+            !name.startsWith("--") &&
+            !/color|shadow|^fill$|^stroke$|^background-image$|^border-image-source$|^filter$/.test(name),
+        );
+        const read = () => {
+          const corner = frame.getBoundingClientRect();
+          return [frame, ...frame.querySelectorAll("*")].map((part) => {
+            const style = getComputedStyle(part);
+            const box = part.getBoundingClientRect();
+            return [
+              `${part.localName}.${part.getAttribute("class") ?? ""}`,
+              [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                .map((length) => Math.round(length * 1000) / 1000)
+                .join(","),
+              names.map((name) => style.getPropertyValue(name)),
+            ];
+          });
+        };
+        const differences = [];
+        let parts = 0;
+        const compare = (where) => {
+          const fit = read();
+          table.setAttribute("data-nd-layout", "auto");
+          const auto = read();
+          table.setAttribute("data-nd-layout", "fit");
+          parts += fit.length;
+          fit.forEach(([part, box, values], index) => {
+            const [, then, before] = auto[index];
+            const moved = names.flatMap((name, at) =>
+              values[at] === before[at] ? [] : [`${name}: ${values[at]}, auto ${before[at]}`],
+            );
+            if (box !== then || moved.length > 0) {
+              differences.push(`${where}: ${part} at ${box}, auto at ${then}; ${moved.slice(0, 4).join("; ")}`);
+            }
+          });
+        };
+        compare("as drawn");
+        // A column at each alignment the query gives back, and one pinned, as
+        // `dist/table.js` marks a pinned column's cells.
+        const cells = (column) =>
+          table.querySelectorAll(`:is(.nd-table-cell, .nd-table-header-cell)[data-nd-column="${column}"]`);
+        for (const cell of cells("client")) cell.setAttribute("data-nd-align", "center");
+        for (const cell of cells("due")) cell.setAttribute("data-nd-align", "end");
+        for (const cell of cells("invoice")) cell.classList.add("nd-table-pinned");
+        const aligned = ["start", "center", "end", "numeric"].map(
+          (align) => table.querySelectorAll(`tbody [data-nd-align="${align}"]`).length > 0,
+        );
+        for (const density of ["default", "compact", "comfortable"]) {
+          for (const rules of ["rows", "columns", "grid", "none"]) {
+            table.setAttribute("data-nd-density", density);
+            table.setAttribute("data-nd-rules", rules);
+            compare(`${density}, ${rules}`);
+          }
+        }
+        return { differences, parts, names: names.length, aligned, display: getComputedStyle(table).display };
+      });
+      expect(seen.differences.slice(0, 12), `${locale}, at ${width}`).toEqual([]);
+      expect(seen.names, "the longhands read").toBeGreaterThan(200);
+      expect(seen.parts, "the parts read").toBeGreaterThan(1000);
+      expect(seen.aligned, "a column at each alignment").toEqual([true, true, true, true]);
+      displays.add(seen.display);
+      await context.close();
+    }
   }
+  // Either side of the query: stacked, and a table.
+  expect([...displays].sort(), "the widths reached one side of the query").toEqual(["block", "table"]);
 });
 
 /** 0.4.2's table band. */
