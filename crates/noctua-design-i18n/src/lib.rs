@@ -21549,7 +21549,7 @@ impl Locale {
                     "Which of the colour system's tones the cell is painted from, named rather than chosen from a closed list: `overdue`, `shipped`, `degraded`. A name no family declares fails the build. **Never the only signal** (`NOCTUA.md §8.8.6`)."
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps every value."
+                    "What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps `nowrap` too."
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "How many columns this cell covers. It renders as a real `colspan`, which is what a screen reader counts and what the layout is built from. Text rather than a number, like every prop that crosses the two languages."
@@ -21640,7 +21640,7 @@ impl Locale {
                     "Which of the colour system's tones the heading is painted from. The palette declares 352 semantic families, and a name none of them declares fails the build. Without it no attribute is written."
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column. Under `fit`, `nowrap` wraps at its words."
+                    "What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column. Under `fit`, a column's `nowrap` heading wraps at its words."
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "How many columns this heading covers. It writes the real `colspan`, and it needs `scope = \"colgroup\"` beside it so the span is stated in the markup."
@@ -29443,7 +29443,7 @@ impl Locale {
                     "De qual tom do sistema de cores a célula é pintada, nomeado em vez de escolhido numa lista fechada: `overdue`, `shipped`, `degraded`. Um nome que nenhuma família declara falha no build. **Nunca o único sinal** (`NOCTUA.md §8.8.6`)."
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "O que um valor longo faz. `wrap` é o padrão. `nowrap` serve a um valor que não significa nada quebrado, como data ou código. `truncate` corta com reticências e **mantém o valor inteiro na marcação**. Uma tabela `fit` empilhada quebra todo valor."
+                    "O que um valor longo faz. `wrap` é o padrão. `nowrap` serve a um valor que não significa nada quebrado, como data ou código. `truncate` corta com reticências e **mantém o valor inteiro na marcação**. Empilhada em `fit`, quebra até em `nowrap`."
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "Quantas colunas esta célula cobre. Renderiza como um `colspan` de verdade, que é o que o leitor de tela conta e do que o layout é feito. Texto em vez de número, como toda prop que atravessa as duas linguagens."
@@ -29534,7 +29534,7 @@ impl Locale {
                     "De qual tom do sistema de cores o cabeçalho é pintado. A paleta declara 352 famílias semânticas, e um nome que nenhuma delas declara quebra o build. Sem ele nenhum atributo é escrito."
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "O que um cabeçalho longo faz. `nowrap` por padrão, o oposto do padrão de uma célula, então o cabeçalho fica com uma linha de altura. Use `wrap` para um cabeçalho longo sobre uma coluna estreita. Em `fit`, `nowrap` quebra entre palavras."
+                    "O que um cabeçalho longo faz. `nowrap` por padrão, o oposto do padrão de uma célula, então o cabeçalho fica com uma linha de altura. Use `wrap` para um cabeçalho longo sobre uma coluna estreita. Em `fit`, o `nowrap` de coluna quebra entre palavras."
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "Quantas colunas este cabeçalho cobre. Escreve o `colspan` real, e precisa de `scope = \"colgroup\"` ao lado para que a extensão fique declarada na marcação."
@@ -37519,7 +37519,7 @@ impl Locale {
                     "⟦Whiich oof thee cooloouur systeem's toonees thee ceell iis paaiinteed froom, naameed raatheer thaan chooseen froom aa clooseed liist: `ooveerduuee`, `shiippeed`, `deegraadeed`. AA naamee noo faamiily deeclaarees faaiils thee buuiild. **Neeveer thee oonly siignaal** (`NOOCTUUAA.md §8.8.6`).⟧"
                 }
                 Key::ComponentTableCellPropWrapDoc => {
-                    "⟦Whaat aa loong vaaluuee dooees. `wraap` iis thee deefaauult. `noowraap` suuiits aa vaaluuee thaat meeaans noothiing brookeen, suuch aas aa daatee oor aa coodee. `truuncaatee` cuuts iit wiith aan eelliipsiis aand **keeeeps thee whoolee vaaluuee iin thee maarkuup**. AA staackeed `fiit` taablee wraaps eeveery vaaluuee.⟧"
+                    "⟦Whaat aa loong vaaluuee dooees. `wraap` iis thee deefaauult. `noowraap` suuiits aa vaaluuee thaat meeaans noothiing brookeen, suuch aas aa daatee oor aa coodee. `truuncaatee` cuuts iit wiith aan eelliipsiis aand **keeeeps thee whoolee vaaluuee iin thee maarkuup**. AA staackeed `fiit` taablee wraaps `noowraap` toooo.⟧"
                 }
                 Key::ComponentTableCellPropSpanDoc => {
                     "⟦Hoow maany cooluumns thiis ceell cooveers. IIt reendeers aas aa reeaal `coolspaan`, whiich iis whaat aa screeeen reeaadeer coouunts aand whaat thee laayoouut iis buuiilt froom. Teext raatheer thaan aa nuumbeer, liikee eeveery proop thaat croossees thee twoo laanguuaagees.⟧"
@@ -37610,7 +37610,7 @@ impl Locale {
                     "⟦Whiich oof thee cooloouur systeem's toonees thee heeaadiing iis paaiinteed froom. Thee paaleettee deeclaarees 352 seemaantiic faamiiliiees, aand aa naamee noonee oof theem deeclaarees faaiils thee buuiild. Wiithoouut iit noo aattriibuutee iis wriitteen.⟧"
                 }
                 Key::ComponentTableHeaderCellPropWrapDoc => {
-                    "⟦Whaat aa loong heeaadiing dooees. `noowraap` by deefaauult, thee ooppoosiitee oof aa ceell's deefaauult, soo thee heeaad staays oonee liinee taall. UUsee `wraap` foor aa loong heeaadiing ooveer aa naarroow cooluumn. UUndeer `fiit`, `noowraap` wraaps aat iits woords.⟧"
+                    "⟦Whaat aa loong heeaadiing dooees. `noowraap` by deefaauult, thee ooppoosiitee oof aa ceell's deefaauult, soo thee heeaad staays oonee liinee taall. UUsee `wraap` foor aa loong heeaadiing ooveer aa naarroow cooluumn. UUndeer `fiit`, aa cooluumn's `noowraap` heeaadiing wraaps aat iits woords.⟧"
                 }
                 Key::ComponentTableHeaderCellPropSpanDoc => {
                     "⟦Hoow maany cooluumns thiis heeaadiing cooveers. IIt wriitees thee reeaal `coolspaan`, aand iit neeeeds `scoopee = \"coolgroouup\"` beesiidee iit soo thee spaan iis staateed iin thee maarkuup.⟧"

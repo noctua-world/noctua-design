@@ -16,7 +16,7 @@ export interface TableCellProps {
   align?: TableCellAlign;
   /** Which of the colour system's tones the cell is painted from, named rather than chosen from a closed list: `overdue`, `shipped`, `degraded`. A name no family declares fails the build. **Never the only signal** (`NOCTUA.md §8.8.6`). */
   tone?: string;
-  /** What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps every value. */
+  /** What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps `nowrap` too. */
   wrap?: TableCellWrap;
   /** How many columns this cell covers. It renders as a real `colspan`, which is what a screen reader counts and what the layout is built from. Text rather than a number, like every prop that crosses the two languages. */
   span?: string;

@@ -20,7 +20,7 @@ export interface TableHeaderCellProps {
   align?: TableHeaderCellAlign;
   /** Which of the colour system's tones the heading is painted from. The palette declares 352 semantic families, and a name none of them declares fails the build. Without it no attribute is written. */
   tone?: string;
-  /** What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column. Under `fit`, `nowrap` wraps at its words. */
+  /** What a long heading does. `nowrap` by default, the opposite of a cell's default, so the head stays one line tall. Use `wrap` for a long heading over a narrow column. Under `fit`, a column's `nowrap` heading wraps at its words. */
   wrap?: TableHeaderCellWrap;
   /** How many columns this heading covers. It writes the real `colspan`, and it needs `scope = "colgroup"` beside it so the span is stated in the markup. */
   span?: string;

@@ -617,6 +617,81 @@ test("a value of sentences written with no spaces breaks where its language does
   expect(Math.min(...steps[1][1].lines), "at 700 the sentences fitted on one line, so this asks nothing").toBeGreaterThan(1);
 });
 
+test("stacked, a nowrap value wraps and a truncate value keeps its cut; a table, a row's heading keeps its nowrap", async ({
+  page,
+}) => {
+  // WHAT `wrap` SAYS UNDER `fit`, as the docs of a cell and of a heading say
+  // it. Stacked, a value has the box's width to itself and a `nowrap` one
+  // wraps, but a `truncate` one keeps its cut, the whole value still in the
+  // markup. While it is a table, only a column's `nowrap` heading wraps at its
+  // words: a row's heading is a value, and keeps its `nowrap`.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, width, frames, read } = window.ndFit;
+    const rows = [...table.querySelectorAll("tbody .nd-table-row")];
+    const cut = rows[0].querySelector('[data-nd-column="client"]');
+    const kept = rows[1].querySelector('[data-nd-column="client"]');
+    const named = rows[2].querySelector('.nd-table-header-cell[scope="row"]');
+    cut.setAttribute("data-nd-wrap", "truncate");
+    cut.querySelector(".nd-table-value").textContent = "Aurora Holdings International Trading Company of the Southern Hemisphere";
+    kept.setAttribute("data-nd-wrap", "nowrap");
+    kept.querySelector(".nd-table-value").textContent = "Bracken Mill Cooperative Society of the Northern Valleys";
+    named.setAttribute("data-nd-wrap", "nowrap");
+    named.querySelector(".nd-table-heading-words").textContent = "Northern regional invoice";
+    await frames();
+    // The lines its words are drawn on, read off its text alone: a range
+    // over an element counts the boxes in it as well, whose tops are not a
+    // line's.
+    const lines = (part) => {
+      const tops = new Set();
+      const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+      }
+      return tops.size;
+    };
+    const look = () => {
+      const value = cut.querySelector(".nd-table-value");
+      return {
+        ...read(),
+        cut: {
+          lines: lines(value),
+          white: getComputedStyle(value).whiteSpace,
+          ellipsis: getComputedStyle(value).textOverflow,
+          hidden: value.scrollWidth > value.clientWidth,
+          whole: value.textContent.endsWith("Southern Hemisphere"),
+        },
+        kept: { lines: lines(kept.querySelector(".nd-table-value")), white: getComputedStyle(kept).whiteSpace },
+        named: { lines: lines(named), white: getComputedStyle(named).whiteSpace },
+      };
+    };
+    await width(1280);
+    const wide = look();
+    await width(320);
+    const narrow = look();
+    return { wide, narrow };
+  });
+  const { wide, narrow } = steps;
+  expect(wide.fit, `a least of ${wide.least}, so this asks nothing of a table`).toBe("table");
+  expect(wide.wide, "a table judged to fit scrolls sideways").toBe(false);
+  expect(wide.named, "a row's nowrap heading, while it is a table").toEqual({ lines: 1, white: "nowrap" });
+  expect(narrow.fit).toBe("stack");
+  expect(narrow.wide, "a stacked table scrolls sideways").toBe(false);
+  expect(narrow.kept.white, "a nowrap value, stacked").toBe("normal");
+  expect(narrow.kept.lines, "a nowrap value, stacked, kept to its line").toBeGreaterThan(1);
+  expect(narrow.cut, "a truncate value, stacked").toEqual({
+    lines: 1,
+    white: "nowrap",
+    ellipsis: "ellipsis",
+    hidden: true,
+    whole: true,
+  });
+});
+
 test("asked to fit and judged a table, every heading sits over its own column, a pinned one too", async ({ page }) => {
   // A PINNED HEADING WITH A RESIZE HANDLE IS `relative`, to place its handle,
   // at a weight over the pin's `sticky`, so its pin read as an offset: under
