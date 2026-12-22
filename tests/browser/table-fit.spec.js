@@ -11,8 +11,8 @@
 // 1280 pixels, a pixel either side of its least and a sixty-fourth of one
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, as a face arrives late, as the font it
-// inherits changes, as what the table holds changes, and not when a page
-// draws it again as it was.
+// inherits changes, as the page's zoom or a `zoom` around it changes, as what
+// the table holds changes, and not when a page draws it again as it was.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -511,6 +511,86 @@ test("a zoom that moves its least is measured again, as WebKitGTK zooms", async 
   await cdp.send("Emulation.clearDeviceMetricsOverride");
   for (const [where, at] of steps) holds(at, where);
   expect(steps.map(([, at]) => at.fit)).toEqual(["table", "stack", "table", "stack"]);
+});
+
+test("a CSS zoom around it that moves its least is measured again, as WebKitGTK lays words out at it", async ({
+  page,
+}) => {
+  // A `zoom` ON AN ELEMENT AROUND THE TABLE, as a page's own setting for the
+  // size of what it draws gives one. WebKitGTK lays words out at it as at a
+  // page's zoom: under a `zoom` of 0.8 on the page's body the docs example's
+  // least went from 544 pixels to 586 in 2.52.4, where Chromium 150's moved
+  // 0.2, and measured again only as something in it changed, the table stayed
+  // a table in a box of 560 and scrolled 25 pixels sideways. Such a zoom
+  // changes no font, no `devicePixelRatio` and nothing in the table. So it is
+  // played as WebKitGTK plays it, a zoom on the table's frame with words that
+  // take another width under it, which capitals given only with the zoom
+  // stand in for; and alone, where Chromium draws the same words and the
+  // table, its box heard, is measured again all the same.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, frame, frames, width, read } = window.ndFit;
+    const style = document.createElement("style");
+    style.textContent = ".nd-probe-zoom { zoom: 0.8; } .nd-probe-zoomed { zoom: 0.8; text-transform: uppercase; }";
+    document.head.append(style);
+    // Its least in the pixels its box gives it room in, which the zoom does
+    // not scale, with the frame zoomed or not.
+    const laid = (zoomed) => {
+      if (zoomed) frame.classList.add(zoomed);
+      const judged = table.getAttribute("data-nd-fit");
+      const before = table.getAttribute("style");
+      table.setAttribute("data-nd-fit", "table");
+      table.style.setProperty("inline-size", "min-content", "important");
+      const least = Number.parseFloat(getComputedStyle(table).inlineSize);
+      if (before === null) table.removeAttribute("style");
+      else table.setAttribute("style", before);
+      table.setAttribute("data-nd-fit", judged);
+      if (zoomed) frame.classList.remove(zoomed);
+      return least;
+    };
+    const before = laid(null);
+    const after = laid("nd-probe-zoomed");
+    const box = Math.round((before + after) / 2);
+    await width(box);
+    const out = [["at a zoom of 1", read()]];
+    // THE ZOOM ALONE, its box heard: a pixel wider, so it is heard in any
+    // engine. Its least is laid out again, which writes `inline-size` on it.
+    const writes = [];
+    const watch = new MutationObserver((records) => writes.push(...records.map((record) => record.attributeName)));
+    watch.observe(table, { attributes: true, attributeFilter: ["style"] });
+    frame.classList.add("nd-probe-zoom");
+    await width(box + 1);
+    writes.push(...watch.takeRecords().map((record) => record.attributeName));
+    watch.disconnect();
+    out.push(["a zoom of 0.8 alone", read()]);
+    frame.classList.remove("nd-probe-zoom");
+    await width(box);
+    out.push(["back to 1", read()]);
+    frame.classList.add("nd-probe-zoomed");
+    await frames();
+    out.push(["zoomed to 0.8 while it is enhanced", read()]);
+    frame.classList.remove("nd-probe-zoomed");
+    await frames();
+    out.push(["back to 1 again", read()]);
+    // ZOOMED WHILE IT IS RELEASED, as a page that draws a region again may be:
+    // the least it kept was measured at another zoom.
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    frame.classList.add("nd-probe-zoomed");
+    enhanceTables(frame);
+    await frames();
+    out.push(["released at 1 and drawn again at 0.8", read()]);
+    frame.classList.remove("nd-probe-zoomed");
+    style.remove();
+    return { before, after, alone: writes, out };
+  });
+  expect(steps.after, "the words are no wider under the zoom, so this asks nothing").toBeGreaterThan(steps.before + 2);
+  expect(steps.alone, "a zoom around it, its box heard, was not measured again").toContain("style");
+  for (const [where, at] of steps.out) holds(at, where);
+  expect(steps.out.map(([, at]) => at.fit)).toEqual(["table", "table", "table", "stack", "table", "stack"]);
+  expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
 });
 
 test("what a table holds changing is measured again, and stacked a value breaks where it must", async ({ page }) => {

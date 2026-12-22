@@ -2156,7 +2156,15 @@ resizes the box, and where the box is heard its font is compared, a style read t
 out, and the least laid out again only where it differs. The font is read as longhands, since
 Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
 figures. A font changed that resizes no box and loads no face is measured the next time its box is
-heard or it is drawn again. The box's
+heard or it is drawn again. And as a CSS `zoom` on an element around it changes, which WebKitGTK
+lays words out at as at a page's zoom (under a `zoom` of 0.8 on the page's body the docs example's
+least went from 544 to 586 in 2.52.4, where Chromium 150's moved 0.2, and the table stayed a table
+in a box of 560 and scrolled 25 pixels sideways): such a zoom resizes a box as tall as the table,
+by a fraction of a pixel in Chromium, and where the box is heard its zoom is compared beside its
+font, its width as drawn over its width laid out, read from the layout the observer was told from.
+So a transform around it that changes measures it again as well, needlessly, where its box is next
+heard; and a zoom that resizes no box, a box of a fixed width and height, is measured the next time
+its box is heard or it is drawn again. The box's
 width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard
@@ -2167,7 +2175,8 @@ what it measured**: a page that draws a region again releases and enhances every
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in and
 at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
 first tells its width (judged on the box's `clientWidth`, which is rounded, a box within half a
-pixel of its least was judged the other way and back on every draw).
+pixel of its least was judged the other way and back on every draw), and its zoom around it is
+compared there.
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
 place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what it
 holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a

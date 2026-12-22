@@ -164,8 +164,8 @@ export function releaseTables(root = document) {
     // that arrived since, or a font the page changed, is one it was not.
     const fit = state?.fit;
     if (fit && fit.least !== null) {
-      const { least, faces: loaded, font, ratio } = fit;
-      gauged.set(element, { copy: element.cloneNode(true), least, faces: loaded, font, ratio });
+      const { least, faces: loaded, font, ratio, zoom } = fit;
+      gauged.set(element, { copy: element.cloneNode(true), least, faces: loaded, font, ratio, zoom });
     }
   }
 }
@@ -1559,11 +1559,12 @@ function measure(state) {
  * THE LEAST IS MEASURED ONCE AND THE BOX AS OFTEN AS IT MOVES. The table at
  * its least is laid out by `gauge`, which is the work, and only when what sets
  * it changes: its rows, cells, words and what hides them, the faces they are
- * drawn in, and the font they inherit, compared where the box is heard (in
- * `judge`). The box's width comes with each resize, so a drawer that
- * animates or a sidebar that opens costs a comparison per frame and a write
- * when the answer changes. Nothing here walks the document, and a table drawn
- * again as it was takes what it measured (`gauged`).
+ * drawn in, and the font they inherit and the zoom they are drawn at, compared
+ * where the box is heard (in `judge`). The box's width comes with each
+ * resize, so a drawer that animates or a sidebar that opens costs a comparison
+ * per frame and a write when the answer changes. Nothing here walks the
+ * document, and a table drawn again as it was takes what it measured
+ * (`gauged`).
  *
  * WHAT DOES NOT MOVE IT: a column a reader resizes, whose width is a
  * preference the table lays out between its least and its most, and an
@@ -1582,8 +1583,7 @@ function wireFit(state, kept) {
   // 150 and WebKitGTK 2.52.4 alike.
   if (!kept) judge(state);
   const again = () => {
-    gauge(state);
-    judge(state);
+    judge(state, true);
     measure(state);
   };
   // WHAT IS IN IT. Rows that come, go or move, words that change, and what a
@@ -1664,6 +1664,8 @@ function gauge(state) {
   // In layout pixels, as the box's observer tells its width, so a zoom or a
   // `scale()` around the table moves neither, and unrounded (`judge` says why).
   fit.least = Number.parseFloat(getComputedStyle(table).inlineSize);
+  // And the zoom it was laid out at, read from the same layout.
+  fit.zoom = table.getBoundingClientRect().width / fit.least;
   if (before) table.style.setProperty("inline-size", before, priority);
   else table.style.removeProperty("inline-size");
   if (!styled) table.removeAttribute("style");
@@ -1682,8 +1684,11 @@ function gauge(state) {
  */
 const READ = 0.005;
 
-/** A table while it fits the box, stacked while it does not. Says whether it wrote. */
-function judge(state) {
+/**
+ * A table while it fits the box, stacked while it does not, its least measured
+ * first where `again` says what sets it changed. Says whether it wrote.
+ */
+function judge(state, again = false) {
   const { table, scroll, fit } = state;
   // AND THE FONT IT INHERITS, which a page's root text size, a media query of
   // the page's that steps it, or a reader's own text size changes with no face
@@ -1693,7 +1698,26 @@ function judge(state) {
   // compared, a table whose least grew from 544 pixels to 680 with its root's
   // text stayed a table in a box of 600 and scrolled sideways, in Chromium 150
   // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it.
-  if (fit.least === null || fit.font !== fontOf(table)) gauge(state);
+  //
+  // AND THE ZOOM IT IS DRAWN AT, which a CSS `zoom` on an element around it
+  // changes with no font, no ratio and nothing inside it changing. WebKitGTK
+  // lays words out at that zoom as at a page's: under a `zoom` of 0.8 on the
+  // page's body the docs example's least went from 544 pixels to 586 in
+  // 2.52.4, where Chromium 150's moved 0.2, and not compared, the table stayed
+  // a table in a box of 560 and scrolled 25 pixels sideways. Such a zoom
+  // resizes a box as tall as the table, by a fraction of a pixel in Chromium,
+  // and its observer calls this, so it is compared here as well, read from
+  // the layout the observer was told from (`zoomOf`). One that resizes no box,
+  // a box of a fixed width and height, is compared the next time the box is
+  // heard or the table is drawn again.
+  if (
+    again ||
+    fit.least === null ||
+    fit.font !== fontOf(table) ||
+    Math.abs(zoomOf(table) / fit.zoom - 1) > ZOOMED
+  ) {
+    gauge(state);
+  }
   if (fit.least === null) return false;
   // UNROUNDED, BOTH OF THEM. Compared as whole pixels, the table's
   // `offsetWidth` against the box's `clientWidth`, a least of 609.15 pixels
@@ -1724,8 +1748,10 @@ function keptLeast(table) {
   gauged.delete(table);
   if (!kept.copy.isEqualNode(table)) return null;
   if (kept.faces !== faces() || kept.font !== fontOf(table) || kept.ratio !== devicePixelRatio) return null;
-  const { least, faces: loaded, font, ratio } = kept;
-  return { least, faces: loaded, font, ratio };
+  // Its zoom is compared where its box next tells its width (`judge`), where
+  // reading it lays nothing out.
+  const { least, faces: loaded, font, ratio, zoom } = kept;
+  return { least, faces: loaded, font, ratio, zoom };
 }
 
 /** How many faces the document has loaded, which a late font changes. */
@@ -1765,4 +1791,26 @@ const FONT = [
 function fontOf(table) {
   const style = getComputedStyle(table);
   return FONT.map((name) => style.getPropertyValue(name)).join(" ");
+}
+
+/**
+ * How far the zoom a table is drawn at may move, as a part of it, before its
+ * least is measured again: far over what two reads of one zoom differ by, five
+ * millionths in Chromium 150, which writes a computed length to six figures,
+ * and a ten-millionth in WebKitGTK 2.52.4, over boxes from 300 pixels to 1300
+ * under a `zoom` of 0.8, 1 and 1.5, and in WebKitGTK under a page zoom of
+ * 0.75 and 1.75 as well; and far under a step of any zoom a page gives.
+ */
+const ZOOMED = 1e-4;
+
+/**
+ * The zoom a table is drawn at, every `zoom` around it multiplied: its width as
+ * drawn over its width laid out. Read so because WebKitGTK 2.52.4 has no
+ * `currentCSSZoom`, and so a transform around the table moves it as well,
+ * which measures a table under a `scale()` that changes again, needlessly,
+ * where its box is next heard. Not a number while the table is not drawn,
+ * which moves nothing.
+ */
+function zoomOf(table) {
+  return table.getBoundingClientRect().width / Number.parseFloat(getComputedStyle(table).inlineSize);
 }
