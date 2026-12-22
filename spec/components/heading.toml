@@ -43,7 +43,7 @@ doc = "Whether the line lengths are balanced. For a heading that wraps onto more
 
 [prop.children]
 type = "children"
-doc = "The heading text."
+doc = """The heading text. A word wider than the line breaks at the last letter that fits. With `data-nd-page-hyphens="auto"` on an element around it, it breaks at a hyphen where the engine hyphenates the language. A `Code` in it never does."""
 
 [a11y]
 notes = "The level must not skip. An `<h2>` followed by an `<h4>` leaves a gap in the outline a screen reader navigates by. Choose the level from the document and the size from the design."

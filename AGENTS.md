@@ -2392,7 +2392,8 @@ Chromium the suite runs nor WebKitGTK 2.52.4 with no `hyphen` dictionary install
 both draw every part as without the ask, so nothing here shows where a word breaks:
 `hyphens.spec.js` holds what each part is given, asked on the root and around one example, that
 every other `Code` under the ask inherits the page's own `hyphens`, and that no part's least width
-moves.
+moves. The ask is told in the three READMEs and, in both languages, in the docs of `Heading`'s
+`children`, `OptionItem`'s `label` and `Code`'s `children`.
 
 ## The documentation site
 

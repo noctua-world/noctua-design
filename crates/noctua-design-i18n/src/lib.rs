@@ -18258,7 +18258,9 @@ impl Locale {
                 Key::ComponentCodePropToneDoc => {
                     "How strongly the fragment stands out from the prose around it. `default` is the normal contrast and `subtle` is quieter."
                 }
-                Key::ComponentCodePropChildrenDoc => "The code.",
+                Key::ComponentCodePropChildrenDoc => {
+                    "The code. In a heading or an option a page asks to hyphenate, with `data-nd-page-hyphens=\"auto\"`, it never breaks at a hyphen."
+                }
                 Key::ComponentCodeBlockGuidance => {
                     "Use a code block for a block of code. For a fragment inside a sentence, use `Code`. The code arrives as a prop rather than as children, which is what lets the block number a line and colour a token. The script adds the copy control and the collapse."
                 }
@@ -19376,7 +19378,9 @@ impl Locale {
                 Key::ComponentHeadingPropBalanceDoc => {
                     "Whether the line lengths are balanced. For a heading that wraps onto more than one line."
                 }
-                Key::ComponentHeadingPropChildrenDoc => "The heading text.",
+                Key::ComponentHeadingPropChildrenDoc => {
+                    "The heading text. A word wider than the line breaks at the last letter that fits. With `data-nd-page-hyphens=\"auto\"` on an element around it, it breaks at a hyphen where the engine hyphenates the language. A `Code` in it never does."
+                }
                 Key::ComponentIconGuidance => {
                     "Use an icon beside a word, where the drawing repeats what the word says. On its own it needs a `label`. A control that is only a drawing is `Button { hide_label }` rather than a clickable icon."
                 }
@@ -20256,7 +20260,7 @@ impl Locale {
                     "What this option *is*, as a script finds it. The list's events carry it, and it is never translated. **Required**."
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "The option's name. Text and not children, because `hits` marks characters in it by position. Required."
+                    "The option's name. Text and not children, because `hits` marks characters in it by position. Required. It and `detail` break a long word at a hyphen where a page asks with `data-nd-page-hyphens=\"auto\"` around them."
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "The characters of `label` a query matched, in `MatchText`'s grammar: one slot for each word, joined by `|`. Leave it out for a list that is not filtered."
@@ -26142,7 +26146,9 @@ impl Locale {
                 Key::ComponentCodePropToneDoc => {
                     "O quanto o fragmento se destaca do texto ao redor. `default` é o contraste normal e `subtle` é mais discreto."
                 }
-                Key::ComponentCodePropChildrenDoc => "O código.",
+                Key::ComponentCodePropChildrenDoc => {
+                    "O código. Num título ou numa opção que a página pede para hifenizar, com `data-nd-page-hyphens=\"auto\"`, ele nunca quebra num hífen."
+                }
                 Key::ComponentCodeBlockGuidance => {
                     "Use um bloco de código para um bloco de código. Para um fragmento dentro de uma frase, use `Code`. O código chega como prop e não como filhos, o que permite numerar uma linha e colorir um token. O script adiciona o copiar e o recolhimento."
                 }
@@ -27268,7 +27274,9 @@ impl Locale {
                 Key::ComponentHeadingPropBalanceDoc => {
                     "Se o comprimento das linhas é equilibrado. Para um título que quebra em mais de uma linha."
                 }
-                Key::ComponentHeadingPropChildrenDoc => "O texto do título.",
+                Key::ComponentHeadingPropChildrenDoc => {
+                    "O texto do título. Uma palavra mais larga que a linha quebra na última letra que cabe. Com `data-nd-page-hyphens=\"auto\"` num elemento em volta, ela quebra num hífen onde o motor hifeniza o idioma. Um `Code` nele nunca quebra assim."
+                }
                 Key::ComponentIconGuidance => {
                     "Use um ícone ao lado de uma palavra, onde o desenho repete o que a palavra diz. Sozinho ele precisa de um `label`. Um controle que é só um desenho é `Button { hide_label }` e não um ícone clicável."
                 }
@@ -28150,7 +28158,7 @@ impl Locale {
                     "O que esta opção *é*, como um script a encontra. Os eventos da lista o carregam, e ele nunca é traduzido. **Obrigatório**."
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "O nome da opção. Texto e não filhos, porque `hits` marca caracteres nele por posição. Obrigatório."
+                    "O nome da opção. Texto e não filhos, porque `hits` marca caracteres nele por posição. Obrigatório. Ele e o `detail` quebram uma palavra longa num hífen onde a página pede com `data-nd-page-hyphens=\"auto\"` em volta deles."
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "Os caracteres de `label` que uma consulta casou, na gramática do `MatchText`: um espaço para cada palavra, unidos por `|`. Deixe de fora numa lista que não é filtrada."
@@ -34176,7 +34184,9 @@ impl Locale {
                 Key::ComponentCodePropToneDoc => {
                     "⟦Hoow stroongly thee fraagmeent staands oouut froom thee proosee aaroouund iit. `deefaauult` iis thee noormaal coontraast aand `suubtlee` iis quuiieeteer.⟧"
                 }
-                Key::ComponentCodePropChildrenDoc => "⟦Thee coodee.⟧",
+                Key::ComponentCodePropChildrenDoc => {
+                    "⟦Thee coodee. IIn aa heeaadiing oor aan ooptiioon aa paagee aasks too hypheenaatee, wiith `daataa-nd-paagee-hypheens=\"aauutoo\"`, iit neeveer breeaaks aat aa hypheen.⟧"
+                }
                 Key::ComponentCodeBlockGuidance => {
                     "⟦UUsee aa coodee bloock foor aa bloock oof coodee. Foor aa fraagmeent iinsiidee aa seenteencee, uusee `Coodee`. Thee coodee aarriivees aas aa proop raatheer thaan aas chiildreen, whiich iis whaat leets thee bloock nuumbeer aa liinee aand cooloouur aa tookeen. Thee scriipt aadds thee coopy coontrool aand thee coollaapsee.⟧"
                 }
@@ -35312,7 +35322,9 @@ impl Locale {
                 Key::ComponentHeadingPropBalanceDoc => {
                     "⟦Wheetheer thee liinee leengths aaree baalaanceed. Foor aa heeaadiing thaat wraaps oontoo mooree thaan oonee liinee.⟧"
                 }
-                Key::ComponentHeadingPropChildrenDoc => "⟦Thee heeaadiing teext.⟧",
+                Key::ComponentHeadingPropChildrenDoc => {
+                    "⟦Thee heeaadiing teext. AA woord wiideer thaan thee liinee breeaaks aat thee laast leetteer thaat fiits. Wiith `daataa-nd-paagee-hypheens=\"aauutoo\"` oon aan eeleemeent aaroouund iit, iit breeaaks aat aa hypheen wheeree thee eengiinee hypheenaatees thee laanguuaagee. AA `Coodee` iin iit neeveer dooees.⟧"
+                }
                 Key::ComponentIconGuidance => {
                     "⟦UUsee aan iicoon beesiidee aa woord, wheeree thee draawiing reepeeaats whaat thee woord saays. OOn iits oown iit neeeeds aa `laabeel`. AA coontrool thaat iis oonly aa draawiing iis `Buuttoon { hide_label }` raatheer thaan aa cliickaablee iicoon.⟧"
                 }
@@ -36206,7 +36218,7 @@ impl Locale {
                     "⟦Whaat thiis ooptiioon *iis*, aas aa scriipt fiinds iit. Thee liist's eeveents caarry iit, aand iit iis neeveer traanslaateed. **Reequuiireed**.⟧"
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "⟦Thee ooptiioon's naamee. Teext aand noot chiildreen, beecaauusee `hiits` maarks chaaraacteers iin iit by poosiitiioon. Reequuiireed.⟧"
+                    "⟦Thee ooptiioon's naamee. Teext aand noot chiildreen, beecaauusee `hiits` maarks chaaraacteers iin iit by poosiitiioon. Reequuiireed. IIt aand `deetaaiil` breeaak aa loong woord aat aa hypheen wheeree aa paagee aasks wiith `daataa-nd-paagee-hypheens=\"aauutoo\"` aaroouund theem.⟧"
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "⟦Thee chaaraacteers oof `laabeel` aa quueery maatcheed, iin `MaatchTeext`'s graammaar: oonee sloot foor eeaach woord, jooiineed by `|`. Leeaavee iit oouut foor aa liist thaat iis noot fiilteereed.⟧"

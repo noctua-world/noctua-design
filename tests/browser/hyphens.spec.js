@@ -18,7 +18,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { LOCALES, PAGE, showParts, url } from "./pages.js";
+import { LOCALES, OFFERED, PAGE, showParts, url } from "./pages.js";
 
 /** The parts the ask reaches, by class. */
 const KINDS = ["nd-heading", "nd-option-item-label", "nd-option-item-detail"];
@@ -58,6 +58,18 @@ for (const locale of LOCALES) {
       await page.goto(url(slug, locale));
       await showParts(page);
       await page.evaluate(() => document.fonts.ready);
+      // THE PAGE TELLS THE ASK, in the language a reader reads it in, in the
+      // docs of the part it reaches: where a reader looks for why a word
+      // breaks. Told only in the READMEs, it was on no page of the site and
+      // had no Portuguese.
+      if (OFFERED.includes(locale)) {
+        const told = await page.evaluate(() => ({
+          lang: document.documentElement.lang,
+          code: [...document.querySelectorAll("main .nd-message code")].map((code) => code.textContent.trim()),
+        }));
+        expect(told.lang).toBe(locale);
+        expect(told.code, `the ask, in a doc of ${slug} in ${locale}`).toContain('data-nd-page-hyphens="auto"');
+      }
       // A fragment of code in the first heading and the first name of each
       // kind, as a page writes one, so the code's own rule is read.
       await page.evaluate(([selector, kinds]) => {
