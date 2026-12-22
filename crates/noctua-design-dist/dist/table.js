@@ -304,11 +304,30 @@ function enhance(table, binding, kept = null) {
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
   // with the first.
+  //
+  // A VERDICT WRITTEN WHERE THE BOX'S SIZE IS HEARD CHANGES THAT SIZE: a `fit`
+  // table stacked is taller than one drawn as a table, and its box with it. An
+  // engine that sees a size change inside the delivery it was heard in, and
+  // not delivered, says so on the window ("ResizeObserver loop completed with
+  // undelivered notifications"), once at each turn in Chromium 150 and in
+  // WebKitGTK 2.52.4 alike, and a page that counts its errors counts it. So
+  // where `judge` writes, the box stops being heard for the rest of the frame
+  // and is heard again from the next, which tells its size then as a new
+  // observation does (`option-list.js` does the same). A page's own observer
+  // on a box the verdict resizes is still told in WebKitGTK: two such errors
+  // over a box animated from 1280 to 320 and back with a second observer on
+  // it, and none in Chromium.
+  const box = scroll ?? table;
   const watch = new ResizeObserver(() => {
-    if (state.fit) judge(state);
+    if (state.fit && judge(state)) {
+      watch.unobserve(box);
+      requestAnimationFrame(() => {
+        if (!signal.aborted) watch.observe(box);
+      });
+    }
     measure(state);
   });
-  watch.observe(scroll ?? table);
+  watch.observe(box);
   signal.addEventListener("abort", () => watch.disconnect());
   if (tools && tools.querySelector("details, button")) tools.hidden = false;
 }
@@ -1592,15 +1611,17 @@ function gauge(state) {
   else table.setAttribute("data-nd-fit", judged);
 }
 
-/** A table while it fits the box, stacked while it does not. */
+/** A table while it fits the box, stacked while it does not. Says whether it wrote. */
 function judge(state) {
   const { table, scroll, fit } = state;
   if (fit.least === null) gauge(state);
-  if (fit.least === null) return;
+  if (fit.least === null) return false;
   const now = fit.least <= scroll.clientWidth ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
   // would see the table it lays out again.
-  if (table.getAttribute("data-nd-fit") !== now) table.setAttribute("data-nd-fit", now);
+  if (table.getAttribute("data-nd-fit") === now) return false;
+  table.setAttribute("data-nd-fit", now);
+  return true;
 }
 
 /** What a released table measured, if it comes back as it went, in the same faces. */

@@ -124,7 +124,13 @@ async function helpers(page) {
       frame.style.setProperty("flex", "none");
       await frames();
     };
-    window.ndFit = { table, frame, scroll, frames, least, read, width };
+    // WHAT THE WINDOW HEARS. A verdict written where the box's size is heard
+    // changes that size, and an engine says so on the window ("ResizeObserver
+    // loop completed with undelivered notifications"), which a page that
+    // counts its errors counts.
+    const errors = [];
+    window.addEventListener("error", (event) => errors.push(event.message));
+    window.ndFit = { table, frame, scroll, frames, least, read, width, errors };
   }, FIT);
 }
 
@@ -184,6 +190,7 @@ for (const scale of [1, 1.75]) {
         holds(at, `${locale}, ${px}`);
       }
       expect([...seen].sort(), "the widths turned it neither way").toEqual(["stack", "table"]);
+      expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
       await context.close();
     });
   }
@@ -195,7 +202,7 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
-  const samples = await page.evaluate(async () => {
+  let samples = await page.evaluate(async () => {
     const { table, frame, scroll, frames, width } = window.ndFit;
     await width(1280);
     const least = window.ndFit.least();
@@ -212,8 +219,10 @@ test("it is judged again on every frame of a box that changes width", async ({ p
     await animation.finished;
     await frames();
     watch.disconnect();
-    return seen;
+    return { seen, errors: window.ndFit.errors };
   });
+  expect(samples.errors, "what the window heard").toEqual([]);
+  samples = samples.seen;
   expect(samples.length, "the box changed width on too few frames to say").toBeGreaterThan(10);
   const wrong = samples.filter((at) => at.fit !== (at.least <= at.client ? "table" : "stack"));
   expect(wrong, "a frame judged on a box it no longer had").toEqual([]);
