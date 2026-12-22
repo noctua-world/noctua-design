@@ -14,18 +14,18 @@
 // of them, as a face arrives late, enhanced as it starts loading or while it
 // loads, as its root's text size, the page's zoom or the zoom it says on its
 // root changes, as what the table holds changes, a fold in a cell a reader
-// opens or closes included, and as a page draws it again in another font, and
-// not when a page draws it again as it was, released before what it holds and
-// enhanced after it; a class a page changes while it is released is measured;
-// enhanced or changed while it is not drawn, it is measured once it is shown;
-// a box a page narrows for a frame and gives back leaves it to that box. And
-// in a browser that draws its scrollbars: a table while its room holds its
-// least, and stacked, a table again only once its box holds its least and two
-// scrollbars more, which is all the band costs; and a table whose own drawing
-// brings scrollbars, under a `height`, in a page, or both, settles and never
-// turns frame after frame. A page's own observer around it is told of a turn
-// of its verdict at most once a turn, and of nothing while the verdict holds
-// or around `auto`.
+// opens or closes included, and as a page draws it again in another font or
+// once a face arrived while it was released, and not when a page draws it
+// again as it was, released before what it holds and enhanced after it; a
+// class a page changes while it is released is measured; enhanced or changed
+// while it is not drawn, it is measured once it is shown; a box a page narrows
+// for a frame and gives back leaves it to that box. And in a browser that
+// draws its scrollbars: a table while its room holds its least, and stacked, a
+// table again only once its box holds its least and two scrollbars more, which
+// is all the band costs; and a table whose own drawing brings scrollbars,
+// under a `height`, in a page, or both, settles and never turns frame after
+// frame. A page's own observer around it is told of a turn of its verdict at
+// most once a turn, and of nothing while the verdict holds or around `auto`.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -551,6 +551,76 @@ test("a table drawn again in a font it was not measured in is measured again", a
   expect(wider.fit).toBe("stack");
 });
 
+test("a table released before a face arrives and drawn again once it has is measured again", async ({ page }) => {
+  // WHAT IT WAS MEASURED IN, THE FACES INCLUDED. A page that releases a region,
+  // waits for what it draws next, and enhances it again does not hear a face
+  // that arrives between, since a released table listens for none; drawn
+  // again as it was, in the same markup and font, it is compared with the
+  // faces it measured its least in, and laid out again. Asked with the face
+  // held back until the table has been judged in the one before it, and let
+  // through while the table is released.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.route("**/nd-probe-between.woff2", async (route) => {
+    await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await page.route("**/nd-probe-measure.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
+  await open(page);
+  await helpers(page);
+  const judged = await page.evaluate(async () => {
+    const { table, frame, frames, width, least, read } = window.ndFit;
+    // Its least in the face it has and in the one that arrives, read in a
+    // face of the same file loaded now.
+    const measure = new FontFace("NdProbeMeasure", 'url("/nd-probe-measure.woff2")'); // allow-literal: a face the test loads, which no token names
+    document.fonts.add(measure);
+    await measure.load();
+    const before = least();
+    const family = getComputedStyle(table).fontFamily;
+    table.style.setProperty("font-family", `"NdProbeMeasure", ${family}`);
+    const after = least();
+    table.style.setProperty("font-family", `"NdProbeBetween", ${family}`);
+    const box = Math.round((before + after) / 2);
+    const between = new FontFace("NdProbeBetween", 'url("/nd-probe-between.woff2")'); // allow-literal: a face the test holds back, which no token names
+    document.fonts.add(between);
+    // Drawn again with the face it is named in, which starts it loading.
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    enhanceTables(frame);
+    await width(box);
+    await frames();
+    return { before, after, box, at: read(), status: between.status };
+  });
+  expect(judged.after, "the face that arrives is no wider, so this asks nothing").toBeGreaterThan(judged.before + 2);
+  expect(judged.status, "the face arrived before the table was judged").not.toBe("loaded");
+  holds(judged.at, `in the face it has, in a box of ${judged.box}`);
+  expect(judged.at.fit).toBe("table");
+  // Released, the face let through, and drawn again once it has arrived.
+  await page.evaluate(async () => {
+    const { frame } = window.ndFit;
+    const { releaseTables } = await import("/assets/table.js");
+    releaseTables(frame);
+  });
+  arrive();
+  const again = await page.evaluate(async () => {
+    const { frame, frames, read } = window.ndFit;
+    await document.fonts.ready;
+    const { enhanceTables } = await import("/assets/table.js");
+    const status = document.fonts.status;
+    enhanceTables(frame);
+    await frames();
+    return { at: read(), status };
+  });
+  expect(again.status, "a face was still loading as it was drawn again, so this asks nothing").toBe("loaded");
+  expect(again.at.least, "the face did not arrive").toBeGreaterThan(judged.box);
+  holds(again.at, `drawn again once the face arrived, in a box of ${judged.box}`);
+  expect(again.at.fit).toBe("stack");
+});
+
 /**
  * How the font a table inherits changes with no face loading and nothing in
  * the table changing, as its root's `style` sets its text size. And so again
@@ -644,13 +714,15 @@ test("a zoom that moves its least is measured again, as WebKitGTK zooms", async 
   await zoom(1);
   steps.push(["back to 1", await read()]);
   // ZOOMED WHILE IT IS RELEASED, as a page that draws a region again may be:
-  // the least it kept was measured at another zoom.
+  // the least it kept was measured at another zoom. The window's `resize`
+  // passes while it is released, so only what it kept says so.
   await page.evaluate(async () => {
     const { releaseTables } = await import("/assets/table.js");
     releaseTables(window.ndFit.frame);
   });
   await zoom(0.75);
   await page.evaluate(async () => {
+    await window.ndFit.frames();
     const { enhanceTables } = await import("/assets/table.js");
     enhanceTables(window.ndFit.frame);
   });
