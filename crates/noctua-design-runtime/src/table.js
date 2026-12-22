@@ -1742,7 +1742,17 @@ const READ = 0.005;
 function judge(state) {
   const { table, fit } = state;
   if (fit.room === undefined) return false;
-  // NOTHING IS READ HERE BUT THE BOX AND THE VERDICT, on every frame of a
+  // NOT ON A BOX THAT IS NOT DRAWN. A panel that closes, a tab another is
+  // chosen over (`Tabs` sets `hidden` on its panel), a drawer's page put away:
+  // the observer tells a box of none, and judged on it a table a pixel or a
+  // scrollbar wider than its least was stacked as it was hidden and, shown
+  // again in the same box, stayed stacked short of the band below, in
+  // Chromium 150 with its scrollbars drawn and in WebKitGTK 2.52.4 with
+  // overlay scrolling off. So the verdict from before stands, and the box is
+  // judged where it is next heard, drawn. Read at a box of none alone; a box
+  // a page narrows to nothing with the table drawn in it is judged.
+  if (fit.box === 0 && table.getClientRects().length === 0) return false;
+  // NOTHING ELSE IS READ HERE BUT THE BOX AND THE VERDICT, on every frame of a
   // drawer that animates. Not the font it inherits, which its root's `style`
   // sets and is heard there (`wireZoom`); one a media query of the page's
   // steps, a reader's own text size or a class around it changes is measured

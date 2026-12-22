@@ -2201,7 +2201,8 @@ compared, it stayed a table in a box of 600 and scrolled sideways. The root's at
 `style` are heard (a `MutationObserver`), and the font the table inherits, read as longhands since
 Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
 figures, the zoom said, and whether it is said, are compared, so a page that writes other properties
-on its root lays nothing out. **Nothing but the box is read where the box is heard**, on every frame
+on its root lays nothing out. **Nothing but the box is read where the box is heard** (and, at a
+box of none alone, whether the table is drawn, below), on every frame
 of a drawer that animates, so a font changed anywhere else, by a media query of the page's that
 steps it, a reader's own text size or a class around the table, and a zoom said on another element,
 are measured where the table is drawn again or something else that sets its least changes: compared
@@ -2216,7 +2217,13 @@ it changes. **A table that
 is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
 drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
 its box is first heard. Read there, its least is not a number, which fits no box and is never
-measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. The box's
+measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. **And one
+hidden once judged keeps its verdict**: its observer tells a box of none, and judged on it a table a
+pixel or a scrollbar wider than its least was stacked as it was hidden and, shown again in the same
+box, stayed stacked short of the band, in Chromium 150 with its scrollbars drawn and in WebKitGTK
+2.52.4 with overlay scrolling off; a `Tabs` panel is hidden so. A box of none is judged only where
+the table is drawn in it, which is read there and nowhere else, so a box a page narrows to nothing
+stacks it; `table-fit.spec.js` holds both in a browser that draws its scrollbars. The box's
 width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard

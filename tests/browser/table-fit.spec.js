@@ -22,9 +22,10 @@
 // for a frame and gives back leaves it to that box. And in a browser that
 // draws its scrollbars: a table while its room holds its least, and stacked, a
 // table again only once its box holds its least and two scrollbars more, which
-// is all the band costs; and a table whose own drawing brings scrollbars,
-// under a `height`, in a page, or both, settles and never turns frame after
-// frame. A page's own observer around it is told of a turn of its verdict at
+// is all the band costs; a table whose own drawing brings scrollbars, under a
+// `height`, in a page, or both, settles and never turns frame after frame; and
+// one hidden once judged and shown again in the same box is what it was. A
+// page's own observer around it is told of a turn of its verdict at
 // most once a turn, and of nothing while the verdict holds or around `auto`.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
@@ -1682,6 +1683,90 @@ test("a table enhanced or changed while it is not drawn is judged once it is sho
     expect(hidden.laid, `${where}: laid out at its least while it was not drawn`).toBe(0);
   }
   expect(steps.errors, "what the window heard").toEqual([]);
+});
+
+test("with scrollbars that take room, a table hidden and shown again in the box it was judged in is what it was", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A TABLE THAT IS NOT DRAWN KEEPS ITS VERDICT. A panel that closes, a tab
+  // another is chosen over (`Tabs` sets `hidden` on its panel), a drawer's
+  // page put away: the table's box is not drawn, and its observer tells a box
+  // of none. Judged on that, a table a pixel or a scrollbar wider than its
+  // least was stacked as it was hidden, and shown again in the same box it
+  // stayed stacked, since a stacked table is a table again only two
+  // scrollbars past its least where scrollbars take room: in Chromium 150
+  // with its scrollbars drawn, and in WebKitGTK 2.52.4 with overlay scrolling
+  // off at a zoom of 1 and 1.75. Drawn again in that box, it was a table.
+  // Asked, in a browser that draws its scrollbars, a pixel and a scrollbar
+  // over its least, hidden by a `display: none` and by `hidden`: a table once
+  // it is shown, holding what it claims. And a box a page narrows to nothing,
+  // the table drawn in it, is a box like any other, and stacks it.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    await open(page);
+    await helpers(page);
+    const { bar, steps, none } = await page.evaluate(async () => {
+      const { table, frame, scroll, frames, width, least, read } = window.ndFit;
+      const holder = frame.parentElement;
+      // The scrollbar a box draws, read off a box of its own.
+      const probe = document.createElement("div");
+      probe.style.setProperty("overflow-y", "scroll");
+      document.body.append(probe);
+      const bar = probe.offsetWidth - probe.clientWidth;
+      probe.remove();
+      await width(1280);
+      const at = least();
+      const hides = {
+        "a display: none": (on) => {
+          if (on) holder.style.setProperty("display", "none");
+          else holder.style.removeProperty("display");
+        },
+        hidden: (on) => {
+          holder.hidden = on;
+        },
+      };
+      const steps = [];
+      for (const over of [1, bar]) {
+        for (const [how, hide] of Object.entries(hides)) {
+          // Reached from a wider box, where it is a table.
+          await width(1280);
+          await width(at + over);
+          const before = table.getAttribute("data-nd-fit");
+          hide(true);
+          await frames();
+          const drawn = table.getClientRects().length;
+          hide(false);
+          await frames();
+          steps.push({ over, how, before, drawn, at: read() });
+        }
+      }
+      await width(1280);
+      await width(0);
+      const none = {
+        box: scroll.getBoundingClientRect().width,
+        drawn: table.getClientRects().length,
+        fit: table.getAttribute("data-nd-fit"),
+      };
+      await width(1280);
+      return { bar, steps, none };
+    });
+    expect(bar, "the browser drew no scrollbar, so this asks nothing").toBeGreaterThan(1);
+    for (const { over, how, before, drawn, at } of steps) {
+      const where = `${over} over its least of ${at.least}, hidden by ${how}, a scrollbar of ${bar}`;
+      expect(before, `${where}: it was not a table before it was hidden, so this asks nothing`).toBe("table");
+      expect(drawn, `${where}: the table was drawn while it was hidden, so this asks nothing`).toBe(0);
+      claims(at, where);
+      expect(at.fit, `${where}: shown again in the box it was a table in`).toBe("table");
+    }
+    expect(none.box, "the box was not narrowed to nothing, so this asks nothing").toBe(0);
+    expect(none.drawn, "the table was not drawn in a box of none, so this asks nothing").toBeGreaterThan(0);
+    expect(none.fit, "a box narrowed to nothing, the table drawn in it").toBe("stack");
+  } finally {
+    await browser.close();
+  }
 });
 
 test("a Disclosure in a cell that opens or closes is measured again, and a change it does not hear is made while it is released", async ({
