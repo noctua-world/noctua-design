@@ -1579,6 +1579,7 @@ function wireFit(state, kept) {
     attributeFilter: ["hidden", "colspan", "data-nd-wrap", "data-nd-density", "data-nd-rules"],
   });
   signal.addEventListener("abort", () => watch.disconnect());
+  wireZoom(state, again);
   // AND THE FACES IT IS DRAWN IN, which a late font widens or narrows without
   // the box moving. Measured once the document's faces are ready: as a face
   // starts loading, the set's `ready` is a promise that waits for it, in
@@ -1588,7 +1589,6 @@ function wireFit(state, kept) {
   // waited for the other kept the least it measured in the face before, 544
   // pixels where the face that came made it 593, and scrolled sideways in a
   // box of 549.
-  wireZoom(state, again);
   const fonts = document.fonts;
   if (!fonts) return;
   let waiting = false;

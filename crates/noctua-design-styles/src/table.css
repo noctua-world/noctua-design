@@ -1158,7 +1158,9 @@
  *
  * WHOLE WORDS WHILE IT IS A TABLE. A column's heading wraps at its words
  * rather than keeping to one line, so a table stacks for a word that does not
- * fit, never for a heading. A row's heading is a value, and keeps its `wrap`.
+ * fit, never for a heading. It wraps so at every width: a heading of several
+ * words over a column narrower than they are, one of `fit` width under short
+ * values, is on several lines in a box of any width. A row's heading is a value, and keeps its `wrap`.
  * And nothing in a cell breaks inside a word: `anywhere`, which a fragment of
  * code carries, takes a column's least down to a letter, and a
  * table of columns a letter wide fits any box, never stacks, and breaks every

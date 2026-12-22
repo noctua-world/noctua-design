@@ -2148,8 +2148,10 @@ it holds, a fragment of code's `anywhere` included), since `anywhere` takes a co
 letter and a table of columns a letter wide fits every box and stacks in none; and a run of a
 language written with no spaces, which breaks between any two characters on its own, is held whole
 as a word is (`keep-all`), or a table of Japanese columns fitted every box down to 369 pixels with
-a heading of six characters on six lines. A row's heading is
-a value and keeps its `wrap`. **Stacked, a value breaks where it must** (`anywhere`, and `nowrap`
+a heading of six characters on six lines. It wraps so at every width while the table is one: a
+heading of several words over a column narrower than they are, as one of `fit` width under short
+values is, is drawn on several lines in a box of 1280 where `auto` draws it on one. A row's heading
+is a value and keeps its `wrap`. **Stacked, a value breaks where it must** (`anywhere`, and `nowrap`
 wraps), so one with no break in it, a path or a hash, stands in the box under its column's
 `label`. **Its box is a stop while it scrolls either way**, down under a `height` as well as
 sideways, and only then. With no script `fit` is `auto`, its selectors beside `auto`'s at their
