@@ -2148,9 +2148,10 @@ writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML write
 sheet and the script read nothing else. `dist/table.js` lays a `fit`
 table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
 fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
-as its own `ResizeObserver` last told its content box, less a scrollbar (its `clientWidth` at a
-first enhancement, before it has told one, which it does before the frame is drawn), both in layout
-pixels, so a zoom or a `scale()` around it moves neither. **A scrollbar the stack shows is room the
+as its own `ResizeObserver` last told its content box, less a scrollbar, both in layout pixels, so a
+zoom or a `scale()` around it moves neither. It is judged there and nowhere else: the observer tells
+the box first before the frame is drawn, so a table is not judged as it is enhanced, and a change it
+hears before then is measured where the box is first told. **A scrollbar the stack shows is room the
 box does not give**: with scrollbars that take room, a table stacked in a box that then scrolls down,
 under a `height`, or in a page only the stack makes scroll, is a table again only once its box is
 that scrollbar's width wider than its least (10 pixels in Chromium 150, 21 in WebKitGTK 2.52.4 with
@@ -2251,8 +2252,8 @@ none around `auto`. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at
-the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
-first tells its width (judged on the box's `clientWidth`, which is rounded, a box within half a
+the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its verdict as well, until its box is first told
+(judged as it was enhanced, on the box's `clientWidth`, which is rounded, a box within half a
 pixel of its least was judged the other way and back on every draw), and its zoom around it is
 compared there. **What another component writes inside it is in the copy**, and an `Info`'s marker,
 shown as it is enhanced, sets the least, so it comes back as it went only where the page releases it

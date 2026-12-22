@@ -1622,16 +1622,20 @@ function measure(state) {
 function wireFit(state, kept) {
   const { table, scroll, signal } = state;
   if (!scroll || table.getAttribute("data-nd-layout") !== "fit") return;
-  state.fit = kept ?? { least: null, brings: 0 };
-  // A TABLE DRAWN AGAIN AS IT WAS KEEPS ITS VERDICT AS WELL, and is judged
-  // where its box first tells its width, before the frame is drawn, unrounded
-  // and in what it was measured in. Judged here, on the box's `clientWidth`,
-  // which is rounded, a box within half a pixel of its least was judged the
-  // other way and back on every draw, a stacked layout each time, in Chromium
-  // 150 and WebKitGTK 2.52.4 alike.
-  if (!kept) judge(state);
+  const fit = kept ?? { least: null, brings: 0 };
+  state.fit = fit;
+  // JUDGED WHERE ITS BOX IS HEARD, AND ONLY THERE: its observer tells the box
+  // first before the frame is drawn, unrounded, so nothing is judged here. A
+  // table drawn again as it was keeps its verdict until then. Judged here, on
+  // the box's `clientWidth`, which is rounded, a box within half a pixel of
+  // its least was judged the other way and back on every draw, a stacked
+  // layout each time, in Chromium 150 and WebKitGTK 2.52.4 alike.
+  //
+  // What changes it measures again: at once where its box has been heard, and
+  // where it has not, where it first is.
   const again = () => {
-    judge(state, true);
+    fit.least = null;
+    judge(state);
     measure(state);
   };
   // WHAT IS IN IT. Rows that come, go or move, words that change, and what a
@@ -1733,10 +1737,8 @@ function gauge(state) {
   // scrollbar its stack brings as well, which its room already leaves out.
   fit.brings = 0;
   fit.trial = undefined;
-  if (!table.isConnected || table.getClientRects().length === 0) {
-    fit.least = null;
-    return;
-  }
+  fit.least = null;
+  if (!table.isConnected || table.getClientRects().length === 0) return;
   const judged = table.getAttribute("data-nd-fit");
   const styled = table.hasAttribute("style");
   const before = table.style.getPropertyValue("inline-size");
@@ -1768,10 +1770,12 @@ const READ = 0.005;
 
 /**
  * A table while it fits the box, stacked while it does not, its least measured
- * first where `again` says what sets it changed. Says whether it wrote.
+ * first where it is not known. Nothing before the box is heard. Says whether
+ * it wrote.
  */
-function judge(state, again = false) {
-  const { table, scroll, fit } = state;
+function judge(state) {
+  const { table, fit } = state;
+  if (fit.room === undefined) return false;
   // AND THE FONT IT INHERITS, which a page's root text size, a media query of
   // the page's that steps it, or a reader's own text size changes with no face
   // loading and nothing inside the table changing. Such a change resizes the
@@ -1795,7 +1799,6 @@ function judge(state, again = false) {
   // a box of a fixed width and height, is compared the next time the box is
   // heard or the table is drawn again.
   if (
-    again ||
     fit.least === null ||
     fit.font !== fontOf(table) ||
     Math.abs(zoomOf(table) / fit.zoom - 1) > ZOOMED
@@ -1807,9 +1810,7 @@ function judge(state, again = false) {
   // `offsetWidth` against the box's `clientWidth`, a least of 609.15 pixels
   // was judged to fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom
   // of 1.75, and the box scrolled a device pixel sideways with no tab stop.
-  // The box is the one its observer last told; at a first enhancement, before
-  // it has told one, its `clientWidth`, and it tells one before the frame is
-  // drawn (a table drawn again as it was waits for that one, `wireFit`).
+  // The box is the one its observer last told (`wireFit`).
   // WebKitGTK at a zoom tells it up to a sixty-fourth of a pixel under its
   // layout, so there a box that close over the least may stack, and scroll
   // nothing.
@@ -1842,9 +1843,8 @@ function judge(state, again = false) {
   // wider one down to one. It is said rather than told apart: a box under a
   // `height` shows the same scrollbar down for its own reason, which a table
   // must learn.
-  const room = fit.room ?? scroll.clientWidth;
   const held = table.getAttribute("data-nd-fit") === "table" ? 0 : fit.brings;
-  const now = fit.least + held <= room + READ ? "table" : "stack";
+  const now = fit.least + held <= fit.room + READ ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
   // would see the table it lays out again.
   if (table.getAttribute("data-nd-fit") === now) return false;
