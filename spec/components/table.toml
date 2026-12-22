@@ -305,24 +305,17 @@ doc = "Set when rows are hidden by a filter. Rows are hidden, never removed, so 
 
 [state.fit]
 attribute = "data-nd-fit"
-# A SCROLLBAR THE STACK BRINGS NARROWS THE BOX. The box is its content box,
-# which a scrollbar that takes room leaves out: the box's own under a
-# `height`, or the page's where only the stack makes it scroll. So a table
-# stacked there is a table again only once its box is that scrollbar's width
-# wider than its least, as `auto` is at `30rem`, and one reached from a wider
-# box is a table at its least. Overlay scrollbars take no room.
-# AND SO DOES ONE THE TABLE BRINGS. A table taller than its stack, in a box
-# that scrolls down only while it is a table, is stacked until its box is that
-# scrollbar's width wider than its least, from either side, where it fits
-# drawn with it. The script learns what it brings from one frame drawn as a
-# table, and keeps it through a draw of the page until its least moves. In
-# WebKitGTK with overlay scrolling off, a box that scrolls sideways scrolls
-# down as well, so a table that makes only its page scroll is a table from a
-# narrower box once its box is two scrollbars wider than its least. A box a
-# page narrows and gives back the frame after is taken for what the table
-# brings only where scrollbars take room, and only up to two of them: then it
-# holds the table stacked that far past its least until its least moves.
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. A scrollbar the table or the stack brings narrows the box. Absent with no script, where `fit` is `auto`."
+# A STACKED TABLE IS A TABLE AGAIN ONLY PAST A FIXED BAND. Where scrollbars
+# take room, a table drawn in place of its stack may make its box scroll down
+# under a `height`, or a page or a panel around it, and the scrollbar narrows
+# the room it was judged in: judged on that room alone, such a table turned
+# between table and stack on every frame. So it stays a table while its room,
+# the box less a scrollbar it shows, holds its least; and stacked it is a table
+# again only once its box holds its least and two scrollbars more, the box's
+# own and one around it, which is as much as its drawing can take. The
+# scrollbar is read once at each zoom and is none under overlay or hidden
+# scrollbars, so there is no band there.
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Where scrollbars take room, a stacked table is a table again once its box holds two scrollbars more. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"

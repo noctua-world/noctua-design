@@ -2151,42 +2151,26 @@ fits the box and `stack` while it does not: the least as its computed `inline-si
 as its own `ResizeObserver` last told its content box, less a scrollbar, both in layout pixels, so a
 zoom or a `scale()` around it moves neither. It is judged there and nowhere else: the observer tells
 the box first before the frame is drawn, so a table is not judged as it is enhanced, and a change it
-hears before then is measured where the box is first told. **A scrollbar the stack shows is room the
-box does not give**: with scrollbars that take room, a table stacked in a box that then scrolls down,
-under a `height`, or in a page only the stack makes scroll, is a table again only once its box is
-that scrollbar's width wider than its least (10 pixels in Chromium 150, 21 in WebKitGTK 2.52.4 with
-overlay scrolling off), and reached from a wider box it is a table at its least; `auto` turns so at
-`30rem` too, and an overlay scrollbar, WebKitGTK's own, takes none. Judged on the room it would have
-without that scrollbar, a stacked table would be laid out as a table to learn whether the scrollbar
-stays, a layout of the page per judgement in that band, so the band is said rather than measured
-away. `table-fit.spec.js` starts a browser that draws its scrollbars and holds the band to the
-scrollbar's width, and a table judged to fit to the room a scrollbar leaves. **And so is one the
-table shows**: a table taller than its stack, its headings wrapped over lines at its least, in a
-box that scrolls down only while it is a table, brought the scrollbar itself, was stacked in what
-that left, and the stack dropped it, on every frame (39 changes in 40, in Chromium 150 and in
-WebKitGTK 2.52.4 with overlay scrolling off, at a zoom of 1 and 1.75). So a table judged where its
-box is heard is a trial: a stack judged the frame after in a narrower box, and the box back in the
-trial's room the frame after that, say what the table took, and its stack is held to it. It is a
-table once its box is that scrollbar's width wider than its least, from either side, where it fits
-drawn with it, after one frame drawn as a table to learn it. A box a page narrows between is no
-such room, so its narrowing is not taken for a scrollbar; what the table brings is kept through a
-draw of the page and learned again as its least is measured again. The same file holds it under a
-`height` and in a page that scrolls. **Nor is a narrowing the page gives back the frame after,
-where no scrollbar could be it**: a box given 40 pixels over the least, 60 under and 40 over on
-three frames, as a pointer dragging a window's edge gives it, was taken for a scrollbar and held
-the table stacked 40 pixels over its least, in Chromium 150 with its scrollbars hidden and in
-WebKitGTK 2.52.4 with its overlay ones, where none takes room. So a loss is taken only where the
-engine's scrollbars take room, read off a box of its own laid out inside the table's box at that
-moment and no other, and only up to two of them, each read to a whole pixel. That is a limit, said
-rather than told apart: where scrollbars take room, a box a page narrows by no more than two and
-gives back the frame after holds the table stacked that far past its least until its least is
-measured again. `table-fit.spec.js` holds both, with the runner's hidden scrollbars and in a
-browser that draws them. What it learns is what it lost in a box it did not fit, and
-WebKitGTK 2.52.4 with overlay scrolling off gives a box that scrolls sideways a scrollbar down as
-well, so a table that makes only its page scroll learns two there: from a narrower box it is a
-table once its box is two scrollbars wider than its least (42 pixels at a zoom of 1, 24 at 1.75),
-from a wider one down to one. That is said rather than told apart, since a box under a `height`
-shows the same scrollbar down for its own reason.
+hears before then is measured where the box is first told. **A stacked table is a table again only
+past a fixed band**: it stays a table while its room, the box less a scrollbar it shows, holds its
+least, and once stacked it is a table again only when its box, its own scrollbar in it, holds its
+least and two scrollbars more. Where scrollbars take room a table drawn in place of its stack may
+make its box scroll down (under a `height`) or the scroller around it (a page or a panel that
+scrolls only while it is a table), and judged on the room alone such a table was a table, was
+stacked in what its scrollbar left, and was a table again once the stack gave the room back, on
+every frame (39 turns in 40, in Chromium 150 and in WebKitGTK 2.52.4 with overlay scrolling off).
+Two is what its drawing can take, the box's own and one around it: with one, a table under a
+`height` in a page that scrolls only for it still turned on every frame in Chromium 150 and in
+WebKitGTK 2.52.4 at a zoom of 1; with two, nothing turns in Chromium 150 with its scrollbars drawn
+or in WebKitGTK 2.52.4 with overlay scrolling off at a zoom of 1 and 1.75, and the band costs
+exactly two scrollbars: 20 pixels where Chromium 150 draws them 10 wide, 42 in WebKitGTK at a zoom
+of 1 and 24 at 1.75. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
+laid out in the page's body where a stacked table is first judged, and is none under overlay or
+hidden scrollbars, WebKitGTK's default and the runner's, where there is no band. A table not yet
+judged is judged as a table is, so a table that brings a scrollbar from its first draw turns once.
+Nothing is learned from a box that moves: a box a page narrows for a frame and gives back leaves the
+table to that box. `table-fit.spec.js` holds the band's edges and the settling in a browser that
+draws its scrollbars, under a `height`, in a page that scrolls, and both.
 **And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
 `clientWidth`, a least of 609.15 was judged to
 fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device

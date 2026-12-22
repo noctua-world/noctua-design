@@ -163,8 +163,8 @@ export function releaseTables(root = document) {
     // that arrived since, or a font the page changed, is one it was not.
     const fit = state?.fit;
     if (fit && fit.least !== null) {
-      const { least, faces: loaded, font, ratio, zoom, brings } = fit;
-      gauged.set(element, { copy: element.cloneNode(true), least, faces: loaded, font, ratio, zoom, brings });
+      const { least, faces: loaded, font, ratio, zoom } = fit;
+      gauged.set(element, { copy: element.cloneNode(true), least, faces: loaded, font, ratio, zoom });
     }
   }
 }
@@ -328,53 +328,18 @@ function enhance(table, binding, kept = null) {
   const box = scroll ?? table;
   const watch = new ResizeObserver((entries) => {
     const { fit } = state;
-    const trial = fit?.trial;
     if (fit) {
-      // What `judge` holds a `fit` table's least to: the box's content box,
-      // less a scrollbar, as it is laid out, unrounded.
-      fit.room = entries[entries.length - 1].contentBoxSize[0].inlineSize;
-      fit.trial = undefined;
-      // WHAT A TABLE'S OWN DRAWING TAKES FROM ITS BOX, learned as a page
-      // shows it. A table taller than its stack, judged on the room its stack
-      // leaves, may bring a scrollbar, the box's own under a `height` or a
-      // page's: it is narrower than its least in what that leaves, it is
-      // stacked, and the stack gives the room back. So a table judged here
-      // is a trial; a stack judged at the delivery after, in a box narrower
-      // than the trial's, is what the trial lost; and the delivery after that,
-      // back in the room the trial was judged on, says the table took it, and
-      // its stack is held to it (`brings`, in `judge`). A box a page
-      // narrowed between is no such room, so its narrowing is not taken for
-      // a scrollbar: taken so, a box narrowed from 282 to 171 the frame after
-      // a table was judged held it stacked up to 115 pixels past its least.
-      // NOR IS A NARROWING THE PAGE GIVES BACK, WHERE IT IS WIDER THAN
-      // SCROLLBARS ARE: a box given 40 pixels over its least, 60 under and 40
-      // over on three frames, as a pointer that drags a window's edge gives
-      // it, was taken for one, and the table stayed stacked in it until its
-      // least was measured again, in Chromium 150 with its scrollbars hidden
-      // and in WebKitGTK 2.52.4 with its own overlay ones, where no scrollbar
-      // takes room. So what it lost is taken only where scrollbars take room,
-      // and up to two of them (`scrollbars`). A box a page narrows by no more
-      // and gives back the frame after is still taken for them, and holds the
-      // table stacked that far past its least until its least is measured
-      // again. Each is judged here, where a write is heard again at the next
-      // frame.
-      if (
-        trial?.lost !== undefined &&
-        Math.abs(fit.room - trial.room) <= READ &&
-        scrollbars(trial.lost, scroll)
-      ) {
-        fit.brings = Math.max(fit.brings, trial.lost);
+      // What `judge` holds a `fit` table's least to, as the box is laid out,
+      // unrounded: its room, the box less a scrollbar it shows, and the box.
+      const heard = entries[entries.length - 1];
+      fit.room = heard.contentBoxSize[0].inlineSize;
+      fit.box = heard.borderBoxSize[0].inlineSize;
+      if (judge(state)) {
+        watch.unobserve(box);
+        requestAnimationFrame(() => {
+          if (!signal.aborted) watch.observe(box);
+        });
       }
-    }
-    if (fit && judge(state)) {
-      if (table.getAttribute("data-nd-fit") === "table") fit.trial = { room: fit.room };
-      else if (trial && trial.lost === undefined && fit.room < trial.room) {
-        fit.trial = { room: trial.room, lost: trial.room - fit.room };
-      }
-      watch.unobserve(box);
-      requestAnimationFrame(() => {
-        if (!signal.aborted) watch.observe(box);
-      });
     }
     measure(state);
   });
@@ -1622,7 +1587,7 @@ function measure(state) {
 function wireFit(state, kept) {
   const { table, scroll, signal } = state;
   if (!scroll || table.getAttribute("data-nd-layout") !== "fit") return;
-  const fit = kept ?? { least: null, brings: 0 };
+  const fit = kept ?? { least: null };
   state.fit = fit;
   // JUDGED WHERE ITS BOX IS HEARD, AND ONLY THERE: its observer tells the box
   // first before the frame is drawn, unrounded, so nothing is judged here. A
@@ -1732,11 +1697,6 @@ function wireZoom(state, again) {
  */
 function gauge(state) {
   const { table, fit } = state;
-  // What its drawing brings is learned again with it: what moves its least
-  // moves its heights, and what it brought before may be nothing now, or a
-  // scrollbar its stack brings as well, which its room already leaves out.
-  fit.brings = 0;
-  fit.trial = undefined;
   fit.least = null;
   if (!table.isConnected || table.getClientRects().length === 0) return;
   const judged = table.getAttribute("data-nd-fit");
@@ -1815,36 +1775,22 @@ function judge(state) {
   // layout, so there a box that close over the least may stack, and scroll
   // nothing.
   //
-  // A SCROLLBAR THE STACK BRINGS IS NOT ROOM. Where scrollbars take room, a
-  // table stacked in a box that then scrolls down, under a `height` or in a
-  // page only the stack makes scroll, is judged on what that scrollbar leaves
-  // of the box, so it is a table again only once the box is the scrollbar's
-  // width wider than its least (10 pixels in Chromium 150, 21 in WebKitGTK
-  // 2.52.4 with overlay scrolling off), as `auto` is at `30rem`. Judged on the
-  // room it would have without it, it would be laid out as a table to learn
-  // whether the scrollbar stays, a layout of the page per judgement there.
-  //
-  // NOR IS ONE THE TABLE BRINGS. A table taller than its stack, whose headings
-  // wrap over lines at its least, in a box that scrolls down only while it is
-  // drawn as a table, under a `height` or in a page, brings the scrollbar
-  // itself: judged on the room its stack leaves, it was a table, its
-  // scrollbar left less than its least, it was stacked, the stack dropped the
-  // scrollbar and it was a table again, on every frame and with nothing said,
-  // 39 changes in 40 frames in Chromium 150 and in WebKitGTK 2.52.4 with
-  // overlay scrolling off, at a zoom of 1 and 1.75 alike. So what it lost
-  // drawn as a table (`brings`, learned where its box is heard) holds its
-  // stack: it is a table once its box is that scrollbar's width wider than
-  // its least, from either side, which is where it fits drawn with it. What
-  // it lost is what it lost in a box it did not fit, and WebKitGTK 2.52.4
-  // with overlay scrolling off gives a box that scrolls sideways a scrollbar
-  // down as well: there a table that makes only its page scroll loses two,
-  // and from a narrower box it is a table once its box is two scrollbars
-  // wider than its least (42 pixels at a zoom of 1, 24 at 1.75), from a
-  // wider one down to one. It is said rather than told apart: a box under a
-  // `height` shows the same scrollbar down for its own reason, which a table
-  // must learn.
-  const held = table.getAttribute("data-nd-fit") === "table" ? 0 : fit.brings;
-  const now = fit.least + held <= fit.room + READ ? "table" : "stack";
+  // A TABLE ONCE ITS BOX HOLDS IT, STACKED UNTIL ITS BOX HOLDS IT AND WHAT ITS
+  // DRAWING CAN TAKE. Where scrollbars take room, a table drawn in place of its
+  // stack may make a box scroll down that did not, and the scrollbar narrows
+  // the box it is judged in: a table taller than its stack, its headings
+  // wrapped over lines at its least, was a table, was stacked in the room its
+  // scrollbar left, and was a table again once the stack gave the room back,
+  // on every frame, 39 turns in 40 in Chromium 150 and in WebKitGTK 2.52.4 with
+  // overlay scrolling off. So a table stays one while its room, the box less a
+  // scrollbar it shows, holds its least; and a stacked table is a table again
+  // only once its box, its own scrollbar in it, holds its least and `BARS`
+  // scrollbars more (`band`), which is as much as drawing it can take: then it
+  // still holds its least drawn as a table, and stacked again it is stacked
+  // in a box narrower than that. A table that has not been judged is judged
+  // as a table is. No band where scrollbars take no room, overlay or hidden.
+  const stacked = table.getAttribute("data-nd-fit") === "stack";
+  const now = (stacked ? fit.least + band() <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
   // would see the table it lays out again.
   if (table.getAttribute("data-nd-fit") === now) return false;
@@ -1853,23 +1799,37 @@ function judge(state) {
 }
 
 /**
- * Whether what a `fit` table lost, drawn as a table, can be scrollbars its
- * drawing brought: none where scrollbars take no room, overlay or hidden, and
- * up to two where they do.
- *
- * TWO, as WebKitGTK 2.52.4 with overlay scrolling off gives a box that scrolls
- * sideways a scrollbar down as well (`judge`), each read to a whole pixel. The
- * scrollbar is read off a box of its own inside the table's, so it is drawn at
- * that box's zoom and under the page's scrollbar styles; that box is laid out
- * only where a table lost room drawn as a table and had it back a frame later.
+ * How many scrollbars a table's own drawing can bring to the box it is judged
+ * in, over what its stack brings: two. The box's own, down, under a `height`;
+ * and the one of the scroller around it, a page or a panel, which scrolls only
+ * while it is drawn as a table. And WebKitGTK 2.52.4 with overlay scrolling
+ * off gives a box that scrolls sideways a scrollbar down as well, so a table
+ * that brings its page's scrollbar and then stands a layout unit past its box,
+ * as WebKitGTK draws one at a few widths, loses two.
  */
-function scrollbars(lost, scroll) {
-  const probe = document.createElement("div");
-  probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";
-  scroll.append(probe);
-  const bar = probe.offsetWidth - probe.clientWidth;
-  probe.remove();
-  return bar > 0 && lost <= 2 * (bar + 1);
+const BARS = 2;
+
+/** The scrollbar a box shows where scrollbars take room, at the zoom it was read at. */
+let bar = { ratio: 0, width: 0 };
+
+/**
+ * What a stacked table's box must hold over its least to be a table again:
+ * `BARS` scrollbars, read once for each zoom off a box of its own in the page,
+ * none where scrollbars take no room. Laid out only where a stacked table is
+ * judged, once.
+ */
+function band() {
+  if (bar.ratio !== devicePixelRatio) {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";
+    const inside = document.createElement("div");
+    inside.style.cssText = "margin: 0; border: 0; padding: 0";
+    probe.append(inside);
+    (document.body ?? document.documentElement).append(probe);
+    bar = { ratio: devicePixelRatio, width: probe.getBoundingClientRect().width - inside.getBoundingClientRect().width };
+    probe.remove();
+  }
+  return BARS * bar.width;
 }
 
 /**
@@ -1883,10 +1843,9 @@ function keptLeast(table) {
   if (!kept.copy.isEqualNode(table)) return null;
   if (kept.faces !== faces() || kept.font !== fontOf(table) || kept.ratio !== devicePixelRatio) return null;
   // Its zoom is compared where its box next tells its width (`judge`), where
-  // reading it lays nothing out. And the scrollbar it brings is the same
-  // table's, so a draw does not draw it as a table to learn it again.
-  const { least, faces: loaded, font, ratio, zoom, brings } = kept;
-  return { least, faces: loaded, font, ratio, zoom, brings };
+  // reading it lays nothing out.
+  const { least, faces: loaded, font, ratio, zoom } = kept;
+  return { least, faces: loaded, font, ratio, zoom };
 }
 
 /** How many faces the document has loaded, which a late font changes. */
