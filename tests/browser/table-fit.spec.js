@@ -3,12 +3,13 @@
 //
 // WHAT IS ASKED. `dist/table.js` lays the table out at its least and writes
 // `data-nd-fit`. This file asks that the judgement holds what it claims, as a
-// reader sees it: judged a table, it scrolls nothing sideways and breaks no
-// word inside, a fragment of code included; judged stacked, a box a pixel
-// narrower than its least would have scrolled, every value is named by its
-// label, and nothing stands past the box, a value with no break in it
-// included. At boxes of 320, 600, 800 and 1280 pixels and a pixel either side
-// of its least, in en and pt-BR, at a scale of 1 and 1.75, and again on every
+// reader sees it: judged a table, it scrolls nothing sideways, stands no
+// fraction of a pixel past its box and breaks no word inside, a fragment of
+// code included; judged stacked, a box narrower than its least would have
+// scrolled, every value is named by its label, and nothing stands past the
+// box, a value with no break in it included. At boxes of 320, 600, 800 and
+// 1280 pixels, a pixel either side of its least and a sixty-fourth of one
+// under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, as a face arrives late, as the font it
 // inherits changes, as what the table holds changes, and not when a page
 // draws it again as it was.
