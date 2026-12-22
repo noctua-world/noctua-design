@@ -2148,23 +2148,32 @@ what it measured**: a page that draws a region again releases and enhances every
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in and
 at its zoom, and lays out only one that changed.
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
-place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what
-it holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
-letter and a table of columns a letter wide fits every box and stacks in none; and a run of a
-language written with no spaces, which breaks between any two characters on its own, is held whole
-as a word is (`keep-all`), or a table of Japanese columns fitted every box down to 369 pixels with
-a heading of six characters on six lines. It wraps so at every width while the table is one: a
-heading of several words over a column narrower than they are, as one of `fit` width under short
-values is, is drawn on several lines in a box of 1280 where `auto` draws it on one. A row's heading
-is a value and keeps its `wrap`. **Stacked, a value breaks where it must** (`anywhere`, and `nowrap`
-wraps), so one with no break in it, a path or a hash, stands in the box under its column's
-`label`. **Its box is a stop while it scrolls either way**, down under a `height` as well as
-sideways, and only then. With no script `fit` is `auto`, its selectors beside `auto`'s at their
-weight. What does not move it: a column a reader resizes, whose width is a preference laid out
-between the least and the most, and an attribute of the table's own changed while it is enhanced;
-a table that changes its layout is drawn again. `table-fit.spec.js` holds each, and every table
-on the page laid out as `auto`, `scroll` and `stack` to 0.4.2's band
-(`tests/browser/table-0.4.2.css`) and driven as 0.4.2's script drove it
+place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what it
+holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
+letter and a table of columns a letter wide fits every box and stacks in none. **A column's heading
+holds a run of a language written with no spaces whole** (`keep-all`), since such a run breaks
+between any two characters on its own, and a table of Japanese columns fitted every box down to 369
+pixels with a heading of six characters on six lines. **A value breaks where its language breaks**,
+as under `auto`: held whole, a Japanese sentence in a value took a table's least to 888 pixels in
+Chromium 150 and 1086 in WebKitGTK 2.52.4, against 647 in both broken as Japanese breaks, the
+sentence on four lines in a box of 700; and WebKitGTK's `keep-all` breaks after neither 、 nor 。, nor
+at a hyphen or a dash between letters (`INV-0044` is 71 pixels there and 37 in Chromium), so a least
+of held values was the engine's. A heading of words joined by a hyphen is held whole in WebKitGTK,
+as `nowrap` held it in 0.4.2. It wraps so at every width while the table is one: a heading of
+several words over a column narrower than they are, as one of `fit` width under short values is, is
+drawn on several lines in a box of 1280 where `auto` draws it on one. A row's heading is a value and
+keeps its `wrap`. A pinned column is `sticky` while it is a table, as `auto` gives it back in its
+query: a heading with a resize handle is `relative`, to place the handle, at a weight over the
+pin's, and its pin read as an offset that stood it over the next heading. **Stacked, a value breaks
+where it must** (`anywhere`, and `nowrap` wraps, and a `truncate` value keeps its cut), so one with
+no break in it, a path or a hash, stands in the box under its column's `label`. **Its box is a stop
+while it scrolls either way**, down under a `height` as well as sideways, and only then. With no
+script `fit` is `auto`, its selectors beside `auto`'s at their weight. What does not move it: a
+column a reader resizes, whose width is a preference laid out between the least and the most, and an
+attribute of the table's own changed while it is enhanced; a table that changes its layout is drawn
+again. `table-fit.spec.js` holds each, and every table on the page, one of them in Japanese, laid
+out as `auto`, `scroll` and `stack` to 0.4.2's band (`tests/browser/table-0.4.2.css`), every
+longhand of every part but a colour, and driven as 0.4.2's script drove it
 (`tests/browser/table-0.4.2.js`): a table that does not ask for `fit` is measured on its box's
 widths alone, as in 0.4.2, so its pinned columns are painted again where 0.4.2 painted them.
 
