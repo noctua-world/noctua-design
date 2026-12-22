@@ -1421,7 +1421,12 @@ only behind `@media (hover: hover)`, and a pointer on the line or the focus insi
 so a touch screen and a keyboard both reach it. **And a cut line shows it, where the page runs
 the script**: `dist/footer-line.js` writes `data-nd-cut` while what the line holds, or its notice,
 does not all show, counting a box of the caller's own inside the line that cuts its words, and
-measures again as the line resizes, changes or loads a face. A consumer imports
+measures again as the line resizes, changes or loads a face. **A face is heard as it starts
+loading** and every line measured once the page's faces are `ready`, as an option list's is:
+WebKitGTK 2.52.4 never fires `loadingdone`, which a line waited for, so a line whose words came
+wider in a face that arrived late was never said to be cut. `footer.spec.js` tells a page of a face
+as each engine tells it, and holds every line with no face arriving late to 0.4.2's script
+(`tests/browser/footer-line-0.4.2.js`). A consumer imports
 `enhanceFooterLines` and `releaseFooterLines` from it, and with no script the control shows as it
 did before. **It reads where the words are drawn, in fractions of a pixel**, and never compares
 `scrollWidth` with `clientWidth`: each is rounded on its own, and WebKit at a scale of 1.25 counts

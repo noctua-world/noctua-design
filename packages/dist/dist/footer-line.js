@@ -168,6 +168,35 @@ function measureAll() {
   }
 }
 
+/** Whether the lines wait for the document's faces to be ready. */
+let waiting = false;
+
+/**
+ * Measures every held line once the document's faces are ready again: told as
+ * a face starts loading, and called where one is loading already as a line is
+ * enhanced.
+ *
+ * AS A FACE STARTS LOADING, NOT AS IT ENDS. Once a face starts loading, the
+ * set's `ready` is a promise that waits for it, in Chromium 150 and in
+ * WebKitGTK 2.52.4 alike. `loadingdone` is not heard: WebKitGTK 2.52.4, the
+ * engine Noctua Central's window runs in, never fires it, for a `FontFace`
+ * loaded by a script or for a face a stylesheet names, and fires `loading`
+ * alone. A line that waited for it kept the answer it read in the face before:
+ * an info line whose words came 1080 pixels wide in a content box of 600 was
+ * never said to be cut, at a zoom of 1 and of 1.75, so its words were cut at
+ * its edge and the control that shows them did not show. A line enhanced
+ * while a face loads heard none of its `loading`, so it waits for the set
+ * then too. `table.js` and `option-list.js` hear faces the same way.
+ */
+function settle() {
+  if (waiting) return;
+  waiting = true;
+  document.fonts.ready.then(() => {
+    waiting = false;
+    measureAll();
+  });
+}
+
 export function enhanceFooterLines(root = document) {
   for (const line of root.querySelectorAll(".nd-footer-line")) {
     if (line.dataset.ndEnhanced) continue;
@@ -386,10 +415,11 @@ function enhance(line) {
   });
 
   // A FACE THAT ARRIVES LATE draws the same words at another width, and no box
-  // changes size for it: the line's width is the window's.
-  if (held.size === 0) document.fonts?.addEventListener("loadingdone", measureAll);
+  // changes size for it: the line's width is the window's (`settle`).
+  if (held.size === 0) document.fonts?.addEventListener("loading", settle);
   held.add(ref);
   measures.set(line, measure);
+  if (document.fonts?.status === "loading") settle();
 
   function release() {
     resized.disconnect();
@@ -397,7 +427,7 @@ function enhance(line) {
     held.delete(ref);
     measures.delete(line);
     lines.delete(line);
-    if (held.size === 0) document.fonts?.removeEventListener("loadingdone", measureAll);
+    if (held.size === 0) document.fonts?.removeEventListener("loading", settle);
     line.removeAttribute(CUT);
     name(null);
     delete line.dataset.ndEnhanced;

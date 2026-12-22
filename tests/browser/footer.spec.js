@@ -22,7 +22,8 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
-import { LOCALES, PAGE, showParts, url } from "./pages.js";
+import { TOLD } from "./faces.js";
+import { LOCALES, OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, extremes, pixelAt } from "./pixels.js";
 
 async function open(page, locale = "en") {
@@ -1543,41 +1544,217 @@ test("a line set right to left is cut where its words run past its left edge", a
   }
 });
 
-test("a face that arrives late is measured again", async ({ page }) => {
-  // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
-  // line is as wide as its footer whatever face it is drawn in. The face is
-  // held back until the line has been measured in the one before it.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
-  let arrive;
-  const held = new Promise((done) => {
-    arrive = done;
-  });
-  await page.route("**/nd-probe-late.woff2", async (route) => {
-    await held;
-    await route.fulfill({ body: face, contentType: "font/woff2" });
-  });
-  await open(page);
-  await lines(page, 600, [["info", "Close the page and every page it opened."]]);
-  await script(page, "enhanceFooterLines");
-  const line = page.locator('[data-probe="line-0"]');
-  await expect(line, "the words do not fit before the face arrives, so this asks nothing").not.toHaveAttribute(
-    "data-nd-cut",
-  );
-  await page.evaluate(() => {
-    const sheet = document.createElement("style");
-    sheet.textContent =
-      '@font-face { font-family: "NdProbeLate"; src: url("/nd-probe-late.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
-      "font-display: block; size-adjust: 300%; }\n" +
-      '[data-probe="line-0"] .nd-footer-line-content { font-family: "NdProbeLate", sans-serif; }'; // allow-literal: the face held back, then the fallback
-    document.head.append(sheet);
-  });
-  await frames(page);
-  await expect(line, "the line was cut before the face arrived").not.toHaveAttribute("data-nd-cut");
-  arrive();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(line, "a face that arrived late is not measured").toHaveAttribute("data-nd-cut", "true");
-});
+/**
+ * When a line is enhanced, against the face its words are drawn in: before
+ * the face starts loading, as a page draws a line and then names a face for
+ * it; and while it loads, as a page that draws as it opens does, its faces
+ * still coming, where the face started loading before the line could hear it.
+ */
+const ENHANCED = ["before the face starts loading", "while the face loads"];
+
+// The page is told a face has loaded as each engine tells it (`faces.js`).
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const when of ENHANCED) {
+    test(`a face that arrives late is measured again, enhanced ${when}, ${told}`, async ({ page }) => {
+      // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
+      // line is as wide as its footer whatever face it is drawn in. The face
+      // is held back until the line has been measured in the one before it.
+      if (engine) await page.addInitScript(engine);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+      let arrive;
+      const held = new Promise((done) => {
+        arrive = done;
+      });
+      await page.route("**/nd-probe-late.woff2", async (route) => {
+        await held;
+        await route.fulfill({ body: face, contentType: "font/woff2" });
+      });
+      await open(page);
+      await lines(page, 600, [["info", "Close the page and every page it opened."]]);
+      await script(page, "enhanceFooterLines");
+      const line = page.locator('[data-probe="line-0"]');
+      await expect(line, "the words do not fit before the face arrives, so this asks nothing").not.toHaveAttribute(
+        "data-nd-cut",
+      );
+      // Every line on the page released before the face starts loading, so
+      // none hears it start: one held would measure them all once it came.
+      if (when === "while the face loads") {
+        await page.evaluate(async () => {
+          const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+          const { releaseFooterLines } = await import(new URL("footer-line.js", tag.src).href);
+          releaseFooterLines(document);
+        });
+        await expect(page.locator("[data-nd-enhanced='footer-line']"), "a line is still enhanced").toHaveCount(0);
+      }
+      await page.evaluate(() => {
+        const sheet = document.createElement("style");
+        sheet.textContent =
+          '@font-face { font-family: "NdProbeLate"; src: url("/nd-probe-late.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
+          "font-display: block; size-adjust: 300%; }\n" +
+          '[data-probe="line-0"] .nd-footer-line-content { font-family: "NdProbeLate", sans-serif; }'; // allow-literal: the face held back, then the fallback
+        document.head.append(sheet);
+      });
+      await frames(page);
+      expect(await page.evaluate(() => document.fonts.status), "the face is not loading, so this asks nothing").toBe(
+        "loading",
+      );
+      if (when === "while the face loads") {
+        await script(page, "enhanceFooterLines");
+        await frames(page);
+        await expect(line, "the line was not enhanced again, so this asks nothing").toHaveAttribute(
+          "data-nd-enhanced",
+          "footer-line",
+        );
+        expect(await page.evaluate(() => document.fonts.status), "the face loaded before the line was enhanced").toBe(
+          "loading",
+        );
+      }
+      await expect(line, "the line was cut before the face arrived").not.toHaveAttribute("data-nd-cut");
+      arrive();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(line, "a face that arrived late is not measured").toHaveAttribute("data-nd-cut", "true");
+      // AND IT SAYS WHAT A LINE ENHANCED IN THAT FACE SAYS: released and
+      // enhanced again, it is cut as it was.
+      await script(page, "releaseFooterLines");
+      await expect(line, "the line was not released, so this asks nothing").not.toHaveAttribute("data-nd-cut");
+      await script(page, "enhanceFooterLines");
+      await expect(line, "a line enhanced in the face that arrived is not cut").toHaveAttribute("data-nd-cut", "true");
+    });
+  }
+}
+
+/** 0.4.2's `dist/footer-line.js`, copied byte for byte from the release. */
+const SCRIPT_042 = readFileSync(new URL("./footer-line-0.4.2.js", import.meta.url), "utf8");
+
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const locale of OFFERED) {
+    test(`${locale}: with no face arriving late, every line is measured as 0.4.2's script measured it, ${told}`, async ({
+      browser,
+    }) => {
+      // THE SCRIPT CHANGED HOW IT HEARS A FACE, AND NOTHING ELSE. Every line on
+      // the page is driven by this script on one side and by 0.4.2's on the
+      // other, each page in its own context: drawn again with every face
+      // loaded, as a face no line draws loads, in footers 320 pixels wide,
+      // with longer words, each kind turned, each line expanded or collapsed,
+      // at the page's width again, and drawn again. Every box of every part,
+      // and every attribute either script writes, the same.
+      test.setTimeout(120_000);
+      const drive = async (script) => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const page = await context.newPage();
+        if (engine) await page.addInitScript(engine);
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(String(error)));
+        // THE PAGE'S OWN FACES ON BOTH SIDES, waited for and drawn when they
+        // come, as `table-fit.spec.js` says why.
+        await page.route("**/fonts.css", async (route) => {
+          const response = await route.fetch();
+          const sheet = await response.text();
+          const waited = sheet.replaceAll("font-display: optional", "font-display: block");
+          expect(waited, "fonts.css no longer preloads a face it may leave unused, so this route asks nothing").not.toBe(
+            sheet,
+          );
+          await route.fulfill({ response, body: waited });
+        });
+        if (script) {
+          await page.route(
+            (at) => at.pathname === "/assets/footer-line.js",
+            (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: script }),
+          );
+        }
+        await open(page, locale);
+        await page.evaluate(() => document.fonts.ready);
+        const readings = await page.evaluate(async () => {
+          const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+          const { enhanceFooterLines, releaseFooterLines } = await import(new URL("footer-line.js", tag.src).href);
+          const footers = [...document.querySelectorAll(".nd-footer")];
+          const all = [...document.querySelectorAll(".nd-footer-line")];
+          const read = () =>
+            all.flatMap((line, at) => {
+              const corner = line.getBoundingClientRect();
+              return [line, ...line.querySelectorAll("*")].map((part) => {
+                const box = part.getBoundingClientRect();
+                return [
+                  `${at} ${part.localName}.${part.className}`,
+                  [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                    .map((length) => Math.round(length * 1000) / 1000)
+                    .join(","),
+                  [...part.attributes].map((one) => `${one.name}=${one.value}`).sort().join(" "),
+                ].join(" ");
+              });
+            });
+          const out = {};
+          const step = async (name, change) => {
+            await change();
+            await frames();
+            out[name] = read();
+          };
+          await step("drawn again with every face loaded", () => {
+            releaseFooterLines(document);
+            enhanceFooterLines(document);
+          });
+          await step("as a face no line draws loads", async () => {
+            const face = new FontFace("NdProbeUnused", 'url("/assets/fonts/NoctuaIosevka-Regular.woff2")'); // allow-literal: a face the test loads, which no line draws
+            document.fonts.add(face);
+            await face.load();
+          });
+          await step("in footers 320 pixels wide", () => {
+            for (const footer of footers) footer.style.inlineSize = "320px"; // allow-literal: a narrow window's footer, which no token names
+          });
+          await step("with longer words", () => {
+            for (const line of all) {
+              const content = line.querySelector(".nd-footer-line-content");
+              const words = [...(content?.childNodes ?? [])].find((one) => one.nodeType === Node.TEXT_NODE && one.data.trim());
+              if (words) words.data = `${words.data} and every page it opened`;
+            }
+          });
+          await step("each kind turned", () => {
+            for (const line of all) {
+              const kind = line.getAttribute("data-nd-kind");
+              if (kind === "info") line.setAttribute("data-nd-kind", "modeline");
+              else if (kind === "modeline") line.setAttribute("data-nd-kind", "info");
+            }
+          });
+          await step("each line expanded or collapsed", () => {
+            for (const line of all) {
+              if (line.hasAttribute("data-nd-expanded")) line.removeAttribute("data-nd-expanded");
+              else line.setAttribute("data-nd-expanded", "true");
+            }
+          });
+          await step("at the page's width again", () => {
+            for (const footer of footers) footer.style.removeProperty("inline-size");
+          });
+          await step("drawn again", () => {
+            releaseFooterLines(document);
+            enhanceFooterLines(document);
+          });
+          return out;
+        });
+        await context.close();
+        return { readings, errors };
+      };
+      const now = await drive(null);
+      const then = await drive(SCRIPT_042);
+      expect(now.errors, "this script threw").toEqual([]);
+      expect(then.errors, "0.4.2's script threw").toEqual([]);
+      const differences = [];
+      for (const [step, lines] of Object.entries(now.readings)) {
+        lines.forEach((line, index) => {
+          if (line !== then.readings[step][index]) differences.push(`${step}: ${line}\n  0.4.2: ${then.readings[step][index]}`);
+        });
+        if (lines.length !== then.readings[step].length) differences.push(`${step}: ${lines.length} parts, 0.4.2 ${then.readings[step].length}`);
+        if (lines.length < 200) differences.push(`${step}: only ${lines.length} parts read`);
+      }
+      // A line is cut in a footer 320 pixels wide, so a drive that cut none
+      // asked nothing of the measure.
+      const cut = now.readings["in footers 320 pixels wide"].filter((line) => line.includes("data-nd-cut=true")).length;
+      if (cut < 5) differences.push(`only ${cut} lines cut at 320`);
+      expect(differences.slice(0, 12)).toEqual([]);
+    });
+  }
+}
 
 test("a line taken off the page is let go", async ({ page }) => {
   // A ROUTER DROPS A PAGE WITHOUT RELEASING IT FIRST. The line is released as
