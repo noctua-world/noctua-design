@@ -1479,7 +1479,13 @@ content each declare a floor of one line, and a row of `auto` kept only that flo
 made the line shorter than both, one that shrinks in a footer of a bounded height and scrolls
 itself, so the content was drawn over the notice's words. A line as tall as what it holds, or
 taller, is laid out as 0.4.2 laid it out, and `footer.spec.js` holds it to 0.4.2's bands
-(`tests/browser/footer-0.4.2.css`), and a short line's every box but the content's.
+(`tests/browser/footer-0.4.2.css`), and a short line's every box but the content's. The rows are
+declared at no weight, `:where()`, because no release before declared them, so a page's own
+`grid-auto-rows` on the line was the rows it drew and still is: declared at the weight of the
+line's other rules, they beat a page's `max-content` rows in a line it made taller, stretched the
+rows to fill it and stood the content lower than 0.4.2 drew it. A page that says the rows itself
+keeps them, and with them the overlap where it makes the line shorter than both; `footer.spec.js`
+holds such a page's line to 0.4.2's bands too.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

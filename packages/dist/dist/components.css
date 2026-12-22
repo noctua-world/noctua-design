@@ -13441,12 +13441,24 @@ because a specimen of a `needs_name` component must not render a
    of 168 in WebKitGTK 2.52.4, and of 144 in Chromium. A row's least is its
    content's now, and its most is still `auto`, so a
    line as tall as what it holds, or taller, is laid out as 0.4.2 laid it out
-   (`tests/browser/footer-0.4.2.css`). */
+   (`tests/browser/footer-0.4.2.css`).
+
+   AT NO WEIGHT, in a rule of its own, because no release before declared the
+   line's rows, so a page's own rows were the rows it drew. At the weight of
+   the rule above, they lost to it: a page's `grid-auto-rows: max-content` in
+   a line it made six lines tall stood the content 64 pixels under the
+   notice in Chromium, where 0.4.2 drew it right under it. A page that says
+   the rows itself keeps them, and with them the overlap where it makes the
+   line shorter than both. `footer.spec.js` holds a page's rows to 0.4.2's
+   bands. */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-auto-rows: minmax(min-content, auto);
   align-items: start;
+}
+
+:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"]) {
+  grid-auto-rows: minmax(min-content, auto);
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {

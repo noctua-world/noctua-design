@@ -3030,6 +3030,22 @@ const SHORT =
   ".nd-footer[data-probe-short] { block-size: var(--noctua-shell-line); }\n" +
   ".nd-footer[data-probe-short] > .nd-footer-line { flex-shrink: 1; overflow-x: hidden; overflow-y: auto; }";
 
+/**
+ * What a page may say of an expanded line's own rows, in a sheet linked after
+ * the system's, at a weight under the system's rules for an expanded notice:
+ * rows as tall as what each holds, in a line the page makes taller than both,
+ * so each stands as tall as what it holds and no taller. No release before
+ * 0.4.3 declared the line's rows, so a page's were the rows it drew.
+ */
+const ON_LINE = [
+  {
+    what: "rows of the page's own in a line it makes taller than what it holds",
+    rule:
+      '.nd-footer-line[data-nd-expanded="true"] ' +
+      "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); }",
+  },
+];
+
 for (const scale of [1, 1.75]) {
   test(`what a line holds under its expanded notice starts under it in a line shorter than both, and is laid out as in 0.4.2 elsewhere, at a scale of ${scale}`, async ({
     browser,
@@ -3060,6 +3076,14 @@ for (const scale of [1, 1.75]) {
     //
     // AND THE COMPARISON SEES THE DEFECT: with 0.4.2's rules, the content of
     // a short line under a notice of many lines starts inside the notice.
+    //
+    // A PAGE'S OWN ROWS ARE THE LINE'S, as in 0.4.2, which declared none: the
+    // least of what each holds is declared at no weight, so the page's rows
+    // in a line it makes taller than what it holds (`ON_LINE`) are drawn as
+    // 0.4.2 drew them, each drawing of the page's above, and the content
+    // stands right under the notice, not where a row of the system's would
+    // stretch it to. That line is taller than what its rows hold with 0.4.2's
+    // rules, or the page's rows would ask nothing.
     //
     // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.2
     // would be in both sheets and in neither comparison.
@@ -3272,18 +3296,28 @@ for (const scale of [1, 1.75]) {
           shortSheet.remove();
           return { now, then, reached: [...reached], unasked: [...unasked], asked };
         },
-        [UNDER_NOTICE, ON_CONTENT, others, AS_IN_042, SHORT],
+        [UNDER_NOTICE, [...ON_CONTENT, ...ON_LINE], others, AS_IN_042, SHORT],
       );
       expect(seen.reached, `${locale}: a band not in footer-0.4.2.css reaches the line`).toEqual([]);
       expect(seen.unasked, `${locale}: selectors of another band that cannot be asked`).toEqual([]);
       expect(seen.asked, `${locale}: no rule of another band was asked`).toBeGreaterThan(1000);
       seen.now.forEach((at, index) => {
         const was = seen.then[index];
+        const rows = ON_LINE.some(({ what }) => what === at.on);
+        const tall = rows ? "in a line taller than it holds" : "in a line as tall as it holds";
         const where =
           `${locale}, ${at.snug ? "snug" : "not snug"}, ${at.what}, ${at.on}, ` +
           `${at.many ? "many lines" : "one line"}, ${at.rtl ? "right to left" : "left to right"}, ` +
-          `${at.shortened ? "in a line shorter than it holds" : "in a line as tall as it holds"}`;
+          `${at.shortened ? "in a line shorter than it holds" : tall}`;
         expect(at.boxes, `${where}: the line's parts, as 0.4.2 drew them`).toEqual(was.boxes);
+        if (rows) {
+          // THE PAGE'S ROWS ASK SOMETHING: 0.4.2's line has room under what
+          // its rows hold, which a row whose most is `auto` would take.
+          expect(
+            was.content.box[1] + was.content.box[3],
+            `${where}: 0.4.2's line is no taller than what its rows hold, so this asks nothing`,
+          ).toBeLessThan(was.height - 1);
+        }
         if (!at.shortened) {
           expect(at.content, `${where}: the content, as 0.4.2 laid it out`).toEqual(was.content);
           return;
