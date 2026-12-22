@@ -1555,8 +1555,9 @@ function measure(state) {
  *
  * THE LEAST IS MEASURED ONCE AND THE BOX AS OFTEN AS IT MOVES. The table at
  * its least is laid out by `gauge`, which is the work, and only when what sets
- * it changes: its rows, cells, words and what hides them, and the faces they
- * are drawn in. The box's width comes with each resize, so a drawer that
+ * it changes: its rows, cells, words and what hides them, the faces they are
+ * drawn in, and the font they inherit, compared where the box is heard (in
+ * `judge`). The box's width comes with each resize, so a drawer that
  * animates or a sidebar that opens costs a comparison per frame and a write
  * when the answer changes. Nothing here walks the document, and a table drawn
  * again as it was takes what it measured (`gauged`).
@@ -1669,7 +1670,15 @@ function gauge(state) {
 /** A table while it fits the box, stacked while it does not. Says whether it wrote. */
 function judge(state) {
   const { table, scroll, fit } = state;
-  if (fit.least === null) gauge(state);
+  // AND THE FONT IT INHERITS, which a page's root text size, a media query of
+  // the page's that steps it, or a reader's own text size changes with no face
+  // loading and nothing inside the table changing. Such a change resizes the
+  // box, whose observer calls this, so it is compared here, a style read that
+  // lays nothing out, and the least laid out again only where it differs. Not
+  // compared, a table whose least grew from 544 pixels to 680 with its root's
+  // text stayed a table in a box of 600 and scrolled sideways, in Chromium 150
+  // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it.
+  if (fit.least === null || fit.font !== fontOf(table)) gauge(state);
   if (fit.least === null) return false;
   const now = fit.least <= scroll.clientWidth ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
@@ -1700,8 +1709,34 @@ function faces() {
   return loaded;
 }
 
+/**
+ * The longhands that set how wide the table's words are drawn.
+ *
+ * LONGHANDS, NOT `font`. Chromium 150 writes the computed shorthand as nothing
+ * while any longhand it cannot say in it is set, `font-variant-numeric:
+ * tabular-nums` on the page included, and a table read that way read the same
+ * font at every text size.
+ */
+const FONT = [
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "font-stretch",
+  "font-size-adjust",
+  "font-variant-caps",
+  "font-variant-numeric",
+  "font-variant-ligatures",
+  "font-variant-east-asian",
+  "font-feature-settings",
+  "font-variation-settings",
+  "font-kerning",
+  "letter-spacing",
+  "word-spacing",
+];
+
 /** What the table's words are drawn in, which the page around it may change. */
 function fontOf(table) {
   const style = getComputedStyle(table);
-  return `${style.font} ${style.letterSpacing} ${style.wordSpacing}`;
+  return FONT.map((name) => style.getPropertyValue(name)).join(" ");
 }

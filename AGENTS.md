@@ -2137,7 +2137,14 @@ enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it 
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
 in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
-zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it. The box's
+zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as the
+font it inherits changes, a page's root text size, a media query of the page's that steps it, or a
+reader's own text size, none of which loads a face or changes anything inside it: the text's height
+resizes the box, and where the box is heard its font is compared, a style read that lays nothing
+out, and the least laid out again only where it differs. The font is read as longhands, since
+Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
+figures. A font changed that resizes no box and loads no face is measured the next time its box is
+heard or it is drawn again. The box's
 width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard

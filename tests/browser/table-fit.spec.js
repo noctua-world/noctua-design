@@ -9,8 +9,9 @@
 // label, and nothing stands past the box, a value with no break in it
 // included. At boxes of 320, 600, 800 and 1280 pixels and a pixel either side
 // of its least, in en and pt-BR, at a scale of 1 and 1.75, and again on every
-// frame of a box that changes width, as a face arrives late, as what the table
-// holds changes, and not when a page draws it again as it was.
+// frame of a box that changes width, as a face arrives late, as the font it
+// inherits changes, as what the table holds changes, and not when a page
+// draws it again as it was.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -335,8 +336,9 @@ for (const [told, engine] of Object.entries(TOLD)) test(`a face that arrives lat
 
 test("a table drawn again in a font it was not measured in is measured again", async ({ page }) => {
   // WHAT IT WAS MEASURED IN, NOT WHAT THE PAGE HOLDS WHEN IT IS RELEASED. A
-  // font the page gives what holds the table while it is enhanced is not heard
-  // (a `style` is not watched), so the table keeps the least it measured
+  // font the page gives what holds the table is heard where the box is (in
+  // `judge`), and a page that gives it and draws the region again in one task
+  // releases the table before then, with the least it measured in the font
   // before; drawn again, it is compared with the font it measured that least
   // in, and laid out again.
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -355,9 +357,8 @@ test("a table drawn again in a font it was not measured in is measured again", a
     frame.style.removeProperty("font-family");
     await width(Math.round((before + after) / 2));
     const out = [["in its own font", read()]];
-    frame.style.setProperty("font-family", '"NdProbeWide", monospace');
-    await frames();
     const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    frame.style.setProperty("font-family", '"NdProbeWide", monospace');
     releaseTables(frame);
     enhanceTables(frame);
     await frames();
@@ -371,6 +372,53 @@ test("a table drawn again in a font it was not measured in is measured again", a
   holds(own, "in its own font");
   holds(wider, "drawn again in a wider font");
   expect(wider.fit).toBe("stack");
+});
+
+/**
+ * How the font a table inherits changes with no face loading and nothing in
+ * the table changing: its root's text size, as a reader's own text size or a
+ * media query of the page's that steps it changes it. And so again on a page
+ * that asks for tabular figures, where Chromium writes the computed `font`
+ * shorthand as nothing.
+ */
+const INHERITED = {
+  "its root's text size": null,
+  "its root's text size, on a page that asks for tabular figures": ["font-variant-numeric", "tabular-nums"],
+};
+
+for (const [what, asked] of Object.entries(INHERITED)) test(`the font it inherits changing is measured again: ${what}`, async ({ page }) => {
+  // THE BOX IS HEARD, AND THE LEAST WAS NOT MEASURED AGAIN: the text's height
+  // resizes the box, and the table was judged against the least it measured
+  // in the size before, 544 pixels where the larger text made it 680, so it
+  // stayed a table and scrolled sideways in a box of 600.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async (style) => {
+    const { frames, width, least, read } = window.ndFit;
+    const root = document.documentElement;
+    if (style) root.style.setProperty(...style);
+    await frames();
+    const larger = `calc(${getComputedStyle(root).fontSize} * 1.25)`;
+    const before = least();
+    root.style.setProperty("font-size", larger);
+    const after = least();
+    root.style.removeProperty("font-size");
+    await width(Math.round((before + after) / 2));
+    const out = [["in the text it was measured in", read()]];
+    root.style.setProperty("font-size", larger);
+    await frames();
+    out.push(["its root's text larger", read()]);
+    root.style.removeProperty("font-size");
+    await frames();
+    out.push(["its root's text back", read()]);
+    if (style) root.style.removeProperty(style[0]);
+    return { before, after, out };
+  }, asked);
+  expect(steps.after, "the larger text is no wider, so this asks nothing").toBeGreaterThan(steps.before + 2);
+  for (const [where, at] of steps.out) holds(at, where);
+  expect(steps.out.map(([, at]) => at.fit)).toEqual(["table", "stack", "table"]);
+  expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
 });
 
 test("a zoom that moves its least is measured again, as WebKitGTK zooms", async ({ page }) => {
