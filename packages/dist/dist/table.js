@@ -1626,15 +1626,17 @@ function wireFit(state, kept) {
   // kept that least, as its copy had the fold as it was.
   //
   // WHAT IT DOES NOT HEAR, a class, a style or another attribute a page
-  // changes inside it, is measured where the page makes the change while the
-  // table is released: the table is not its copy then (`keptLeast`).
+  // changes inside it, a `colspan`, a `wrap`, a density or rules among them,
+  // is measured where the page makes the change while the table is released:
+  // the table is not its copy then (`keptLeast`). Only what this file and a
+  // reader change in place is heard.
   const watch = new MutationObserver(again);
   watch.observe(table, {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["hidden", "open", "colspan", "data-nd-wrap", "data-nd-density", "data-nd-rules"],
+    attributeFilter: ["hidden", "open"],
   });
   signal.addEventListener("abort", () => watch.disconnect());
   wireZoom(state, again);

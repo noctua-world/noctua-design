@@ -107,17 +107,18 @@ doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and
 # No attribute is declared, since `fit` writes no attribute of its own.
 #
 # WHAT IS MEASURED AGAIN, AND WHAT A PAGE CHANGES WHILE IT IS RELEASED.
-# `dist/table.js` hears rows, words, `hidden`, a `colspan`, a `wrap` and a
-# fold's `open` change inside the table (a `Disclosure` is `<details>`, which
-# a reader opens). It does not hear a class, a style or another attribute a
-# page changes inside it, since the pins write `class` and `style` on every
+# `dist/table.js` hears rows, words, `hidden` and a fold's `open` change
+# inside the table (a `Disclosure` is `<details>`, which a reader opens): what
+# it and a reader change in place. It does not hear a class, a style or
+# another attribute a page changes inside it, a `colspan`, a `wrap`, a density
+# or rules among them, since the pins write `class` and `style` on every
 # resize, and a table drawn again keeps its least where it is the copy taken
 # as it was released, which already holds such a change. So a page makes it
 # while the table is released, between `releaseTables` and `enhanceTables`,
-# where the table is not its copy and is measured again. The three READMEs
-# say so beside `releaseX`. Nor does it follow a CSS `zoom` on an element
-# around it, which WebKitGTK lays words out at: a page zooms its window, which
-# is followed, or says its zoom on its root (`data-nd-page-zoom`), which is.
+# where the table is not its copy and is measured again. The three READMEs say
+# so beside `releaseX`. Nor does it follow a CSS `zoom` on an element around
+# it, which WebKitGTK lays words out at: a page zooms its window, which is
+# followed, or says its zoom on its root (`data-nd-page-zoom`), which is.
 #
 # A PAGE'S OWN `ResizeObserver` AROUND IT IS TOLD OF A TURN. The verdict is
 # written where the table's box is heard, before the frame is drawn, and it
