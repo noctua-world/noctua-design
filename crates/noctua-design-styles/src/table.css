@@ -1186,6 +1186,15 @@
   white-space: normal;
 }
 
+/* A PINNED COLUMN IS STICKY WHILE IT IS A TABLE. A heading with a resize
+   handle is `relative`, to place its handle, at a weight over
+   `.nd-table-pinned`'s `sticky`, so its pin read as an offset: the heading
+   stood its pin to the right of its column, over the next one. `auto` gives
+   the pin back in its query, and this is the same, for `fit` judged a table. */
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) .nd-table-pinned {
+  position: sticky;
+}
+
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell),
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
   overflow-wrap: anywhere;

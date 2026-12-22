@@ -557,6 +557,77 @@ test("written with no spaces, its runs are held whole while it is a table", asyn
   expect(new Set(steps.map(([, at]) => at.fit)).size, "the widths turned it neither way").toBe(2);
 });
 
+test("asked to fit and judged a table, every heading sits over its own column, a pinned one too", async ({ page }) => {
+  // A PINNED HEADING WITH A RESIZE HANDLE IS `relative`, to place its handle,
+  // at a weight over the pin's `sticky`, so its pin read as an offset: under
+  // `fit` judged a table, the heading of a second pinned column stood its pin
+  // to the right of its column, over the next heading, where `auto` gives the
+  // pin back in its query. Every table on the page asks for `fit` here, as a
+  // caller that switches a table from `auto` does, and each judged a table is
+  // walked as `table.spec.js` walks the page's own.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.route(
+    (at) => at.pathname === url(PAGE.tables, "en"),
+    async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/data-nd-layout="(?:auto|scroll|stack)"/g, 'data-nd-layout="fit"');
+      await route.fulfill({ response, body });
+    },
+  );
+  await page.goto(url(PAGE.tables, "en"));
+  await showParts(page);
+  await page.evaluate(() => document.fonts.ready);
+  for (const px of [640, 800, 1280]) {
+    const { judged, pinned, wrong } = await page.evaluate(async (to) => {
+      const tables = [...document.querySelectorAll("[data-nd-table]")];
+      for (const table of tables) {
+        const frame = table.closest(".nd-table-frame");
+        frame.style.setProperty("inline-size", `${to}px`);
+        frame.style.setProperty("max-inline-size", "none");
+        frame.style.setProperty("flex", "none");
+      }
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const bad = [];
+      const judged = [];
+      let pinned = 0;
+      for (const table of tables) {
+        const name = table.getAttribute("data-nd-table");
+        if (table.getAttribute("data-nd-layout") !== "fit") bad.push(`${name}: asks for ${table.getAttribute("data-nd-layout")}`);
+        if (table.getAttribute("data-nd-fit") !== "table") continue;
+        judged.push(name);
+        const head = table.querySelector("thead .nd-table-row");
+        const body = [...table.querySelectorAll("tbody .nd-table-row")].filter(
+          (row) => !row.hasAttribute("data-nd-detail-for") && !row.classList.contains("nd-table-group"),
+        );
+        if (!head) continue;
+        let at = 0;
+        for (const heading of [...head.children]) {
+          const index = at;
+          at += heading.colSpan || 1;
+          const column = heading.getAttribute("data-nd-column");
+          if (!column || heading.hidden || (heading.colSpan || 1) > 1) continue;
+          const cell = body[0]?.children[index];
+          if (!cell || cell.hidden) continue;
+          const over = heading.getBoundingClientRect();
+          const under = cell.getBoundingClientRect();
+          if (Math.abs(over.x - under.x) > 2) {
+            bad.push(`${name}: ${column} heading at ${Math.round(over.x)}, its cell at ${Math.round(under.x)}`);
+          }
+          if (heading.classList.contains("nd-table-pinned")) {
+            pinned += 1;
+            const position = getComputedStyle(heading).position;
+            if (position !== "sticky") bad.push(`${name}: ${column} is pinned and ${position}`);
+          }
+        }
+      }
+      return { judged, pinned, wrong: bad };
+    }, px);
+    expect(wrong, `at ${px}`).toEqual([]);
+    expect(judged, `at ${px}: the pinned table was not judged a table, so this asks nothing`).toContain("column-pin");
+    expect(pinned, `at ${px}: no pinned heading was walked`).toBeGreaterThan(1);
+  }
+});
+
 test("its box is a stop while it scrolls either way, and only then", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
