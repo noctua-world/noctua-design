@@ -3,8 +3,9 @@
 // `data-nd-page-hyphens="auto"`, on an element around the components, gives a
 // heading, an option's name and its detail `hyphens: auto`, and the code they
 // hold `hyphens: manual` back, since a hyphen drawn in code is a character the
-// code does not have. A page that does not ask draws every part as 0.4.2 did.
-// Each part keeps `overflow-wrap: anywhere`, so no box is wider or narrower at
+// code does not have. A page that does not ask draws every part as 0.4.2 did:
+// each inherits the page's own `hyphens`, the code in it too, whether the page
+// sets none or sets `auto` around it. Each part keeps `overflow-wrap: anywhere`, so no box is wider or narrower at
 // its least than in 0.4.2, which this file measures with the ask and without.
 //
 // WHAT IS NOT ASKED HERE: where a word breaks. Hyphenation is the engine's,
@@ -81,6 +82,25 @@ for (const locale of LOCALES) {
         // A dictionary is for a language, so the part says one.
         expect(part.lang, `${part.part}'s language`).toBe(locale);
       }
+
+      // A PAGE'S OWN `hyphens`, AND NO ASK. `manual` above is also what every
+      // part inherits on a page that sets none, so a rule that wrote `manual`
+      // with no ask passed there: Code's, ungated, drew every fragment of code
+      // in a heading of a 0.4.2 page whose sheet says `hyphens: auto` around it
+      // as `manual`. With the page's own `auto` on its body, every part and the
+      // code in it inherit it, as in 0.4.2.
+      await page.evaluate(() => document.body.style.setProperty("hyphens", "auto"));
+      const own = await read(page);
+      expect(own.length).toBe(unasked.length);
+      for (const part of own) {
+        expect(part.hyphens, `${part.part}, the page's own auto, unasked`).toBe("auto");
+        expect(
+          part.code.every((hyphens) => hyphens === "auto"),
+          `the code in ${part.part}, the page's own auto, unasked`,
+        ).toBe(true);
+      }
+      expect(own.filter((part) => part.code.length > 0).length, "no code is read, so this asks nothing").toBe(kinds.size);
+      await page.evaluate(() => document.body.style.removeProperty("hyphens"));
 
       // Asked on the first example's stage: what is in it hyphenates, what is not does not.
       const marked = await page.evaluate((selector) => {
