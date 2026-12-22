@@ -842,11 +842,44 @@ for (const width of [390, 1280]) {
         lines: document.querySelectorAll("[data-nd-table] .nd-footer-line, .nd-table-frame .nd-footer-line").length,
       }));
       expect(reached, `${locale}: a band 0.4.3 changed besides the table's reaches a table`).toEqual({ asked: 0, lines: 0 });
-      const differences = await page.evaluate(async (query) => {
+      const differences = await page.evaluate(async ([query, { headings, rows }, address]) => {
         const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         const tables = [...document.querySelectorAll("[data-nd-table]")];
-        const read = () =>
-          tables.flatMap((table) => {
+        // AND ONE IN A LANGUAGE WRITTEN WITH NO SPACES, a long run in a value
+        // among its words: a rule that holds such a run whole, or breaks it,
+        // moves its boxes in each layout where it reaches it.
+        const japanese = document.querySelector('[data-nd-table="invoices-fit"]');
+        japanese.setAttribute("lang", "ja");
+        [...japanese.querySelectorAll("thead .nd-table-heading-words")].forEach((words, at) => {
+          words.textContent = headings[at];
+        });
+        [...japanese.querySelectorAll("tbody .nd-table-row")].slice(0, rows.length).forEach((row, at) => {
+          const cells = [...row.children];
+          cells[0].querySelector(".nd-table-heading-words").textContent = rows[at][0];
+          cells.slice(1).forEach((cell, column) => {
+            cell.querySelector(".nd-table-value").textContent = column === 0 && at === 0 ? address : rows[at][column + 1];
+            cell.querySelector(".nd-table-label").textContent = headings[column + 1];
+          });
+        });
+        await document.fonts.ready;
+        // EVERY LONGHAND THE ENGINE COMPUTES, as `footer.spec.js` reads a
+        // line's, but a colour, which no comparison of strings proves anything
+        // about, and a custom property, which lays nothing out. Nine named
+        // longhands read here before, and a `word-break` given to every table
+        // went unseen.
+        const names = [...getComputedStyle(document.documentElement)].filter(
+          (name) =>
+            !name.startsWith("--") &&
+            !/color|shadow|^fill$|^stroke$|^background-image$|^border-image-source$|^filter$/.test(name),
+        );
+        // AT REST: what an animation moves is read at its start in both
+        // sheets, as an indeterminate bar's stripes in a cell are.
+        const read = () => {
+          for (const animation of document.getAnimations()) {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+          return tables.flatMap((table) => {
             const frame = table.closest(".nd-table-frame") ?? table;
             const corner = frame.getBoundingClientRect();
             return [frame, ...frame.querySelectorAll("*")].map((part) => {
@@ -857,18 +890,11 @@ for (const width of [390, 1280]) {
                 [box.left - corner.left, box.top - corner.top, box.width, box.height]
                   .map((length) => Math.round(length * 1000) / 1000)
                   .join(","),
-                style.display,
-                style.position,
-                style.whiteSpace,
-                style.overflowWrap,
-                style.textAlign,
-                style.padding,
-                style.borderWidth,
-                style.clipPath,
-                style.visibility,
-              ].join(" ");
+                names.map((name) => style.getPropertyValue(name)),
+              ];
             });
           });
+        };
         const run = async () => {
           const readings = {};
           for (const layout of ["auto", "scroll", "stack"]) {
@@ -896,13 +922,20 @@ for (const width of [390, 1280]) {
         await swap(href);
         const out = [];
         for (const layout of Object.keys(now)) {
-          now[layout].forEach((line, index) => {
-            if (line !== was[layout][index]) out.push(`${layout}: ${line}\n  0.4.2: ${was[layout][index]}`);
+          now[layout].forEach(([part, box, values], index) => {
+            const [, then, before] = was[layout][index];
+            const moved = names.flatMap((name, at) =>
+              values[at] === before[at] ? [] : [`${name}: ${values[at]}, 0.4.2 ${before[at]}`],
+            );
+            if (box !== then || moved.length > 0) {
+              out.push(`${layout}: ${part} at ${box}, 0.4.2 at ${then}; ${moved.slice(0, 4).join("; ")}`);
+            }
           });
           if (now[layout].length < 1000) out.push(`${layout}: only ${now[layout].length} parts read`);
         }
+        if (names.length < 200) out.push(`only ${names.length} longhands read`);
         return out;
-      }, AS_IN_042);
+      }, [AS_IN_042, JAPANESE, "東京都千代田区丸の内一丁目の本社ビル、十二階の経理部"]);
       expect(differences.slice(0, 12), `${locale}`).toEqual([]);
     }
     expect(asked, "the sheet with 0.4.2's band was never asked for").toBeGreaterThan(0);
