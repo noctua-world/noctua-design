@@ -1933,10 +1933,7 @@ TableRow { emphasis } and TableCell { aggregate }: subtotal, tax, total",
         r"Table { hide_caption: true, width: TableWidth::Auto, layout: TableLayout::Stack }",
         Key::ExampleTableNoteStack
     ),
-    example!(
-        r"Table { fit: true }",
-        Key::ExampleTableNoteFit
-    ),
+    example!(r"Table { fit: true }", Key::ExampleTableNoteFit),
     example!(
         r"Table { resize_label, resized_label, columns_label, column_shown_label, column_hidden_label }",
         Key::ExampleTableNoteColumns

@@ -78,7 +78,13 @@ fn fit_is_written_in_place_of_the_layout() {
     assert!(asked.contains("data-nd-layout=\"fit\""), "{asked}");
     assert_eq!(asked.matches("data-nd-layout=").count(), 1, "{asked}");
     let not_asked = table(not_asked);
-    assert!(not_asked.contains("data-nd-layout=\"stack\""), "{not_asked}");
+    assert!(
+        not_asked.contains("data-nd-layout=\"stack\""),
+        "{not_asked}"
+    );
     let by_default = table(by_default);
-    assert!(by_default.contains("data-nd-layout=\"auto\""), "{by_default}");
+    assert!(
+        by_default.contains("data-nd-layout=\"auto\""),
+        "{by_default}"
+    );
 }
