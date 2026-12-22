@@ -77,6 +77,15 @@ const tables = new WeakMap();
  * at its least on each of them. So a table that comes back as it went, in the
  * same faces, takes what it measured, and only one that changed is laid out:
  * comparing a copy is a walk of the markup and lays nothing out.
+ *
+ * WHAT ANOTHER COMPONENT WRITES INSIDE IT IS IN THE COPY, and an `Info`'s
+ * marker, shown as it is enhanced, sets the least. So a table comes back as it
+ * went only where the page releases it before what it holds and enhances it
+ * after (`releaseTables` first, `enhanceTables` last). Released and enhanced
+ * in the same order as an `Info` or a `Tooltip` it holds, either first, a
+ * table was laid out at its least on every draw, in Chromium 150 and WebKitGTK
+ * 2.52.4 alike; and enhanced before an `Info`, it is measured again as the
+ * marker shows.
  */
 const gauged = new WeakMap();
 

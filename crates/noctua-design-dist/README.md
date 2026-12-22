@@ -120,7 +120,10 @@ Each behaviour module is an ES module a page imports directly, exporting
 </script>
 ```
 
-Import the two or three your markup needs; nothing pulls in the rest.
+Import the two or three your markup needs; nothing pulls in the rest. A `fit`
+table drawn again as it was keeps the least it measured where it is released
+before what it holds and enhanced after it: call `releaseTables` before the
+other releases and `enhanceTables` after the other enhancements.
 
 ## With Tailwind
 

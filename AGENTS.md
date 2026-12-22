@@ -2176,7 +2176,12 @@ table is the copy (`isEqualNode`), drawn in the faces and the font that least wa
 at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
 first tells its width (judged on the box's `clientWidth`, which is rounded, a box within half a
 pixel of its least was judged the other way and back on every draw), and its zoom around it is
-compared there.
+compared there. **What another component writes inside it is in the copy**, and an `Info`'s marker,
+shown as it is enhanced, sets the least, so it comes back as it went only where the page releases it
+before what it holds and enhances it after (`releaseTables` first, `enhanceTables` last): released
+and enhanced in the same order as an `Info` or a `Tooltip` it holds, either first, a table was laid
+out at its least on every draw, and enhanced before an `Info` it is measured again as the marker
+shows.
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
 place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what it
 holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a

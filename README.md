@@ -175,7 +175,10 @@ is one import, and nothing pulls in the rest:
 ```
 
 Each module exports `enhanceX(root)` and `releaseX(root)`. An app with a
-client-side router calls the second one before it replaces markup.
+client-side router calls the second one before it replaces markup. A `fit` table
+drawn again as it was keeps the least it measured where it is released before
+what it holds and enhanced after it: call `releaseTables` before the other
+releases and `enhanceTables` after the other enhancements.
 
 ### A drawer, and the window it stands in
 

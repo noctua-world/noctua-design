@@ -12,7 +12,8 @@
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, as a face arrives late, as the font it
 // inherits changes, as the page's zoom or a `zoom` around it changes, as what
-// the table holds changes, and not when a page draws it again as it was.
+// the table holds changes, and not when a page draws it again as it was,
+// released before what it holds and enhanced after it.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -956,7 +957,7 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
-  const [unchanged, changed, footed, edged] = await page.evaluate(async () => {
+  const [unchanged, changed, footed, edged, held] = await page.evaluate(async () => {
     const { table, frame, scroll, frames, width, read } = window.ndFit;
     await width(600);
     const { releaseTables, enhanceTables } = await import("/assets/table.js");
@@ -1009,12 +1010,47 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
     const box = (least + edge) / 2;
     await width(box);
     const edged = { ...(await draw(() => {})), box, least, rounded: scroll.clientWidth };
-    return [once, twice, { ...footed, total }, edged];
+    // AND HOLDING AN `Info` AND A `Tooltip`, which write on what is inside it
+    // as they are enhanced, the `Info` showing its marker: released before
+    // them and enhanced after them, as a page that draws a region again is
+    // told to, it comes back as it went.
+    const markup = async (path) =>
+      new DOMParser().parseFromString(await (await fetch(path)).text(), "text/html");
+    const info = (await markup(location.href)).querySelector('[data-nd-table="balances"] [data-nd-info]');
+    const tip = (await markup("/en/tooltip/")).querySelector("[data-nd-tooltip]");
+    await width(800);
+    // Their ids made the table's own, so the page holds each once.
+    for (const [part, id] of [
+      [info.querySelector(".nd-info-marker"), "nd-probe-info"],
+      [info.querySelector(".nd-info-note"), "nd-probe-info-note"],
+      [tip.querySelector(".nd-tooltip-bubble"), "nd-probe-tip"],
+    ]) {
+      part.id = id;
+    }
+    info.querySelector(".nd-info-marker").setAttribute("aria-controls", "nd-probe-info-note");
+    table.querySelector('thead [data-nd-column="amount"] .nd-table-heading-words').append(document.importNode(info, true));
+    table.querySelector('tbody .nd-table-cell[data-nd-column="client"]').append(document.importNode(tip, true));
+    const { enhanceInfos, releaseInfos } = await import("/assets/info.js");
+    const { enhanceTooltips, releaseTooltips } = await import("/assets/tooltip.js");
+    const around = () => {
+      releaseInfos(frame);
+      releaseTooltips(frame);
+      enhanceInfos(frame);
+      enhanceTooltips(frame);
+    };
+    // Twice, since releasing a note writes its `hidden` as a script writes it,
+    // empty where the markup wrote `true`, and the first copy is the markup's.
+    await draw(around);
+    await draw(around);
+    const shown = !table.querySelector(".nd-info-marker").hidden;
+    const held = { ...(await draw(around)), shown, tip: table.querySelector("[data-nd-tooltip]").dataset.ndEnhanced };
+    return [once, twice, { ...footed, total }, edged, held];
   });
   holds(unchanged.at, "drawn again as it was");
   holds(changed.at, "drawn again with a word changed");
   holds(footed.at, "drawn again as it was, with a total");
   holds(edged.at, `drawn again as it was in a box of ${edged.box}, its least ${edged.least}`);
+  holds(held.at, "drawn again as it was, holding an Info and a Tooltip");
   expect(unchanged.writes, "the table was laid out at its least again").toEqual([]);
   expect(changed.writes, "a changed table kept what it measured before").toContain("style");
   expect(footed.total, "the total was not counted, so this asks nothing").not.toBe("R$ 0,00");
@@ -1024,6 +1060,10 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
     `the box's clientWidth, ${edged.rounded}, is on the box's side of its least, so this asks nothing`,
   ).toBe(edged.box > edged.least);
   expect(edged.writes, "a table in a box within half a pixel of its least was judged again").toEqual([]);
+  expect(held.shown, "the Info's marker was not shown, so this asks nothing").toBe(true);
+  expect(held.at.fit, "the table holding them was stacked, its headings out of sight").toBe("table");
+  expect(held.tip, "the Tooltip was not enhanced, so this asks nothing").toBe("tooltip");
+  expect(held.writes, "a table holding an Info and a Tooltip was laid out at its least again").toEqual([]);
 });
 
 test("with the script blocked, a fit table is an auto table", async ({ browser }) => {

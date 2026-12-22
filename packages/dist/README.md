@@ -109,7 +109,10 @@ enhanceTabs();
 ```
 
 Import the two or three your markup needs; nothing pulls in the rest. An app with
-a client-side router calls `releaseX` before it replaces markup.
+a client-side router calls `releaseX` before it replaces markup. A `fit` table
+drawn again as it was keeps the least it measured where it is released before
+what it holds and enhanced after it: call `releaseTables` before the other
+releases and `enhanceTables` after the other enhancements.
 
 ## With Tailwind
 
