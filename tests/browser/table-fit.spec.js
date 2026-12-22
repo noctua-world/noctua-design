@@ -14,9 +14,11 @@
 // none of them, as a face arrives late, enhanced as it starts loading or
 // while it loads, as the font it inherits changes, as the page's zoom, the
 // zoom it says on its root or a `zoom` around it changes, as what the table
-// holds changes, and not when a page draws it again as it was, released
-// before what it holds and enhanced after it; enhanced or changed while it is
-// not drawn, it is measured once it is shown. And in a browser that draws its
+// holds changes, a fold in a cell a reader opens or closes included, and
+// not when a page draws it again as it was, released before what it holds
+// and enhanced after it; a class a page changes while it is released is
+// measured; enhanced or changed while it is not drawn, it is measured once
+// it is shown. And in a browser that draws its
 // scrollbars, in the room a scrollbar leaves: stacked under a `height`, it is
 // a table again once its box is that scrollbar's width wider than its least,
 // and no sooner is promised.
@@ -127,6 +129,10 @@ async function helpers(page) {
         if (stacked && heading) continue;
         const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          // Nor what is not drawn, such as what a closed fold holds, which an
+          // engine lays out in no width and so across as many lines as it has
+          // letters.
+          if (!node.parentElement.checkVisibility()) continue;
           for (const word of node.data.matchAll(/\S+/g)) {
             if (!heading && unspaced.test(word[0])) continue;
             const range = document.createRange();
@@ -1354,6 +1360,106 @@ test("a table enhanced or changed while it is not drawn is judged once it is sho
     expect(at.fit, `${where}, its least ${at.least}`).toBe(px === 1280 ? "table" : "stack");
     expect(hidden.laid, `${where}: laid out at its least while it was not drawn`).toBe(0);
   }
+  expect(steps.errors, "what the window heard").toEqual([]);
+});
+
+test("a Disclosure in a cell that opens or closes is measured again, and a change it does not hear is made while it is released", async ({
+  page,
+}) => {
+  // A DISCLOSURE IS `<details>`, AND A READER OPENS IT. What it folds away sets
+  // the least once it is open, and its `open` is the one thing that changes:
+  // no row, no word, no `hidden`. Not heard, a table judged a table went on
+  // scrolling sideways once a fold holding a fragment of code with no break in
+  // it was opened, and one drawn with it open stayed stacked once it was
+  // closed, in a box wider than its least; and a page drawing it again kept
+  // the least, since its copy was taken with the fold as it was, in WebKitGTK
+  // 2.52.4 and Chromium 150 alike. Asked here as a reader drives it, a click
+  // on its summary, with a draw of the page between, and drawn open by a page.
+  // AND WHAT IT DOES NOT HEAR, a class, a style or another attribute changed
+  // inside it, a page changes while the table is released, where it is no
+  // longer its copy and is measured again.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, frame, frames, width, read } = window.ndFit;
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const draw = async (between = () => {}) => {
+      releaseTables(frame);
+      between();
+      enhanceTables(frame);
+      await frames();
+    };
+    // The site's own Disclosure, folded, holding a fragment of code with no
+    // break in it, as a page puts what a log line said in a table.
+    const markup = new DOMParser().parseFromString(await (await fetch("/en/disclosure/")).text(), "text/html");
+    const folded = markup
+      .querySelector("details.nd-disclosure:not([open]) > summary > span.nd-disclosure-text")
+      .closest("details");
+    const fold = document.importNode(folded, true);
+    const code = document.createElement("code");
+    code.className = "nd-code-inline";
+    code.textContent = "nc_daemon_socket_refused_while_another_session_holds_it";
+    fold.querySelector(".nd-paragraph").replaceChildren("Logged as ", code, " in the journal.");
+    const summary = fold.querySelector("summary");
+    await width(800);
+    const value = table.querySelector('tbody .nd-table-cell[data-nd-column="client"] .nd-table-value');
+    value.append(" ", fold);
+    await frames();
+    const out = [];
+    const step = async (where, act) => {
+      await act();
+      await frames();
+      out.push([where, { ...read(), open: fold.open }]);
+    };
+    await step("folded", () => {});
+    await step("opened by a click", () => summary.click());
+    await step("open, drawn again", () => draw());
+    await step("closed by a click", () => summary.click());
+    await step("closed, drawn again", () => draw());
+    await step("drawn open", () => draw(() => (fold.open = true)));
+    await step("drawn open, closed by a click", () => summary.click());
+    await step("and its box moved", () => width(810));
+    await step("opened by a click again", () => summary.click());
+    await step("and its box moved again", () => width(800));
+    await step("closed by a click again", () => summary.click());
+    // A value a page's class makes wider than the box, and that class taken
+    // off, each while the table is released.
+    const sheet = document.createElement("style");
+    sheet.textContent = `.nd-probe-wide { font-size: calc(${getComputedStyle(value).fontSize} * 8); }`;
+    document.head.append(sheet);
+    await step("a class added while it is released", () => draw(() => value.classList.add("nd-probe-wide")));
+    await step("that class taken off while it is released", () =>
+      draw(() => value.classList.remove("nd-probe-wide")),
+    );
+    sheet.remove();
+    fold.previousSibling.remove();
+    fold.remove();
+    await frames();
+    return { out, errors: window.ndFit.errors };
+  });
+  const fits = {
+    folded: "table",
+    "opened by a click": "stack",
+    "open, drawn again": "stack",
+    "closed by a click": "table",
+    "closed, drawn again": "table",
+    "drawn open": "stack",
+    "drawn open, closed by a click": "table",
+    "and its box moved": "table",
+    "opened by a click again": "stack",
+    "and its box moved again": "stack",
+    "closed by a click again": "table",
+    "a class added while it is released": "stack",
+    "that class taken off while it is released": "table",
+  };
+  for (const [where, at] of steps.out) {
+    holds(at, where);
+    // So the case asks something: the fold, open, holds a least the box does
+    // not, and folded one it does.
+    expect(at.fit, `${where}: its least ${at.least} in a box of ${at.client}, open ${at.open}`).toBe(fits[where]);
+  }
+  expect(steps.out.map(([where]) => where), "every step was read").toEqual(Object.keys(fits));
   expect(steps.errors, "what the window heard").toEqual([]);
 });
 

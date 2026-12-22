@@ -112,7 +112,10 @@ Import the two or three your markup needs; nothing pulls in the rest. An app wit
 a client-side router calls `releaseX` before it replaces markup. A `fit` table
 drawn again as it was keeps the least it measured where it is released before
 what it holds and enhanced after it: call `releaseTables` before the other
-releases and `enhanceTables` after the other enhancements.
+releases and `enhanceTables` after the other enhancements. It measures itself
+again as rows, words, `hidden` or a `Disclosure`'s `open` change inside it; a
+class, a style or another attribute is measured where you change it between
+`releaseTables` and `enhanceTables`.
 
 ## With Tailwind
 

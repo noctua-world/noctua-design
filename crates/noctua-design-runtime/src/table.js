@@ -1568,7 +1568,10 @@ function measure(state) {
  * WHAT DOES NOT MOVE IT: a column a reader resizes, whose width is a
  * preference the table lays out between its least and its most, and an
  * attribute of the table's own a page changes while it is enhanced. A table
- * that changes its layout is drawn again.
+ * that changes its layout is drawn again. Nor a class, a style or another
+ * attribute a page changes inside it while it is enhanced, which nothing
+ * here hears: a page makes such a change while the table is released, where
+ * it is no longer the copy its least was kept with.
  */
 function wireFit(state, kept) {
   const { table, scroll, signal } = state;
@@ -1588,13 +1591,24 @@ function wireFit(state, kept) {
   // WHAT IS IN IT. Rows that come, go or move, words that change, and what a
   // filter or a hidden column hides. Not `class` or `style`, which the pins
   // write on every resize, and not what this file writes on the table itself.
+  //
+  // AND WHAT A FOLD IN A CELL SHOWS: a `Disclosure` is `<details>`, which a
+  // reader opens and closes, and its `open` is all that changes. Not heard, a
+  // table judged a table scrolled sideways once a fold holding a fragment of
+  // code was opened, and one drawn with it open stayed stacked once it was
+  // closed, in WebKitGTK 2.52.4 and Chromium 150 alike; and drawn again, it
+  // kept that least, as its copy had the fold as it was.
+  //
+  // WHAT IT DOES NOT HEAR, a class, a style or another attribute a page
+  // changes inside it, is measured where the page makes the change while the
+  // table is released: the table is not its copy then (`keptLeast`).
   const watch = new MutationObserver(again);
   watch.observe(table, {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["hidden", "colspan", "data-nd-wrap", "data-nd-density", "data-nd-rules"],
+    attributeFilter: ["hidden", "open", "colspan", "data-nd-wrap", "data-nd-density", "data-nd-rules"],
   });
   signal.addEventListener("abort", () => watch.disconnect());
   wireZoom(state, again);

@@ -2172,7 +2172,11 @@ exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a z
 box scrolls a pixel sideways, as the same table under `auto` does at the same widths. **The least
 is laid out only when what sets it changes**: at
 enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it (a
-`MutationObserver`), and as a face loads, once the face set is `ready` again: WebKitGTK 2.52.4
+`MutationObserver`), and as a fold in a cell opens or closes: a `Disclosure` is `<details>`, whose
+`open` is all a reader's click changes, and not heard, a table judged a table scrolled sideways once
+a fold holding a fragment of code was opened, and one drawn with it open stayed stacked once it was
+closed, in WebKitGTK 2.52.4 and Chromium 150; and as a face loads, once the face set is `ready`
+again: WebKitGTK 2.52.4
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
 in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
@@ -2245,7 +2249,15 @@ while it scrolls either way**, down under a `height` as well as sideways, and on
 script `fit` is `auto`, its selectors beside `auto`'s at their weight. What does not move it: a
 column a reader resizes, whose width is a preference laid out between the least and the most, and an
 attribute of the table's own changed while it is enhanced; a table that changes its layout is drawn
-again. `table-fit.spec.js` holds each, and every table on the page, one of them in Japanese, laid
+again. **Nor a class, a style or another attribute a page changes inside it while it is enhanced**,
+which the observer does not hear (the pins write `class` and `style` on every resize) and the copy a
+draw compares with already holds: a value a page's class drew at eight times its size, added in
+place, left a table 938 pixels at its least judged a table in a box of 800, and drawn again it
+kept that. So a page makes
+such a change while the table is released, between `releaseTables` and `enhanceTables`, where the
+table is not its copy and is measured again; the three READMEs say so beside `releaseX`, and
+`table.toml` above `fit`. `table-fit.spec.js` holds each, and every table on the page, one of them
+in Japanese, laid
 out as `auto`, `scroll` and `stack` to 0.4.2's band (`tests/browser/table-0.4.2.css`), every
 longhand of every part but a colour, and driven as 0.4.2's script drove it
 (`tests/browser/table-0.4.2.js`): a table that does not ask for `fit` is measured on its box's
