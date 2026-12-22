@@ -2130,15 +2130,18 @@ fits the box's `clientWidth` and `stack` while it does not, both in layout pixel
 enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it (a
 `MutationObserver`), and as a face loads, once the face set is `ready` again: WebKitGTK 2.52.4
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
-in the face before. The box's width comes with each resize
+in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
+since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
+zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it. The box's
+width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard
 again until the next frame, since the verdict changes the box's height inside the delivery that
 heard it, and the window would hear an undelivered notification. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
-table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, and
-lays out only one that changed.
+table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in and
+at its zoom, and lays out only one that changed.
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
 place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what
 it holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a

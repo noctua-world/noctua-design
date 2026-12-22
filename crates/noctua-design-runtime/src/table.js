@@ -154,7 +154,8 @@ export function releaseTables(root = document) {
     // that arrived since, or a font the page changed, is one it was not.
     const fit = state?.fit;
     if (fit && fit.least !== null) {
-      gauged.set(element, { copy: element.cloneNode(true), least: fit.least, faces: fit.faces, font: fit.font });
+      const { least, faces: loaded, font, ratio } = fit;
+      gauged.set(element, { copy: element.cloneNode(true), least, faces: loaded, font, ratio });
     }
   }
 }
@@ -1580,6 +1581,7 @@ function wireFit(state, kept) {
   // waited for the other kept the least it measured in the face before, 544
   // pixels where the face that came made it 593, and scrolled sideways in a
   // box of 549.
+  wireZoom(state, again);
   const fonts = document.fonts;
   if (!fonts) return;
   let waiting = false;
@@ -1593,6 +1595,27 @@ function wireFit(state, kept) {
   };
   if (fonts.status === "loading") settle();
   fonts.addEventListener("loading", settle, { signal });
+}
+
+/**
+ * AND THE ZOOM IT IS DRAWN AT, where an engine lays its words out at it.
+ * WebKitGTK does: the docs example's least was 544 pixels at a zoom of 1, 555
+ * at 0.75 and 541 at 1.75 in WebKitGTK 2.52.4, where Chromium 150's is 544 at
+ * every scale, so a page zoomed again with a table near its least scrolled it
+ * sideways or stacked one that fit. There a zoom is a `devicePixelRatio` of
+ * its own and a `resize` of the window, read by hand, and its `resolution`
+ * media query does not move with it, so a window's `resize` that finds another
+ * ratio than the least was measured at measures it again. A `resize` at the
+ * same ratio is a comparison.
+ */
+function wireZoom(state, again) {
+  addEventListener(
+    "resize",
+    () => {
+      if (state.fit.least !== null && state.fit.ratio !== devicePixelRatio) again();
+    },
+    { signal: state.signal },
+  );
 }
 
 /**
@@ -1623,6 +1646,7 @@ function gauge(state) {
   // And what it was measured in, which a table drawn again is compared with.
   fit.faces = faces();
   fit.font = fontOf(table);
+  fit.ratio = devicePixelRatio;
 }
 
 /** A table while it fits the box, stacked while it does not. Says whether it wrote. */
@@ -1640,15 +1664,16 @@ function judge(state) {
 
 /**
  * What a released table measured, and what it measured it in, if it comes back
- * as it went and the page draws it in what it was measured in.
+ * as it went and the page draws it in what it was measured in, at that zoom.
  */
 function keptLeast(table) {
   const kept = gauged.get(table);
   if (!kept) return null;
   gauged.delete(table);
   if (!kept.copy.isEqualNode(table)) return null;
-  if (kept.faces !== faces() || kept.font !== fontOf(table)) return null;
-  return { least: kept.least, faces: kept.faces, font: kept.font };
+  if (kept.faces !== faces() || kept.font !== fontOf(table) || kept.ratio !== devicePixelRatio) return null;
+  const { least, faces: loaded, font, ratio } = kept;
+  return { least, faces: loaded, font, ratio };
 }
 
 /** How many faces the document has loaded, which a late font changes. */

@@ -368,6 +368,68 @@ test("a table drawn again in a font it was not measured in is measured again", a
   expect(wider.fit).toBe("stack");
 });
 
+test("a zoom that moves its least is measured again, as WebKitGTK zooms", async ({ page }) => {
+  // WEBKIT LAYS WORDS OUT AT THE ZOOM IT DRAWS THEM AT, so a table's least in
+  // the page's pixels moves with the zoom: the docs example's was 544 at a zoom
+  // of 1, 555 at 0.75 and 541 at 1.75 in WebKitGTK 2.52.4, where Chromium's is
+  // 544 at every scale. A zoom there is a `devicePixelRatio` of its own and a
+  // `resize` of the window, which is wider in the page's pixels by as much,
+  // and the computed font does not change: read by hand. So the zoom is played
+  // as WebKitGTK plays it, a scale and a window of its width at that scale,
+  // and words that take another width at it, which capitals given only at
+  // that resolution stand in for.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const cdp = await page.context().newCDPSession(page);
+  const zoom = (ratio) =>
+    cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: Math.round(1400 / ratio),
+      height: Math.round(900 / ratio),
+      deviceScaleFactor: ratio,
+      mobile: false,
+    });
+  const { before, after } = await page.evaluate(() => {
+    const { frame, least } = window.ndFit;
+    const style = document.createElement("style");
+    style.textContent = "@media (resolution: 0.75dppx) { .nd-probe-zoomed { text-transform: uppercase; } }";
+    document.head.append(style);
+    frame.classList.add("nd-probe-zoomed");
+    const at1 = least();
+    frame.style.setProperty("text-transform", "uppercase");
+    const at075 = least();
+    frame.style.removeProperty("text-transform");
+    return { before: at1, after: at075 };
+  });
+  expect(after, "the words are no wider at the zoom, so this asks nothing").toBeGreaterThan(before + 2);
+  const box = Math.round((before + after) / 2);
+  const read = () => page.evaluate(async () => {
+    await window.ndFit.frames();
+    return window.ndFit.read();
+  });
+  await page.evaluate((px) => window.ndFit.width(px), box);
+  const steps = [["at a zoom of 1", await read()]];
+  await zoom(0.75);
+  steps.push(["zoomed to 0.75 while it is enhanced", await read()]);
+  await zoom(1);
+  steps.push(["back to 1", await read()]);
+  // ZOOMED WHILE IT IS RELEASED, as a page that draws a region again may be:
+  // the least it kept was measured at another zoom.
+  await page.evaluate(async () => {
+    const { releaseTables } = await import("/assets/table.js");
+    releaseTables(window.ndFit.frame);
+  });
+  await zoom(0.75);
+  await page.evaluate(async () => {
+    const { enhanceTables } = await import("/assets/table.js");
+    enhanceTables(window.ndFit.frame);
+  });
+  steps.push(["released at 1 and drawn again at 0.75", await read()]);
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  for (const [where, at] of steps) holds(at, where);
+  expect(steps.map(([, at]) => at.fit)).toEqual(["table", "stack", "table", "stack"]);
+});
+
 test("what a table holds changing is measured again, and stacked a value breaks where it must", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
