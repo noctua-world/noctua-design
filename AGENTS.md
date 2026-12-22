@@ -2164,7 +2164,15 @@ by a fraction of a pixel in Chromium, and where the box is heard its zoom is com
 font, its width as drawn over its width laid out, read from the layout the observer was told from.
 So a transform around it that changes measures it again as well, needlessly, where its box is next
 heard; and a zoom that resizes no box, a box of a fixed width and height, is measured the next time
-its box is heard or it is drawn again. The box's
+its box is heard or it is drawn again. And as its page says another zoom on its root
+(`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every glyph whose attribute is `1em`, a
+`Tag`'s, an icon in a `Button` and a choice control's among them, and resizes no box: Noctua Central
+says it a round trip after WebKitGTK's own `resize`, so a table of `Tag`s with a check, measured at
+that `resize`, stayed a table in boxes up to six pixels narrower than its least at 1.75 and scrolled
+sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The root's attribute and its `style` are heard
+(a `MutationObserver`), and the zoom said, and whether it is said, are compared with the font, so a
+page that writes other properties on its root lays nothing out; said on another element around the
+table, a change is compared the next time its box is heard or it is drawn again. The box's
 width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard
@@ -2172,8 +2180,8 @@ again until the next frame, since the verdict changes the box's height inside th
 heard it, and the window would hear an undelivered notification. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
-table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in and
-at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
+table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at
+the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
 first tells its width (judged on the box's `clientWidth`, which is rounded, a box within half a
 pixel of its least was judged the other way and back on every draw), and its zoom around it is
 compared there. **What another component writes inside it is in the copy**, and an `Info`'s marker,

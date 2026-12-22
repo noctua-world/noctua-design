@@ -11,9 +11,10 @@
 // 1280 pixels, a pixel either side of its least and a sixty-fourth of one
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, as a face arrives late, as the font it
-// inherits changes, as the page's zoom or a `zoom` around it changes, as what
-// the table holds changes, and not when a page draws it again as it was,
-// released before what it holds and enhanced after it.
+// inherits changes, as the page's zoom, the zoom it says on its root or a
+// `zoom` around it changes, as what the table holds changes, and not when a
+// page draws it again as it was, released before what it holds and enhanced
+// after it.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -591,6 +592,91 @@ test("a CSS zoom around it that moves its least is measured again, as WebKitGTK 
   expect(steps.alone, "a zoom around it, its box heard, was not measured again").toContain("style");
   for (const [where, at] of steps.out) holds(at, where);
   expect(steps.out.map(([, at]) => at.fit)).toEqual(["table", "table", "table", "stack", "table", "stack"]);
+  expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
+});
+
+test("the zoom its page says on its root is measured again, as it sizes the glyphs the table holds", async ({
+  page,
+}) => {
+  // A GLYPH IS `1em` TIMES THE ZOOM A PAGE SAYS (`icon-glyph.css`), so a
+  // table holding a `Tag` with a glyph, a `Button` with an icon or a choice
+  // control is wider at its least once its page says its zoom. Saying it
+  // resizes no box, and changes no font, no ratio and nothing in the table;
+  // and Noctua Central says it a round trip after WebKitGTK's own `resize`.
+  // So the least measured at that resize stayed: a table of `Tag`s with a
+  // check, its least 452.58 pixels before a zoom of 1.75 was said and 459.44
+  // after, stayed a table in boxes of 453.44 to 458.44 and scrolled 6 to 1
+  // pixels sideways in WebKitGTK 2.52.4, and in Chromium 150 as well. Played
+  // as a page says it, on its root, after the table is enhanced: at once, as
+  // Central says it, the zoom alone, and the attribute after the zoom; and
+  // while the table is released, as a page that draws a region again may.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, frame, frames, width, least, read } = window.ndFit;
+    const root = document.documentElement;
+    // Every `Tag` in it given the glyph the `Tag` page's first one draws.
+    const tags = new DOMParser().parseFromString(await (await fetch("/en/tag/")).text(), "text/html");
+    const glyph = tags.querySelector(".nd-tag-glyph");
+    for (const label of table.querySelectorAll(".nd-tag-label")) label.before(document.importNode(glyph, true));
+    await frames();
+    const say = (zoom) => {
+      root.setAttribute("data-nd-page-zoom", zoom);
+      root.style.setProperty("--nd-page-zoom", zoom);
+    };
+    const unsay = () => {
+      root.removeAttribute("data-nd-page-zoom");
+      root.style.removeProperty("--nd-page-zoom");
+    };
+    const before = least();
+    say("1.75");
+    const after = least();
+    unsay();
+    await width(Math.round((before + after) / 2));
+    const out = [["with no zoom said", read()]];
+    say("1.75");
+    await frames();
+    out.push(["its root says 1.75, as Noctua Central says it", read()]);
+    root.style.setProperty("--nd-page-zoom", "1");
+    await frames();
+    out.push(["its root says 1", read()]);
+    unsay();
+    await frames();
+    out.push(["its root says nothing", read()]);
+    root.style.setProperty("--nd-page-zoom", "1.75");
+    await frames();
+    out.push(["its root holds 1.75 and does not say it", read()]);
+    root.setAttribute("data-nd-page-zoom", "");
+    await frames();
+    out.push(["and then says it", read()]);
+    unsay();
+    await frames();
+    out.push(["its root says nothing again", read()]);
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    say("1.75");
+    enhanceTables(frame);
+    await frames();
+    out.push(["released with nothing said and drawn again at 1.75", read()]);
+    unsay();
+    await frames();
+    return { before, after, out };
+  });
+  expect(steps.after, "the glyphs are no wider at the zoom said, so this asks nothing").toBeGreaterThan(
+    steps.before + 2,
+  );
+  for (const [where, at] of steps.out) holds(at, where);
+  expect(steps.out.map(([, at]) => at.fit)).toEqual([
+    "table",
+    "stack",
+    "table",
+    "table",
+    "table",
+    "stack",
+    "table",
+    "stack",
+  ]);
   expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
 });
 

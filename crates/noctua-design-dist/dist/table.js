@@ -1568,12 +1568,12 @@ function measure(state) {
  * THE LEAST IS MEASURED ONCE AND THE BOX AS OFTEN AS IT MOVES. The table at
  * its least is laid out by `gauge`, which is the work, and only when what sets
  * it changes: its rows, cells, words and what hides them, the faces they are
- * drawn in, and the font they inherit and the zoom they are drawn at, compared
- * where the box is heard (in `judge`). The box's width comes with each
- * resize, so a drawer that animates or a sidebar that opens costs a comparison
- * per frame and a write when the answer changes. Nothing here walks the
- * document, and a table drawn again as it was takes what it measured
- * (`gauged`).
+ * drawn in, the zoom its page says (`wireZoom`), and the font they inherit and
+ * the zoom they are drawn at, compared where the box is heard (in `judge`).
+ * The box's width comes with each resize, so a drawer that animates or a
+ * sidebar that opens costs a comparison per frame and a write when the answer
+ * changes. Nothing here walks the document, and a table drawn again as it was
+ * takes what it measured (`gauged`).
  *
  * WHAT DOES NOT MOVE IT: a column a reader resizes, whose width is a
  * preference the table lays out between its least and its most, and an
@@ -1642,15 +1642,33 @@ function wireFit(state, kept) {
  * media query does not move with it, so a window's `resize` that finds another
  * ratio than the least was measured at measures it again. A `resize` at the
  * same ratio is a comparison.
+ *
+ * AND THE ZOOM ITS PAGE SAYS, on its root, which sizes the glyphs it holds
+ * (`fontOf`). Saying it resizes no box and changes nothing in the table, and
+ * a page that knows its zoom from its host says it after the engine's own
+ * `resize`: Noctua Central a round trip of its web process later. So the
+ * least measured at that `resize` stayed, and a table of `Tag`s with a check
+ * stayed a table in boxes up to six pixels narrower than its least at 1.75
+ * and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The
+ * root's attribute and its `style`, which carries the zoom, are heard, and a
+ * change to either is a comparison, so a page that writes other properties
+ * on its root lays nothing out. Said on another element around the table, a
+ * change is compared where its box is next heard or it is drawn again.
  */
 function wireZoom(state, again) {
+  const { table, fit, signal } = state;
   addEventListener(
     "resize",
     () => {
-      if (state.fit.least !== null && state.fit.ratio !== devicePixelRatio) again();
+      if (fit.least !== null && fit.ratio !== devicePixelRatio) again();
     },
-    { signal: state.signal },
+    { signal },
   );
+  const said = new MutationObserver(() => {
+    if (fit.least !== null && fit.font !== fontOf(table)) again();
+  });
+  said.observe(document.documentElement, { attributes: true, attributeFilter: ["data-nd-page-zoom", "style"] });
+  signal.addEventListener("abort", () => said.disconnect());
 }
 
 /**
@@ -1706,7 +1724,9 @@ function judge(state, again = false) {
   // lays nothing out, and the least laid out again only where it differs. Not
   // compared, a table whose least grew from 544 pixels to 680 with its root's
   // text stayed a table in a box of 600 and scrolled sideways, in Chromium 150
-  // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it.
+  // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it. The
+  // zoom its page says is read with it (`fontOf`), and heard on the root as
+  // well, where saying it resizes no box (`wireZoom`).
   //
   // AND THE ZOOM IT IS DRAWN AT, which a CSS `zoom` on an element around it
   // changes with no font, no ratio and nothing inside it changing. WebKitGTK
@@ -1796,10 +1816,21 @@ const FONT = [
   "word-spacing",
 ];
 
-/** What the table's words are drawn in, which the page around it may change. */
+/**
+ * What the table's words are drawn in, which the page around it may change,
+ * and the zoom its page says, which sizes its glyphs.
+ *
+ * THE ZOOM SAID IS A GLYPH'S SIZE. Under `[data-nd-page-zoom]` a glyph whose
+ * attribute is `1em` is `1em` times `--nd-page-zoom` (`icon-glyph.css`), so a
+ * `Tag` with a glyph, a `Button` with an icon or a choice control in a cell
+ * sets a wider least once the page says its zoom, with no font changing.
+ * Both are read: the zoom alone sizes nothing, and the attribute alone is a
+ * zoom of 1.
+ */
 function fontOf(table) {
   const style = getComputedStyle(table);
-  return FONT.map((name) => style.getPropertyValue(name)).join(" ");
+  const said = table.closest("[data-nd-page-zoom]") === null ? "unsaid" : style.getPropertyValue("--nd-page-zoom");
+  return `${FONT.map((name) => style.getPropertyValue(name)).join(" ")} ${said}`;
 }
 
 /**
