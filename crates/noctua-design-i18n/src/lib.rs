@@ -21491,7 +21491,7 @@ impl Locale {
                     "Set when rows are hidden by a filter. Rows are hidden, never removed, so clearing the filter restores the table. Every total in the foot is recounted from what is left."
                 }
                 Key::ComponentTableStateFitDoc => {
-                    "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Where scrollbars take room, a stacked table is a table again once its box holds two scrollbars more. Absent with no script, where `fit` is `auto`."
+                    "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room. Absent with no script, where `fit` is `auto`."
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "Set when the table is a `grid`, which happens when something in it is sortable, filterable, resizable, selectable or expandable. **Derived and never declared.**"
@@ -29389,7 +29389,7 @@ impl Locale {
                     "Definido quando há linhas escondidas por um filtro. As linhas são escondidas, nunca removidas, então limpar o filtro devolve a tabela. Todo total do rodapé é recontado do que sobrou."
                 }
                 Key::ComponentTableStateFitDoc => {
-                    "Em `fit`, o que o `dist/table.js` julgou: `table` enquanto as colunas, no mínimo, cabem na caixa, `stack` enquanto não cabem. Onde as barras de rolagem ocupam espaço, uma tabela empilhada volta a ser tabela quando a caixa comporta duas barras a mais. Ausente sem script, onde `fit` é `auto`."
+                    "Em `fit`, o que o `dist/table.js` julgou: `table` enquanto as colunas, no mínimo, cabem na caixa, `stack` enquanto não cabem. Empilhada, precisa de duas barras de rolagem a mais onde elas ocupam espaço. Ausente sem script, onde `fit` é `auto`."
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "Definido quando a tabela é um `grid`, o que acontece quando algo nela é ordenável, filtrável, redimensionável, selecionável ou expansível. **Derivado e nunca declarado.**"
@@ -37469,7 +37469,7 @@ impl Locale {
                     "⟦Seet wheen roows aaree hiiddeen by aa fiilteer. Roows aaree hiiddeen, neeveer reemooveed, soo cleeaariing thee fiilteer reestoorees thee taablee. EEveery tootaal iin thee foooot iis reecoouunteed froom whaat iis leeft.⟧"
                 }
                 Key::ComponentTableStateFitDoc => {
-                    "⟦UUndeer `fiit`, whaat `diist/taablee.js` juudgeed: `taablee` whiilee thee cooluumns aat theeiir leeaast fiit thee boox, `staack` whiilee theey doo noot. Wheeree scroollbaars taakee roooom, aa staackeed taablee iis aa taablee aagaaiin ooncee iits boox hoolds twoo scroollbaars mooree. AAbseent wiith noo scriipt, wheeree `fiit` iis `aauutoo`.⟧"
+                    "⟦UUndeer `fiit`, whaat `diist/taablee.js` juudgeed: `taablee` whiilee thee cooluumns aat theeiir leeaast fiit thee boox, `staack` whiilee theey doo noot. Staackeed, iit neeeeds twoo scroollbaars mooree wheeree theey taakee roooom. AAbseent wiith noo scriipt, wheeree `fiit` iis `aauutoo`.⟧"
                 }
                 Key::ComponentTableStateInteractiveDoc => {
                     "⟦Seet wheen thee taablee iis aa `griid`, whiich haappeens wheen soomeethiing iin iit iis soortaablee, fiilteeraablee, reesiizaablee, seeleectaablee oor eexpaandaablee. **Deeriiveed aand neeveer deeclaareed.**⟧"

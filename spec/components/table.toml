@@ -320,7 +320,7 @@ attribute = "data-nd-fit"
 # own and one around it, which is as much as its drawing can take. The
 # scrollbar is read once at each zoom and is none under overlay or hidden
 # scrollbars, so there is no band there.
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Where scrollbars take room, a stacked table is a table again once its box holds two scrollbars more. Absent with no script, where `fit` is `auto`."
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"
