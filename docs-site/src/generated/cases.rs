@@ -3884,6 +3884,19 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Table",
+        "case-table-3",
+        &[Node::Component {
+            name: "Table",
+            props: &[
+                ("caption", Value::Data("Invoices, March")),
+                ("layout", Value::Text("fit")),
+                ("name", Value::Data("invoices")),
+            ],
+            children: &[],
+        }],
+    ),
+    (
         "TableHeaderCell",
         "case-table-header-cell-0",
         &[Node::Component {

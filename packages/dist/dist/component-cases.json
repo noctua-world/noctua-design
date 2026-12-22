@@ -243,6 +243,7 @@
   {"component": "Table", "id": "case-table-0", "name": "a reading table is a table, and its caption is its heading", "steps": [], "expect": {"present": ["table[data-nd-table=invoices]", "caption"], "text": "Invoices, March"}},
   {"component": "Table", "id": "case-table-1", "name": "the caption is the table's own heading rather than a paragraph above it", "steps": [], "expect": {"present": ["caption"]}},
   {"component": "Table", "id": "case-table-2", "name": "density and zebra are attributes, so the stylesheet reads them rather than a class each", "steps": [], "expect": {"present": ["table[data-nd-density=compact][data-nd-zebra=true]"]}},
+  {"component": "Table", "id": "case-table-3", "name": "a table that asks to fit says so, and the script judges it", "steps": [], "expect": {"present": ["table[data-nd-table=invoices][data-nd-layout=fit][data-nd-fit]"]}},
   {"component": "TableHeaderCell", "id": "case-table-header-cell-0", "name": "it is a real th, and it says what it is the header of", "steps": [], "expect": {"attrs": {"scope": "col"}, "text": "Invoice"}},
   {"component": "TableHeaderCell", "id": "case-table-header-cell-1", "name": "a heading that is not sorted says nothing about sorting", "steps": [], "expect": {"absent": ["aria-sort"]}},
   {"component": "TableHeaderCell", "id": "case-table-header-cell-2", "name": "a sorted heading says which way", "steps": [], "expect": {"attrs": {"aria-sort": "ascending"}}},
