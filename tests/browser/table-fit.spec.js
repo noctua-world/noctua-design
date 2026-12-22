@@ -1040,6 +1040,22 @@ for (const width of [800, 1280]) {
         const page = await context.newPage();
         const errors = [];
         page.on("pageerror", (error) => errors.push(String(error)));
+        // THE PAGE'S OWN FACES ON BOTH SIDES. Those it preloads are
+        // `font-display: optional`, so a suite under load that brought the
+        // code face in after one page's first paint left that page in a
+        // narrower fallback for its life: the source above the first table
+        // took a line fewer, and every part with no box, read from the
+        // frame's corner, stood 28.8px apart from the other page's. Here a
+        // face is waited for and drawn when it comes, as in `focus.spec.js`.
+        await page.route("**/fonts.css", async (route) => {
+          const response = await route.fetch();
+          const sheet = await response.text();
+          const waited = sheet.replaceAll("font-display: optional", "font-display: block");
+          expect(waited, "fonts.css no longer preloads a face it may leave unused, so this route asks nothing").not.toBe(
+            sheet,
+          );
+          await route.fulfill({ response, body: waited });
+        });
         await page.route(
           (at) => at.pathname === url(PAGE.tables, locale),
           async (route) => {
