@@ -229,9 +229,32 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   expect(new Set(samples.map((at) => at.fit)).size, "the animation turned it neither way").toBe(2);
 });
 
-test("a face that arrives late is measured again", async ({ page }) => {
+/**
+ * How an engine tells a page a face has loaded. Chromium fires `loading` and
+ * `loadingdone` on `document.fonts`; WebKitGTK 2.52.4, the engine Noctua
+ * Central's window runs in, fires `loading` alone, for a `FontFace` a script
+ * loads and for a face a stylesheet names, read by hand there with a face held
+ * back by its server. So the page is told as each tells it: as WebKitGTK, every
+ * `loadingdone` a listener asks for is never fired.
+ */
+const TOLD = {
+  "as Chromium tells it": null,
+  "as WebKitGTK tells it, with no loadingdone": () => {
+    // The set's own prototype: Chromium has no `FontFaceSet` on the window.
+    const set = Object.getPrototypeOf(document.fonts);
+    const add = set.addEventListener;
+    set.addEventListener = function (type, listener, options) {
+      if (type === "loadingdone") return undefined;
+      return add.call(this, type, listener, options);
+    };
+    Object.defineProperty(set, "onloadingdone", { configurable: true, get: () => null, set() {} });
+  },
+};
+
+for (const [told, engine] of Object.entries(TOLD)) test(`a face that arrives late is measured again, ${told}`, async ({ page }) => {
   // THE SAME WORDS AT ANOTHER WIDTH, and the box does not move for it. The face
   // is held back until the table has been judged in the one before it.
+  if (engine) await page.addInitScript(engine);
   await page.setViewportSize({ width: 1400, height: 900 });
   const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
   let arrive;
@@ -291,6 +314,58 @@ test("a face that arrives late is measured again", async ({ page }) => {
   expect(now.least, "the face did not arrive").toBeGreaterThan(box);
   holds(now, `after the face arrived, in a box of ${box}`);
   expect(now.fit).toBe("stack");
+  // AND DRAWN AGAIN AS IT WAS, as a page that draws a region again draws it,
+  // it keeps what it measured in the face that came.
+  const again = await page.evaluate(async () => {
+    const { frame, frames, read } = window.ndFit;
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    enhanceTables(frame);
+    await frames();
+    return read();
+  });
+  holds(again, `drawn again after the face arrived, in a box of ${box}`);
+  expect(again.fit).toBe("stack");
+});
+
+test("a table drawn again in a font it was not measured in is measured again", async ({ page }) => {
+  // WHAT IT WAS MEASURED IN, NOT WHAT THE PAGE HOLDS WHEN IT IS RELEASED. A
+  // font the page gives what holds the table while it is enhanced is not heard
+  // (a `style` is not watched), so the table keeps the least it measured
+  // before; drawn again, it is compared with the font it measured that least
+  // in, and laid out again.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  await page.route("**/nd-probe-wide.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, frame, frames, width, least, read } = window.ndFit;
+    const wide = new FontFace("NdProbeWide", 'url("/nd-probe-wide.woff2")'); // allow-literal: a face the test loads, which no token names
+    document.fonts.add(wide);
+    await wide.load();
+    const before = least();
+    frame.style.setProperty("font-family", '"NdProbeWide", monospace');
+    const after = least();
+    frame.style.removeProperty("font-family");
+    await width(Math.round((before + after) / 2));
+    const out = [["in its own font", read()]];
+    frame.style.setProperty("font-family", '"NdProbeWide", monospace');
+    await frames();
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    enhanceTables(frame);
+    await frames();
+    out.push(["drawn again in a wider one", read()]);
+    frame.style.removeProperty("font-family");
+    return { before, after, out };
+  });
+  expect(steps.after, "the font is no wider, so this asks nothing").toBeGreaterThan(steps.before + 2);
+  const [[, own], [, wider]] = steps.out;
+  expect(own.fit).toBe("table");
+  holds(own, "in its own font");
+  holds(wider, "drawn again in a wider font");
+  expect(wider.fit).toBe("stack");
 });
 
 test("what a table holds changing is measured again, and stacked a value breaks where it must", async ({ page }) => {

@@ -160,9 +160,11 @@ export function releaseTables(root = document) {
       if (before === "") widget.removeAttribute("tabindex");
       else widget.setAttribute("tabindex", before);
     }
-    const least = state?.fit?.least ?? null;
-    if (least !== null) {
-      gauged.set(element, { copy: element.cloneNode(true), least, faces: faces(), font: fontOf(element) });
+    // With what the least was measured in, not what the page holds now: a face
+    // that arrived since, or a font the page changed, is one it was not.
+    const fit = state?.fit;
+    if (fit && fit.least !== null) {
+      gauged.set(element, { copy: element.cloneNode(true), least: fit.least, faces: fit.faces, font: fit.font });
     }
   }
 }
@@ -1559,7 +1561,7 @@ function measure(state) {
 function wireFit(state, kept) {
   const { table, scroll, signal } = state;
   if (!scroll || table.getAttribute("data-nd-layout") !== "fit") return;
-  state.fit = { least: kept };
+  state.fit = kept ?? { least: null };
   if (state.fit.least === null) gauge(state);
   judge(state);
   const again = () => {
@@ -1580,8 +1582,27 @@ function wireFit(state, kept) {
   });
   signal.addEventListener("abort", () => watch.disconnect());
   // AND THE FACES IT IS DRAWN IN, which a late font widens or narrows without
-  // the box moving.
-  document.fonts?.addEventListener("loadingdone", again, { signal });
+  // the box moving. Measured once the document's faces are ready: as a face
+  // starts loading, the set's `ready` is a promise that waits for it, in
+  // Chromium 150 and in WebKitGTK 2.52.4 alike. NOT ON `loadingdone`, which
+  // WebKitGTK 2.52.4 never fires, for a `FontFace` loaded by a script or for
+  // a face a stylesheet names: it fires `loading` alone, and a table that
+  // waited for the other kept the least it measured in the face before, 544
+  // pixels where the face that came made it 593, and scrolled sideways in a
+  // box of 549.
+  const fonts = document.fonts;
+  if (!fonts) return;
+  let waiting = false;
+  const settle = () => {
+    if (waiting) return;
+    waiting = true;
+    fonts.ready.then(() => {
+      waiting = false;
+      if (!signal.aborted) again();
+    });
+  };
+  if (fonts.status === "loading") settle();
+  fonts.addEventListener("loading", settle, { signal });
 }
 
 /**
@@ -1609,6 +1630,9 @@ function gauge(state) {
   if (!styled) table.removeAttribute("style");
   if (judged === null) table.removeAttribute("data-nd-fit");
   else table.setAttribute("data-nd-fit", judged);
+  // And what it was measured in, which a table drawn again is compared with.
+  fit.faces = faces();
+  fit.font = fontOf(table);
 }
 
 /** A table while it fits the box, stacked while it does not. Says whether it wrote. */
@@ -1624,14 +1648,17 @@ function judge(state) {
   return true;
 }
 
-/** What a released table measured, if it comes back as it went, in the same faces. */
+/**
+ * What a released table measured, and what it measured it in, if it comes back
+ * as it went and the page draws it in what it was measured in.
+ */
 function keptLeast(table) {
   const kept = gauged.get(table);
   if (!kept) return null;
   gauged.delete(table);
   if (!kept.copy.isEqualNode(table)) return null;
   if (kept.faces !== faces() || kept.font !== fontOf(table)) return null;
-  return kept.least;
+  return { least: kept.least, faces: kept.faces, font: kept.font };
 }
 
 /** How many faces the document has loaded, which a late font changes. */
