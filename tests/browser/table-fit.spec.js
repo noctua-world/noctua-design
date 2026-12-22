@@ -10,14 +10,14 @@
 // box, a value with no break in it included. At boxes of 320, 600, 800 and
 // 1280 pixels, a pixel either side of its least and a sixty-fourth of one
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
-// frame of a box that changes width, as a face arrives late, as the font it
-// inherits changes, as the page's zoom, the zoom it says on its root or a
-// `zoom` around it changes, as what the table holds changes, and not when a
-// page draws it again as it was, released before what it holds and enhanced
-// after it. And in a browser that draws its scrollbars, in the room a
-// scrollbar leaves: stacked under a `height`, it is a table again once its
-// box is that scrollbar's width wider than its least, and no sooner is
-// promised.
+// frame of a box that changes width, where it is laid out at its least on
+// none of them, as a face arrives late, as the font it inherits changes, as
+// the page's zoom, the zoom it says on its root or a `zoom` around it
+// changes, as what the table holds changes, and not when a page draws it
+// again as it was, released before what it holds and enhanced after it. And
+// in a browser that draws its scrollbars, in the room a scrollbar leaves:
+// stacked under a `height`, it is a table again once its box is that
+// scrollbar's width wider than its least, and no sooner is promised.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -75,9 +75,32 @@ async function helpers(page) {
     const frame = table.closest(".nd-table-frame");
     const scroll = table.closest(".nd-table-scroll");
     const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    // WHERE THE SCRIPT LAYS THE TABLE OUT AT ITS LEAST, which is the work it
+    // does only when what sets the least changes. It writes `inline-size:
+    // min-content` on the table's `style` and takes it off again, and each
+    // time it takes it off is counted here. `least` below takes the records of
+    // its own writes away, so only the script's are counted.
+    let laid = 0;
+    const tally = (records) => {
+      for (const record of records) if (record.oldValue?.includes("min-content")) laid += 1;
+    };
+    const layouts = new MutationObserver(tally);
+    layouts.observe(table, { attributes: true, attributeFilter: ["style"], attributeOldValue: true });
+    // And the faces the document has loaded, which a layout at the least
+    // follows, and nothing about a box does.
+    const loaded = () => [...document.fonts].filter((face) => face.status === "loaded").length;
+    let since = { laid: 0, faces: loaded() };
+    // The layouts at the least since the last reading, and the faces loaded since.
+    const gauged = () => {
+      tally(layouts.takeRecords());
+      const out = { laid: laid - since.laid, faces: loaded() - since.faces };
+      since = { laid, faces: loaded() };
+      return out;
+    };
     // The table's least, measured as a table, outside the script, unrounded:
     // this page draws it at no `scale()`, so its box as drawn is its layout.
     const least = () => {
+      tally(layouts.takeRecords());
       const judged = table.getAttribute("data-nd-fit");
       const style = table.getAttribute("style");
       table.setAttribute("data-nd-fit", "table");
@@ -86,6 +109,7 @@ async function helpers(page) {
       if (style === null) table.removeAttribute("style");
       else table.setAttribute("style", style);
       table.setAttribute("data-nd-fit", judged);
+      layouts.takeRecords();
       return width;
     };
     // Each word drawn across two lines, in what a reader sees: a stacked
@@ -162,8 +186,24 @@ async function helpers(page) {
     // counts its errors counts.
     const errors = [];
     window.addEventListener("error", (event) => errors.push(event.message));
-    window.ndFit = { table, frame, scroll, frames, least, read, width, errors };
+    window.ndFit = { table, frame, scroll, frames, least, read, width, gauged, errors };
   }, FIT);
+}
+
+/**
+ * A BOX THAT CHANGES WIDTH IS COMPARED WITH THE LEAST, AND LAYS NOTHING OUT.
+ * The least follows what the table holds, the faces and font it is drawn in
+ * and its zoom, and none of them moves with the box, so the script lays the
+ * table out at its least for none of the widths a box is given: a drawer that
+ * animates costs a comparison on each frame. Laid out on each delivery of a
+ * box whose width changed, every verdict was still right, and nothing else
+ * in this file or in `table.spec.js` saw it. Where a face loaded while the box
+ * moved, its layout is the face's, and nothing is asked. Says whether it asked.
+ */
+function still(at, where) {
+  if (at.moved.faces !== 0) return 0;
+  expect(at.moved.laid, `${where}: the table laid out at its least for a box that changed width`).toBe(0);
+  return 1;
 }
 
 /** What a reading must be, by what was judged. */
@@ -199,12 +239,19 @@ for (const scale of [1, 1.75]) {
       await open(page, locale);
       await helpers(page);
       const seen = new Set();
-      for (const px of WIDTHS) {
-        const at = await page.evaluate(async (to) => {
+      // Each width the box is given, and what the script laid out for it.
+      const step = (px) =>
+        page.evaluate(async (to) => {
+          window.ndFit.gauged();
           await window.ndFit.width(to);
-          return window.ndFit.read();
+          const moved = window.ndFit.gauged();
+          return { ...window.ndFit.read(), moved };
         }, px);
+      let compared = 0;
+      for (const px of WIDTHS) {
+        const at = await step(px);
         holds(at, `${locale}, ${px}`);
+        compared += still(at, `${locale}, ${px}`);
         seen.add(at.fit);
       }
       // And either side of its least, which is where it turns: a pixel, and
@@ -220,14 +267,13 @@ for (const scale of [1, 1.75]) {
         [least, "table"],
         [least + 1, "table"],
       ]) {
-        const at = await page.evaluate(async (to) => {
-          await window.ndFit.width(to);
-          return window.ndFit.read();
-        }, px);
+        const at = await step(px);
         expect(at.fit, `${locale}, ${px}, its least ${least}`).toBe(fit);
         holds(at, `${locale}, ${px}`);
+        compared += still(at, `${locale}, ${px}`);
       }
       expect([...seen].sort(), "the widths turned it neither way").toEqual(["stack", "table"]);
+      expect(compared, "a face loaded at every width, so no width asked what a box costs").toBeGreaterThan(WIDTHS.length);
       expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
       await context.close();
     });
@@ -241,9 +287,10 @@ test("it is judged again on every frame of a box that changes width", async ({ p
   await open(page);
   await helpers(page);
   let samples = await page.evaluate(async () => {
-    const { table, frame, scroll, frames, width } = window.ndFit;
+    const { table, frame, scroll, frames, width, gauged } = window.ndFit;
     await width(1280);
     const least = window.ndFit.least();
+    gauged();
     const seen = [];
     // Observed after the table's own observer, so it reads what that one
     // wrote, and the box as it is laid out, unrounded.
@@ -259,9 +306,12 @@ test("it is judged again on every frame of a box that changes width", async ({ p
     await animation.finished;
     await frames();
     watch.disconnect();
-    return { seen, errors: window.ndFit.errors };
+    return { seen, moved: gauged(), errors: window.ndFit.errors };
   });
   expect(samples.errors, "what the window heard").toEqual([]);
+  // And on none of those frames is the table laid out at its least (`still`).
+  expect(samples.moved.faces, "a face loaded while the box moved, so this asks nothing").toBe(0);
+  expect(still(samples, "over the animation"), "nothing asked of the animation").toBe(1);
   samples = samples.seen;
   expect(samples.length, "the box changed width on too few frames to say").toBeGreaterThan(10);
   const wrong = samples.filter(
