@@ -1574,8 +1574,13 @@ function wireFit(state, kept) {
   const { table, scroll, signal } = state;
   if (!scroll || table.getAttribute("data-nd-layout") !== "fit") return;
   state.fit = kept ?? { least: null };
-  if (state.fit.least === null) gauge(state);
-  judge(state);
+  // A TABLE DRAWN AGAIN AS IT WAS KEEPS ITS VERDICT AS WELL, and is judged
+  // where its box first tells its width, before the frame is drawn, unrounded
+  // and in what it was measured in. Judged here, on the box's `clientWidth`,
+  // which is rounded, a box within half a pixel of its least was judged the
+  // other way and back on every draw, a stacked layout each time, in Chromium
+  // 150 and WebKitGTK 2.52.4 alike.
+  if (!kept) judge(state);
   const again = () => {
     gauge(state);
     judge(state);
@@ -1694,8 +1699,9 @@ function judge(state) {
   // `offsetWidth` against the box's `clientWidth`, a least of 609.15 pixels
   // was judged to fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom
   // of 1.75, and the box scrolled a device pixel sideways with no tab stop.
-  // The box is the one its observer last told; at enhancement, before it has
-  // told one, its `clientWidth`, and it tells one before the frame is drawn.
+  // The box is the one its observer last told; at a first enhancement, before
+  // it has told one, its `clientWidth`, and it tells one before the frame is
+  // drawn (a table drawn again as it was waits for that one, `wireFit`).
   // WebKitGTK at a zoom tells it up to a sixty-fourth of a pixel under its
   // layout, so there a box that close over the least may stack, and scroll
   // nothing.

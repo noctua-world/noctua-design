@@ -876,8 +876,8 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
-  const [unchanged, changed, footed] = await page.evaluate(async () => {
-    const { table, frame, frames, width, read } = window.ndFit;
+  const [unchanged, changed, footed, edged] = await page.evaluate(async () => {
+    const { table, frame, scroll, frames, width, read } = window.ndFit;
     await width(600);
     const { releaseTables, enhanceTables } = await import("/assets/table.js");
     const draw = async (between) => {
@@ -920,15 +920,30 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
     });
     const total = table.querySelector('tfoot [data-nd-column="amount"] .nd-table-value').textContent;
     const footed = await draw(() => {});
-    return [once, twice, { ...footed, total }];
+    // AND IN A BOX WITHIN HALF A PIXEL OF ITS LEAST, on the other side of it
+    // from the box's `clientWidth`, which is rounded. Judged on that as it was
+    // enhanced, it was judged the other way and back on every draw, a stacked
+    // layout each time; it keeps its verdict until its box tells its width.
+    const least = window.ndFit.least();
+    const edge = Math.floor(least) + 0.5;
+    const box = (least + edge) / 2;
+    await width(box);
+    const edged = { ...(await draw(() => {})), box, least, rounded: scroll.clientWidth };
+    return [once, twice, { ...footed, total }, edged];
   });
   holds(unchanged.at, "drawn again as it was");
   holds(changed.at, "drawn again with a word changed");
   holds(footed.at, "drawn again as it was, with a total");
+  holds(edged.at, `drawn again as it was in a box of ${edged.box}, its least ${edged.least}`);
   expect(unchanged.writes, "the table was laid out at its least again").toEqual([]);
   expect(changed.writes, "a changed table kept what it measured before").toContain("style");
   expect(footed.total, "the total was not counted, so this asks nothing").not.toBe("R$ 0,00");
   expect(footed.writes, "a table with a total was laid out at its least again").toEqual([]);
+  expect(
+    edged.rounded < edged.least,
+    `the box's clientWidth, ${edged.rounded}, is on the box's side of its least, so this asks nothing`,
+  ).toBe(edged.box > edged.least);
+  expect(edged.writes, "a table in a box within half a pixel of its least was judged again").toEqual([]);
 });
 
 test("with the script blocked, a fit table is an auto table", async ({ browser }) => {

@@ -2131,8 +2131,8 @@ writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML write
 sheet and the script read nothing else. `dist/table.js` lays a `fit`
 table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
 fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
-as its own `ResizeObserver` last told its content box, less a scrollbar (its `clientWidth` at
-enhancement, before it has told one, which it does before the frame is drawn), both in layout
+as its own `ResizeObserver` last told its content box, less a scrollbar (its `clientWidth` at a
+first enhancement, before it has told one, which it does before the frame is drawn), both in layout
 pixels, so a zoom or a `scale()` around it moves neither. **And both unrounded**: compared as whole
 pixels, the table's `offsetWidth` against the box's `clientWidth`, a least of 609.15 was judged to
 fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
@@ -2165,7 +2165,9 @@ heard it, and the window would hear an undelivered notification. **A table drawn
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in and
-at its zoom, and lays out only one that changed.
+at its zoom, and lays out only one that changed. It keeps its verdict as well, judged where its box
+first tells its width (judged on the box's `clientWidth`, which is rounded, a box within half a
+pixel of its least was judged the other way and back on every draw).
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
 place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what it
 holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
