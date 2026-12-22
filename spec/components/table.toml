@@ -304,7 +304,15 @@ attribute = "data-nd-fit"
 # stacked there is a table again only once its box is that scrollbar's width
 # wider than its least, as `auto` is at `30rem`, and one reached from a wider
 # box is a table at its least. Overlay scrollbars take no room.
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. A scrollbar the stack brings narrows the box. Absent with no script, where `fit` is `auto`."
+# AND SO DOES ONE THE TABLE BRINGS. A table taller than its stack, in a box
+# that scrolls down only while it is a table, is stacked until its box is that
+# scrollbar's width wider than its least, from either side, where it fits
+# drawn with it. The script learns what it brings from one frame drawn as a
+# table, and keeps it through a draw of the page until its least moves. In
+# WebKitGTK with overlay scrolling off, a box that scrolls sideways scrolls
+# down as well, so a table that makes only its page scroll is a table from a
+# narrower box once its box is two scrollbars wider than its least.
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. A scrollbar the table or the stack brings narrows the box. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"

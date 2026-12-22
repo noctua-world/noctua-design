@@ -2159,7 +2159,23 @@ overlay scrolling off), and reached from a wider box it is a table at its least;
 without that scrollbar, a stacked table would be laid out as a table to learn whether the scrollbar
 stays, a layout of the page per judgement in that band, so the band is said rather than measured
 away. `table-fit.spec.js` starts a browser that draws its scrollbars and holds the band to the
-scrollbar's width, and a table judged to fit to the room a scrollbar leaves.
+scrollbar's width, and a table judged to fit to the room a scrollbar leaves. **And so is one the
+table shows**: a table taller than its stack, its headings wrapped over lines at its least, in a
+box that scrolls down only while it is a table, brought the scrollbar itself, was stacked in what
+that left, and the stack dropped it, on every frame (39 changes in 40, in Chromium 150 and in
+WebKitGTK 2.52.4 with overlay scrolling off, at a zoom of 1 and 1.75). So a table judged where its
+box is heard is a trial: a stack judged the frame after in a narrower box, and the box back in the
+trial's room the frame after that, say what the table took, and its stack is held to it. It is a
+table once its box is that scrollbar's width wider than its least, from either side, where it fits
+drawn with it, after one frame drawn as a table to learn it. A box a page narrows between is no
+such room, so its narrowing is not taken for a scrollbar; what the table brings is kept through a
+draw of the page and learned again as its least is measured again. The same file holds it under a
+`height` and in a page that scrolls. What it learns is what it lost in a box it did not fit, and
+WebKitGTK 2.52.4 with overlay scrolling off gives a box that scrolls sideways a scrollbar down as
+well, so a table that makes only its page scroll learns two there: from a narrower box it is a
+table once its box is two scrollbars wider than its least (42 pixels at a zoom of 1, 24 at 1.75),
+from a wider one down to one. That is said rather than told apart, since a box under a `height`
+shows the same scrollbar down for its own reason.
 **And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
 `clientWidth`, a least of 609.15 was judged to
 fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
