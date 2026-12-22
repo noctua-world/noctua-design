@@ -1579,12 +1579,11 @@ function measure(state) {
  * THE LEAST IS MEASURED ONCE AND THE BOX AS OFTEN AS IT MOVES. The table at
  * its least is laid out by `gauge`, which is the work, and only when what sets
  * it changes: its rows, cells, words and what hides them, the faces they are
- * drawn in, the zoom of its window and the zoom its page says (`wireZoom`),
- * and the font they inherit, compared where the box is heard (in `judge`).
- * The box's width comes with each resize, so a drawer that animates or a
- * sidebar that opens costs a comparison per frame and a write when the answer
- * changes. Nothing here walks the document, and a table drawn again as it was
- * takes what it measured (`gauged`).
+ * drawn in, and the zoom of its window and the font and zoom its root says
+ * (`wireZoom`). The box's width comes with each resize, so a drawer that
+ * animates or a sidebar that opens costs a comparison per frame and a write
+ * when the answer changes. Nothing here walks the document, and a table drawn
+ * again as it was takes what it measured (`gauged`).
  *
  * WHAT DOES NOT MOVE IT: a column a reader resizes, whose width is a
  * preference the table lays out between its least and its most, and an
@@ -1592,8 +1591,9 @@ function measure(state) {
  * that changes its layout is drawn again. Nor a class, a style or another
  * attribute a page changes inside it while it is enhanced, which nothing
  * here hears: a page makes such a change while the table is released, where
- * it is no longer the copy its least was kept with. Nor a CSS `zoom` on an
- * element around it (`judge`).
+ * it is no longer the copy its least was kept with. Nor a font changed
+ * around it anywhere but on its root, nor a CSS `zoom` on an element around
+ * it (`judge`).
  */
 function wireFit(state, kept) {
   const { table, scroll, signal } = state;
@@ -1683,9 +1683,14 @@ function wireFit(state, kept) {
  * stayed a table in boxes up to six pixels narrower than its least at 1.75
  * and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The
  * root's attribute and its `style`, which carries the zoom, are heard, and a
- * change to either is a comparison, so a page that writes other properties
- * on its root lays nothing out. Said on another element around the table, a
- * change is compared where its box is next heard or it is drawn again.
+ * change to either is a comparison of the font and the zoom said (`fontOf`),
+ * so a page that writes other properties on its root lays nothing out.
+ *
+ * AND SO THE TEXT SIZE ITS ROOT'S `style` SETS: not compared, a table whose
+ * least grew from 544 pixels to 680 with its root's text stayed a table in a
+ * box of 600 and scrolled sideways, in Chromium 150 and WebKitGTK 2.52.4
+ * alike. A font or a zoom said anywhere else is measured where the table is
+ * drawn again (`judge` says why).
  */
 function wireZoom(state, again) {
   const { table, fit, signal } = state;
@@ -1747,25 +1752,21 @@ const READ = 0.005;
 function judge(state) {
   const { table, fit } = state;
   if (fit.room === undefined) return false;
-  // AND THE FONT IT INHERITS, which a page's root text size, a media query of
-  // the page's that steps it, or a reader's own text size changes with no face
-  // loading and nothing inside the table changing. Such a change resizes the
-  // box, whose observer calls this, so it is compared here, a style read that
-  // lays nothing out, and the least laid out again only where it differs. Not
-  // compared, a table whose least grew from 544 pixels to 680 with its root's
-  // text stayed a table in a box of 600 and scrolled sideways, in Chromium 150
-  // and in WebKitGTK 2.52.4 alike, and widening the box did not repair it. The
-  // zoom its page says is read with it (`fontOf`), and heard on the root as
-  // well, where saying it resizes no box (`wireZoom`).
+  // NOTHING IS READ HERE BUT THE BOX AND THE VERDICT, on every frame of a
+  // drawer that animates. Not the font it inherits, which its root's `style`
+  // sets and is heard there (`wireZoom`); one a media query of the page's
+  // steps, a reader's own text size or a class around it changes is measured
+  // where the table is drawn again, or where something else that sets its
+  // least changes.
   //
-  // NOT A CSS `zoom` ON AN ELEMENT AROUND IT, which WebKitGTK lays words out
+  // NOR A CSS `zoom` ON AN ELEMENT AROUND IT, which WebKitGTK lays words out
   // at as at a page's zoom: under a `zoom` of 0.8 on the page's body the docs
   // example's least went from 544 pixels to 586 in 2.52.4, and the table
   // stayed a table in a box of 560 and scrolled 25 pixels sideways. Followed,
   // it was a rect and a style read on every delivery for a page that zooms
   // an element of its own, which Noctua Central does not: a page zooms its
   // window, or says its zoom on its root.
-  if (fit.least === null || fit.font !== fontOf(table)) gauge(state);
+  if (fit.least === null) gauge(state);
   if (fit.least === null) return false;
   // UNROUNDED, BOTH OF THEM. Compared as whole pixels, the table's
   // `offsetWidth` against the box's `clientWidth`, a least of 609.15 pixels

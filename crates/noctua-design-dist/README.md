@@ -125,8 +125,9 @@ table drawn again as it was keeps the least it measured where it is released
 before what it holds and enhanced after it: call `releaseTables` before the
 other releases and `enhanceTables` after the other enhancements. It measures
 itself again as rows, words, `hidden` or a `Disclosure`'s `open` change inside
-it; a class, a style or another attribute is measured where you change it
-between `releaseTables` and `enhanceTables`.
+it; a class, a style or another attribute inside it, and a font around it set
+anywhere but in the root's `style`, are measured where you change them between
+`releaseTables` and `enhanceTables`. A CSS `zoom` around it is not followed.
 
 ## With Tailwind
 

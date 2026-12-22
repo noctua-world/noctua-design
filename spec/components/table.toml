@@ -116,9 +116,11 @@ doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and
 # as it was released, which already holds such a change. So a page makes it
 # while the table is released, between `releaseTables` and `enhanceTables`,
 # where the table is not its copy and is measured again. The three READMEs say
-# so beside `releaseX`. Nor does it follow a CSS `zoom` on an element around
-# it, which WebKitGTK lays words out at: a page zooms its window, which is
-# followed, or says its zoom on its root (`data-nd-page-zoom`), which is.
+# so beside `releaseX`. A font changed around it anywhere but in its root's
+# `style` is measured where the table is drawn again, where it is compared.
+# Nor does it follow a CSS `zoom` on an element around it, which WebKitGTK
+# lays words out at: a page zooms its window, which is followed, or says its
+# zoom on its root (`data-nd-page-zoom`), which is.
 #
 # A PAGE'S OWN `ResizeObserver` AROUND IT IS TOLD OF A TURN. The verdict is
 # written where the table's box is heard, before the frame is drawn, and it

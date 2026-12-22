@@ -2190,28 +2190,29 @@ again: WebKitGTK 2.52.4
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
 in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
-zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as the
-font it inherits changes, a page's root text size, a media query of the page's that steps it, or a
-reader's own text size, none of which loads a face or changes anything inside it: the text's height
-resizes the box, and where the box is heard its font is compared, a style read that lays nothing
-out, and the least laid out again only where it differs. The font is read as longhands, since
+zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as its
+page says another zoom on its root (`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every
+glyph whose attribute is `1em`, a `Tag`'s, an icon in a `Button` and a choice control's among them,
+and resizes no box: Noctua Central says it a round trip after WebKitGTK's own `resize`, so a table
+of `Tag`s with a check, measured at that `resize`, stayed a table in boxes up to six pixels narrower
+than its least at 1.75 and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike; and as its
+root's `style` sets another text size, with which a table's least grew from 544 to 680 and, not
+compared, it stayed a table in a box of 600 and scrolled sideways. The root's attribute and its
+`style` are heard (a `MutationObserver`), and the font the table inherits, read as longhands since
 Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
-figures. A font changed that resizes no box and loads no face is measured the next time its box is
-heard or it is drawn again. Not a CSS `zoom` on an element around it, which WebKitGTK lays words out
-at as at a page's zoom (under a `zoom` of 0.8 on the page's body the docs example's least went from
-544 to 586 in 2.52.4, and the table stayed a table in a box of 560 and scrolled 25 pixels sideways):
-followed, it was a rect and a style read on every delivery, for a page that zooms an element of its
-own, which Noctua Central does not. That is a limit: a page zooms its window or says its zoom on its root,
-and a table under a CSS `zoom` that changes keeps the least it measured until something else that
-sets it changes. And as its page says another zoom on its root
-(`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every glyph whose attribute is `1em`, a
-`Tag`'s, an icon in a `Button` and a choice control's among them, and resizes no box: Noctua Central
-says it a round trip after WebKitGTK's own `resize`, so a table of `Tag`s with a check, measured at
-that `resize`, stayed a table in boxes up to six pixels narrower than its least at 1.75 and scrolled
-sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The root's attribute and its `style` are heard
-(a `MutationObserver`), and the zoom said, and whether it is said, are compared with the font, so a
-page that writes other properties on its root lays nothing out; said on another element around the
-table, a change is compared the next time its box is heard or it is drawn again. **A table that
+figures, the zoom said, and whether it is said, are compared, so a page that writes other properties
+on its root lays nothing out. **Nothing but the box is read where the box is heard**, on every frame
+of a drawer that animates, so a font changed anywhere else, by a media query of the page's that
+steps it, a reader's own text size or a class around the table, and a zoom said on another element,
+are measured where the table is drawn again or something else that sets its least changes: compared
+where the box was heard, they were a style read on every frame for a case Noctua Central does not
+meet. Nor a CSS `zoom` on an element around it, which WebKitGTK lays words out at as at a page's
+zoom (under a `zoom` of 0.8 on the page's body the docs example's least went from 544 to 586 in
+2.52.4, and the table stayed a table in a box of 560 and scrolled 25 pixels sideways): followed, it
+was a rect and a style read on every delivery, for a page that zooms an element of its own, which
+Noctua Central does not. That is a limit: a page zooms its window or says its zoom on its root, and
+a table under a CSS `zoom` that changes keeps the least it measured until something else that sets
+it changes. **A table that
 is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
 drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
 its box is first heard. Read there, its least is not a number, which fits no box and is never
@@ -2233,10 +2234,10 @@ none around `auto`. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at
-the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its verdict as well, until its box is first told
-(judged as it was enhanced, on the box's `clientWidth`, which is rounded, a box within half a
-pixel of its least was judged the other way and back on every draw), and its zoom around it is
-compared there. **What another component writes inside it is in the copy**, and an `Info`'s marker,
+the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its
+verdict as well, until its box is first told (judged as it was enhanced, on the box's `clientWidth`,
+which is rounded, a box within half a pixel of its least was judged the other way and back on every
+draw). **What another component writes inside it is in the copy**, and an `Info`'s marker,
 shown as it is enhanced, sets the least, so it comes back as it went only where the page releases it
 before what it holds and enhances it after (`releaseTables` first, `enhanceTables` last): released
 and enhanced in the same order as an `Info` or a `Tooltip` it holds, either first, a table was laid

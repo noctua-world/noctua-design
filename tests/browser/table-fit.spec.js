@@ -10,22 +10,22 @@
 // box, a value with no break in it included. At boxes of 320, 600, 800 and
 // 1280 pixels, a pixel either side of its least and a sixty-fourth of one
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
-// frame of a box that changes width, where it is laid out at its least on
-// none of them, as a face arrives late, enhanced as it starts loading or
-// while it loads, as the font it inherits changes, as the page's zoom or the
-// zoom it says on its root changes, as what the table holds changes, a fold
-// in a cell a reader opens or closes included, and
-// not when a page draws it again as it was, released before what it holds
-// and enhanced after it; a class a page changes while it is released is
-// measured; enhanced or changed while it is not drawn, it is measured once
-// it is shown; a box a page narrows for a frame and gives back leaves it to
-// that box. And in a browser that draws its scrollbars: a table while its
-// room holds its least, and stacked, a table again only once its box holds
-// its least and two scrollbars more, which is all the band costs; and a table
-// whose own drawing brings scrollbars, under a `height`, in a page, or both,
-// settles and never turns frame after frame. A page's own observer
-// around it is told of a turn of its verdict at most once a turn, and of
-// nothing while the verdict holds or around `auto`.
+// frame of a box that changes width, where it is laid out at its least on none
+// of them, as a face arrives late, enhanced as it starts loading or while it
+// loads, as its root's text size, the page's zoom or the zoom it says on its
+// root changes, as what the table holds changes, a fold in a cell a reader
+// opens or closes included, and as a page draws it again in another font, and
+// not when a page draws it again as it was, released before what it holds and
+// enhanced after it; a class a page changes while it is released is measured;
+// enhanced or changed while it is not drawn, it is measured once it is shown;
+// a box a page narrows for a frame and gives back leaves it to that box. And
+// in a browser that draws its scrollbars: a table while its room holds its
+// least, and stacked, a table again only once its box holds its least and two
+// scrollbars more, which is all the band costs; and a table whose own drawing
+// brings scrollbars, under a `height`, in a page, or both, settles and never
+// turns frame after frame. A page's own observer around it is told of a turn
+// of its verdict at most once a turn, and of nothing while the verdict holds
+// or around `auto`.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -514,11 +514,10 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
 
 test("a table drawn again in a font it was not measured in is measured again", async ({ page }) => {
   // WHAT IT WAS MEASURED IN, NOT WHAT THE PAGE HOLDS WHEN IT IS RELEASED. A
-  // font the page gives what holds the table is heard where the box is (in
-  // `judge`), and a page that gives it and draws the region again in one task
-  // releases the table before then, with the least it measured in the font
-  // before; drawn again, it is compared with the font it measured that least
-  // in, and laid out again.
+  // font the page gives what holds the table is not heard in place, and a
+  // page that gives it and draws the region again releases the table with
+  // the least it measured in the font before; drawn again, it is compared
+  // with the font it measured that least in, and laid out again.
   await page.setViewportSize({ width: 1400, height: 900 });
   const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
   await page.route("**/nd-probe-wide.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
@@ -554,21 +553,21 @@ test("a table drawn again in a font it was not measured in is measured again", a
 
 /**
  * How the font a table inherits changes with no face loading and nothing in
- * the table changing: its root's text size, as a reader's own text size or a
- * media query of the page's that steps it changes it. And so again on a page
- * that asks for tabular figures, where Chromium writes the computed `font`
- * shorthand as nothing.
+ * the table changing, as its root's `style` sets its text size. And so again
+ * on a page that asks for tabular figures, where Chromium writes the computed
+ * `font` shorthand as nothing. One changed anywhere else is measured where the
+ * table is drawn again, as the test above holds.
  */
 const INHERITED = {
   "its root's text size": null,
   "its root's text size, on a page that asks for tabular figures": ["font-variant-numeric", "tabular-nums"],
 };
 
-for (const [what, asked] of Object.entries(INHERITED)) test(`the font it inherits changing is measured again: ${what}`, async ({ page }) => {
-  // THE BOX IS HEARD, AND THE LEAST WAS NOT MEASURED AGAIN: the text's height
-  // resizes the box, and the table was judged against the least it measured
-  // in the size before, 544 pixels where the larger text made it 680, so it
-  // stayed a table and scrolled sideways in a box of 600.
+for (const [what, asked] of Object.entries(INHERITED)) test(`the font its root's style sets changing is measured again: ${what}`, async ({ page }) => {
+  // NOT COMPARED, THE LEAST WAS NOT MEASURED AGAIN: the table was judged
+  // against the least it measured in the size before, 544 pixels where the
+  // larger text made it 680, so it stayed a table and scrolled sideways in a
+  // box of 600.
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await helpers(page);
