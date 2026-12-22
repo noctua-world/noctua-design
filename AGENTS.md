@@ -2146,7 +2146,9 @@ weight. What does not move it: a column a reader resizes, whose width is a prefe
 between the least and the most, and an attribute of the table's own changed while it is enhanced;
 a table that changes its layout is drawn again. `table-fit.spec.js` holds each, and every table
 on the page laid out as `auto`, `scroll` and `stack` to 0.4.2's band
-(`tests/browser/table-0.4.2.css`).
+(`tests/browser/table-0.4.2.css`) and driven as 0.4.2's script drove it
+(`tests/browser/table-0.4.2.js`): a table that does not ask for `fit` is measured on its box's
+widths alone, as in 0.4.2, so its pinned columns are painted again where 0.4.2 painted them.
 
 **No prop value names a domain.** `TableRow.emphasis` is `subtle` or `strong` — **weights, not
 meanings** — answering *where does this section end* and *which line is the answer*: a subtotal

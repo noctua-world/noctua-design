@@ -15,7 +15,10 @@
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
 // band (`tests/browser/table-0.4.2.css`) in place of its own, and every box of
-// every part, and what lays each out, is the same.
+// every part, and what lays each out, is the same; and driven by this script
+// and by 0.4.2's (`tests/browser/table-0.4.2.js`), through a change of
+// layout and of density, and every box, every pinned column's start and every
+// attribute either writes is the same.
 
 import { readFileSync } from "node:fs";
 
@@ -551,4 +554,107 @@ for (const width of [390, 1280]) {
     }
     expect(asked, "the sheet with 0.4.2's band was never asked for").toBeGreaterThan(0);
   });
+}
+
+/** 0.4.2's `dist/table.js`, copied byte for byte from the release. */
+const SCRIPT_042 = readFileSync(new URL("./table-0.4.2.js", import.meta.url), "utf8");
+
+for (const width of [800, 1280]) {
+  for (const locale of OFFERED) {
+    test(`${locale}, at ${width}: a table that does not ask for fit is driven as 0.4.2's script drove it`, async ({
+      browser,
+    }) => {
+      // THE SCRIPT CHANGED, AND NOT FOR THESE. The test above lays every table
+      // out with 0.4.3's script on both sides, so it sees only the sheet. Here
+      // the sheet is the one the site serves on both sides, and the script is
+      // this one on one and 0.4.2's on the other, each page in its own
+      // context: every table on the page, `fit` written as `auto` before
+      // anything runs, laid out as `auto`, `scroll` and `stack`, then turned to
+      // `compact` and back and stacked and turned back, as a page that changes
+      // its tables' attributes does. Every box of every part, where a pinned
+      // column starts, and every attribute either script writes, the same.
+      test.setTimeout(120_000);
+      const drive = async (script) => {
+        const context = await browser.newContext({ viewport: { width, height: 900 } });
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(String(error)));
+        await page.route(
+          (at) => at.pathname === url(PAGE.tables, locale),
+          async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replaceAll('data-nd-layout="fit"', 'data-nd-layout="auto"');
+            await route.fulfill({ response, body });
+          },
+        );
+        if (script) {
+          await page.route(
+            (at) => at.pathname === "/assets/table.js",
+            (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: script }),
+          );
+        }
+        await page.goto(url(PAGE.tables, locale));
+        await showParts(page);
+        await page.evaluate(() => document.fonts.ready);
+        const readings = await page.evaluate(async () => {
+          const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const tables = [...document.querySelectorAll("[data-nd-table]")];
+          const read = () =>
+            tables.flatMap((table) => {
+              const frame = table.closest(".nd-table-frame") ?? table;
+              const corner = frame.getBoundingClientRect();
+              return [frame, ...frame.querySelectorAll("*")].map((part) => {
+                const style = getComputedStyle(part);
+                const box = part.getBoundingClientRect();
+                return [
+                  `${table.getAttribute("data-nd-table")} ${part.localName}.${part.className}`,
+                  [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                    .map((length) => Math.round(length * 1000) / 1000)
+                    .join(","),
+                  style.display,
+                  style.position,
+                  style.insetInlineStart,
+                  [...part.attributes].map((one) => `${one.name}=${one.value}`).sort().join(" "),
+                ].join(" ");
+              });
+            });
+          const out = {};
+          for (const layout of ["auto", "scroll", "stack"]) {
+            for (const table of tables) table.setAttribute("data-nd-layout", layout);
+            await frames();
+            out[layout] = read();
+          }
+          const density = tables.map((table) => table.getAttribute("data-nd-density"));
+          for (const table of tables) table.setAttribute("data-nd-layout", "auto");
+          await frames();
+          for (const table of tables) table.setAttribute("data-nd-density", "compact");
+          await frames();
+          out["auto, compact"] = read();
+          tables.forEach((table, at) => table.setAttribute("data-nd-density", density[at]));
+          await frames();
+          out["auto, as drawn"] = read();
+          for (const table of tables) table.setAttribute("data-nd-layout", "stack");
+          await frames();
+          for (const table of tables) table.setAttribute("data-nd-layout", "auto");
+          await frames();
+          out["auto, after a stack"] = read();
+          return out;
+        });
+        await context.close();
+        return { readings, errors };
+      };
+      const now = await drive(null);
+      const then = await drive(SCRIPT_042);
+      expect(now.errors, "this script threw").toEqual([]);
+      expect(then.errors, "0.4.2's script threw").toEqual([]);
+      const differences = [];
+      for (const [step, lines] of Object.entries(now.readings)) {
+        lines.forEach((line, index) => {
+          if (line !== then.readings[step][index]) differences.push(`${step}: ${line}\n  0.4.2: ${then.readings[step][index]}`);
+        });
+        if (lines.length < 1000) differences.push(`${step}: only ${lines.length} parts read`);
+      }
+      expect(differences.slice(0, 12)).toEqual([]);
+    });
+  }
 }

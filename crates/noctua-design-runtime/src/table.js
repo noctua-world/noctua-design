@@ -1480,7 +1480,17 @@ function measure(state) {
   if (!scroll) return;
   // The same measurement twice is not a change, and acting on it is what makes
   // an observer that watches what it writes never settle.
-  const seen = `${scroll.scrollWidth}x${scroll.clientWidth}x${scroll.scrollHeight}x${scroll.clientHeight}`;
+  //
+  // A TABLE THAT DOES NOT ASK FOR `fit` IS MEASURED ON ITS WIDTHS ALONE, as
+  // 0.4.2 measured it. Keyed on its heights as well, a box that grew taller
+  // or shorter at the same width painted its pinned columns again, where 0.4.2
+  // left them: a page that turned its tables `compact` had its second pinned
+  // column start at 103 pixels in place of 0.4.2's 111. `fit`'s box is a stop
+  // while it scrolls down as well, so only `fit` hears its heights.
+  const seen =
+    state.fit === undefined
+      ? `${scroll.scrollWidth}x${scroll.clientWidth}`
+      : `${scroll.scrollWidth}x${scroll.clientWidth}x${scroll.scrollHeight}x${scroll.clientHeight}`;
   if (state.measured === seen) return;
   state.measured = seen;
   const wide = scroll.scrollWidth > scroll.clientWidth + 1;
