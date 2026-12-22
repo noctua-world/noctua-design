@@ -15,7 +15,8 @@
 // while it loads, as the font it inherits changes, as the page's zoom, the
 // zoom it says on its root or a `zoom` around it changes, as what the table
 // holds changes, and not when a page draws it again as it was, released
-// before what it holds and enhanced after it. And in a browser that draws its
+// before what it holds and enhanced after it; enhanced or changed while it is
+// not drawn, it is measured once it is shown. And in a browser that draws its
 // scrollbars, in the room a scrollbar leaves: stacked under a `height`, it is
 // a table again once its box is that scrollbar's width wider than its least,
 // and no sooner is promised.
@@ -1295,6 +1296,65 @@ test("a table drawn again as it was is not laid out again", async ({ page }) => 
   expect(held.at.fit, "the table holding them was stacked, its headings out of sight").toBe("table");
   expect(held.tip, "the Tooltip was not enhanced, so this asks nothing").toBe("tooltip");
   expect(held.writes, "a table holding an Info and a Tooltip was laid out at its least again").toEqual([]);
+});
+
+test("a table enhanced or changed while it is not drawn is judged once it is shown", async ({ page }) => {
+  // A PANEL THAT IS CLOSED, a drawer's page that is not shown or a tab that is
+  // not chosen: under a `display: none` a table has no least to lay out, and
+  // one read there is not a number, which fits no box and is never measured
+  // again, so the table stayed stacked in a box of 1280 once it was shown, in
+  // Chromium 150 and WebKitGTK 2.52.4 alike, and nothing else in this file saw
+  // it: the page's folds hide no table from layout in Chromium. Asked, at a
+  // box it fits and one it does not: enhanced while it is not drawn, as a page
+  // draws a region it has not shown, and with its words changed while it is
+  // not drawn, as a page fills one; laid out at its least for neither while it
+  // is not drawn, and judged as it fits once it is shown.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, frame, frames, width, gauged, read } = window.ndFit;
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const holder = frame.parentElement;
+    const words = table.querySelector('tbody .nd-table-cell[data-nd-column="client"] .nd-table-value').firstChild;
+    const was = words.data;
+    const out = [];
+    for (const px of [1280, 320]) {
+      for (const when of ["enhanced", "changed"]) {
+        // Judged first in the box it does not fit, and given the box it is
+        // shown in while it is not drawn, so a verdict from before it was
+        // hidden is not the one it is asked for.
+        await width(px === 1280 ? 320 : 1280);
+        if (when === "enhanced") {
+          releaseTables(frame);
+          // As a page draws it, with no verdict in its markup, which a table
+          // drawn again as it was would keep.
+          table.removeAttribute("data-nd-fit");
+        }
+        holder.hidden = true;
+        gauged();
+        await width(px);
+        if (when === "enhanced") enhanceTables(frame);
+        else words.data = `${was} Holdings`;
+        await frames();
+        const hidden = { drawn: table.getClientRects().length, laid: gauged().laid };
+        holder.hidden = false;
+        await frames();
+        out.push({ px, when, hidden, at: read() });
+        words.data = was;
+        await frames();
+      }
+    }
+    return { out, errors: window.ndFit.errors };
+  });
+  for (const { px, when, hidden, at } of steps.out) {
+    const where = `${when} while it was not drawn, shown in a box of ${px}`;
+    expect(hidden.drawn, `${where}: the table was drawn, so this asks nothing`).toBe(0);
+    holds(at, where);
+    expect(at.fit, `${where}, its least ${at.least}`).toBe(px === 1280 ? "table" : "stack");
+    expect(hidden.laid, `${where}: laid out at its least while it was not drawn`).toBe(0);
+  }
+  expect(steps.errors, "what the window heard").toEqual([]);
 });
 
 test("with the script blocked, a fit table is an auto table", async ({ browser }) => {

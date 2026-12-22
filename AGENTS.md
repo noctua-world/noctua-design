@@ -2199,7 +2199,11 @@ that `resize`, stayed a table in boxes up to six pixels narrower than its least 
 sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The root's attribute and its `style` are heard
 (a `MutationObserver`), and the zoom said, and whether it is said, are compared with the font, so a
 page that writes other properties on its root lays nothing out; said on another element around the
-table, a change is compared the next time its box is heard or it is drawn again. The box's
+table, a change is compared the next time its box is heard or it is drawn again. **A table that
+is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
+drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
+its box is first heard. Read there, its least is not a number, which fits no box and is never
+measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. The box's
 width comes with each resize
 of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
 where the answer changes, and nothing walks the document. Where it writes, the box is not heard
