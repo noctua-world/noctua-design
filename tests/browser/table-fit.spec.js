@@ -24,7 +24,9 @@
 // and no sooner is promised; and a table whose own drawing brings the
 // scrollbar, under a `height` or in a page, settles stacked until its box is
 // that scrollbar's width wider than its least, from either side, and drawn
-// again as it was it is not drawn as a table to learn it again.
+// again as it was it is not drawn as a table to learn it again; a box a page
+// narrows for a frame and gives back is taken for no scrollbar where none
+// takes room, and for no more than two where they do.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -1429,6 +1431,124 @@ test("with scrollbars that take room, a table whose own drawing scrolls down is 
         expect(more.fit, `${where}: its columns fit what the scrollbar leaves`).toBe("table");
       }
       expect(out.errors, `${place}: what the window heard`).toEqual([]);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+/**
+ * A box a page narrows for a frame and gives back, as a pointer that drags a
+ * window's edge or a splitter across a table's least gives it: over its least,
+ * under and over again, one frame each, in pixels over its least.
+ */
+const BACK_AND_FORTH = [
+  [40, -60, 40],
+  [4, -4, 4],
+  [0.5, -0.5, 0.5],
+];
+
+test("a box a page narrows for a frame and gives back is not taken for a scrollbar the table brings", async ({
+  page,
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // WHAT A TABLE LOSES DRAWN AS A TABLE IS A SCROLLBAR ONLY WHERE SCROLLBARS
+  // TAKE ROOM, AND NO WIDER THAN TWO. A table judged a table, stacked the
+  // frame after in a narrower box and given its room back the frame after
+  // that is what a table that brings a scrollbar looks like, and so is a box
+  // a page narrows for a frame. Taken for a scrollbar whatever it was, a box
+  // given 40 pixels over the least, 60 under and 40 over held the table
+  // stacked 40 pixels over its least, drawn again as it was too, in Chromium
+  // 150 with its scrollbars hidden and in WebKitGTK 2.52.4 with its overlay
+  // ones, where no scrollbar takes room. Asked, where scrollbars take none,
+  // as the runner draws them: after each back and forth it is a table, and
+  // drawn again as it was. And in a browser that draws them: a narrowing
+  // wider than two scrollbars is not one, and one that is no wider holds it
+  // stacked no further than two scrollbars and a pixel over its least.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const drawing = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    for (const [scrollbars, tab] of [
+      ["hidden", page],
+      ["drawn", drawing],
+    ]) {
+      await open(tab);
+      await helpers(tab);
+      const out = await tab.evaluate(
+        async ([drawn, sequences]) => {
+          const { table, frame, frames, width, least, read } = window.ndFit;
+          const frame1 = () => new Promise((done) => requestAnimationFrame(done));
+          // The scrollbar a box draws, read off a box of its own.
+          const probe = document.createElement("div");
+          probe.style.setProperty("overflow-y", "scroll");
+          document.body.append(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          await width(1280);
+          const at = least();
+          const { releaseTables, enhanceTables } = await import("/assets/table.js");
+          // Stacked first, then each step on a frame of its own, the
+          // verdict read on the frame after it, and held for twenty.
+          const back = async (steps) => {
+            await width(at - 100);
+            await frames();
+            const seen = [];
+            for (const over of steps) {
+              frame.style.setProperty("inline-size", `${at + over}px`);
+              await frame1();
+              seen.push(table.getAttribute("data-nd-fit"));
+            }
+            for (let index = 0; index < 20; index += 1) await frame1();
+            return seen;
+          };
+          const runs = [];
+          for (const steps of drawn ? [sequences[0], [bar, -bar, bar]] : sequences) {
+            const seen = await back(steps);
+            const held = read();
+            releaseTables(frame);
+            enhanceTables(frame);
+            await frames();
+            const again = read();
+            // And two scrollbars and a pixel over, which bounds what it took.
+            let wider = null;
+            if (drawn) {
+              await width(at + 2 * bar + 1);
+              await frames();
+              wider = read();
+            }
+            runs.push({ steps, seen, held, again, wider });
+          }
+          return { bar, at, runs, errors: window.ndFit.errors };
+        },
+        [scrollbars === "drawn", BACK_AND_FORTH],
+      );
+      const { bar, runs } = out;
+      if (scrollbars === "drawn") {
+        expect(bar, "the browser drew no scrollbar, so this asks nothing").toBeGreaterThan(1);
+      } else {
+        expect(bar, "the runner drew a scrollbar, so this asks nothing").toBe(0);
+      }
+      for (const { steps, seen, held, again, wider } of runs) {
+        const where = `scrollbars ${scrollbars} (${bar}), given ${steps.join(", ")} over its least of ${out.at}`;
+        expect(seen.slice(0, 2), `${where}: the back and forth turned it neither way, so this asks nothing`).toEqual([
+          "table",
+          "stack",
+        ]);
+        if (scrollbars === "hidden" || steps[0] === BACK_AND_FORTH[0][0]) {
+          holds(held, `${where}, held`);
+          expect(held.fit, `${where}, held: taken for a scrollbar`).toBe("table");
+          holds(again, `${where}, drawn again as it was`);
+          expect(again.fit, `${where}, drawn again as it was: taken for a scrollbar`).toBe("table");
+        }
+        if (wider) {
+          holds(wider, `${where}, then two scrollbars and a pixel over`);
+          expect(wider.fit, `${where}, then two scrollbars and a pixel over: held past two scrollbars`).toBe("table");
+        }
+      }
+      expect(out.errors, `scrollbars ${scrollbars}: what the window heard`).toEqual([]);
     }
   } finally {
     await browser.close();

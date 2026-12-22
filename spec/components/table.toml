@@ -311,7 +311,10 @@ attribute = "data-nd-fit"
 # table, and keeps it through a draw of the page until its least moves. In
 # WebKitGTK with overlay scrolling off, a box that scrolls sideways scrolls
 # down as well, so a table that makes only its page scroll is a table from a
-# narrower box once its box is two scrollbars wider than its least.
+# narrower box once its box is two scrollbars wider than its least. A box a
+# page narrows and gives back the frame after is taken for what the table
+# brings only where scrollbars take room, and only up to two of them: then it
+# holds the table stacked that far past its least until its least moves.
 doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. A scrollbar the table or the stack brings narrows the box. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]

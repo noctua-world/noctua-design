@@ -340,8 +340,23 @@ function enhance(table, binding, kept = null) {
       // narrowed between is no such room, so its narrowing is not taken for
       // a scrollbar: taken so, a box narrowed from 282 to 171 the frame after
       // a table was judged held it stacked up to 115 pixels past its least.
-      // Each is judged here, where a write is heard again at the next frame.
-      if (trial?.lost !== undefined && Math.abs(fit.room - trial.room) <= READ) {
+      // NOR IS A NARROWING THE PAGE GIVES BACK, WHERE IT IS WIDER THAN
+      // SCROLLBARS ARE: a box given 40 pixels over its least, 60 under and 40
+      // over on three frames, as a pointer that drags a window's edge gives
+      // it, was taken for one, and the table stayed stacked in it until its
+      // least was measured again, in Chromium 150 with its scrollbars hidden
+      // and in WebKitGTK 2.52.4 with its own overlay ones, where no scrollbar
+      // takes room. So what it lost is taken only where scrollbars take room,
+      // and up to two of them (`scrollbars`). A box a page narrows by no more
+      // and gives back the frame after is still taken for them, and holds the
+      // table stacked that far past its least until its least is measured
+      // again. Each is judged here, where a write is heard again at the next
+      // frame.
+      if (
+        trial?.lost !== undefined &&
+        Math.abs(fit.room - trial.room) <= READ &&
+        scrollbars(trial.lost, scroll)
+      ) {
         fit.brings = Math.max(fit.brings, trial.lost);
       }
     }
@@ -1829,6 +1844,26 @@ function judge(state, again = false) {
   if (table.getAttribute("data-nd-fit") === now) return false;
   table.setAttribute("data-nd-fit", now);
   return true;
+}
+
+/**
+ * Whether what a `fit` table lost, drawn as a table, can be scrollbars its
+ * drawing brought: none where scrollbars take no room, overlay or hidden, and
+ * up to two where they do.
+ *
+ * TWO, as WebKitGTK 2.52.4 with overlay scrolling off gives a box that scrolls
+ * sideways a scrollbar down as well (`judge`), each read to a whole pixel. The
+ * scrollbar is read off a box of its own inside the table's, so it is drawn at
+ * that box's zoom and under the page's scrollbar styles; that box is laid out
+ * only where a table lost room drawn as a table and had it back a frame later.
+ */
+function scrollbars(lost, scroll) {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";
+  scroll.append(probe);
+  const bar = probe.offsetWidth - probe.clientWidth;
+  probe.remove();
+  return bar > 0 && lost <= 2 * (bar + 1);
 }
 
 /**

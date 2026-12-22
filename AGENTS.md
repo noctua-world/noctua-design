@@ -2170,7 +2170,17 @@ table once its box is that scrollbar's width wider than its least, from either s
 drawn with it, after one frame drawn as a table to learn it. A box a page narrows between is no
 such room, so its narrowing is not taken for a scrollbar; what the table brings is kept through a
 draw of the page and learned again as its least is measured again. The same file holds it under a
-`height` and in a page that scrolls. What it learns is what it lost in a box it did not fit, and
+`height` and in a page that scrolls. **Nor is a narrowing the page gives back the frame after,
+where no scrollbar could be it**: a box given 40 pixels over the least, 60 under and 40 over on
+three frames, as a pointer dragging a window's edge gives it, was taken for a scrollbar and held
+the table stacked 40 pixels over its least, in Chromium 150 with its scrollbars hidden and in
+WebKitGTK 2.52.4 with its overlay ones, where none takes room. So a loss is taken only where the
+engine's scrollbars take room, read off a box of its own laid out inside the table's box at that
+moment and no other, and only up to two of them, each read to a whole pixel. That is a limit, said
+rather than told apart: where scrollbars take room, a box a page narrows by no more than two and
+gives back the frame after holds the table stacked that far past its least until its least is
+measured again. `table-fit.spec.js` holds both, with the runner's hidden scrollbars and in a
+browser that draws them. What it learns is what it lost in a box it did not fit, and
 WebKitGTK 2.52.4 with overlay scrolling off gives a box that scrolls sideways a scrollbar down as
 well, so a table that makes only its page scroll learns two there: from a narrower box it is a
 table once its box is two scrollbars wider than its least (42 pixels at a zoom of 1, 24 at 1.75),
