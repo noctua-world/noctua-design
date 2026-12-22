@@ -13524,7 +13524,7 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
             DocProp {
                 name: "layout",
                 kind: "enum",
-                values: &["auto", "scroll", "stack", "fit"],
+                values: &["auto", "scroll", "stack"],
                 elements: &[],
                 default: Some("auto"),
                 attribute: Some("data-nd-layout"),
@@ -13532,6 +13532,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 variants: false,
                 specimen: None,
                 doc: Key::ComponentTablePropLayoutDoc,
+            },
+            DocProp {
+                name: "fit",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: None,
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentTablePropFitDoc,
             },
             DocProp {
                 name: "sticky_header",

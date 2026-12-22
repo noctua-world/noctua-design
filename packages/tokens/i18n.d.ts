@@ -3066,6 +3066,7 @@ export type MessageKey =
   | "component.table.prop.width.doc"
   | "component.table.prop.height.doc"
   | "component.table.prop.layout.doc"
+  | "component.table.prop.fit.doc"
   | "component.table.prop.sticky_header.doc"
   | "component.table.prop.selected_label.doc"
   | "component.table.prop.sort_ascending_label.doc"

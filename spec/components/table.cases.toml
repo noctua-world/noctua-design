@@ -26,5 +26,11 @@ expect = { present = ["table[data-nd-density=compact][data-nd-zebra=true]"] }
 [[case]]
 name = "a table that asks to fit says so, and the script judges it"
 note = "`fit` is asked for, and `dist/table.js` writes what it judged beside it, `table` or `stack`. A `fit` drawn as `auto` would be `auto`'s container query, a table no script measures."
-props = { name = "invoices", caption = "Invoices, March", layout = "fit" }
+props = { name = "invoices", caption = "Invoices, March", fit = true }
 expect = { present = ["table[data-nd-table=invoices][data-nd-layout=fit][data-nd-fit]"] }
+
+[[case]]
+name = "`fit` is written in place of the layout, whatever the layout says"
+note = "`fit` is a prop of its own, so `TableLayout` keeps the three values 0.4.2 had, and one attribute carries the choice: a `layout` beside it is not written."
+props = { name = "invoices", caption = "Invoices, March", layout = "stack", fit = true }
+expect = { present = ["table[data-nd-table=invoices][data-nd-layout=fit]"] }

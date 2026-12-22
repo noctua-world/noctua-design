@@ -6236,6 +6236,8 @@ pub enum Key {
     ComponentTablePropHeightDoc,
     /// `component.table.prop.layout.doc`
     ComponentTablePropLayoutDoc,
+    /// `component.table.prop.fit.doc`
+    ComponentTablePropFitDoc,
     /// `component.table.prop.sticky_header.doc`
     ComponentTablePropStickyHeaderDoc,
     /// `component.table.prop.selected_label.doc`
@@ -7054,7 +7056,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3465] = [
+    pub const ALL: [Self; 3466] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -10113,6 +10115,7 @@ impl Key {
         Self::ComponentTablePropWidthDoc,
         Self::ComponentTablePropHeightDoc,
         Self::ComponentTablePropLayoutDoc,
+        Self::ComponentTablePropFitDoc,
         Self::ComponentTablePropStickyHeaderDoc,
         Self::ComponentTablePropSelectedLabelDoc,
         Self::ComponentTablePropSortAscendingLabelDoc,
@@ -14054,6 +14057,7 @@ impl Key {
             Self::ComponentTablePropWidthDoc => "component.table.prop.width.doc",
             Self::ComponentTablePropHeightDoc => "component.table.prop.height.doc",
             Self::ComponentTablePropLayoutDoc => "component.table.prop.layout.doc",
+            Self::ComponentTablePropFitDoc => "component.table.prop.fit.doc",
             Self::ComponentTablePropStickyHeaderDoc => "component.table.prop.sticky_header.doc",
             Self::ComponentTablePropSelectedLabelDoc => "component.table.prop.selected_label.doc",
             Self::ComponentTablePropSortAscendingLabelDoc => {
@@ -17245,7 +17249,7 @@ impl Locale {
                     "`layout: TableLayout::Stack` turns each row into label-and-value pairs. `auto` is the same layout, measured on the box."
                 }
                 Key::ExampleTableNoteFit => {
-                    "`TableLayout::Fit` stacks while its columns at their least do not fit the box. Narrow the frame until a word no longer fits."
+                    "`fit: true` stacks while its columns at their least do not fit the box. Narrow the frame until a word no longer fits."
                 }
                 Key::ExampleTableNoteColumns => {
                     "Drag a column's edge to resize it, or reach the handle with the keyboard and press Alt with the arrow keys."
@@ -21385,7 +21389,10 @@ impl Locale {
                     "A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls."
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice."
+                    "The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen."
+                }
+                Key::ComponentTablePropFitDoc => {
+                    "Whether the table stacks while its columns at their least do not fit the box, at any width, as `dist/table.js` measures it. It writes `data-nd-layout=\"fit\"` in place of `layout`. With no script it is `auto`."
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "Whether the heading row is pinned to the top of the scrolling box. For a long table, where a row of numbers means nothing without the words above it. Wants a `height`, and does nothing in a stacked table."
@@ -25120,7 +25127,7 @@ impl Locale {
                     "`layout: TableLayout::Stack` transforma cada linha em pares de rótulo e valor. `auto` é o mesmo layout, medido pela caixa."
                 }
                 Key::ExampleTableNoteFit => {
-                    "`TableLayout::Fit` empilha enquanto as colunas, no mínimo, não cabem na caixa. Estreite o quadro até uma palavra não caber."
+                    "`fit: true` empilha enquanto as colunas, no mínimo, não cabem na caixa. Estreite o quadro até uma palavra não caber."
                 }
                 Key::ExampleTableNoteColumns => {
                     "Arraste a borda de uma coluna para redimensioná-la, ou alcance a alça pelo teclado e aperte Alt com as setas."
@@ -29274,7 +29281,10 @@ impl Locale {
                     "Um teto para a altura da caixa que rola, para que uma tabela longa não empurre o resto da página para baixo. **Obrigatório na prática pelo `sticky_header`**, que não faz nada numa caixa que nunca rola."
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "O layout de tela estreita. `auto` rola para o lado numa caixa larga e empilha em pares de rótulo e valor numa estreita, por container query. `fit` empilha enquanto as colunas, no mínimo, não cabem na caixa. `scroll` e `stack` fixam a escolha."
+                    "O layout de tela estreita. `auto` rola para o lado onde há espaço e empilha em pares de rótulo e valor onde não há. `scroll` e `stack` fixam a escolha. É uma container query, então uma tabela numa coluna estreita empilha numa tela larga."
+                }
+                Key::ComponentTablePropFitDoc => {
+                    "Se a tabela empilha enquanto as colunas, no mínimo, não cabem na caixa, em qualquer largura, como o `dist/table.js` mede. Escreve `data-nd-layout=\"fit\"` no lugar de `layout`. Sem script é `auto`."
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "Se a linha de títulos fica presa ao topo da caixa que rola. Para uma tabela longa, onde uma linha de números não significa nada sem as palavras acima dela. Quer um `height`, e não faz nada numa tabela empilhada."
@@ -33113,7 +33123,7 @@ impl Locale {
                     "⟦`laayoouut: TaableeLaayoouut::Staack` tuurns eeaach roow iintoo laabeel-aand-vaaluuee paaiirs. `aauutoo` iis thee saamee laayoouut, meeaasuureed oon thee boox.⟧"
                 }
                 Key::ExampleTableNoteFit => {
-                    "⟦`TaableeLaayoouut::Fiit` staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox. Naarroow thee fraamee uuntiil aa woord noo loongeer fiits.⟧"
+                    "⟦`fiit: truuee` staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox. Naarroow thee fraamee uuntiil aa woord noo loongeer fiits.⟧"
                 }
                 Key::ExampleTableNoteColumns => {
                     "⟦Draag aa cooluumn's eedgee too reesiizee iit, oor reeaach thee haandlee wiith thee keeybooaard aand preess AAlt wiith thee aarroow keeys.⟧"
@@ -37345,7 +37355,10 @@ impl Locale {
                     "⟦AA caap oon thee heeiight oof thee scroolliing boox, soo aa loong taablee dooees noot puush thee reest oof thee paagee doown. **Reequuiireed iin praactiicee by `stiicky_heeaadeer`**, whiich dooees noothiing iin aa boox thaat neeveer scroolls.⟧"
                 }
                 Key::ComponentTablePropLayoutDoc => {
-                    "⟦Thee naarroow-screeeen laayoouut. `aauutoo` scroolls siideewaays iin aa roooomy boox aand staacks iintoo laabeel-aand-vaaluuee paaiirs iin aa naarroow oonee, by aa coontaaiineer quueery. `fiit` staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox. `scrooll` aand `staack` fiix thee chooiicee.⟧"
+                    "⟦Thee naarroow-screeeen laayoouut. `aauutoo` scroolls siideewaays wheeree theeree iis roooom aand staacks iintoo laabeel-aand-vaaluuee paaiirs wheeree theeree iis noot. `scrooll` aand `staack` fiix thee chooiicee. IIt iis aa coontaaiineer quueery, soo aa taablee iin aa naarroow cooluumn staacks oon aa wiidee screeeen.⟧"
+                }
+                Key::ComponentTablePropFitDoc => {
+                    "⟦Wheetheer thee taablee staacks whiilee iits cooluumns aat theeiir leeaast doo noot fiit thee boox, aat aany wiidth, aas `diist/taablee.js` meeaasuurees iit. IIt wriitees `daataa-nd-laayoouut=\"fiit\"` iin plaacee oof `laayoouut`. Wiith noo scriipt iit iis `aauutoo`.⟧"
                 }
                 Key::ComponentTablePropStickyHeaderDoc => {
                     "⟦Wheetheer thee heeaadiing roow iis piinneed too thee toop oof thee scroolliing boox. Foor aa loong taablee, wheeree aa roow oof nuumbeers meeaans noothiing wiithoouut thee woords aaboovee iit. Waants aa `heeiight`, aand dooees noothiing iin aa staackeed taablee.⟧"

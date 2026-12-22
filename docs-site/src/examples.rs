@@ -1934,7 +1934,7 @@ TableRow { emphasis } and TableCell { aggregate }: subtotal, tax, total",
         Key::ExampleTableNoteStack
     ),
     example!(
-        r"Table { layout: TableLayout::Fit }",
+        r"Table { fit: true }",
         Key::ExampleTableNoteFit
     ),
     example!(

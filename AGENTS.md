@@ -2123,7 +2123,12 @@ caller's, with named holes; every number it writes is `Intl`'s, in the document'
 
 **`fit` stacks while the columns at their least do not fit the box, at any width, and is asked
 for.** `auto` turns at a box of `30rem`, so a table of many columns scrolled sideways in a box that
-held its stack and one of three stacked in a box that held it whole. `dist/table.js` lays a `fit`
+held its stack and one of three stacked in a box that held it whole. **It is a prop of its own,
+`fit`, not a fourth `layout`**: `TableLayout` is an exhaustive enum, and a fourth variant and an
+`ALL` of four broke a 0.4.2 caller's `match` over the layouts and its `[TableLayout; 3]` at a patch
+(`crates/noctua-design/tests/table.rs` holds that code). The markup is one value either way: `fit`
+writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML writes by hand, and the
+sheet and the script read nothing else. `dist/table.js` lays a `fit`
 table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
 fits the box's `clientWidth` and `stack` while it does not, both in layout pixels, so a zoom or a
 `scale()` around it moves neither. **The least is laid out only when what sets it changes**: at
@@ -2546,7 +2551,11 @@ the one failure each tolerates. `cargo xtask release` prepares the version.
 
 **A breaking change takes the minor while the version is 0.x, and the major after.** Cargo and npm
 read a caret on `0.3.1` as every `0.3.x` from it up, so a change a caller must act on, released as
-a patch, reaches every consumer with no edit and no warning. Such a change is marked `!` after its
+a patch, reaches every consumer with no edit and no warning. **A value added to an enum prop is
+one**: the generated enums are exhaustive and their `ALL` is an array of their length, so a caller
+that matched every value or bound `ALL` stops compiling, and so does a TypeScript switch over the
+union that ends in `never`. A patch asks for something new with a prop of its own, as `Table.fit`
+does. Such a change is marked `!` after its
 type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
 pull request's title and body. **Whoever merges by squash gives the commit that title and body**,
 because this repository's own default writes the branch's commit messages as the body, and the

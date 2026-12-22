@@ -4008,6 +4008,7 @@ fn table(
     let layout_ = scope
         .pick(props, "layout", &TableLayout::ALL, TableLayout::as_str)
         .unwrap_or_default();
+    let fit_ = scope.flag(props, "fit").unwrap_or(false);
     let sticky_header_ = scope.flag(props, "sticky_header").unwrap_or(false);
     let selected_label_ = scope.find(props, "selected_label");
     let sort_ascending_label_ = scope.find(props, "sort_ascending_label");
@@ -4054,6 +4055,7 @@ fn table(
             width: width_,
             height: height_,
             layout: layout_,
+            fit: fit_,
             sticky_header: sticky_header_,
             selected_label: selected_label_,
             sort_ascending_label: sort_ascending_label_,

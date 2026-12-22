@@ -79,6 +79,14 @@ default = "auto"
 attribute = "data-nd-height"
 doc = "A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls."
 
+[prop.layout]
+type = "enum"
+values = ["auto", "scroll", "stack"]
+variants = false
+default = "auto"
+attribute = "data-nd-layout"
+doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen."
+
 # `fit` IS ASKED FOR, AND `auto` STAYS WHAT IT WAS. `auto` stacks under a
 # box of `30rem` and scrolls sideways over it, so a table of many columns
 # scrolled in a box that held a stack well, and one of three stacked in a box
@@ -87,13 +95,20 @@ doc = "A cap on the height of the scrolling box, so a long table does not push t
 # would have stacked every wide table a page of 0.4.2 drew scrolling, and
 # drawn a table every narrow one drew stacked: a drawing no caller asked for.
 # With no script `fit` is `auto`, so a page that never runs one loses nothing.
-[prop.layout]
-type = "enum"
-values = ["auto", "scroll", "stack", "fit"]
-variants = false
-default = "auto"
-attribute = "data-nd-layout"
-doc = "The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice."
+#
+# A PROP OF ITS OWN, NOT A FOURTH `layout`. A value added to `layout` is a
+# variant added to `TableLayout`, which is exhaustive, and a `TableLayout::ALL`
+# of another length: a caller of 0.4.2 that matched every layout, or bound
+# `ALL` as three, stopped compiling at a patch it asked nothing of, and so did a
+# TypeScript switch over the union that ended in `never`. A prop is a field
+# that defaults off. The markup is one attribute either way: `fit` writes
+# `data-nd-layout="fit"` where `layout`'s value would be, so the page, its
+# sheet and its script read one value, and a page of HTML writes it by hand.
+# No attribute is declared, since `fit` writes no attribute of its own.
+[prop.fit]
+type = "bool"
+default = "false"
+doc = """Whether the table stacks while its columns at their least do not fit the box, at any width, as `dist/table.js` measures it. It writes `data-nd-layout="fit"` in place of `layout`. With no script it is `auto`."""
 
 [prop.sticky_header]
 type = "bool"

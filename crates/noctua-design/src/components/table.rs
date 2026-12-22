@@ -122,7 +122,7 @@ impl TableHeight {
     }
 }
 
-/// The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice.
+/// The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TableLayout {
     #[default]
@@ -132,13 +132,11 @@ pub enum TableLayout {
     Scroll,
     /// `stack`
     Stack,
-    /// `fit`
-    Fit,
 }
 
 impl TableLayout {
     /// Every value, in the order the spec declares them.
-    pub const ALL: [Self; 4] = [Self::Auto, Self::Scroll, Self::Stack, Self::Fit];
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Scroll, Self::Stack];
 
     /// The value as it appears in the DOM.
     #[must_use]
@@ -147,7 +145,6 @@ impl TableLayout {
             Self::Auto => "auto",
             Self::Scroll => "scroll",
             Self::Stack => "stack",
-            Self::Fit => "fit",
         }
     }
 }
@@ -186,9 +183,12 @@ pub fn Table(
     /// A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls.
     #[props(default)]
     height: TableHeight,
-    /// The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice.
+    /// The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen.
     #[props(default)]
     layout: TableLayout,
+    /// Whether the table stacks while its columns at their least do not fit the box, at any width, as `dist/table.js` measures it. It writes `data-nd-layout="fit"` in place of `layout`. With no script it is `auto`.
+    #[props(default = false)]
+    fit: bool,
     /// Whether the heading row is pinned to the top of the scrolling box. For a long table, where a row of numbers means nothing without the words above it. Wants a `height`, and does nothing in a stacked table.
     #[props(default = false)]
     sticky_header: bool,
@@ -442,7 +442,10 @@ pub fn Table(
                     "data-nd-zebra": if zebra { "true" } else { "false" },
                     "data-nd-hover": if hover { "true" } else { "false" },
                     "data-nd-width": width.as_str(),
-                    "data-nd-layout": layout.as_str(),
+                    // `fit` IN PLACE OF THE LAYOUT, as one value the sheet
+                    // and the script read: a prop of its own keeps
+                    // `TableLayout` the enum 0.4.2 had.
+                    "data-nd-layout": if fit { "fit" } else { layout.as_str() },
                     "data-nd-sticky-header": if sticky_header { "true" } else { "false" },
                     "data-nd-height": height.as_str(),
                     "data-nd-caption-hidden": if hide_caption { "true" } else { "false" },

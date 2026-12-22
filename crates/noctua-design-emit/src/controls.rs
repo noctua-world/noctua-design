@@ -2594,7 +2594,10 @@ const TABLE_DIOXUS: &str = r#"    let root = format!("nd-table {class}");
                     "data-nd-zebra": if zebra { "true" } else { "false" },
                     "data-nd-hover": if hover { "true" } else { "false" },
                     "data-nd-width": width.as_str(),
-                    "data-nd-layout": layout.as_str(),
+                    // `fit` IN PLACE OF THE LAYOUT, as one value the sheet
+                    // and the script read: a prop of its own keeps
+                    // `TableLayout` the enum 0.4.2 had.
+                    "data-nd-layout": if fit { "fit" } else { layout.as_str() },
                     "data-nd-sticky-header": if sticky_header { "true" } else { "false" },
                     "data-nd-height": height.as_str(),
                     "data-nd-caption-hidden": if hide_caption { "true" } else { "false" },
@@ -2689,7 +2692,8 @@ const TABLE_DIOXUS: &str = r#"    let root = format!("nd-table {class}");
 const TABLE_REACT: &str = r#"  const density_ = density ?? "default";
   const rules_ = rules ?? "rows";
   const width_ = width ?? "full";
-  const layout_ = layout ?? "auto";
+  // `fit` in place of the layout, as the Dioxus half writes it.
+  const layout_ = fit ? "fit" : (layout ?? "auto");
   const height_ = height ?? "auto";
   // `export` IS A KEYWORD, so the generator binds this prop to `_export` — see
   // `props.rs`. The prop a caller writes is still `export`; only the local

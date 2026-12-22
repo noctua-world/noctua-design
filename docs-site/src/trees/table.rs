@@ -1529,13 +1529,13 @@ TableRow { emphasis } and TableCell { aggregate }: subtotal, tax, total",
         }],
     ),
     (
-        r"Table { layout: TableLayout::Fit }",
+        r"Table { fit: true }",
         &[Node::Component {
             name: "Table",
             props: &[
                 ("name", Value::Text("invoices-fit")),
                 ("caption", Value::Message(Key::ExampleTableInvoices)),
-                ("layout", Value::Text("fit")),
+                ("fit", Value::Bool(true)),
             ],
             children: &[
                 Node::Fragment(INVOICE_COLUMNS),

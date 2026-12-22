@@ -10,7 +10,7 @@ export type TableDensity = "compact" | "default" | "comfortable";
 export type TableRules = "rows" | "columns" | "grid" | "none";
 export type TableWidth = "full" | "auto";
 export type TableHeight = "auto" | "short" | "medium" | "tall";
-export type TableLayout = "auto" | "scroll" | "stack" | "fit";
+export type TableLayout = "auto" | "scroll" | "stack";
 
 export interface TableProps {
   /** The identifier for this table, and the root of every id in it. **Required**, because an id derived from an absent name is the same id on each copy of the component on a page. */
@@ -33,8 +33,10 @@ export interface TableProps {
   width?: TableWidth;
   /** A cap on the height of the scrolling box, so a long table does not push the rest of the page down. **Required in practice by `sticky_header`**, which does nothing in a box that never scrolls. */
   height?: TableHeight;
-  /** The narrow-screen layout. `auto` scrolls sideways in a roomy box and stacks into label-and-value pairs in a narrow one, by a container query. `fit` stacks while its columns at their least do not fit the box. `scroll` and `stack` fix the choice. */
+  /** The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen. */
   layout?: TableLayout;
+  /** Whether the table stacks while its columns at their least do not fit the box, at any width, as `dist/table.js` measures it. It writes `data-nd-layout="fit"` in place of `layout`. With no script it is `auto`. */
+  fit?: boolean;
   /** Whether the heading row is pinned to the top of the scrolling box. For a long table, where a row of numbers means nothing without the words above it. Wants a `height`, and does nothing in a stacked table. */
   stickyHeader?: boolean;
   /** What is announced when the chosen rows change, with a `{count}` hole. Nothing here moves focus when a row is chosen, so without this sentence choosing is silent. It may carry one form per plural category. The controls are `TableRow.select`'s. */
