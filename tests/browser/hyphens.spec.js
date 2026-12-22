@@ -3,7 +3,9 @@
 // `data-nd-page-hyphens="auto"`, on an element around the components, gives a
 // heading, an option's name and its detail `hyphens: auto`, and the code they
 // hold `hyphens: manual` back, since a hyphen drawn in code is a character the
-// code does not have. A page that does not ask draws every part as 0.4.2 did:
+// code does not have. Code anywhere else under the ask is given nothing, and
+// inherits the page's own `hyphens` as with no ask. A page that does not ask
+// draws every part as 0.4.2 did:
 // each inherits the page's own `hyphens`, the code in it too, whether the page
 // sets none or sets `auto` around it. Each part keeps `overflow-wrap: anywhere`, so no box is wider or narrower at
 // its least than in 0.4.2, which this file measures with the ask and without.
@@ -129,6 +131,41 @@ for (const locale of LOCALES) {
       });
       // The code is on the parts it was put in: one of each kind.
       expect(asked.filter((part) => part.code.length > 0).length).toBe(kinds.size);
+
+      // AND THE ASK REACHES NO CODE BUT THE CODE IN THOSE PARTS. With the
+      // page's own `auto` on its body again, every fragment of code under the
+      // ask and outside the parts inherits it, as with no ask: one in a
+      // paragraph of the stage that asks, and every one the page draws. Code's
+      // rule gated on the ask alone drew each of them `manual`, the page's own
+      // prose included, which the ask does not say it reaches.
+      const code = await page.evaluate((selector) => {
+        document.body.style.setProperty("hyphens", "auto");
+        const stage = document.querySelector('.nd-example-stage[data-nd-page-hyphens="auto"]');
+        const paragraph = document.createElement("p");
+        const placed = document.createElement("code");
+        placed.className = "nd-code-inline";
+        placed.textContent = "commands.dispatch";
+        paragraph.append(placed);
+        stage.append(paragraph);
+        const out = [...document.querySelectorAll(".nd-code-inline")].map((one) => ({
+          held: one.closest(selector) !== null,
+          placed: one === placed,
+          hyphens: getComputedStyle(one).hyphens,
+          text: one.textContent.trim().slice(0, 32),
+        }));
+        paragraph.remove();
+        document.body.style.removeProperty("hyphens");
+        return out;
+      }, PARTS);
+      const held = code.filter((one) => one.held);
+      const free = code.filter((one) => !one.held);
+      expect(held.length, "the code put in the parts").toBe(kinds.size);
+      expect(free.filter((one) => one.placed).length, "the code put in the stage that asks, outside the parts").toBe(1);
+      expect(free.length, "no code the page draws outside the parts, so this asks little").toBeGreaterThan(1);
+      for (const one of held) expect(one.hyphens, `"${one.text}" in a part, asked, the page's own auto`).toBe("manual");
+      for (const one of free) {
+        expect(one.hyphens, `"${one.text}" outside the parts, asked, the page's own auto`).toBe("auto");
+      }
     });
   }
 }

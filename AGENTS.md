@@ -2384,11 +2384,14 @@ heading of the `Heading` page's variants 7 pixels past its stage at 320, in pt-B
 asks, `data-nd-page-hyphens="auto"` on an element around the components, has the three
 `hyphens: auto`, so the engine breaks such a word at a hyphen in the element's `lang`, and the
 `Code` in them `hyphens: manual`, since a hyphen drawn in code is a character the code does not
-have. It is asked for because the engine then also hyphenates a word at the end of a line that it
-carried whole before, wherever it has a dictionary for the language. Neither the Chromium the
-suite runs nor WebKitGTK 2.52.4 with no `hyphen` dictionary installed has one, and both draw every
-part as without the ask, so nothing here shows where a word breaks: `hyphens.spec.js` holds what
-each part is given, asked on the root and around one example, and that no part's least width
+have. Only that `Code`: the rule is gated on the three inside the ask, not on the ask alone, which
+drew every `Code` under it `manual`, a page's own prose included, where the page's own `hyphens`
+reached it with no ask. It is asked for because the engine then also hyphenates a word at the end
+of a line that it carried whole before, wherever it has a dictionary for the language. Neither the
+Chromium the suite runs nor WebKitGTK 2.52.4 with no `hyphen` dictionary installed has one, and
+both draw every part as without the ask, so nothing here shows where a word breaks:
+`hyphens.spec.js` holds what each part is given, asked on the root and around one example, that
+every other `Code` under the ask inherits the page's own `hyphens`, and that no part's least width
 moves.
 
 ## The documentation site
