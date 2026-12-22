@@ -2198,15 +2198,13 @@ resizes the box, and where the box is heard its font is compared, a style read t
 out, and the least laid out again only where it differs. The font is read as longhands, since
 Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
 figures. A font changed that resizes no box and loads no face is measured the next time its box is
-heard or it is drawn again. And as a CSS `zoom` on an element around it changes, which WebKitGTK
-lays words out at as at a page's zoom (under a `zoom` of 0.8 on the page's body the docs example's
-least went from 544 to 586 in 2.52.4, where Chromium 150's moved 0.2, and the table stayed a table
-in a box of 560 and scrolled 25 pixels sideways): such a zoom resizes a box as tall as the table,
-by a fraction of a pixel in Chromium, and where the box is heard its zoom is compared beside its
-font, its width as drawn over its width laid out, read from the layout the observer was told from.
-So a transform around it that changes measures it again as well, needlessly, where its box is next
-heard; and a zoom that resizes no box, a box of a fixed width and height, is measured the next time
-its box is heard or it is drawn again. And as its page says another zoom on its root
+heard or it is drawn again. Not a CSS `zoom` on an element around it, which WebKitGTK lays words out
+at as at a page's zoom (under a `zoom` of 0.8 on the page's body the docs example's least went from
+544 to 586 in 2.52.4, and the table stayed a table in a box of 560 and scrolled 25 pixels sideways):
+followed, it was a rect and a style read on every delivery, for a page that zooms an element of its
+own, which Noctua Central does not. That is a limit: a page zooms its window or says its zoom on its root,
+and a table under a CSS `zoom` that changes keeps the least it measured until something else that
+sets it changes. And as its page says another zoom on its root
 (`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every glyph whose attribute is `1em`, a
 `Tag`'s, an icon in a `Button` and a choice control's among them, and resizes no box: Noctua Central
 says it a round trip after WebKitGTK's own `resize`, so a table of `Tag`s with a check, measured at
