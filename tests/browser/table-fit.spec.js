@@ -1286,7 +1286,9 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   // most once; whatever it settles on holds what it claims; from a narrower
   // box it is a table only two scrollbars and a pixel over. And drawn again as
   // it was, held in the band, it is not laid out at its least, nor drawn as a
-  // table for a frame.
+  // table for a frame. Thirty widths watched for 24 frames each, in three
+  // places, take 27 seconds on a loaded machine, past the runner's 30 once.
+  test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
