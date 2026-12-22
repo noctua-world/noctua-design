@@ -505,6 +505,58 @@ test("what a table holds changing is measured again, and stacked a value breaks 
   expect(words[1].lines, "the heading kept to one line at the table's least").toBeGreaterThan(1);
 });
 
+test("written with no spaces, its runs are held whole while it is a table", async ({ page }) => {
+  // A LANGUAGE WRITTEN WITH NO SPACES may break between any two of its
+  // characters, so its least is a character: a table of Japanese columns fitted
+  // every box down to 369 pixels in Chromium 150 and in WebKitGTK 2.52.4,
+  // drawing a heading of six characters on six lines, where `auto` stacked it
+  // under 480. While it is a table, such a run is held whole as a word is, so
+  // the table stacks before one has to break.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  await page.evaluate(async () => {
+    const { table } = window.ndFit;
+    const headings = ["請求書番号", "取引先の名前", "支払期限日", "支払い状況", "請求金額"];
+    const rows = [
+      ["請求書一", "オーロラ", "三月三日", "支払済み", "四千九百円"],
+      ["請求書二", "ブラッケン", "三月十一日", "未払い", "千二百四十円"],
+      ["請求書三", "シントラ", "三月二十四日", "期限切れ", "六百八十円"],
+    ];
+    table.setAttribute("lang", "ja");
+    [...table.querySelectorAll("thead .nd-table-heading-words")].forEach((words, at) => {
+      words.textContent = headings[at];
+    });
+    [...table.querySelectorAll("tbody .nd-table-row")].slice(0, rows.length).forEach((row, at) => {
+      const cells = [...row.children];
+      cells[0].querySelector(".nd-table-heading-words").textContent = rows[at][0];
+      cells.slice(1).forEach((cell, column) => {
+        cell.querySelector(".nd-table-value").textContent = rows[at][column + 1];
+        cell.querySelector(".nd-table-label").textContent = headings[column + 1];
+      });
+    });
+    for (const row of [...table.querySelectorAll("tbody .nd-table-row")].slice(rows.length)) row.remove();
+    await document.fonts.ready;
+    await window.ndFit.frames();
+  });
+  const steps = [];
+  for (const px of WIDTHS) {
+    steps.push([`at ${px}`, await page.evaluate(async (to) => {
+      await window.ndFit.width(to);
+      return window.ndFit.read();
+    }, px)]);
+  }
+  const least = await page.evaluate(() => window.ndFit.least());
+  for (const px of [least, least - 1, least + 1]) {
+    steps.push([`at ${px}, its least ${least}`, await page.evaluate(async (to) => {
+      await window.ndFit.width(to);
+      return window.ndFit.read();
+    }, px)]);
+  }
+  for (const [where, at] of steps) holds(at, where);
+  expect(new Set(steps.map(([, at]) => at.fit)).size, "the widths turned it neither way").toBe(2);
+});
+
 test("its box is a stop while it scrolls either way, and only then", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);

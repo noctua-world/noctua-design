@@ -1163,7 +1163,12 @@
  * code carries, takes a column's least down to a letter, and a
  * table of columns a letter wide fits any box, never stacks, and breaks every
  * word at every letter instead. So the table's least is its longest words, and
- * it stacks before one has to break.
+ * it stacks before one has to break. A language written with no spaces breaks
+ * between any two of its characters on its own, which is that again: a table
+ * of Japanese columns fitted every box down to 369 pixels, a heading of six
+ * characters on six lines, in Chromium 150 and in WebKitGTK 2.52.4. So such a
+ * run is held whole as a word is (`keep-all`, which changes no break in a
+ * language written with spaces), and breaks where its punctuation lets it.
  *
  * STACKED, A VALUE BREAKS WHERE IT MUST. Each has the box's width to itself,
  * under the label that names its column, and one with no break in it, a path
@@ -1172,6 +1177,7 @@
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell),
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
   overflow-wrap: break-word;
+  word-break: keep-all;
 }
 
 .nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell[data-nd-wrap="nowrap"] {

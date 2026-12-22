@@ -2145,7 +2145,10 @@ at its zoom, and lays out only one that changed.
 **While it is a table its least is its longest words**: a column's heading wraps at its words in
 place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what
 it holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
-letter and a table of columns a letter wide fits every box and stacks in none. A row's heading is
+letter and a table of columns a letter wide fits every box and stacks in none; and a run of a
+language written with no spaces, which breaks between any two characters on its own, is held whole
+as a word is (`keep-all`), or a table of Japanese columns fitted every box down to 369 pixels with
+a heading of six characters on six lines. A row's heading is
 a value and keeps its `wrap`. **Stacked, a value breaks where it must** (`anywhere`, and `nowrap`
 wraps), so one with no break in it, a path or a hash, stands in the box under its column's
 `label`. **Its box is a stop while it scrolls either way**, down under a `height` as well as
