@@ -2139,8 +2139,11 @@ fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box
 pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
 since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's
 width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
-the least may stack (one as wide as the least did, at 1.75). **The least is laid out only when what
-sets it changes**: at
+the least may stack (one as wide as the least did, at 1.75). What the judgement cannot see is the
+engine's: at a few widths WebKitGTK 2.52.4 draws a table's last column a layout unit past a table
+exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, and the
+box scrolls a pixel sideways, as the same table under `auto` does at the same widths. **The least
+is laid out only when what sets it changes**: at
 enhancement, as rows, words, `hidden`, a `colspan` or a `wrap` change inside it (a
 `MutationObserver`), and as a face loads, once the face set is `ready` again: WebKitGTK 2.52.4
 fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
