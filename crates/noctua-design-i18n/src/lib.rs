@@ -20260,7 +20260,7 @@ impl Locale {
                     "What this option *is*, as a script finds it. The list's events carry it, and it is never translated. **Required**."
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "The option's name. Text and not children, because `hits` marks characters in it by position. Required. It and `detail` break a long word at a hyphen where a page asks with `data-nd-page-hyphens=\"auto\"` around them, where the engine hyphenates the language."
+                    "The option's name. Text and not children, because `hits` marks characters in it by position. Required. Under `data-nd-page-hyphens=\"auto\"`, it and `detail` break a long word at a hyphen where the engine hyphenates the language."
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "The characters of `label` a query matched, in `MatchText`'s grammar: one slot for each word, joined by `|`. Leave it out for a list that is not filtered."
@@ -28158,7 +28158,7 @@ impl Locale {
                     "O que esta opção *é*, como um script a encontra. Os eventos da lista o carregam, e ele nunca é traduzido. **Obrigatório**."
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "O nome da opção. Texto e não filhos, porque `hits` marca caracteres nele por posição. Obrigatório. Ele e o `detail` quebram uma palavra longa num hífen onde a página pede com `data-nd-page-hyphens=\"auto\"` em volta deles, onde o motor hifeniza o idioma."
+                    "O nome da opção. Texto e não filhos, porque `hits` marca caracteres nele por posição. Obrigatório. Sob `data-nd-page-hyphens=\"auto\"`, ele e o `detail` quebram uma palavra longa num hífen onde o motor hifeniza o idioma."
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "Os caracteres de `label` que uma consulta casou, na gramática do `MatchText`: um espaço para cada palavra, unidos por `|`. Deixe de fora numa lista que não é filtrada."
@@ -36218,7 +36218,7 @@ impl Locale {
                     "⟦Whaat thiis ooptiioon *iis*, aas aa scriipt fiinds iit. Thee liist's eeveents caarry iit, aand iit iis neeveer traanslaateed. **Reequuiireed**.⟧"
                 }
                 Key::ComponentOptionItemPropLabelDoc => {
-                    "⟦Thee ooptiioon's naamee. Teext aand noot chiildreen, beecaauusee `hiits` maarks chaaraacteers iin iit by poosiitiioon. Reequuiireed. IIt aand `deetaaiil` breeaak aa loong woord aat aa hypheen wheeree aa paagee aasks wiith `daataa-nd-paagee-hypheens=\"aauutoo\"` aaroouund theem, wheeree thee eengiinee hypheenaatees thee laanguuaagee.⟧"
+                    "⟦Thee ooptiioon's naamee. Teext aand noot chiildreen, beecaauusee `hiits` maarks chaaraacteers iin iit by poosiitiioon. Reequuiireed. UUndeer `daataa-nd-paagee-hypheens=\"aauutoo\"`, iit aand `deetaaiil` breeaak aa loong woord aat aa hypheen wheeree thee eengiinee hypheenaatees thee laanguuaagee.⟧"
                 }
                 Key::ComponentOptionItemPropHitsDoc => {
                     "⟦Thee chaaraacteers oof `laabeel` aa quueery maatcheed, iin `MaatchTeext`'s graammaar: oonee sloot foor eeaach woord, jooiineed by `|`. Leeaavee iit oouut foor aa liist thaat iis noot fiilteereed.⟧"

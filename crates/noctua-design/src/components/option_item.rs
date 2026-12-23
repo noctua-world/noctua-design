@@ -20,7 +20,7 @@ use crate::components::{Icon, IconSize, MatchText};
 pub fn OptionItem(
     /// What this option *is*, as a script finds it. The list's events carry it, and it is never translated. **Required**.
     value: String,
-    /// The option's name. Text and not children, because `hits` marks characters in it by position. Required. It and `detail` break a long word at a hyphen where a page asks with `data-nd-page-hyphens="auto"` around them, where the engine hyphenates the language.
+    /// The option's name. Text and not children, because `hits` marks characters in it by position. Required. Under `data-nd-page-hyphens="auto"`, it and `detail` break a long word at a hyphen where the engine hyphenates the language.
     label: String,
     /// The characters of `label` a query matched, in `MatchText`'s grammar: one slot for each word, joined by `|`. Leave it out for a list that is not filtered.
     hits: Option<String>,
