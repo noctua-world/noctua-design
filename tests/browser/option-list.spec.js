@@ -2794,6 +2794,46 @@ test("where scrollbars take no room, a list in a drawer or the page is drawn and
   }
 });
 
+/**
+ * Asks of a walk of `WINDOW` and one of `PAGE_SCROLLED`, in a browser that
+ * draws scrollbars that take room, that the menu is in the columns its room
+ * holds with no scrollbar wherever they leave nothing to scroll, in one where
+ * the room holds one, and where a reader scrolled to wherever two would
+ * scroll too; that nothing reads it again and again once it stands; and that
+ * no observer loop or throw is told (`thrown`, what opening the pages told).
+ */
+function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
+  expect([inWindow.bar, inPage.bar], `${where}: this browser draws scrollbars that take room`).toEqual([
+    expect.any(Number),
+    expect.any(Number),
+  ]);
+  expect(Math.min(inWindow.bar, inPage.bar), `${where}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+  expect(inWindow.fraction, `${where}: two columns end a fraction past a pixel, so the box a fraction narrower asks something`).toBeGreaterThan(1 / 16);
+  const fits = { columns: 2, bar: 0, scrolls: false };
+  for (const one of [...inWindow.out, ...inPage.out]) {
+    const what = `${where}, ${one.name}`;
+    const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
+    expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
+    if (
+      one.name === "a smaller share, where it scrolls" ||
+      one.name === "a narrower window" ||
+      one.name === "a box a fraction too narrow for two columns, with no scrollbar or one" ||
+      one.name === "a box with borders, too narrow inside them for two columns, with no scrollbar or one"
+    ) {
+      expect({ columns: seen.columns, scrolls: seen.scrolls }, `${what}: one column, and it scrolls`).toEqual({ columns: 1, scrolls: true });
+    } else if (one.scrolledTo !== null && one.scrolledTo !== undefined) {
+      expect(one.scrolledTo, `${what}: the box had nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
+      expect({ columns: seen.columns, top: one.top }, `${what}: one column, and the reader where they scrolled to`).toEqual({
+        columns: 1,
+        top: one.scrolledTo,
+      });
+    } else {
+      expect(seen, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual(fits);
+    }
+  }
+  expect([...thrown, ...inWindow.errors, ...inPage.errors], `${where}: an observer loop, or a throw`).toEqual([]);
+}
+
 test("in columns a list is drawn in the columns its room holds, and not kept in fewer by a scrollbar they bring", async ({
   playwright,
   browserName,
@@ -2825,35 +2865,91 @@ test("in columns a list is drawn in the columns its room holds, and not kept in 
         const other = await context.newPage();
         const thrownToo = await openBare(other, PAGE_SCROLLED);
         const inPage = await walkPage(other, "facts");
-        expect([inWindow.bar, inPage.bar], `at ${scale}: this browser draws scrollbars that take room`).toEqual([
-          expect.any(Number),
-          expect.any(Number),
-        ]);
-        expect(Math.min(inWindow.bar, inPage.bar), `at ${scale}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
-        expect(inWindow.fraction, `at ${scale}: two columns end a fraction past a pixel, so the box a fraction narrower asks something`).toBeGreaterThan(1 / 16);
-        const fits = { columns: 2, bar: 0, scrolls: false };
-        for (const one of [...inWindow.out, ...inPage.out]) {
-          const what = `at ${scale}, ${one.name}`;
-          const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
+        holdsTheColumnsItsRoomHolds(`at ${scale}`, inWindow, inPage, [...thrown, ...thrownToo]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and under bars a box asks for over it", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // TWO ASKS OF 0.4.4 MEET A LIST IN COLUMNS. A page that asks for the drawn
+  // scrollbar, `data-nd-page-scrollbars="drawn"`, gives every scroller a bar
+  // that takes room, the theme's, at one size: beside it the menu is held, step
+  // for step, to what it is held to beside the engine's own bar above. A box
+  // that asks for bars over what it scrolls, `data-nd-scrollbars="overlay"`
+  // with `dist/scrollbars.js`, gives up none of its room to them: there the
+  // menu is in as many columns as the box is wide for at every step, whether
+  // they scroll or not, beside the element the script puts first in the box,
+  // a reader stays where they scrolled to, and nothing is read again and
+  // again. The runner hides every scrollbar, so this browser draws them.
+  test.setTimeout(180_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const scale of [1, 1.75]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        const asked = async (body) => {
+          const page = await context.newPage();
+          const thrown = await openBare(page, body);
+          const token = await page.evaluate(async () => {
+            document.documentElement.dataset.ndPageScrollbars = "drawn";
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+            const probe = document.createElement("div");
+            probe.style.overflowY = "scroll";
+            probe.style.inlineSize = "var(--noctua-space-2)";
+            document.body.append(probe);
+            const drawn = { bar: probe.offsetWidth - probe.clientWidth, token: probe.offsetWidth };
+            probe.remove();
+            return drawn;
+          });
+          expect(token.bar, `drawn, at ${scale}: the bar is the theme's, as wide as its token`).toBe(token.token);
+          return { page, thrown };
+        };
+        const inDrawer = await asked(WINDOW);
+        const inWindow = await walkWindow(inDrawer.page, "facts");
+        const onPage = await asked(PAGE_SCROLLED);
+        const inPage = await walkPage(onPage.page, "facts");
+        holdsTheColumnsItsRoomHolds(`drawn, at ${scale}`, inWindow, inPage, [...inDrawer.thrown, ...onPage.thrown]);
+
+        const page = await context.newPage();
+        const thrown = await openBare(page, WINDOW);
+        const first = await page.evaluate(async () => {
+          const content = document.getElementById("nd-probe-content");
+          content.dataset.ndScrollbars = "overlay";
+          const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+          enhanceScrollbars(content);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+          return content.firstElementChild.className;
+        });
+        expect(first, `overlay, at ${scale}: the bars are first in the box`).toBe("nd-scrollbars");
+        const over = await walkWindow(page, "facts");
+        const narrow = [
+          "a box a fraction too narrow for two columns, with no scrollbar or one",
+          "a box with borders, too narrow inside them for two columns, with no scrollbar or one",
+        ];
+        expect(over.out.some((one) => one.scrolls), `overlay, at ${scale}: some step scrolls the menu`).toBe(true);
+        for (const one of over.out) {
+          const what = `overlay, at ${scale}, ${one.name}`;
           expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
-          if (
-            one.name === "a smaller share, where it scrolls" ||
-            one.name === "a narrower window" ||
-            one.name === "a box a fraction too narrow for two columns, with no scrollbar or one" ||
-            one.name === "a box with borders, too narrow inside them for two columns, with no scrollbar or one"
-          ) {
-            expect({ columns: seen.columns, scrolls: seen.scrolls }, `${what}: one column, and it scrolls`).toEqual({ columns: 1, scrolls: true });
-          } else if (one.scrolledTo !== null && one.scrolledTo !== undefined) {
-            expect(one.scrolledTo, `${what}: the box had nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
-            expect({ columns: seen.columns, top: one.top }, `${what}: one column, and the reader where they scrolled to`).toEqual({
-              columns: 1,
-              top: one.scrolledTo,
-            });
-          } else {
-            expect(seen, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual(fits);
+          // What the walk reads as the box's bar is its borders as well, on
+          // the step that gives it some.
+          expect({ columns: one.columns, bar: one.bar }, `${what}: the columns the box is wide for, and no room given to a bar`).toEqual({
+            columns: narrow.includes(one.name) ? 1 : 2,
+            bar: one.name === narrow[1] ? one.bar : 0,
+          });
+          if (one.scrolledTo !== null && one.scrolledTo !== undefined) {
+            expect(one.top, `${what}: the reader where they scrolled to`).toBe(one.scrolledTo);
           }
         }
-        expect([...thrown, ...thrownToo, ...inWindow.errors, ...inPage.errors], `at ${scale}: an observer loop, or a throw`).toEqual([]);
+        expect([...thrown, ...over.errors], `overlay, at ${scale}: an observer loop, or a throw`).toEqual([]);
       } finally {
         await context.close();
       }
