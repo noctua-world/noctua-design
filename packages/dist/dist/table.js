@@ -340,10 +340,21 @@ function enhance(table, binding, kept = null) {
     const { fit } = state;
     if (fit) {
       // What `judge` holds a `fit` table's least to, as the box is laid out,
-      // unrounded: its room, the box less a scrollbar it shows, and the box.
+      // unrounded: its room, the box less a scrollbar it shows, and the box,
+      // its scrollbar in it.
+      //
+      // THE BOX LESS ITS OWN PADDING AND BORDERS, which a page may give it.
+      // The room leaves them out, and held to the box with them in it a
+      // stacked table was a table, stacked in its room and a table again on
+      // every frame, 60 turns in 60 in Chromium 150 at a pixel of border or 8
+      // pixels of padding past its least where scrollbars take no room. Read
+      // off the box's own style, which is clean where the box is heard, and
+      // only off a box of some width: `judge` takes a box of none for one that
+      // may not be drawn, and a box not drawn keeps its padding in its style.
       const heard = entries[entries.length - 1];
       fit.room = heard.contentBoxSize[0].inlineSize;
       fit.box = heard.borderBoxSize[0].inlineSize;
+      if (fit.box > 0) fit.box -= edges(box);
       if (judge(state)) {
         watch.unobserve(box);
         requestAnimationFrame(() => {
@@ -1796,11 +1807,12 @@ function judge(state) {
   // on every frame, 39 turns in 40 in Chromium 150 and in WebKitGTK 2.52.4 with
   // overlay scrolling off. So a table stays one while its room, the box less a
   // scrollbar it shows, holds its least; and a stacked table is a table again
-  // only once its box, its own scrollbar in it, holds its least and `BARS`
-  // scrollbars more (`band`), which is as much as drawing it can take: then it
-  // still holds its least drawn as a table, and stacked again it is stacked
-  // in a box narrower than that. A table that has not been judged is judged
-  // as a table is. No band where scrollbars take no room, overlay or hidden.
+  // only once its box, its own scrollbar in it and its padding and borders
+  // out of it (`wireFit`), holds its least and `BARS` scrollbars more
+  // (`band`), which is as much as drawing it can take: then it still holds
+  // its least drawn as a table, and stacked again it is stacked in a box
+  // narrower than that. A table that has not been judged is judged as a
+  // table is. No band where scrollbars take no room, overlay or hidden.
   const stacked = table.getAttribute("data-nd-fit") === "stack";
   const now = (stacked ? fit.least + band() <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
@@ -1842,6 +1854,15 @@ function band() {
     probe.remove();
   }
   return BARS * bar.width;
+}
+
+/** The longhands of a box's own padding and borders across it, in its writing mode. */
+const EDGES = ["padding-inline-start", "padding-inline-end", "border-inline-start-width", "border-inline-end-width"];
+
+/** What a box's own padding and borders take across it, unrounded. */
+function edges(box) {
+  const style = getComputedStyle(box);
+  return EDGES.reduce((sum, name) => sum + Number.parseFloat(style.getPropertyValue(name)), 0);
 }
 
 /**

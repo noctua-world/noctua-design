@@ -2153,8 +2153,12 @@ zoom or a `scale()` around it moves neither. It is judged there and nowhere else
 the box first before the frame is drawn, so a table is not judged as it is enhanced, and a change it
 hears before then is measured where the box is first told. **A stacked table is a table again only
 past a fixed band**: it stays a table while its room, the box less a scrollbar it shows, holds its
-least, and once stacked it is a table again only when its box, its own scrollbar in it, holds its
-least and two scrollbars more. Where scrollbars take room a table drawn in place of its stack may
+least, and once stacked it is a table again only when its box, its own scrollbar in it and any
+padding and borders a page gives it out of it, holds its least and two scrollbars more: the room
+leaves them out, and held to the box with them in it a stacked table was a table, stacked in its
+room and a table again on every frame (60 turns in 60 in Chromium 150, at a pixel of border or 8
+pixels of padding past its least with no scrollbar taking room), so they are read off the box's
+style where it is heard. Where scrollbars take room a table drawn in place of its stack may
 make its box scroll down (under a `height`) or the scroller around it (a page or a panel that
 scrolls only while it is a table), and judged on the room alone such a table was a table, was
 stacked in what its scrollbar left, and was a table again once the stack gave the room back, on
@@ -2201,8 +2205,8 @@ compared, it stayed a table in a box of 600 and scrolled sideways. The root's at
 `style` are heard (a `MutationObserver`), and the font the table inherits, read as longhands since
 Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
 figures, the zoom said, and whether it is said, are compared, so a page that writes other properties
-on its root lays nothing out. **Nothing but the box is read where the box is heard** (and, at a
-box of none alone, whether the table is drawn, below), on every frame
+on its root lays nothing out. **Nothing but the box is read where the box is heard**, its sizes and
+its own padding and borders (and, at a box of none alone, whether the table is drawn, below), on every frame
 of a drawer that animates, so a font changed anywhere else, by a media query of the page's that
 steps it, a reader's own text size or a class around the table, and a zoom said on another element,
 are measured where the table is drawn again or something else that sets its least changes: compared

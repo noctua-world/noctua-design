@@ -319,7 +319,9 @@ attribute = "data-nd-fit"
 # again only once its box holds its least and two scrollbars more, the box's
 # own and one around it, which is as much as its drawing can take. The
 # scrollbar is read once at each zoom and is none under overlay or hidden
-# scrollbars, so there is no band there.
+# scrollbars, so there is no band there. The box is the box less any padding
+# and borders a page gives it, which its room leaves out as well: held to the
+# box with them in it, a stacked table turned on every frame.
 doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]

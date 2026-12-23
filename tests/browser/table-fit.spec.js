@@ -25,8 +25,10 @@
 // is all the band costs; a table whose own drawing brings scrollbars, under a
 // `height`, in a page, or both, settles and never turns frame after frame; and
 // one hidden once judged and shown again in the same box is what it was. A
-// page's own observer around it is told of a turn of its verdict at
-// most once a turn, and of nothing while the verdict holds or around `auto`.
+// box a page pads or borders is judged on what they leave, and settles, with
+// its scrollbars hidden and drawn. A page's own observer around it is told of
+// a turn of its verdict at most once a turn, and of nothing while the verdict
+// holds or around `auto`.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -1766,6 +1768,127 @@ test("with scrollbars that take room, a table hidden and shown again in the box 
     expect(none.fit, "a box narrowed to nothing, the table drawn in it").toBe("stack");
   } finally {
     await browser.close();
+  }
+});
+
+/**
+ * A frame a page gives the table's box of its own, in pixels a side: a
+ * border, inline padding, and both, the last wider than two scrollbars where
+ * they take room.
+ */
+const EDGES = [{ border: 1 }, { padding: 8 }, { border: 1, padding: 16 }];
+
+test("a box a page pads or borders is judged on what its padding and borders leave, and settles", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE BOX A STACKED TABLE IS HELD TO IS THE BOX LESS ITS OWN PADDING AND
+  // BORDERS. Its room leaves them out, and held to the box with them in it a
+  // stacked table was a table once its box held its least and two
+  // scrollbars, stacked in its room, and a table again, on every frame: 60
+  // turns in 60 in Chromium 150 at a pixel of border or 8 pixels of padding
+  // past its least with its scrollbars hidden, and at 16 of padding a side
+  // with them drawn. Asked with its scrollbars hidden, as overlay scrollbars
+  // take no room, and drawn: from a narrower box, stacked a pixel short of
+  // its least in what its padding and borders leave, and a table two
+  // scrollbars and a pixel past it; from a wider box, a table a pixel past it
+  // and stacked a pixel short. It settles and turns at most once, a table
+  // scrolls nothing sideways, and with its scrollbars drawn, hidden and
+  // shown again a pixel past its least, it is what it was. Two browsers, three
+  // frames and four widths each watched for 30 frames took 18 seconds alone
+  // and 28 on a loaded machine, near the runner's 30.
+  test.setTimeout(120_000);
+  for (const drawn of [false, true]) {
+    const browser = await playwright[browserName].launch(
+      drawn ? { ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] } : launchOptions,
+    );
+    try {
+      const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+      await open(page);
+      await helpers(page);
+      for (const edge of EDGES) {
+        const out = await page.evaluate(async (edge) => {
+          const { table, frame, scroll, frames, width, least } = window.ndFit;
+          const holder = frame.parentElement;
+          // The scrollbar a box draws, read off a box of its own.
+          const probe = document.createElement("div");
+          probe.style.setProperty("overflow-y", "scroll");
+          document.body.append(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          const style = scroll.getAttribute("style");
+          if (edge.border) scroll.style.setProperty("border", `${edge.border}px solid`);
+          if (edge.padding) scroll.style.setProperty("padding-inline", `${edge.padding}px`);
+          const computed = getComputedStyle(scroll);
+          const across = [
+            "padding-inline-start",
+            "padding-inline-end",
+            "border-inline-start-width",
+            "border-inline-end-width",
+          ].reduce((sum, name) => sum + Number.parseFloat(computed.getPropertyValue(name)), 0);
+          await width(1280);
+          const at = least();
+          // Each frame's verdict, from the frame after the box is given its width.
+          const watch = async () => {
+            const seen = [];
+            for (let index = 0; index < 30; index += 1) {
+              await new Promise((done) => requestAnimationFrame(done));
+              seen.push(table.getAttribute("data-nd-fit"));
+            }
+            return seen;
+          };
+          const steps = [];
+          // The frame's width is the box's, its padding and borders in it.
+          for (const [from, over, wanted] of [
+            [320, -1, "stack"],
+            [320, 2 * bar + 1, "table"],
+            [1280, 1, "table"],
+            [1280, -1, "stack"],
+          ]) {
+            await width(from);
+            await frames();
+            frame.style.setProperty("inline-size", `${at + across + over}px`);
+            const seen = await watch();
+            steps.push({ from, over, wanted, seen, wide: scroll.scrollWidth > scroll.clientWidth + 1 });
+          }
+          // Hidden and shown again a pixel past its least, from a wider box.
+          await width(1280);
+          await width(at + across + 1);
+          const before = table.getAttribute("data-nd-fit");
+          holder.style.setProperty("display", "none");
+          await frames();
+          holder.style.removeProperty("display");
+          await frames();
+          await frames();
+          const shown = { before, after: table.getAttribute("data-nd-fit") };
+          if (style === null) scroll.removeAttribute("style");
+          else scroll.setAttribute("style", style);
+          await width(1280);
+          return { bar, across, least: at, steps, shown };
+        }, edge);
+        const { bar, across, steps, shown } = out;
+        const how = `${JSON.stringify(edge)} on the box (${across} across), scrollbars ${drawn ? `drawn (${bar})` : "hidden"}, a least of ${out.least}`;
+        if (drawn) expect(bar, `${how}: the browser drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
+        else expect(bar, `${how}: the browser drew its scrollbars, so this asks nothing`).toBe(0);
+        expect(across, `${how}: the box has no padding or border, so this asks nothing`).toBeGreaterThan(0);
+        for (const { from, over, wanted, seen, wide } of steps) {
+          const where = `${how}, from ${from} to ${over} over its least in what its padding and borders leave`;
+          const turns = seen.filter((fit, index) => index > 0 && fit !== seen[index - 1]).length;
+          expect(turns, `${where}: it turned more than once, ${seen.join(" ")}`).toBeLessThanOrEqual(1);
+          expect(new Set(seen.slice(10)).size, `${where}: it did not settle, ${seen.join(" ")}`).toBe(1);
+          expect(seen.at(-1), where).toBe(wanted);
+          expect(wide, `${where}: it scrolls sideways`).toBe(false);
+        }
+        if (drawn) {
+          expect(shown.before, `${how}: it was not a table before it was hidden, so this asks nothing`).toBe("table");
+          expect(shown.after, `${how}: shown again in the box it was a table in`).toBe("table");
+        }
+      }
+      expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
+    } finally {
+      await browser.close();
+    }
   }
 });
 
