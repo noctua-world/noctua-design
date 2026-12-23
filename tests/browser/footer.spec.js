@@ -3034,8 +3034,10 @@ const SHORT =
  * What a page may say of an expanded line's own rows, in a sheet linked after
  * the system's, at a weight under the system's rules for an expanded notice:
  * rows as tall as what each holds, in a line the page makes taller than both,
- * so each stands as tall as what it holds and no taller. No release before
- * 0.4.3 declared the line's rows, so a page's were the rows it drew.
+ * so each stands as tall as what it holds and no taller. In no layer, and in
+ * a layer of the page's, named after the system's sheets, as a page that
+ * imports Tailwind there keeps every utility. No release before 0.4.3
+ * declared the line's rows, so a page's were the rows it drew.
  */
 const ON_LINE = [
   {
@@ -3043,6 +3045,13 @@ const ON_LINE = [
     rule:
       '.nd-footer-line[data-nd-expanded="true"] ' +
       "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); }",
+  },
+  {
+    what: "rows of the page's own in a layer of its own, as Tailwind's utilities are, in a line it makes taller than what it holds",
+    rule:
+      "@layer theme, base, components, utilities;\n" +
+      '@layer utilities { .nd-footer-line[data-nd-expanded="true"] ' +
+      "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); } }",
   },
 ];
 
@@ -3078,12 +3087,14 @@ for (const scale of [1, 1.75]) {
     // a short line under a notice of many lines starts inside the notice.
     //
     // A PAGE'S OWN ROWS ARE THE LINE'S, as in 0.4.2, which declared none: the
-    // least of what each holds is declared at no weight, so the page's rows
-    // in a line it makes taller than what it holds (`ON_LINE`) are drawn as
-    // 0.4.2 drew them, each drawing of the page's above, and the content
-    // stands right under the notice, not where a row of the system's would
-    // stretch it to. That line is taller than what its rows hold with 0.4.2's
-    // rules, or the page's rows would ask nothing.
+    // least of what each holds is declared in `noctua-defaults`, the layer
+    // every rule outside it beats, so the page's rows in a line it makes
+    // taller than what it holds (`ON_LINE`), in no layer and in a layer of its
+    // own named after the system's sheets, are drawn as 0.4.2 drew them, each
+    // drawing of the page's above, and the content stands right under the
+    // notice, not where a row of the system's would stretch it to. That line
+    // is taller than what its rows hold with 0.4.2's rules, or the page's rows
+    // would ask nothing.
     //
     // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.2
     // would be in both sheets and in neither comparison.

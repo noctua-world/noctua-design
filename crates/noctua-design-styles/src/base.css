@@ -1,15 +1,18 @@
 
 
-/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+/* WHAT ANY RULE OF THE PAGE'S OVERRULES.
  *
- * This layer holds one rule: the cut a `FooterLine` makes across the line, on
- * the part of a page's that gives way, which `dist/footer-line.js` asks for
- * (`footer.css`). Written in it, the part's own overflow and the page's beat
- * it, in a layer of the page's own or in none. A layer is ordered by where it
- * is first named, so it is named here, before any rule, and a page that names
- * its own layers before it links this sheet puts them under it: there a page's
- * layered overflow on that part loses to the cut. 0.4.0 had neither the script
- * nor the layer, so a page made for 0.4.0 meets neither.
+ * This layer holds two rules (`footer.css`): the cut a `FooterLine` makes
+ * across the line, on the part of a page's that gives way, which
+ * `dist/footer-line.js` asks for; and, from 0.4.3, the least rows of a line
+ * with an expanded notice, which no release before declared. Written in it,
+ * the part's own overflow and the page's beat the cut, and a page's own rows
+ * on the line beat the system's, in a layer of the page's own or in none. A
+ * layer is ordered by where it is first named, so it is named here, before
+ * any rule, and a page that names its own layers before it links this sheet
+ * puts them under it: there a page's layered overflow on that part loses to
+ * the cut, and its layered rows on that line to the system's. 0.4.0 had
+ * neither the script nor the layer.
  *
  * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
  * as in 0.4.0. A zero written for them outside any layer undid a page's own

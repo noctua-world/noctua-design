@@ -10,16 +10,19 @@
    COPIED, NOT GENERATED. Edit the file named above. */
 
 
-/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+/* WHAT ANY RULE OF THE PAGE'S OVERRULES.
  *
- * This layer holds one rule: the cut a `FooterLine` makes across the line, on
- * the part of a page's that gives way, which `dist/footer-line.js` asks for
- * (`footer.css`). Written in it, the part's own overflow and the page's beat
- * it, in a layer of the page's own or in none. A layer is ordered by where it
- * is first named, so it is named here, before any rule, and a page that names
- * its own layers before it links this sheet puts them under it: there a page's
- * layered overflow on that part loses to the cut. 0.4.0 had neither the script
- * nor the layer, so a page made for 0.4.0 meets neither.
+ * This layer holds two rules (`footer.css`): the cut a `FooterLine` makes
+ * across the line, on the part of a page's that gives way, which
+ * `dist/footer-line.js` asks for; and, from 0.4.3, the least rows of a line
+ * with an expanded notice, which no release before declared. Written in it,
+ * the part's own overflow and the page's beat the cut, and a page's own rows
+ * on the line beat the system's, in a layer of the page's own or in none. A
+ * layer is ordered by where it is first named, so it is named here, before
+ * any rule, and a page that names its own layers before it links this sheet
+ * puts them under it: there a page's layered overflow on that part loses to
+ * the cut, and its layered rows on that line to the system's. 0.4.0 had
+ * neither the script nor the layer.
  *
  * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
  * as in 0.4.0. A zero written for them outside any layer undid a page's own
@@ -13443,22 +13446,29 @@ because a specimen of a `needs_name` component must not render a
    line as tall as what it holds, or taller, is laid out as 0.4.2 laid it out
    (`tests/browser/footer-0.4.2.css`).
 
-   AT NO WEIGHT, in a rule of its own, because no release before declared the
-   line's rows, so a page's own rows were the rows it drew. At the weight of
-   the rule above, they lost to it: a page's `grid-auto-rows: max-content` in
-   a line it made six lines tall stood the content 64 pixels under the
-   notice in Chromium, where 0.4.2 drew it right under it. A page that says
-   the rows itself keeps them, and with them the overlap where it makes the
-   line shorter than both. `footer.spec.js` holds a page's rows to 0.4.2's
-   bands. */
+   IN THE LAYER EVERY RULE OUTSIDE IT BEATS (`base.css`), because no release
+   before declared the line's rows, so a page's own rows were the rows it
+   drew. At the weight of the rule above, a page's `grid-auto-rows:
+   max-content` in a line it made six lines tall lost to them, and the
+   content stood 64 pixels under the notice in Chromium, where 0.4.2 drew it
+   right under it; at no weight but in no layer, the same rows lost to them
+   in a layer of the page's, where every utility of Tailwind's is. A page
+   that says the rows itself, in a layer of its own or in none, keeps them,
+   and with them the overlap where it makes the line shorter than both. One
+   that names its layers before it links this sheet ranks this layer over
+   them, so there its layered rows lose to these, as its layered overflow
+   loses to the cut. `footer.spec.js` holds a page's rows, in no layer and in
+   one named after the system's sheets, to 0.4.2's bands. */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
 }
 
-:where(.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"]) {
-  grid-auto-rows: minmax(min-content, auto);
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
+    grid-auto-rows: minmax(min-content, auto);
+  }
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {

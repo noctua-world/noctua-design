@@ -75,7 +75,10 @@ summary = "Place one line in a footer: controls, status, or the line to type in.
 # It starts under the notice whatever their heights, in a line a page makes
 # shorter than both too, which then scrolls what it holds or lets it hang out,
 # where the page does not say the line's rows itself: a page's own
-# `grid-auto-rows` on the line is the rows it draws, as in 0.4.2.
+# `grid-auto-rows` on the line, in a layer of its own or in none, is the rows
+# it draws, as in 0.4.2. The system's are in `@layer noctua-defaults`, so a
+# page that names its layers before it links the system's sheets ranks them
+# over its own.
 # The content keeps a floor of one line, so content that holds nothing draws an
 # empty row under the notice, as in 0.4.0 and 0.4.1, unless the line is `snug`.
 

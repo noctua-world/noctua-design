@@ -699,13 +699,15 @@ under a rule in a layer of the page's spacing every side, named after the system
 named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
 `UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
 Tailwind's four layers named first.
-**`@layer noctua-defaults` holds one rule**: the cut a `FooterLine` makes across the part of the
-page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for. Written in the
-layer, the part's own overflow and the page's beat it (see "The window's footer"), in a layer the
-page names after the system's sheets or in none. `base.css` names the layer before any rule; a
-page that loads the script and names its own layers first ranks the layer over them, and its
-layered overflow on that part loses to the cut, which the three READMEs say where a page imports
-Tailwind. The corners a control that draws no box of its own rounds its ring with are not in the
+**`@layer noctua-defaults` holds two rules**: the cut a `FooterLine` makes across the part of the
+page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for; and, from 0.4.3,
+the least rows of a `FooterLine` with an expanded notice, which no release before declared.
+Written in the layer, the part's own overflow and the page's beat the cut, and a page's own rows
+on the line beat the system's (see "The window's footer"), in a layer the page names after the
+system's sheets or in none. `base.css` names the layer before any rule; a page that names its own
+layers first ranks the layer over them, so where it loads the script its layered overflow on that
+part loses to the cut, and where it says an expanded notice line's rows in one of them they lose
+to the system's, which the three READMEs say where a page imports Tailwind. The corners a control that draws no box of its own rounds its ring with are not in the
 layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
 of what it marks"). No check of this repository can see a consumer's page, so a release that
 changes what is in the layer says so in its notes.
@@ -1480,12 +1482,17 @@ made the line shorter than both, one that shrinks in a footer of a bounded heigh
 itself, so the content was drawn over the notice's words. A line as tall as what it holds, or
 taller, is laid out as 0.4.2 laid it out, and `footer.spec.js` holds it to 0.4.2's bands
 (`tests/browser/footer-0.4.2.css`), and a short line's every box but the content's. The rows are
-declared at no weight, `:where()`, because no release before declared them, so a page's own
-`grid-auto-rows` on the line was the rows it drew and still is: declared at the weight of the
-line's other rules, they beat a page's `max-content` rows in a line it made taller, stretched the
-rows to fill it and stood the content lower than 0.4.2 drew it. A page that says the rows itself
-keeps them, and with them the overlap where it makes the line shorter than both; `footer.spec.js`
-holds such a page's line to 0.4.2's bands too.
+declared in `@layer noctua-defaults`, because no release before declared them, so a page's own
+`grid-auto-rows` on the line was the rows it drew and still is, in a layer of the page's own or in
+none: declared at the weight of the line's other rules, they beat a page's `max-content` rows in
+a line it made taller, stretched the rows to fill it and stood the content 64 pixels lower than
+0.4.2 drew it in Chromium 150; declared at no weight, `:where()`, but in no layer, they did the
+same to those rows in a layer of the page's, as Tailwind's `auto-rows-max` is. A page that says
+the rows itself keeps them, and with them the overlap where it makes the line shorter than both;
+`footer.spec.js` holds such a page's line to 0.4.2's bands too, its rows in no layer and in a
+layer named after the system's sheets. A page that names its layers before it links them ranks
+`noctua-defaults` over its own, and there its layered rows lose to the system's, the layer's limit
+(see "Styling").
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

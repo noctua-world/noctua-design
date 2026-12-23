@@ -113,14 +113,15 @@ body { font-family: var(--noctua-font-ui); }
 
 1. **The link order is load-bearing.** `base.html` is that list, generated —
    copy from it rather than retyping. `components.css` is last so your own
-   stylesheet, linked after it, still wins. The one rule the system writes in
-   a cascade layer, `noctua-defaults`, is the cut a footer line makes across
-   the part of yours that gives way once `footer-line.js` runs, so a part that
-   cuts itself keeps its own cut and a rule of yours on that part beats it, in
-   a layer named after these links or in none. Nothing else is in a layer, as
-   in 0.4.0, and the margins a browser gives a component's paragraph, heading
-   or list are your page's: a page with no reset draws them with the
-   browser's.
+   stylesheet, linked after it, still wins. The two rules the system writes
+   in a cascade layer, `noctua-defaults`, are the cut a footer line makes
+   across the part of yours that gives way once `footer-line.js` runs, so a
+   part that cuts itself keeps its own cut, and the least rows of a footer
+   line with an expanded notice; a rule of yours on that part or that line
+   beats them, in a layer named after these links or in none. Nothing else is
+   in a layer, as in 0.4.0, and the margins a browser gives a component's
+   paragraph, heading or list are your page's: a page with no reset draws
+   them with the browser's.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
@@ -310,15 +311,18 @@ stylesheet:
 @import "./static/dist/tailwind/bridge.css";
 ```
 
-**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
-`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
-where it is first named. Named before `components.css`, they rank under
-`noctua-defaults`, and the cut a footer line makes across the part of yours that
-gives way beats an overflow utility on that part. A bundler that injects the
-entry stylesheet decides where it lands. Nothing else of the system's is in a
-layer, so a page that does not load that script may link its sheets in either
-order, as with 0.4.0, and Tailwind's preflight, in its `base` layer, takes the
-browser's margins off a component's paragraph, heading and list as it did.
+**With `footer-line.js`, or rows of your own on an expanded footer line, link
+the entry stylesheet after the system's sheets.** `@import "tailwindcss"` names
+Tailwind's cascade layers, and a layer ranks by where it is first named. Named
+before `components.css`, they rank under `noctua-defaults`: the cut a footer
+line makes across the part of yours that gives way beats an overflow utility on
+that part, and the least rows the system gives a footer line with an expanded
+notice, new in 0.4.3, beat an `auto-rows-*` utility on that line. A bundler
+that injects the entry stylesheet decides where it lands. Nothing else of the
+system's is in a layer, so a page that does neither may link its sheets in
+either order, as with 0.4.0, and Tailwind's preflight, in its `base` layer,
+takes the browser's margins off a component's paragraph, heading and list as it
+did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
