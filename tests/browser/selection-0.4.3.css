@@ -1,0 +1,2541 @@
+/* 0.4.3'S RULES FOR THE BOXES A SELECTION IS DRAWN ON, KEPT TO HOLD 0.4.4 TO THEM.
+ *
+ * The ten bands of 0.4.3's `dist/components.css` that 0.4.4 gave a selection's
+ * colours to, copied byte for byte from the sheet tagged `v0.4.3`, each with
+ * its own header: `base.css`, and the nine sheets that fill a box holding
+ * words. One comment is added, an `allow-literal` marker on the tag picker's
+ * query in pixels, which the source gate refuses outside a component
+ * stylesheet; it draws nothing. `selection.spec.js` puts them in place of the bands of the same names
+ * in the sheet the site serves and asks that every page that shows one of
+ * those boxes is drawn the same under both, pixel for pixel, until a reader
+ * selects something. Never edit it: it is what 0.4.3 shipped, and a patch
+ * release draws 0.4.3's markup as 0.4.3 drew it.
+ */
+
+/* --- crates/noctua-design-styles/src/base.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* WHAT ANY RULE OF THE PAGE'S OVERRULES.
+ *
+ * This layer holds two rules (`footer.css`), and both reach only a line
+ * `dist/footer-line.js` has enhanced: the cut a `FooterLine` makes across the
+ * line, on the part of a page's that gives way, which the script asks for;
+ * and, from 0.4.3, the least rows of a line with an expanded notice, which no
+ * release before declared. Written in it, the part's own overflow and the
+ * page's beat the cut, and a page's own rows on the line beat the system's,
+ * in a layer of the page's own or in none. A layer is ordered by where it is
+ * first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there, where
+ * it loads the script, a page's layered overflow on that part loses to the
+ * cut, and its layered rows on that line to the system's. A page that does
+ * not load it may link its sheets in either order, as 0.4.2 said. 0.4.0 had
+ * neither the script nor the layer.
+ *
+ * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
+ * as in 0.4.0. A zero written for them outside any layer undid a page's own
+ * spacing wherever the page keeps it in a layer, as every utility of
+ * Tailwind's is, and one written in this layer undid it wherever the page
+ * names its layers first: either takes from a page made for 0.4.0 the spacing
+ * it gave a block, so neither ships in a patch. A page with no reset of its
+ * own draws those blocks with the browser's margins, as it did. What a
+ * component spaces with a length of its own, and every zero 0.4.0 shipped,
+ * is written outside any layer, as it was.
+ *
+ * The corners a control that draws no box of its own rounds its ring with are
+ * not here: they are set with the focus, outside any layer, as 0.4.0 set them
+ * (below). */
+@layer noctua-defaults;
+
+:root {
+  --nd-header-h: var(--noctua-space-16);
+  /* How much of a content surface survives, so the background pattern reads
+     THROUGH it. Content sitting on an opaque sheet was the other half of why
+     the patterns were invisible; §9.7 already says text sits directly on the
+     background and cards are not used. Code keeps a heavier veil — a pattern
+     behind monospace is noise, and `readability.spec.js` is the guard. */
+  --nd-veil: 72%;
+  --nd-veil-code: 90%;
+  /* How many lines a collapsed code block shows, and where its numbering
+     starts. Declared here so `gates::unknown_token` can see them: the component
+     writes both into a style attribute, and a `var()` naming a property nothing
+     declares is dropped with no error anywhere. */
+  --nd-code-max: 20;
+  /* How much accent marks the value in force in a group. It was written `14%`
+     three times, and the third was mine — a wash that has to survive being laid
+     over frosted glass as a separate layer, which is the moment two copies of a
+     number stop agreeing. A ratio rather than a colour, so it can be mixed at
+     the point of use and never freezes to a palette. */
+  --nd-veil-checked: 14%;
+  /* How much of the page a modal surface takes away. It is the largest of the
+     veils because it is the only one whose job is to stop a reader reading:
+     `Dialog` shipped at `--nd-veil-checked`, which is a mark on the value in
+     force wearing a scrim's hat, and at 14% every word behind an open dialog
+     was legible. A ratio rather than a colour, mixed at the point of use —
+     against a SURFACE, so the page fades toward its own ground and the token
+     the colour system already solved answers both appearances at once. */
+  --nd-veil-modal: 82%;
+  /* How much of a control's own colour survives in its frosted pane. The
+     tone's `-bg` step was the obvious candidate and measured 0.975 lightness at
+     zero chroma — a tint nobody can see, which made a primary button identical
+     to a secondary one the moment both were frosted. Mixed from the tone's
+     SOLID step against the surface instead, so it is visibly the tone in both
+     modes and the page's own ink still reads on it. */
+  --nd-tint: 32%;
+  /* How much of the ink a secondary line keeps. A ratio rather than a colour,
+     so it can be mixed against `currentColor` at the point of use and stays
+     right on a solid fill — where no `-muted` token was ever solved against
+     the fill's own colour. */
+  --nd-ink-quiet: 70%;
+}
+
+
+/* `hidden` has to win, and this is the one `!important` in the file.
+ *
+ * The browser's own `[hidden] { display: none }` is a USER-AGENT rule, so any
+ * author rule beats it — including `display: flex` on a class that happens to
+ * also carry the attribute. Every `hidden` in this shell then does nothing:
+ * the React example stays visible behind its replacement, the search results
+ * show before anything is typed, and the markup reads as though it were
+ * working. Two browser tests failed on exactly this and the JavaScript setting
+ * the attribute was correct in both.
+ *
+ * `display: revert` would leave the same hole open one layer down; the whole
+ * point is that `hidden` outranks whatever the element's class says. */
+[hidden] {
+  display: none !important;
+}
+
+/* THE RING IS EVERY FOCUSED ELEMENT'S, AND A CONTROL'S IS ROUNDED, AS 0.4.0
+ * DREW BOTH.
+ *
+ * The rule for the focus draws the ring, and a second rule at its weight, a
+ * state alone, gives what has the focus a control's corners, which an outline
+ * takes. A link, a bare button, a stepper, a menu's item and a split's handle
+ * draw no box of their own, so those corners shape their ring and nothing
+ * else, on the system's controls and on a page's own: written for fifteen of
+ * the system's controls alone, every other one, and every link and button of a
+ * page's, had a square ring where 0.4.0 drew a rounded one. A rule of a
+ * component's own that sets its corners, heavier or later, decides them, as in
+ * 0.4.0; one written in a layer of the page's does not, as in 0.4.0, so a
+ * reset a page keeps in one, as Tailwind's preflight is, leaves the ring
+ * rounded.
+ *
+ * TWO THINGS ARE LEFT AS THEY ARE. A region, a list of choices, a tab's panel,
+ * a log, a grid and a tree are as wide as what holds them, and rounded they
+ * were a frame round the page, so they keep their own corners, and all but a
+ * tab's panel are marked inside themselves (below). And a segment inside a
+ * joined group shares its edges with its neighbours, so rounded it stood apart
+ * from them where they meet. `gates::focus_corners` lets a radius into a rule
+ * for the focus only on a line that says why. */
+:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+:is(:focus-visible, [data-nd-seat-focus]):where(
+    :not(
+      [role="region"],
+      [role="listbox"],
+      [role="tabpanel"],
+      [role="log"],
+      [role="grid"],
+      [role="treegrid"],
+      [role="tree"],
+      .nd-segmented:not([data-nd-appearance="spread"]) > .nd-segmented-item
+    )
+  ) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for what has the focus, at 0.4.0's weight, except on a region or a joined segment */
+}
+
+/* A REGION IS MARKED INSIDE ITS OWN BOX. A region, a list of choices, a log, a
+ * grid and a tree are as wide as the space they stand in, so a ring outside
+ * them is a frame round the page, and whatever holds them cuts it to its
+ * corners. Drawn inside, nothing that holds the region cuts the ring, and it
+ * is square as a region is. It is drawn in the accent, which stands at 3:1
+ * against the page in both modes: `--nc-color-ring` does not on a light page,
+ * and a region's ring is seen against what the region is drawn on.
+ *
+ * WHAT AN OUTLINE INSIDE A BOX CANNOT DO. It is painted under every box the
+ * region holds that is placed (positioned, or lifted by a transform, an
+ * opacity, a z-index or any other property that makes a stacking context), so
+ * a fill such a box takes to the region's edge hides the ring there: a block
+ * of code, a table's header that sticks. One engine paints some boxes over it
+ * that the other paints under it: a video, a canvas and a box that scrolls
+ * what it holds in WebKitGTK, a meter and a player in Chromium. WebKit also
+ * paints what a box lays out in columns over an outline inside that box, so
+ * the rows of an `OptionList` in columns hid its ring there. And while the
+ * region has the focus the ring lies over the outermost ring's width of what it
+ * holds, words included. So a `CodeBlock`'s surface draws its ring as a box of
+ * its own over the code, whose lines it lays out itself. An `OptionList` draws
+ * its ring over what it holds only where it asks, with `ring` (`over`), since
+ * that changes what 0.4.1 drew around it while it has the focus: in columns
+ * it draws its own outline again as a box over its rows, and in rows, and in
+ * columns under forced colours, it lays a refused option, which its opacity
+ * lifts over the ring, under the rest of what it draws, never in columns
+ * otherwise, since WebKit hit-tests nothing laid under a box's columns
+ * (`option-list.css`). A list that does not ask is drawn as 0.4.1 drew it, its
+ * ring cut there. A page's own region laid out in columns, with a
+ * fill at its edge, gives the fill room or draws a ring of its own. A box
+ * whose edges what a page puts in it may stand at is marked off its box, as
+ * 0.4.0 marked it, square, and in the accent: a `Table`, a `Carousel`'s
+ * track, and a tab's panel, any `role="tabpanel"`, which is left out of the
+ * roles here. No script reads what a panel holds to draw its ring over it:
+ * which boxes an engine paints over an outline is not something a script can
+ * read whole, and each one a reading missed was a ring hidden. A page's own
+ * region that holds a placed box with a fill at its edge gives that box room,
+ * or marks the region off its box the same way.
+ *
+ * IT WEIGHS WHAT THE RULE ABOVE WEIGHS, a state alone: the roles are asked in
+ * `:where()`. In 0.4.0 a region of no component took its ring from that rule
+ * alone, so a page's own rule for whatever has the focus, linked after these
+ * sheets, placed the ring of a list of choices or a region of its own. Asked
+ * in `:is()`, the roles made this rule heavier than the page's, which lost on
+ * every element with one of them. A component's own rule for its region, a
+ * class and a state (a log's, a tab panel's, a table's), still decides its
+ * ring over a page's rule for whatever has the focus, as it did in 0.4.0. */
+:where(
+    [role="region"],
+    [role="listbox"],
+    [role="log"],
+    [role="grid"],
+    [role="treegrid"],
+    [role="tree"]
+  ):is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+/* --- crates/noctua-design-styles/src/select.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- Select --------------------------------------------------------------- */
+
+/* THE CONTROL UNDER ALL OF THIS IS A `<select>`.
+ *
+ * `appearance: none` takes away the browser's own box and its arrow; the box
+ * comes back here and the arrow comes back as an icon from the set, which is
+ * what `NOCTUA.md §9.5` asks for and what a `background-image` of an inlined
+ * SVG would quietly get around.
+ *
+ * Everything below styles the native control. The listbox `shell.js` builds
+ * over it is styled further down, and it reuses `.nd-panel` — the surface the
+ * theme menu already opens — rather than inventing a fifth floating thing. */
+/* A FIELD IS AS WIDE AS ITS COLUMN, UP TO A POINT.
+ *
+ * Left to itself a `<select>` is as wide as its longest option, so six of them
+ * on one page are six different widths and the difference reads as a decision
+ * nobody made. The cap is the small breakpoint: a control wider than that is a
+ * line of text to track back along, and every option here is a word. */
+.nd-select {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-2);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: var(--noctua-breakpoint-sm);
+}
+
+/* The slot is rendered whenever the control is `required`, so the script has
+   somewhere to put the browser's own complaint — a hidden `<select>` cannot be
+   reported, and the submit was failing in silence. Empty, it takes no room and
+   a `role="alert"` over nothing announces nothing. */
+
+/* The control and the mark over it. A box of their own, because the chevron is
+   positioned against this and the field around it also holds a label and two
+   sentences it would otherwise be measured from. */
+.nd-select-field {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+}
+
+/* ONE BOX, TWO CONTROLS.
+ *
+ * The native `<select>` and the button the script builds over it share every
+ * rule here, so swapping from one to the other changes nothing a reader can
+ * see until they open it. Written as one selector rather than as two rules
+ * that happen to agree, because two rules that happen to agree stop agreeing. */
+.nd-select-native,
+.nd-select-control {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--noctua-space-12);
+  /* Logical, not the four-value shorthand: `padding: a b c d` is physical, and
+     the room for the chevron has to be on the END side in both directions. */
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-4);
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-fg);
+  text-align: start;
+  background: var(--nc-color-surface);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border-strong);
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+/* `appearance: none` TAKES THE BROWSER'S ARROW AWAY, so it is scoped to the
+   place the replacement lives.
+ *
+ * The chevron is a sibling inside `.nd-select-field`. A `<select>` outside one
+ * — which is exactly what the variant grid ships, since it renders one element
+ * carrying one attribute — would be left with no arrow at all, and a select
+ * with no arrow reads as a text box. Scoped, the grid shows three real,
+ * complete controls at three sizes, which is what the grid is for. */
+.nd-select-field > .nd-select-native,
+.nd-select-control {
+  appearance: none;
+}
+
+/* And the room the chevron needs is the field's business too: a bare select
+   draws its own arrow and needs no gap left for one.
+ *
+ * TWO MORE LENGTHS THAT SUM, RATHER THAN A MATRIX. The clear control and the
+ * assistant's mark are both absolute over this padding, and either can appear
+ * without the other. Two custom properties defaulting to the zero step add up
+ * in one `calc()`, so the four combinations are three rules and every size
+ * override below stays one line. `var(--noctua-space-0)` and not `0`, because
+ * the token layer declares a zero step for exactly this.
+ *
+ * AND IT LANDS ON THE NATIVE SELECT AS WELL. The clear control is revealed by
+ * a script, so its reservation could be scoped to the enhanced control. The
+ * mark is drawn either way, so a page with no script would otherwise paint it
+ * over the value. */
+.nd-select-field {
+  --nd-select-clear-room: var(--noctua-space-0);
+  --nd-select-ai-room: var(--noctua-space-0);
+}
+
+.nd-select[data-nd-clearable="true"] .nd-select-field {
+  --nd-select-clear-room: var(--noctua-space-8);
+}
+
+.nd-select-field:has(> .nd-select-ai) {
+  --nd-select-ai-room: var(--noctua-space-8);
+}
+
+.nd-select-field > .nd-select-native,
+.nd-select-control {
+  padding-inline-end: calc(
+    var(--noctua-space-8) + var(--nd-select-clear-room) + var(--nd-select-ai-room)
+  );
+}
+
+/* Beside the chevron and beside the clear control, on whichever of them is
+   there. Same arithmetic as the reservation above, one term shorter. */
+.nd-select-ai {
+  position: absolute;
+  inset-inline-end: calc(
+    var(--noctua-space-3) + var(--noctua-space-6) + var(--nd-select-clear-room)
+  );
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.nd-select[data-nd-size="small"] .nd-select-field > .nd-select-native,
+.nd-select[data-nd-size="small"] .nd-select-control {
+  padding-inline-end: calc(
+    var(--noctua-space-8) + var(--nd-select-clear-room) + var(--nd-select-ai-room)
+  );
+}
+
+.nd-select[data-nd-size="large"] .nd-select-field > .nd-select-native,
+.nd-select[data-nd-size="large"] .nd-select-control {
+  padding-inline-end: calc(
+    var(--noctua-space-12) + var(--nd-select-clear-room) + var(--nd-select-ai-room)
+  );
+}
+
+/* One line, cut with an ellipsis. A chosen value that wrapped would grow the
+   control, and a control that changes height when the answer changes moves
+   everything under it. */
+.nd-select-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The placeholder reads as the absence of an answer rather than as one. */
+.nd-select-value[data-nd-empty] {
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-select-chevron {
+  position: absolute;
+  inset-inline-end: var(--noctua-space-3);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: flex;
+  color: var(--nc-color-fg-muted);
+  /* The control underneath is the thing to press. */
+  pointer-events: none;
+}
+
+/* A `multiple` select is a list box rather than a popup: it has no arrow to
+   draw, and no room to leave for one. */
+.nd-select-native[multiple] {
+  padding-inline-end: var(--noctua-space-4);
+  min-block-size: auto;
+  cursor: default;
+}
+
+.nd-select-native[multiple] ~ .nd-select-chevron {
+  display: none;
+}
+
+/* The sizes are `Button`'s, step for step, so a select beside a button lines
+   up rather than nearly lines up. */
+.nd-select[data-nd-size="small"] .nd-select-native,
+.nd-select[data-nd-size="small"] .nd-select-control {
+  min-block-size: var(--noctua-space-8);
+  /* The block padding is `Button`'s too. Without it the content is taller than
+     the box and `min-block-size` never applies: the small control measured
+     42px against a button's 32, which is exactly the "nearly lines up" this
+     scale exists to avoid. */
+  padding-block: var(--noctua-space-1);
+  padding-inline-start: var(--noctua-space-3);
+  font-size: var(--noctua-size-caption);
+}
+
+.nd-select[data-nd-size="large"] .nd-select-native,
+.nd-select[data-nd-size="large"] .nd-select-control {
+  min-block-size: var(--noctua-space-16);
+  padding-block: var(--noctua-space-3);
+  padding-inline-start: var(--noctua-space-6);
+  font-size: var(--noctua-size-body);
+}
+
+.nd-select-native:is(:hover, [data-nd-seat-hover]),
+.nd-select-control:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-fg-muted);
+}
+
+.nd-select[data-nd-invalid="true"] .nd-select-native,
+.nd-select[data-nd-invalid="true"] .nd-select-control {
+  border-color: var(--nc-color-danger);
+}
+
+.nd-select-native:disabled,
+.nd-select-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused control is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+/* A list that has not arrived, said with the pointer as well as with the
+   sentence in the panel: an empty list and a list still loading look identical
+   and mean opposite things. */
+.nd-select[data-nd-loading="true"] .nd-select-native,
+.nd-select[data-nd-loading="true"] .nd-select-control {
+  cursor: progress;
+}
+
+/* --- What the enhancement adds -------------------------------------------- */
+
+/* A `multiple` select has no arrow to draw and no room to leave for one — but
+   the button the script puts over it is a popup again, so the arrow comes
+   back. Specificity, not order: the rule that took it away is a sibling
+   selector and this has to beat it wherever either happens to be written. */
+.nd-select-field[data-nd-enhanced="true"] .nd-select-chevron {
+  display: flex;
+}
+
+/* The control that empties the field: rendered by the component, and shown only
+   once the script is there to make it do something AND there is an answer for
+   it to take away. A control that clears nothing is a control that lies. */
+.nd-select-clear {
+  display: none;
+}
+
+.nd-select-field[data-nd-enhanced="true"][data-nd-filled="true"] .nd-select-clear {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  /* Beside the chevron, not over it: the chevron sits a step in from the end
+     and is one small icon wide. */
+  inset-inline-end: calc(var(--noctua-space-3) + var(--noctua-space-6));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  padding: var(--noctua-space-1);
+  color: var(--nc-color-fg-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+.nd-select-clear:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-fg);
+}
+
+/* Room for both, whenever both can appear, is now `--nd-select-clear-room`
+   above: stated on the field rather than toggled with the button, so the
+   control does not change width the moment an answer is given. */
+
+/* THE PANEL IS `.nd-panel` WITH TWO CLASSES' WORTH OF OVERRIDE.
+ *
+ * `.nd-panel` restyles itself at 30rem — `absolute`, hanging from whatever is
+ * positioned above it — and that rule is in `surfaces.css`. An absolutely
+ * positioned panel inside an example frame is clipped by the frame, which is
+ * the bug the frame's own theme menu already paid for once. Two classes beat
+ * one wherever the one happens to be written, so this does not depend on where
+ * in the file it sits.
+ *
+ * Opaque rather than glass, for the same reason the frame's menu is: a list
+ * floating over the examples it belongs to has to be readable against whatever
+ * the reader has just done to them. */
+.nd-panel.nd-select-panel {
+  --nd-anchor-block: 0;
+  --nd-anchor-inline: 0;
+  --nd-select-width: var(--noctua-breakpoint-sm);
+  position: fixed;
+  inset-block-start: calc(var(--nd-anchor-block) + var(--noctua-space-1));
+  inset-block-end: auto;
+  inset-inline: auto var(--nd-anchor-inline);
+  inline-size: min(var(--nd-select-width), calc(100vw - var(--noctua-space-8)));
+  max-block-size: min(
+    calc(100vh - var(--nd-anchor-block) - var(--noctua-space-8)),
+    calc(var(--noctua-space-64) + var(--noctua-space-32))
+  );
+  background: var(--nc-color-surface-subtle);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-radius: var(--noctua-radius-surface);
+}
+
+/* Hanging from the control's top edge when the script found more room up than
+   down. `--nd-anchor-block` is the distance from the other edge of the window
+   in that case, so one property serves both directions. */
+.nd-panel.nd-select-panel[data-nd-above] {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--nd-anchor-block) + var(--noctua-space-1));
+}
+
+.nd-panel.nd-select-panel[hidden] {
+  display: none;
+}
+
+.nd-select-search {
+  margin: var(--noctua-space-2);
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg);
+  background: var(--nc-color-surface);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border-strong);
+  border-radius: var(--noctua-radius-control);
+}
+
+.nd-select-list {
+  margin: 0;
+  padding: var(--noctua-space-1);
+  list-style: none;
+  overflow-y: auto;
+  /* Reaching the end of the list must not start scrolling the page behind it. */
+  overscroll-behavior: contain;
+}
+
+.nd-select-group-row {
+  display: block;
+}
+
+.nd-select-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nd-select-group-label {
+  display: block;
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-semibold);
+  letter-spacing: var(--noctua-tracking-caps);
+  text-transform: uppercase;
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-select-item {
+  display: flex;
+  align-items: center;
+  gap: var(--noctua-space-3);
+  min-block-size: var(--noctua-space-12);
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+.nd-select-item[hidden] {
+  display: none;
+}
+
+/* THE HIGHLIGHT AND THE ANSWER ARE TWO DIFFERENT THINGS.
+ *
+ * Where the keyboard is, and what has been chosen. A combobox that painted them
+ * the same way would be a control where moving looks like choosing — which is
+ * the misreading that makes people press Enter on the wrong row. */
+.nd-select-item[aria-selected="true"] {
+  color: var(--nc-color-accent);
+  font-weight: var(--noctua-weight-medium);
+}
+
+/* The highlight is the strong one, as it is in a native popup: a tint over a
+   panel that is itself a tint of the surface is a difference nobody can see,
+   and a highlight nobody can see is a keyboard nobody can follow. Written
+   AFTER the selected rule so an option that is both reads as highlighted —
+   where the keyboard is now beats what was chosen a moment ago. */
+.nd-select-item[data-nd-active] {
+  background: var(--nc-color-accent);
+  color: var(--nc-color-on-accent);
+}
+
+.nd-select-item[data-nd-active] .nd-select-item-detail,
+.nd-select-item[data-nd-active] .nd-select-item-mark {
+  color: var(--nc-color-on-accent);
+}
+
+.nd-select-item[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+.nd-select-item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.nd-select-item-detail {
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-regular);
+  color: var(--nc-color-fg-muted);
+}
+
+/* The tick, and it is the second signal rather than the only one: `aria-selected`
+   is what a screen reader hears, and colour alone is what WCAG 1.4.1 refuses. */
+.nd-select-item-mark {
+  display: none;
+  color: var(--nc-color-accent);
+}
+
+.nd-select-item[aria-selected="true"] .nd-select-item-mark {
+  display: flex;
+}
+
+.nd-select-note {
+  padding-block: var(--noctua-space-3);
+  padding-inline: var(--noctua-space-4);
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-select-note[hidden] {
+  display: none;
+}
+/* --- crates/noctua-design-styles/src/date-input.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- The date input ---------------------------------------------------------
+ *
+ * Three labelled boxes under one question — `DateInput`. The boxes are real
+ * bordered inputs (unlike the tag picker's naked composer), so the global
+ * focus ring lands on each box itself. The widths are character-derived: a day
+ * is two digits, a year is four, and a box sized to its answer is the
+ * affordance. */
+.nd-date-input {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-2);
+}
+
+/* Always rendered so the id it is announced by always exists; hidden while
+ * nobody — caller or validator — has a sentence for it. */
+
+.nd-date-input-row {
+  display: flex;
+  /* IT WRAPS, AND UNTIL AN ASSISTANT'S MARK JOINED IT NOTHING MADE IT NEED TO.
+     Three segments fit 320 with room; three segments and a mark do not, and in
+     `qps` the mark is three times its English width. A row that cannot wrap
+     scrolls the page sideways instead. */
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--noctua-space-4);
+}
+
+.nd-date-input-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-1);
+}
+
+.nd-date-input-label {
+  font-size: var(--noctua-size-small);
+  font-weight: var(--noctua-weight-medium);
+}
+
+.nd-date-input-segment {
+  min-block-size: var(--noctua-space-12);
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--nc-color-fg);
+  background: var(--nc-color-surface);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border-strong);
+  border-radius: var(--noctua-radius-control);
+}
+
+/* A box sized to its answer. `ch` because the answer is a count of digits,
+ * not a length the spacing scale owns. */
+.nd-date-input-two {
+  inline-size: 5ch; /* allow-literal: two digits plus the box's own padding, in the digit's own unit */
+}
+
+.nd-date-input-four {
+  inline-size: 7ch; /* allow-literal: four digits plus the box's own padding, in the digit's own unit */
+}
+
+.nd-date-input-segment:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-fg-muted);
+}
+
+.nd-date-input-segment[aria-invalid="true"] {
+  border-color: var(--nc-color-danger);
+}
+
+.nd-date-input[data-nd-size="small"] .nd-date-input-segment,
+.nd-date-input[data-nd-size="small"] .nd-date-input-suggest-button {
+  min-block-size: var(--noctua-space-8);
+  padding-block: var(--noctua-space-1);
+  font-size: var(--noctua-size-caption);
+}
+
+.nd-date-input[data-nd-size="large"] .nd-date-input-segment,
+.nd-date-input[data-nd-size="large"] .nd-date-input-suggest-button {
+  min-block-size: var(--noctua-space-16);
+  padding-block: var(--noctua-space-3);
+  font-size: var(--noctua-size-body);
+}
+
+.nd-field:disabled .nd-date-input-segment,
+.nd-field:disabled .nd-date-input-label {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused field is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+.nd-date-input[data-nd-glass="true"] .nd-date-input-segment {
+  background: color-mix(in oklab, var(--nc-color-surface) var(--noctua-glass-opacity), transparent);
+}
+
+/* The suggestions control the script builds: a box like the boxes, holding
+ * the calendar glyph, sitting at the row's end. */
+.nd-date-input-suggest-button {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--noctua-space-12);
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  color: var(--nc-color-fg);
+  background: var(--nc-color-surface);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border-strong);
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+.nd-date-input-suggest-button[aria-expanded="true"] {
+  border-color: var(--nc-color-accent);
+}
+
+/* The panel, `Select`'s own: fixed so no frame clips it, opaque so it reads
+ * over whatever the reader has done to the page behind it. */
+.nd-panel.nd-date-input-panel {
+  --nd-anchor-block: 0;
+  --nd-anchor-inline: 0;
+  position: fixed;
+  inset-block-start: calc(var(--nd-anchor-block) + var(--noctua-space-1));
+  inset-block-end: auto;
+  inset-inline: auto var(--nd-anchor-inline);
+  inline-size: min(calc(var(--noctua-breakpoint-sm) / 2), calc(100vw - var(--noctua-space-8)));
+  max-block-size: calc(100vh - var(--nd-anchor-block) - var(--noctua-space-8));
+  padding: var(--noctua-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--nc-color-surface-subtle);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-radius: var(--noctua-radius-surface);
+}
+
+.nd-panel.nd-date-input-panel[data-nd-above] {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--nd-anchor-block) + var(--noctua-space-1));
+}
+
+.nd-panel.nd-date-input-panel[hidden] {
+  display: none;
+}
+
+.nd-date-input-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+}
+
+.nd-date-input-option {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--noctua-space-12);
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+/* The highlight is the strong one, `Select`'s reasoning: a tint over a tinted
+ * panel is a keyboard nobody can follow. */
+.nd-date-input-option[data-nd-active] {
+  background: var(--nc-color-accent);
+  color: var(--nc-color-on-accent);
+}
+/* --- crates/noctua-design-styles/src/button.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- Button, which is now a component ------------------------------------ */
+
+/* WHY EVERY TONE IS WRITTEN OUT INSTEAD OF GOING THROUGH ONE VARIABLE.
+ *
+ * The obvious shape is `--nd-btn-fill: var(--nc-color-accent)` once per tone
+ * and one set of rules reading it. That is precisely the frozen indirection
+ * `frozen_color_indirection` refuses, and it refuses it everywhere rather than
+ * only at `:root` — a var() resolves where it is DECLARED, and a rule that
+ * declared it on `.nd-button` would still be resolving against whatever
+ * palette reached that particular button, which is right, until somebody moves
+ * the declaration up one selector and it silently is not. The gate does not
+ * try to tell the two apart, and it is correct not to.
+ *
+ * So the colour lands at the point of use, four tones at a time. It is long.
+ * It is also the only version of this that cannot rot.
+ *
+ * THE TONE NAMED `neutral` IS PAINTED FROM THE COLOUR SYSTEM'S `subtle`
+ * CONTEXT. `--nc-color-neutral` does not exist and should not: the neutral a
+ * control wants is the one solved against the page's surface, which is what
+ * `subtle` is. The interface word and the colour word differ, once, here. */
+
+.nd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--noctua-space-2);
+  min-inline-size: 0;
+  padding: var(--noctua-space-2) var(--noctua-space-4);
+  min-block-size: var(--noctua-space-12);
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  font-weight: var(--noctua-weight-medium);
+  line-height: var(--noctua-leading-body);
+  text-align: start;
+  text-decoration: none;
+  /* One line unless asked. A button that wraps when a translation grows moves
+     everything under it, which is why `qps` is in the test matrix. */
+  white-space: nowrap;
+  cursor: pointer;
+  border: var(--noctua-border-hairline) solid transparent;
+  border-radius: var(--noctua-radius-control);
+}
+
+/* --- Its box ------------------------------------------------------------- */
+
+.nd-button[data-nd-size="small"] {
+  gap: var(--noctua-space-1);
+  padding: var(--noctua-space-1) var(--noctua-space-3);
+  min-block-size: var(--noctua-space-8);
+  font-size: var(--noctua-size-caption);
+}
+
+.nd-button[data-nd-size="large"] {
+  gap: var(--noctua-space-3);
+  padding: var(--noctua-space-3) var(--noctua-space-6);
+  min-block-size: var(--noctua-space-16);
+  font-size: var(--noctua-size-body);
+}
+
+/* Square, and exactly as tall as the labelled button beside it — which is the
+   whole reason the box is stated per size rather than left to the padding. */
+.nd-button[data-nd-hide-label="true"] {
+  padding-inline: 0;
+  inline-size: var(--noctua-space-12);
+  justify-content: center;
+}
+
+.nd-button[data-nd-hide-label="true"][data-nd-size="small"] {
+  inline-size: var(--noctua-space-8);
+}
+
+.nd-button[data-nd-hide-label="true"][data-nd-size="large"] {
+  inline-size: var(--noctua-space-16);
+}
+
+.nd-button[data-nd-wrap="true"] {
+  white-space: normal;
+}
+
+.nd-button[data-nd-fill="true"] {
+  inline-size: 100%;
+}
+
+.nd-button[data-nd-justify="start"] {
+  justify-content: flex-start;
+}
+
+.nd-button[data-nd-justify="between"] {
+  justify-content: space-between;
+}
+
+/* --- Its corners --------------------------------------------------------- */
+
+.nd-button[data-nd-shape="pill"] {
+  border-radius: var(--noctua-radius-pill);
+}
+
+.nd-button[data-nd-shape="square"] {
+  border-radius: var(--noctua-radius-none);
+}
+
+/* A bevel CUTS the corner rather than rounding it, so it is not a radius and
+   deliberately does not come from the radius preset: under `square` a
+   preset-driven bevel would be a rectangle, and under `circular` the polygon
+   would swallow the whole control. One step of the spacing scale instead, so a
+   bevel stays a bevel under all four presets. */
+.nd-button[data-nd-shape="bevel"] {
+  border-radius: var(--noctua-radius-none);
+  clip-path: polygon(
+    var(--noctua-space-2) 0%,
+    calc(100% - var(--noctua-space-2)) 0%,
+    100% var(--noctua-space-2),
+    100% calc(100% - var(--noctua-space-2)),
+    calc(100% - var(--noctua-space-2)) 100%,
+    var(--noctua-space-2) 100%,
+    0% calc(100% - var(--noctua-space-2)),
+    0% var(--noctua-space-2)
+  );
+}
+
+/* `clip-path` clips the focus ring with everything else, and a control whose
+   focus is invisible is a control a keyboard cannot use. Drawn inside instead
+   — far enough in that the whole ring survives the cut. */
+.nd-button[data-nd-shape="bevel"]:is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * (var(--noctua-focus-width) + var(--noctua-focus-offset)));
+}
+
+/* --- Its content --------------------------------------------------------- */
+
+.nd-button-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--noctua-space-0);
+  min-inline-size: 0;
+}
+
+/* The second line of a compound button. Quieter than the label but painted
+   from the SAME ink, so it stays readable on a solid fill where no `-muted`
+   token was ever solved against the fill's colour. */
+.nd-button-detail {
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-regular);
+  color: color-mix(in oklab, currentColor var(--nd-ink-quiet), transparent);
+  /* THE DETAIL WRAPS EVEN WHEN THE LABEL DOES NOT.
+   *
+   * `wrap` governs the label — a button whose name jumps to two lines moves
+   * everything under it. The detail is a second line by definition, and
+   * inheriting `nowrap` from the button made it unwrappable: in the
+   * pseudo-locale the compound example was 410px of text in a 199px button and
+   * pushed the whole page sideways. Exactly the failure `/qps/` exists to find,
+   * and it only fitted because English is short. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The glyph takes its box from the font size, so one rule per size is all the
+   icon alignment there is. `flex: none` stops it being squeezed by a long
+   label, which is what makes a row of buttons line up at all. */
+.nd-button > .nd-icon-glyph {
+  flex: none;
+  font-size: var(--noctua-size-small);
+}
+
+.nd-button[data-nd-size="small"] > .nd-icon-glyph {
+  font-size: var(--noctua-size-caption);
+}
+
+.nd-button[data-nd-size="large"] > .nd-icon-glyph {
+  font-size: var(--noctua-size-body);
+}
+
+/* A toggle carries both glyphs and the state picks one. Rendered rather than
+   swapped by script, because swapping a glyph from script means shipping a
+   drawing to the script — and this system ships no runtime. */
+.nd-button-swap {
+  display: inline-flex;
+  flex: none;
+}
+
+.nd-button-swap > .nd-icon-glyph {
+  font-size: inherit;
+}
+
+.nd-button-swap > .nd-icon-glyph:last-child,
+.nd-button[aria-pressed="true"] .nd-button-swap > .nd-icon-glyph:first-child {
+  display: none;
+}
+
+.nd-button[aria-pressed="true"] .nd-button-swap > .nd-icon-glyph:last-child {
+  display: inline-flex;
+}
+
+.nd-button[data-nd-size="small"] .nd-button-swap {
+  font-size: var(--noctua-size-caption);
+}
+
+.nd-button .nd-button-swap {
+  font-size: var(--noctua-size-small);
+}
+
+.nd-button[data-nd-size="large"] .nd-button-swap {
+  font-size: var(--noctua-size-body);
+}
+
+/* --- solid --------------------------------------------------------------- */
+
+.nd-button[data-nd-variant="solid"] {
+  color: var(--nc-color-on-accent);
+  background: var(--nc-color-accent);
+  border-color: var(--nc-color-accent);
+}
+
+.nd-button[data-nd-variant="solid"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-accent-hover);
+  border-color: var(--nc-color-accent-hover);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="neutral"] {
+  color: var(--nc-color-on-subtle);
+  background: var(--nc-color-subtle);
+  border-color: var(--nc-color-subtle);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-subtle-hover);
+  border-color: var(--nc-color-subtle-hover);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="danger"] {
+  color: var(--nc-color-on-danger);
+  background: var(--nc-color-danger);
+  border-color: var(--nc-color-danger);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-danger-hover);
+  border-color: var(--nc-color-danger-hover);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="success"] {
+  color: var(--nc-color-on-success);
+  background: var(--nc-color-success);
+  border-color: var(--nc-color-success);
+}
+
+.nd-button[data-nd-variant="solid"][data-nd-tone="success"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-success-hover);
+  border-color: var(--nc-color-success-hover);
+}
+
+/* --- outline ------------------------------------------------------------- */
+
+.nd-button[data-nd-variant="outline"] {
+  color: var(--nc-color-accent);
+  background: none;
+  border-color: var(--nc-color-accent-border);
+}
+
+.nd-button[data-nd-variant="outline"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-accent-bg);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="neutral"] {
+  color: var(--nc-color-fg);
+  border-color: var(--nc-color-border-strong);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="neutral"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-subtle-bg);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="danger"] {
+  color: var(--nc-color-danger);
+  border-color: var(--nc-color-danger-border);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="danger"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-danger-bg);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="success"] {
+  color: var(--nc-color-success);
+  border-color: var(--nc-color-success-border);
+}
+
+.nd-button[data-nd-variant="outline"][data-nd-tone="success"]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-success-bg);
+}
+
+/* --- subtle -------------------------------------------------------------- */
+
+/* THE TINT TAKES THE PAGE'S INK, NOT `on-<tone>`.
+ *
+ * `--nc-color-on-accent` is solved against the SOLID accent, not against the
+ * tinted `-bg`, and pairing the two produces text that is very nearly
+ * invisible with nothing to warn you — both are valid colours. The colour
+ * system solved `-bg` against ordinary text and against `-border`, so that is
+ * the pair used here. The tone is carried by the fill, which is what a subtle
+ * button is for. */
+.nd-button[data-nd-variant="subtle"] {
+  color: var(--nc-color-fg);
+  background: var(--nc-color-accent-bg);
+  border-color: transparent;
+}
+
+.nd-button[data-nd-variant="subtle"]:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-accent-border);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="neutral"] {
+  background: var(--nc-color-subtle-bg);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="neutral"]:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-subtle-border);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="danger"] {
+  background: var(--nc-color-danger-bg);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="danger"]:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-danger-border);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="success"] {
+  background: var(--nc-color-success-bg);
+}
+
+.nd-button[data-nd-variant="subtle"][data-nd-tone="success"]:is(:hover, [data-nd-seat-hover]) {
+  border-color: var(--nc-color-success-border);
+}
+
+/* --- transparent --------------------------------------------------------- */
+
+/* The quiet one: nothing at rest, a wash on hover. Every icon-only control in
+   the shell is this variant, which is why its resting ink is muted rather than
+   the tone — a toolbar of eight accent-coloured glyphs is a toolbar shouting. */
+.nd-button[data-nd-variant="transparent"] {
+  color: var(--nc-color-fg-muted);
+  background: none;
+  border-color: transparent;
+}
+
+.nd-button[data-nd-variant="transparent"]:is(:hover, [data-nd-seat-hover]),
+.nd-button[data-nd-variant="transparent"][aria-pressed="true"] {
+  color: var(--nc-color-fg);
+  background: color-mix(in oklab, var(--nc-color-subtle-bg) var(--nd-veil), transparent);
+}
+
+.nd-button[data-nd-variant="transparent"][data-nd-tone="danger"] {
+  color: var(--nc-color-danger);
+}
+
+.nd-button[data-nd-variant="transparent"][data-nd-tone="danger"]:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-danger);
+  background: var(--nc-color-danger-bg);
+}
+
+.nd-button[data-nd-variant="transparent"][data-nd-tone="success"] {
+  color: var(--nc-color-success);
+}
+
+.nd-button[data-nd-variant="transparent"][data-nd-tone="success"]:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-success);
+  background: var(--nc-color-success-bg);
+}
+
+/* --- link ---------------------------------------------------------------- */
+
+/* Text, not a box: no padding, no minimum height, and it sits on the baseline
+   of whatever sentence contains it. */
+.nd-button[data-nd-variant="link"] {
+  padding: 0;
+  min-block-size: auto;
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--nc-color-accent);
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: var(--noctua-space-1);
+}
+
+.nd-button[data-nd-variant="link"]:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-accent-hover);
+}
+
+.nd-button[data-nd-variant="link"][data-nd-tone="neutral"] {
+  color: var(--nc-color-fg);
+}
+
+.nd-button[data-nd-variant="link"][data-nd-tone="danger"] {
+  color: var(--nc-color-danger);
+}
+
+.nd-button[data-nd-variant="link"][data-nd-tone="success"] {
+  color: var(--nc-color-success);
+}
+
+/* --- nav ----------------------------------------------------------------- */
+
+/* §9.10: the hover effect applies to the TEXT only — not to a row, not to a
+   background, not to a container. So this variant changes exactly one property
+   on hover, and `shell.spec.js` measures that it changes no other. */
+.nd-button[data-nd-variant="nav"] {
+  justify-content: flex-start;
+  padding-inline: 0;
+  min-block-size: var(--noctua-space-8);
+  font-weight: var(--noctua-weight-regular);
+  color: var(--nc-color-fg-muted);
+  background: none;
+  border-color: transparent;
+}
+
+.nd-button[data-nd-variant="nav"]:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-fg);
+}
+
+.nd-button[data-nd-variant="nav"][aria-current="page"] {
+  color: var(--nc-color-fg);
+  font-weight: var(--noctua-weight-medium);
+}
+
+/* --- Refused ------------------------------------------------------------- */
+
+.nd-button[disabled],
+.nd-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused control is dimmed, and there is no color token for "the same color, less of it" — the same exemption `.nd-icon-button` already carries */
+}
+
+.nd-button[disabled]:is(:hover, [data-nd-seat-hover]),
+.nd-button[aria-disabled="true"]:is(:hover, [data-nd-seat-hover]) {
+  background: none;
+}
+
+.nd-button[data-nd-variant="solid"][disabled]:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-accent);
+}
+/* --- crates/noctua-design-styles/src/tag.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- Tag ------------------------------------------------------------------
+ *
+ * One component, three elements: a `<span>` when it is only a label, an `<a>`
+ * when it leads somewhere, a `<button>` when it toggles. The wrapper is always
+ * the `<span class="nd-tag">`, so every rule about the pill's shape and colour
+ * is written once and the element inside it decides only what answers to a
+ * press.
+ *
+ * The remove control is a real `Button` beside the body, never around it: a
+ * button inside a link is invalid and a button inside a button is unreachable.
+ * That is why the pill's border is on the wrapper and the body inside it has
+ * none — two borders on two nested boxes would draw a pill inside a pill. */
+.nd-tag {
+  --nd-tag-gap: var(--noctua-space-2);
+  --nd-tag-pad: var(--noctua-space-3);
+  --nd-tag-height: var(--noctua-space-8);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nd-tag-gap);
+  max-inline-size: 100%;
+  min-block-size: var(--nd-tag-height);
+  padding-inline: var(--nd-tag-pad);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-medium);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-fg);
+  border: var(--noctua-border-hairline) solid transparent;
+  border-radius: var(--noctua-radius-pill);
+}
+
+/* The body is the word and whatever is drawn beside it — and it is the whole
+   target when the tag is a control, which is why it takes the padding back off
+   the wrapper and stretches to the full height rather than sitting inside it. */
+.nd-tag-body {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nd-tag-gap);
+  min-inline-size: 0;
+  margin-inline: calc(-1 * var(--nd-tag-pad));
+  padding-inline: var(--nd-tag-pad);
+  align-self: stretch;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: inherit;
+}
+
+/* A LABEL IS NOT A CONTROL. Only the two interactive elements take a pointer,
+   and the `<span>` form takes none — a cursor that says "press me" over
+   something nothing happens to is the same lie as a role it does not have. */
+.nd-tag-body:is(a, button) {
+  cursor: pointer;
+}
+
+.nd-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nd-tag-glyph {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
+}
+
+/* Beside the word rather than instead of it, and never shrinking: a chip that
+   collapsed to nothing in a narrow column would take the tag's colour with it. */
+.nd-tag .nd-tag-swatch,
+.nd-tag-image {
+  flex: none;
+}
+
+.nd-tag-image {
+  inline-size: var(--noctua-space-4);
+  block-size: var(--noctua-space-4);
+  object-fit: cover;
+  border-radius: var(--noctua-radius-pill);
+}
+
+/* --- Its box --- */
+
+.nd-tag[data-nd-size="small"] {
+  --nd-tag-gap: var(--noctua-space-1);
+  --nd-tag-pad: var(--noctua-space-2);
+  --nd-tag-height: var(--noctua-space-6);
+}
+
+.nd-tag[data-nd-size="large"] {
+  --nd-tag-gap: var(--noctua-space-2);
+  --nd-tag-pad: var(--noctua-space-4);
+  --nd-tag-height: var(--noctua-space-12);
+  font-size: var(--noctua-size-small);
+}
+
+.nd-tag[data-nd-shape="rounded"] {
+  border-radius: var(--noctua-radius-control);
+}
+
+.nd-tag[data-nd-shape="square"] {
+  border-radius: var(--noctua-radius-none);
+}
+
+/* --- Its colour ---
+ *
+ * THREE RULES, NOT TWELVE — AND EVERY TONE IN THE PALETTE RATHER THAN FOUR.
+ *
+ * `dist/tones.css` declares `--nd-tone`, `--nd-tone-bg`, `--nd-tone-border` and
+ * `--nd-tone-on` once per family, generated from the colour system's own 352 families.
+ * A tag therefore says *the tone's background* and gets `overdue`, `shipped`,
+ * `degraded` and the three hundred others for free — including the ones the
+ * palette gains after this file was written.
+ *
+ * A tag with NO tone is the neutral one it used to default to, which is why the
+ * unqualified rules come first and the toned ones override them. */
+
+.nd-tag[data-nd-variant="soft"] {
+  color: var(--nc-color-fg);
+  background: var(--nc-color-subtle-bg);
+}
+
+.nd-tag[data-nd-variant="solid"] {
+  color: var(--nc-color-on-subtle);
+  background: var(--nc-color-subtle);
+}
+
+.nd-tag[data-nd-variant="outline"] {
+  color: var(--nc-color-fg-muted);
+  border-color: var(--nc-color-border);
+}
+
+/* A TINTED FIELD TAKES THE PAGE'S OWN INK, NOT THE TONE'S.
+ *
+ * `--nc-color-<family>` is solved against the page and `-bg` is a tint of it,
+ * so the two are near neighbours: measured in a browser across the tones, this
+ * rule ran 2.06:1 on `warning` and `overdue` in the light appearance, against a
+ * 4.5:1 floor for text. The page's ink over the same tint clears it everywhere,
+ * and the family still says which family it is — through the field and the
+ * hairline around it, which is what the border below is for.
+ *
+ * `AILabel` was painted this way first and its comment named these two as the
+ * ones still wrong; they are not any more. */
+.nd-tag[data-nd-variant="soft"][data-nd-tone] {
+  color: var(--nc-color-fg);
+  background: var(--nd-tone-bg);
+  border-color: var(--nd-tone-border);
+}
+
+.nd-tag[data-nd-variant="solid"][data-nd-tone] {
+  color: var(--nd-tone-on);
+  background: var(--nd-tone);
+}
+
+/* AND AN OUTLINE TAKES IT TOO. The tone's ink on the page's own ground is the
+   same two-neighbours problem without even a tint between them: `accent`
+   measured 2.9:1 in the light appearance. The hairline is what says which
+   family it is, which is all an outline ever had to say. */
+.nd-tag[data-nd-variant="outline"][data-nd-tone] {
+  color: var(--nc-color-fg);
+  border-color: var(--nd-tone-border);
+}
+
+/* --- What it does when touched --- */
+
+/* THE RING GOES ON THE WRAPPER, NOT ON THE BODY. The body has no border and
+   sits inside the pill; an outline on it would draw a rectangle through the
+   rounded corners of the thing around it. */
+.nd-tag:has(> .nd-tag-body:is(:focus-visible, [data-nd-seat-focus])) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+.nd-tag-body:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: none;
+}
+
+@media (hover: hover) {
+  .nd-tag:has(> .nd-tag-body:is(a, button):hover) {
+    border-color: var(--nc-color-border-strong);
+  }
+}
+
+/* The same, for a seat whose hover arrives as an attribute: the attribute is
+   the proof of a hovering pointer, so no media query stands in front of it. */
+.nd-tag:has(> .nd-tag-body:is(a, button)[data-nd-seat-hover]) {
+  border-color: var(--nc-color-border-strong);
+}
+
+/* Pressed is a state, and it is drawn as one: the tone at full strength, which
+   is the same thing `solid` is — so a filter chip that is on reads as the same
+   object it was, turned up, rather than as a different component.
+   `[data-nd-variant]` is carried only to win, and there are TWO selectors for
+   the same reason: a tag with no tone writes no `data-nd-tone` at all now, so
+   the toned selector alone stopped matching the ordinary untoned chip and the
+   pressed state became invisible. Measured — `tags.spec.js` reads the pill's
+   own pixels and found the two identical. */
+.nd-tag[data-nd-variant]:has(> [aria-pressed="true"]),
+.nd-tag[data-nd-variant][data-nd-tone]:has(> [aria-pressed="true"]) {
+  color: var(--nd-tone-on, var(--nc-color-on-accent));
+  background: var(--nd-tone, var(--nc-color-accent));
+  border-color: var(--nd-tone, var(--nc-color-accent));
+}
+
+/* --- The remove control ---
+ *
+ * A real `Button`, so it has the target size, the focus ring and the disabled
+ * behaviour already. What it gives up is its own box: inside a pill it is a
+ * glyph on the trailing edge, and the pill's padding is what separates it from
+ * the word. */
+.nd-tag-remove.nd-button {
+  flex: none;
+  inline-size: var(--nd-tag-height);
+  block-size: var(--nd-tag-height);
+  min-block-size: 0;
+  /* Only the trailing padding, so the glyph reaches the pill's edge and the
+     wrapper's own gap is what separates it from the word. Eating the leading
+     one as well is what put the cross eight pixels ON TOP of the last letter. */
+  margin-inline-end: calc(-1 * var(--nd-tag-pad) + var(--noctua-space-1));
+  color: inherit;
+}
+
+/* THE BODY STOPS AT THE WORD WHEN THERE IS SOMETHING AFTER IT. Otherwise its
+   trailing padding and the wrapper's gap are both between the two, and the
+   negative margin that used to correct for it overlapped them instead. */
+.nd-tag:has(> .nd-tag-remove, > .nd-tag-ai) > .nd-tag-body {
+  margin-inline-end: 0;
+  padding-inline-end: 0;
+}
+
+/* The mark is one more thing after the word, so it is one more thing the rule
+   above has to know about. Without it the body's negative margin pulls the
+   mark back over the body's own trailing padding, which is the overlap that
+   comment records happening once already. */
+.nd-tag-ai {
+  flex: none;
+}
+
+/* AND INSIDE A PILL THE MARK GIVES UP ITS OWN BOX.
+ *
+ * A pill is one object. The mark's resting form is a chip with a field and a
+ * hairline, and a chip inside a chip reads as a second tag — at the small size
+ * it is exactly as tall as the pill it sits in, so it fills it edge to edge.
+ * Two letters in the tag's own ink, at the tag's own weight, say the same thing
+ * and say it quietly. The target keeps its size; only the drawing goes. */
+/* `.nd-ai-label` IS IN THE SELECTOR TO WIN. The mark's own fill is written in
+   `ai-label.css`, which loads after this, at the same specificity — so
+   without the fourth class this rule lost on source order and the chip stayed. */
+.nd-tag > .nd-ai-label.nd-tag-ai .nd-ai-label-mark {
+  background: none;
+  border-color: transparent;
+  color: inherit;
+  font-weight: var(--noctua-weight-medium);
+}
+
+.nd-tag[data-nd-size="small"] .nd-tag-remove.nd-button > .nd-icon-glyph {
+  font-size: var(--noctua-size-caption);
+}
+
+/* A refused tag. `:has` on the real attribute rather than a second data-flag
+   the component would have to stamp and keep in step with it. */
+.nd-tag:has(> .nd-tag-body[disabled]) {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused control is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+/* --- Glass --- */
+.nd-tag[data-nd-glass="true"] {
+  background: color-mix(in oklab, var(--nc-color-surface) var(--noctua-glass-opacity), transparent);
+}
+/* --- crates/noctua-design-styles/src/badge.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- Badge ----------------------------------------------------------------
+ *
+ * A corner, and it needs something to be a corner of. The wrapper is
+ * `inline-flex` so it takes exactly the size of what it marks — `inline-block`
+ * would add the line-box's descender space under an avatar and the mark would
+ * sit a few pixels off the corner it was placed on. */
+.nd-badge {
+  --nd-badge-inset: 0%;
+  position: relative;
+  display: inline-flex;
+}
+
+/* The mark itself. `min-inline-size` equal to its own height so a one-digit
+   badge is a circle and a three-digit one is a lozenge, rather than two shapes
+   that disagree about what a badge is. */
+.nd-badge-mark {
+  --nd-badge-size: var(--noctua-space-4);
+  position: absolute;
+  z-index: var(--noctua-layer-raised);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--nd-badge-size);
+  block-size: var(--nd-badge-size);
+  padding-inline: var(--noctua-space-1);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  /* The mark sits ON the control, so it needs an edge against it — otherwise a
+     red dot on a red button is a red button. The surface, not a colour: it is
+     whatever the control is standing on. */
+  border: var(--noctua-border-hairline) solid var(--nc-color-surface);
+  border-radius: var(--noctua-radius-pill);
+}
+
+/* A dot says *something changed* and claims nothing about how much, so it has
+   no digits and no room for any. */
+.nd-badge[data-nd-dot="true"] .nd-badge-mark {
+  --nd-badge-size: var(--noctua-space-3);
+  min-inline-size: var(--nd-badge-size);
+  padding-inline: 0;
+}
+
+/* --- Where it sits ---
+ *
+ * Logical insets, so the badge moves to the other side of a right-to-left page
+ * with nothing being told to. The translation is half the mark's own size in
+ * each direction, plus the inset a round control needs. */
+.nd-badge[data-nd-placement="top-end"] .nd-badge-mark {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  translate: calc(50% - var(--nd-badge-inset)) calc(-50% + var(--nd-badge-inset));
+}
+.nd-badge[data-nd-placement="top-start"] .nd-badge-mark {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  translate: calc(-50% + var(--nd-badge-inset)) calc(-50% + var(--nd-badge-inset));
+}
+.nd-badge[data-nd-placement="bottom-end"] .nd-badge-mark {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  translate: calc(50% - var(--nd-badge-inset)) calc(50% - var(--nd-badge-inset));
+}
+.nd-badge[data-nd-placement="bottom-start"] .nd-badge-mark {
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  translate: calc(-50% + var(--nd-badge-inset)) calc(50% - var(--nd-badge-inset));
+}
+
+/* A CIRCLE'S CORNER IS FURTHER IN THAN A SQUARE'S. 14.6% is where the corner of
+   the bounding box meets the circle — 1 − √2⁄2, over 2 — so a badge placed for
+   a button hangs off an avatar and one placed for an avatar eats into a button.
+   One number, stated once, rather than four placements written twice. */
+.nd-badge[data-nd-overlap="circle"] {
+  --nd-badge-inset: 14.6%;
+}
+
+/* --- Its colour ---
+ *
+ * One rule per state rather than one per tone, from the generated indirection.
+ * A badge with no tone is the danger one it used to default to: the badge
+ * asking to be dealt with is the overwhelmingly common badge. */
+.nd-badge .nd-badge-mark {
+  color: var(--nc-color-on-danger);
+  background: var(--nc-color-danger);
+}
+
+.nd-badge[data-nd-tone] .nd-badge-mark {
+  color: var(--nd-tone-on);
+  background: var(--nd-tone);
+}
+/* --- crates/noctua-design-styles/src/tag-picker.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- TagPicker -------------------------------------------------------------
+ *
+ * A field that grows a row when the tags need one, which is the one place this
+ * control cannot line up with a `Button` — so it does not pretend to: the
+ * height is what the tags make it and the composer is what is left. */
+.nd-tag-picker {
+  --nd-tag-picker-height: var(--noctua-space-12);
+  /* Written by `shell.js` when the panel is anchored, and declared here so the
+     name exists whether or not that ever runs. */
+  --nd-tag-picker-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-2);
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.nd-tag-picker[data-nd-size="small"] {
+  --nd-tag-picker-height: var(--noctua-space-8);
+}
+
+.nd-tag-picker[data-nd-size="large"] {
+  --nd-tag-picker-height: var(--noctua-space-16);
+}
+
+/* THE NATIVE CONTROL SCROLLS, SO IT IS SQUARE.
+ *
+ * A `<select multiple>` with no `size` is a four-row scrolling listbox, and a
+ * scrollable element never carries a radius: a classic scrollbar paints square
+ * straight through a rounded corner the moment a reader sets corners to
+ * `circular`. It is only visible with the script blocked — which is exactly why
+ * nothing caught it, because every sweep that asks this question runs with a
+ * script. `material.spec.js` asks it without one now. */
+.nd-tag-picker-native {
+  border-radius: var(--noctua-radius-none);
+}
+
+.nd-tag-picker-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  position: relative;
+  min-block-size: var(--nd-tag-picker-height);
+  padding: var(--noctua-space-1) var(--noctua-space-3);
+  background: color-mix(in oklab, var(--nc-color-surface-subtle) var(--nd-veil), transparent);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-radius: var(--noctua-radius-control);
+}
+
+.nd-tag-picker-field:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) {
+  border-color: var(--nc-color-border-strong);
+  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+.nd-tag-picker[data-nd-invalid="true"] .nd-tag-picker-field {
+  border-color: var(--nc-color-danger);
+}
+
+/* ONE TAB STOP FOR EVERY TAG, NOT ONE EACH. Forty of them would be forty
+   presses between the composer and whatever is after it. */
+.nd-tag-picker-tags {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nd-tag-picker-tags > li {
+  display: inline-flex;
+  min-inline-size: 0;
+}
+
+/* The composer takes what is left of the row, and never less than enough to
+   type in: a field with nine tags in it must still be a field. */
+.nd-tag-picker-input {
+  flex: 1 1 var(--noctua-space-24);
+  min-inline-size: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.nd-tag-picker-input::placeholder {
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-tag-picker-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--noctua-space-8);
+  block-size: var(--noctua-space-8);
+  color: var(--nc-color-fg-muted);
+  background: none;
+  border: none;
+  border-radius: var(--noctua-radius-pill);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .nd-tag-picker-clear:hover {
+    color: var(--nc-color-fg);
+  }
+}
+
+/* The same, for a seat whose hover arrives as an attribute: the attribute is
+   the proof of a hovering pointer, so no media query stands in front of it. */
+.nd-tag-picker-clear[data-nd-seat-hover] {
+  color: var(--nc-color-fg);
+}
+
+/* A REFUSED PICKER LOOKS REFUSED, which the real attribute alone does not do. */
+.nd-tag-picker:has(.nd-tag-picker-input:disabled) .nd-tag-picker-field {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused control is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+.nd-tag-picker[data-nd-loading="true"] .nd-tag-picker-input {
+  cursor: progress;
+}
+
+/* --- The suggestions ---
+ *
+ * Two elements, because a scrollable element never carries a radius: the panel
+ * clips and the list inside it scrolls. `.nd-panel` already makes this split
+ * and it is repeated here for the reason it is repeated for `Select` — the
+ * panel is `position: absolute` from `30rem` up, and an absolutely positioned
+ * panel inside an example frame gets clipped by the frame. */
+.nd-panel.nd-tag-picker-panel {
+  --nd-anchor-block: 0;
+  --nd-anchor-inline: 0;
+  position: fixed;
+  inset-block-start: var(--nd-anchor-block, 100%);
+  inset-inline: 0;
+  z-index: var(--noctua-layer-popover);
+  max-block-size: min(var(--noctua-space-64), calc(100vh - var(--nd-anchor-block, 0px) - var(--noctua-space-8)));
+  overflow: hidden;
+  /* Opaque, whatever `glass` says: a list floating over the page it belongs to
+     has to be readable against whatever is behind it. */
+  background: var(--nc-color-surface);
+  border-block: var(--noctua-border-hairline) solid var(--nc-color-border);
+}
+
+.nd-panel.nd-tag-picker-panel[data-nd-above] {
+  inset-block: auto var(--nd-anchor-block, 100%);
+}
+
+@media (min-width: 30rem) {
+  .nd-panel.nd-tag-picker-panel:where(:not([data-nd-page-breakpoints="px"] *)) {
+    inset-inline: auto var(--nd-anchor-inline, 0);
+    inline-size: var(--nd-tag-picker-width, 100%);
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+/* AND THE SAME FROM THE SAME WIDTH WHERE A PAGE ASKS FOR BREAKPOINTS IN
+   PIXELS, as a page WebKit zooms may, since WebKit reads a `rem` in a query
+   at the zoom and a pixel at none: in pixels, and only there (`AGENTS.md`, "A
+   breakpoint is where it was under a zoom only where a page asks"). */
+@media (min-width: 480px) { /* allow-literal: 0.4.3's twin in pixels of its block in `rem`, which the source gate allows only in a component stylesheet; the one comment this copy adds */
+  .nd-panel.nd-tag-picker-panel:where([data-nd-page-breakpoints="px"] *) {
+    inset-inline: auto var(--nd-anchor-inline, 0);
+    inline-size: var(--nd-tag-picker-width, 100%);
+    border: var(--noctua-border-hairline) solid var(--nc-color-border);
+    border-radius: var(--noctua-radius-surface);
+  }
+}
+
+.nd-tag-picker-list {
+  margin: 0;
+  padding: var(--noctua-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.nd-tag-picker-item {
+  padding: var(--noctua-space-2) var(--noctua-space-3);
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg);
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+.nd-tag-picker-item[aria-selected="true"] {
+  color: var(--nc-color-on-accent);
+  background: var(--nc-color-accent);
+}
+
+.nd-tag-picker-item[data-nd-create] {
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-tag-picker-item[data-nd-create][aria-selected="true"] {
+  color: var(--nc-color-on-accent);
+}
+
+.nd-tag-picker-empty {
+  padding: var(--noctua-space-2) var(--noctua-space-3);
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-tag-picker-empty:empty {
+  display: none;
+}
+
+/* The sentence, and the same one the live region says. Empty it takes no room:
+   a `role="status"` over nothing announces nothing. */
+.nd-tag-picker-note {
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-tag-picker-note:empty {
+  display: none;
+}
+
+/* --- Glass --- */
+.nd-tag-picker[data-nd-glass="true"] .nd-tag-picker-field {
+  background: color-mix(in oklab, var(--nc-color-surface) var(--noctua-glass-opacity), transparent);
+}
+/* --- crates/noctua-design-styles/src/ai-label.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- AILabel ----------------------------------------------------------------
+ *
+ * TWO LETTERS BESIDE A VALUE, AND NEVER ON TOP OF ONE. `Badge` translates its
+ * mark onto the corner of what it marks. This is laid out in the flow beside
+ * the value it is about, so a host gives it real room and nothing underneath is
+ * covered — `position` is deliberately absent from everything here, and the
+ * note above it is the one thing that floats.
+ *
+ * ITS NOTE IS `Info`'s NOTE. Same `role`, same script, same anchor properties,
+ * same flip, so `.nd-note` above paints both and the two placement rules there
+ * are the only thing that differs. */
+.nd-ai-label {
+  /* The letter box's height, and the one thing `size` moves. Everything else
+     here is derived from it, so three sizes are three values rather than three
+     blocks. `small` is `var(--noctua-space-6)` because that is the 24 pixel
+     floor `audit.spec.js` holds every control to, and this control is the
+     smallest thing on the row it sits in. */
+  --nd-ai-label-size: var(--noctua-space-6);
+
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+}
+
+/* THE ROOM A HOST RESERVES, ONE CLASS FOR ALL OF THEM. `controls.rs` writes it
+   on every hosted mark, so a host that wants the mark somewhere else says so in
+   its `[meta] ai` slot rather than in a rule of its own. `flex: none` is what
+   makes the reservation automatic: the row's `flex: 1` item gives up exactly
+   this width, so nothing is covered and nothing has to be measured. */
+.nd-ai-slot {
+  flex: none;
+}
+
+/* AND IN RUNNING TEXT IT IS AN INLINE RUN. The negative block margin is
+   `.nd-info-marker`'s, for `.nd-info-marker`'s reason: at the body size the 24
+   pixel box already fits the line box, and at the caption size it trades 3.4
+   pixels of the neighbouring line's LEADING, which is not content. That is the
+   one place the never-on-content rule is knowingly bent, and it is bent by the
+   same amount the marker beside it already bends it. */
+/* THE NEGATIVE MARGIN GOES ON THE ROOT AND NOT ON THE LETTERS. An inline-level
+   box contributes its MARGIN box to the line, so either place shortens the
+   line by the same four pixels — and putting it on the letters shortens the
+   control's own border box to sixteen, which is what the site's audit measures
+   a hit target with. `.nd-info-marker` carries it on the element that is the
+   control, and this is the same arrangement one level further out. */
+.nd-ai-slot-inline {
+  margin-block: calc(var(--noctua-space-1) * -1);
+  margin-inline-start: var(--noctua-space-1);
+}
+
+/* --- The six rooms a host reserves ---
+ *
+ * Every one of these is `.nd-ai-slot` plus one property, because a host that
+ * needed more than one would be a host whose own layout the mark does not fit.
+ * The slot each component asks for is the class on its `// @ai` marker in
+ * `crates/noctua-design-emit/src/controls.rs`. */
+
+/* `Textarea`. The box can be dragged taller and the browser paints its grip on
+   the block-end corner, so a mark at the end of that row would sit under it. */
+.nd-ai-slot-start {
+  align-self: flex-start;
+}
+
+/* `DateInput`, `TimeInput`, `FileInput`. Every item in those rows is a label
+   stacked over a box, so a mark centred on the row sits beside the labels
+   rather than beside the values. The meridiem control already does this.
+ *
+ * AND THEN IT IS LIFTED ONTO THE BOX'S OWN CENTRE LINE. `flex-end` is
+ * BLOCK-end, so a 24 pixel mark flush with the bottom of a 48 pixel box has its
+ * centre twelve pixels below the box's, and reads as dropped rather than
+ * aligned. Half the difference between the two, from the two tokens that set
+ * them, so the arithmetic is the layout's rather than a number written here. */
+.nd-ai-slot-end {
+  align-self: flex-end;
+  margin-block-end: calc((var(--noctua-space-12) - var(--nd-ai-label-size)) / 2);
+}
+
+/* `OtpField`, `Rating`, `Label`, `Fieldset`, `Truncate`, `Disclosure` and the
+   table cells. A second step of space, because at the row's own gap the mark
+   joins the rhythm it is standing beside: one more box in the code, one more
+   star in the rating. */
+.nd-ai-slot-apart {
+  margin-inline-start: var(--noctua-space-2);
+}
+
+/* `MessageBar` and `Toast`. Those rows align to the top rather than to the
+   middle, so the mark takes one line's height and centres inside that — which
+   is what the icon at the other end of the row already does. */
+.nd-ai-slot-line {
+  block-size: 1lh;
+  align-items: center;
+}
+
+/* --- The columns that would put the mark on a line of its own ---
+ *
+ * `ColorPicker` is a flex column holding a small square trigger, so a mark
+ * after it is a second row under a control 33 pixels wide with the whole line
+ * beside it unused. Marked, the trigger and the mark share a row and the live
+ * region under them keeps its own line. */
+.nd-color-picker:has(> .nd-ai-slot) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--noctua-space-2);
+}
+
+.nd-color-picker:has(> .nd-ai-slot) > .nd-color-picker-note {
+  flex-basis: 100%;
+}
+
+/* `NumberInput`'s steppers are two 24 pixel controls in a column, and the mark
+   is a 24 pixel control right after them. At the row's own gap it reads as a
+   third one. */
+.nd-number-input > .nd-ai-slot {
+  margin-inline-start: var(--noctua-space-2);
+}
+
+/* `Disclosure`'s marker follows the mark, and the summary's gap alone put the
+   two glyphs against each other. */
+.nd-disclosure-summary > .nd-ai-slot {
+  margin-inline-end: var(--noctua-space-2);
+}
+
+/* `Image`. A picture is painted edge to edge, so the caption row is the only
+   room a figure has that is not the picture. */
+.nd-ai-slot-caption {
+  margin-block-start: var(--noctua-space-2);
+  align-self: flex-start;
+}
+
+/* --- The rows that push their last item to the far edge ---
+ *
+ * `Switch` sets `justify-content: space-between` with a name at one end and a
+ * track at the other, `Meter` and `Progress` do the same with a label and a
+ * reading, and a dialog's and a popover's head do it with a title and a close
+ * control. A THIRD ITEM ON SUCH A ROW LANDS IN THE MIDDLE, attached to neither
+ * — and moves the item that was on the trailing edge to the centre with it. So
+ * a marked row packs from the start and pushes with a margin instead. */
+.nd-switch:has(.nd-ai-label),
+.nd-dialog-head:has(> .nd-ai-slot),
+.nd-popover-head:has(> .nd-ai-slot) {
+  justify-content: flex-start;
+}
+
+/* WHICH ITEM CARRIES THE `auto` MARGIN IS THE WHOLE OF IT, and the two rows
+   want opposite answers. A `Switch` reads name, then a gap, then the mark
+   against the track it is about — so the NAME pushes. A head reads title, mark,
+   then a gap, then the close control, because the mark is about the title and
+   the close belongs to the panel — so the MARK pushes. Putting the margin on
+   the title left the mark floating midway between the two, attached to
+   neither, which is the arrangement this whole block exists to remove. */
+.nd-switch:has(.nd-ai-label) > .nd-switch-label {
+  margin-inline-end: auto;
+}
+
+.nd-switch:has(.nd-ai-label) > .nd-ai-slot {
+  margin-inline-end: var(--noctua-space-3);
+}
+
+.nd-dialog-head:has(> .nd-ai-slot) > .nd-ai-slot,
+.nd-popover-head:has(> .nd-ai-slot) > .nd-ai-slot {
+  margin-inline-end: auto;
+}
+
+/* THE LETTERS. `min-inline-size` equal to the box's own height, so the mark is
+   a square at rest and GROWS where a locale needs more room. A fixed width
+   would clip instead, and `qps` is the locale that asks: two glyphs become six
+   there, which is the widest ratio anything on this site is put through. */
+.nd-ai-label-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--nd-ai-label-size);
+  block-size: var(--nd-ai-label-size);
+  padding-inline: var(--noctua-space-1);
+  border: var(--noctua-border-hairline) solid transparent;
+  border-radius: var(--noctua-radius-control);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-semibold);
+  /* An all-capital run of two, which needs more room to read than lowercase. */
+  letter-spacing: var(--noctua-tracking-caps);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The narrow case unconditionally, overridden upward. */
+.nd-ai-label[data-nd-size="medium"] {
+  --nd-ai-label-size: var(--noctua-space-8);
+}
+
+.nd-ai-label[data-nd-size="medium"] .nd-ai-label-mark {
+  font-size: var(--noctua-size-small);
+}
+
+.nd-ai-label[data-nd-size="large"] {
+  --nd-ai-label-size: var(--noctua-space-12);
+}
+
+.nd-ai-label[data-nd-size="large"] .nd-ai-label-mark {
+  font-size: var(--noctua-size-body);
+}
+
+/* --- Its colour ---
+ *
+ * Six rules and every family in the palette, from `dist/tones.css`, which is
+ * what `Tag` does three sections up. A mark with NO tone is quiet on purpose:
+ * this says where a value came from, and one that shouted would be a page
+ * arguing with its own content.
+ *
+ * EVERY `--nd-tone*` READ CARRIES AN `--nc-*` FALLBACK. `tone` is free text, so
+ * a caller can name a family the palette does not declare, and an undefined
+ * custom property makes the whole declaration invalid at computed-value time —
+ * Trap 0.8 in `docs-site/assets/shell.css`'s preamble. Without the fallback that paints
+ * transparent letters on a transparent field, and a provenance mark that
+ * silently stopped saying anything is the worst failure this component has. The
+ * fallback sits inside a `var()` at the point of use and never in a custom
+ * property, so the frozen-indirection rule still holds. */
+.nd-ai-label[data-nd-variant="soft"] .nd-ai-label-mark {
+  color: var(--nc-color-fg-muted);
+  background: var(--nc-color-subtle-bg);
+}
+
+.nd-ai-label[data-nd-variant="solid"] .nd-ai-label-mark {
+  color: var(--nc-color-on-subtle);
+  background: var(--nc-color-subtle);
+}
+
+.nd-ai-label[data-nd-variant="outline"] .nd-ai-label-mark {
+  color: var(--nc-color-fg-muted);
+  border-color: var(--nc-color-border);
+}
+
+/* A TINTED FIELD TAKES THE PAGE'S OWN INK, NOT THE TONE'S.
+ *
+ * `--nc-color-<family>` is solved against the page, and `-bg` is a tint of it,
+ * so the two are near neighbours: measured across the palette they run 2.5:1 to
+ * 4.6:1 in the light appearance, which is a mark a reader has to lean into.
+ * `--nc-color-fg` over the same tint measures 13.5:1. The family still says
+ * which family it is, through the field and the hairline around it.
+ *
+ * `Tag` painted its tinted and outlined variants the other way and measured
+ * 2.06:1 until 2026-08-25, when it was repainted to match this. `Badge` never
+ * had a tinted variant: its mark is a solid fill, which is the palette's own
+ * pair. `tests/browser/tags.spec.js` measures the pills the way
+ * `ai-label.spec.js` measures these marks, so neither can drift back. */
+.nd-ai-label[data-nd-variant="soft"][data-nd-tone] .nd-ai-label-mark {
+  color: var(--nc-color-fg);
+  background: var(--nd-tone-bg, var(--nc-color-subtle-bg));
+  border-color: var(--nd-tone-border, transparent);
+}
+
+/* AND A SOLID FILL TAKES `on-`, which is what that name is solved for. This is
+   the colour system's own pair and every solid-filled component in the
+   catalogue uses it. */
+.nd-ai-label[data-nd-variant="solid"][data-nd-tone] .nd-ai-label-mark {
+  color: var(--nd-tone-on, var(--nc-color-on-subtle));
+  background: var(--nd-tone, var(--nc-color-subtle));
+}
+
+.nd-ai-label[data-nd-variant="outline"][data-nd-tone] .nd-ai-label-mark {
+  color: var(--nc-color-fg);
+  border-color: var(--nd-tone-border, var(--nc-color-border));
+}
+
+/* --- What it does when pressed --- */
+
+/* The control adds no box of its own. The letters are the target, and they are
+   already the size the target has to be. */
+.nd-ai-label-control {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* THE RING GOES ON THE CONTROL, which is the thing that takes focus, and it
+   repeats the mark's radius so the outline follows the corners underneath it
+   rather than cutting a rectangle through them. Nothing of the control's own
+   is drawn, so it has no corners at rest, as in 0.4.0, and takes them in this
+   rule, as 0.4.0 wrote it (`base.css` says why). */
+.nd-ai-label-control:is(:focus-visible, [data-nd-seat-focus]) {
+  border-radius: var(--noctua-radius-control); /* allow-literal: 0.4.0's corners for the ring of a control that draws no box, set with the focus (base.css) */
+  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+@media (hover: hover) {
+  .nd-ai-label-control:hover .nd-ai-label-mark {
+    border-color: var(--nc-color-border-strong);
+  }
+}
+
+/* The same, for a seat whose hover arrives as an attribute: the attribute is
+   the proof of a hovering pointer, so no media query stands in front of it. */
+.nd-ai-label-control[data-nd-seat-hover] .nd-ai-label-mark {
+  border-color: var(--nc-color-border-strong);
+}
+/* --- crates/noctua-design-styles/src/message-bar.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- MessageBar ----------------------------------------------------------- */
+
+/* A BORDERED BLOCK, NEVER A CARD.
+ *
+ * `NOCTUA.md §9.7`: no elevated surfaces and no shadow anywhere. What sets this
+ * bar apart from the page is a hairline, a rule down its leading edge and a
+ * surface colour — the recipe `ErrorSummary` uses, and the one a `Field` marks
+ * a refused answer with.
+ *
+ * AND THE TONE IS THE SECOND SIGNAL, NEVER THE FIRST. The title, the sentence
+ * and the icon say what happened; `data-nd-tone` only paints it (`§8.8.6`). */
+.nd-message-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--noctua-space-3);
+  padding: var(--noctua-space-4);
+  border: var(--noctua-border-hairline) solid var(--nc-color-border);
+  border-inline-start: var(--noctua-border-rule) solid var(--nc-color-border-strong);
+  border-radius: var(--noctua-radius-surface);
+  background: var(--nc-color-surface-subtle);
+  color: var(--nc-color-fg);
+}
+
+/* Every tone, through one indirection: the palette's 352 families and the two
+   names this system adds. `dist/tones.css` declares the four custom properties
+   for each, so a tone added upstream works here with nothing edited. */
+.nd-message-bar[data-nd-tone] {
+  border-color: var(--nd-tone-border);
+  border-inline-start-color: var(--nd-tone);
+  background: var(--nd-tone-bg);
+}
+
+.nd-message-bar-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  /* ON THE FIRST LINE'S CENTRE, NOT ON THE BOX'S AND NOT ON ITS TOP EDGE.
+     The bar is `align-items: flex-start`, which is right — a glyph centred
+     against a paragraph floats in the middle of nothing — but flush with the
+     top of the text block it sat six pixels above the middle of the title
+     beside it, because the glyph's box is shorter than the line's. A box
+     exactly one line tall with the glyph centred inside it puts the two on one
+     centre line, and it stays there however many lines follow. `1lh` is the
+     line the icon itself is on, so it moves with the type scale. */
+  block-size: 1lh;
+  align-items: center;
+  /* The tone where there is one, and the quieter text colour where there is
+     not. An untoned bar is the absence of the attribute, never a name. */
+  color: var(--nd-tone, var(--nc-color-fg-muted));
+}
+
+.nd-message-bar-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--noctua-space-1);
+}
+
+/* A `<strong>` rather than a heading: a message that arrives after the page has
+   loaded must not rewrite the outline under a reader navigating by it. */
+.nd-message-bar-title {
+  font-weight: var(--noctua-weight-semibold);
+}
+
+.nd-message-bar-body > :first-child {
+  margin-block-start: 0;
+}
+
+.nd-message-bar-body > :last-child {
+  margin-block-end: 0;
+}
+
+/* 24px is the AA floor for a target and this clears it with room to spare. */
+.nd-message-bar-dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--noctua-space-8);
+  block-size: var(--noctua-space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--noctua-radius-control);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nd-message-bar-dismiss:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline-offset: var(--noctua-focus-offset);
+}
+
+/* THE TIME LEFT, under the message in a bar and after it in a line. Tabular
+   figures, so a second going by moves no letter beside it. It wraps like the
+   sentence it is, because the caller's words for it run long in Portuguese. */
+.nd-message-bar-countdown {
+  align-self: flex-start;
+  font-size: var(--noctua-size-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--nc-color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.nd-message-bar-countdown[hidden] {
+  display: none;
+}
+
+/* WHAT A READER DOES ABOUT IT, drawn in the message's own ink: a hairline in
+   that ink and no fill, so the control reads on a tint, on a fill of the tone
+   and on no tone at all. Its box clears the target floor in both forms.
+   Under the words in a bar, and after them in a line. */
+.nd-message-bar-action {
+  flex: 0 1 auto;
+  align-self: flex-start;
+  max-inline-size: 100%;
+  margin-block-start: var(--noctua-space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: var(--noctua-target-min);
+  min-block-size: max(var(--noctua-space-8), var(--noctua-target-min));
+  padding-block: 0;
+  padding-inline: var(--noctua-space-3);
+  border: var(--noctua-border-hairline) solid currentColor;
+  border-radius: var(--noctua-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  font-weight: var(--noctua-weight-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .nd-message-bar-action:hover {
+    background: color-mix(in oklab, currentColor var(--nd-veil-checked), transparent);
+  }
+}
+
+/* The same, for a seat whose hover arrives as an attribute: the attribute is
+   the proof of a hovering pointer, so no media query stands in front of it. */
+.nd-message-bar-action[data-nd-seat-hover] {
+  background: color-mix(in oklab, currentColor var(--nd-veil-checked), transparent);
+}
+
+/* ITS RING IS THE ONE EVERY FOCUSED ELEMENT IS GIVEN, in `base.css`. A rule of
+   its own here drew the same outline again, and the seats sweep found it
+   could not fail. In a line the ring takes the line's ink, below. */
+
+/* --- The line --------------------------------------------------------------
+ *
+ * `presentation: line` is the interface's alert line (`NOCTUA.md §12.17`): one
+ * row along a window's bottom edge, under the footer and the drawer.
+ *
+ * IN THE FLOW, AND THE WINDOW PLACES IT LAST. A line fixed over the bottom of
+ * the window would cover the footer's last line and whatever the keyboard is
+ * on there (WCAG 2.4.11), so it takes a row of its own, as the footer does.
+ *
+ * A FOOTER LINE'S HEIGHT AND TYPE, so the two meet as one edge: caption text
+ * at the body leading and the smallest padding, which is
+ * `--noctua-shell-line`. It is at least that tall and it WRAPS rather than
+ * cuts, because what an alert says is what a reader has to act on.
+ *
+ * FILLED WITH THE TONE, IN THE TONE'S OWN INK. `--nd-tone` and `--nd-tone-on`
+ * are the palette's solved pair, and everything in the line, the icon, the
+ * action and the rings, is drawn in that ink. The words and the icon still
+ * carry the meaning (`NOCTUA.md §8.8.6`). */
+.nd-message-bar[data-nd-presentation="line"] {
+  align-items: center;
+  gap: var(--noctua-space-3);
+  box-sizing: border-box;
+  min-block-size: var(--noctua-shell-line);
+  padding-block: var(--noctua-space-1);
+  padding-inline: var(--noctua-space-3);
+  border: 0;
+  border-radius: 0;
+  font-size: var(--noctua-size-caption);
+  line-height: var(--noctua-leading-body);
+}
+
+.nd-message-bar[data-nd-presentation="line"][data-nd-tone] {
+  background: var(--nd-tone);
+  color: var(--nd-tone-on);
+}
+
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-icon {
+  color: inherit;
+}
+
+/* One row of words: the title, the message and the time left, wrapping as a
+   sentence does when the window is narrow. */
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--noctua-space-3);
+  row-gap: var(--noctua-space-1);
+}
+
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-countdown {
+  align-self: baseline;
+  font-size: inherit;
+  font-weight: var(--noctua-weight-semibold);
+  color: inherit;
+}
+
+/* AT THE FAR END OF THE ROW, and of the row it wraps onto in a narrow window.
+   An automatic margin takes whatever the words leave. */
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-action {
+  align-self: center;
+  min-block-size: var(--noctua-target-min);
+  margin-block-start: 0;
+  margin-inline-start: auto;
+  font-size: inherit;
+}
+
+/* The dismiss control keeps the target floor and gives up the rest, so a line
+   holding it is still one line tall. */
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-dismiss {
+  inline-size: var(--noctua-target-min);
+  block-size: var(--noctua-target-min);
+}
+
+/* EVERY RING IN A LINE IS IN THE LINE'S INK AND INSIDE ITS CONTROL. The ring
+   colour is not a pair measured against a fill of the tone, and a ring drawn
+   outside the control would hang over the footer above the line. */
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-action:is(:focus-visible, [data-nd-seat-focus]) {
+  outline-color: currentColor;
+  outline-offset: calc(-2 * var(--noctua-focus-width));
+}
+
+.nd-message-bar[data-nd-presentation="line"] .nd-message-bar-dismiss:is(:focus-visible, [data-nd-seat-focus]) {
+  outline-color: currentColor;
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+/* Taken away by a reader. The element stays in the document so its live region
+   keeps working, and the layout stops giving it room. */
+.nd-message-bar[data-nd-dismissed] {
+  display: none;
+}
+/* --- crates/noctua-design-styles/src/log.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+/* --- Log and LogLine -----------------------------------------------------------
+ *
+ * Lines as they arrive, newest last, in a region that scrolls.
+ *
+ * THE LOG IS AS TALL AS THE BOX AROUND IT. Its region of lines takes what the
+ * box leaves and scrolls the rest, so a log in a window, a pane or a drawer is
+ * bounded by it. A box as tall as its content gives it no bound at all.
+ *
+ * ONE LINE IS ONE BLOCK OF INLINE PARTS. The parts are inline, with the spaces
+ * the markup writes between them, so a selection across the log copies one line
+ * of text for each line and nothing the stylesheet draws. Nothing draws a
+ * border between two lines.
+ *
+ * THE LEVEL IS A WORD IN A TINTED BOX with a rule down its leading edge, in the
+ * line's tone, and the ink is the page's own: the word is the signal and the
+ * tone says it again (`NOCTUA.md §8.8.6`). */
+.nd-log {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-block-size: 100%;
+}
+
+.nd-log-lines {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-block-size: 0;
+  overflow: auto;
+  /* A reader scrolling the log to its end does not scroll the page behind it.
+     The block axis alone, because the lines wrap and nothing scrolls across. */
+  overscroll-behavior-block: contain;
+  padding-block: var(--noctua-space-2);
+  padding-inline: var(--noctua-space-3);
+  font-family: var(--noctua-font-mono);
+  font-size: var(--noctua-size-small);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-fg);
+}
+
+/* WHILE A LOG FOLLOWS, ITS SCRIPT KEEPS ITS PLACE, and the engine does not. An
+   engine keeps a line in place when the lines above it grow, which moves the
+   region away from its end. Stopped, the reader's place is kept that way, so
+   lines leaving the top do not move the one being read. */
+.nd-log[data-nd-follow="true"]:not([data-nd-paused]) > .nd-log-lines {
+  overflow-anchor: none;
+}
+
+/* The ring is drawn inside the region, whose edges the box around it may cut,
+   and in the accent, as every region's is (`base.css` says why). It is the
+   log's own rule, a class and a state, as in 0.4.0, so a page's rule for
+   whatever has the focus does not outweigh it: `base.css` draws a region's
+   ring at the weight of the state alone. */
+.nd-log-lines:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-accent);
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+.nd-log-line {
+  margin: 0;
+  /* A word longer than the line breaks inside itself rather than pushing the
+     log sideways. */
+  overflow-wrap: anywhere;
+}
+
+.nd-log-line-time,
+.nd-log-line-source {
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-log-line-level {
+  padding-inline: var(--noctua-space-1);
+  background: var(--nc-color-surface-subtle);
+  border-inline-start: var(--noctua-border-rule) solid var(--nc-color-border-strong);
+}
+
+.nd-log-line[data-nd-tone] > .nd-log-line-level {
+  background: var(--nd-tone-bg);
+  border-inline-start-color: var(--nd-tone);
+}
+
+/* The message keeps the spaces and the line breaks it was written with. */
+.nd-log-line-text {
+  white-space: pre-wrap;
+}
+
+/* THE CONTROL THAT GOES BACK TO THE NEWEST LINE. It stands over the end of the
+   region, clear of its scrollbar, while following has stopped. It is a solid
+   control, because what is under it is text. */
+.nd-log-resume {
+  position: absolute;
+  inset-block-end: var(--noctua-space-2);
+  inset-inline-end: var(--noctua-space-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--noctua-space-1);
+  box-sizing: border-box;
+  min-block-size: var(--noctua-space-8);
+  margin: 0;
+  padding-inline: var(--noctua-space-3);
+  /* The page's face, which follows the interface-font setting
+     (`NOCTUA.md §7.7`): a button does not take it on its own. Before the size
+     and the leading, which the shorthand resets. */
+  font: inherit;
+  font-size: var(--noctua-size-small);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-on-accent);
+  background: var(--nc-color-accent);
+  border: 0;
+  border-radius: var(--noctua-radius-control);
+  cursor: pointer;
+}
+
+.nd-log-resume:is(:hover, [data-nd-seat-hover]) {
+  background: var(--nc-color-accent-hover);
+}
+
+.nd-log-resume:is(:focus-visible, [data-nd-seat-focus]) {
+  outline: var(--noctua-focus-width) solid var(--nc-color-ring);
+  outline-offset: var(--noctua-focus-offset);
+}
+

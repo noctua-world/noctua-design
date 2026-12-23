@@ -26,8 +26,11 @@
 //! - the same ring drawn inside a region, a list of choices, a log, a grid and
 //!   a tree, whatever their markup. A tab's panel is left out: its ring stands
 //!   off its box, as in 0.4.0, where nothing it holds covers it.
+//! - a selection drawn in the palette, from 0.4.4: a wash of the accent under
+//!   the page's ink, and on a solid fill the fill's own ink, in the
+//!   `noctua-defaults` layer below.
 //!
-//! All four are low specificity and a consumer's own rules beat them: the
+//! All five are low specificity and a consumer's own rules beat them: the
 //! corners and the ring inside a region ask for what they leave out and for
 //! the roles in `:where()`, so they weigh what the state alone does, and a
 //! page's own `:focus-visible`, linked after, still shapes and places the
@@ -43,10 +46,10 @@
 //! names before the system's sheets if it is written in one
 //! (`tests/browser/margins.spec.js`). So a page with no reset of its own draws
 //! those blocks with the browser's margins. The `noctua-defaults` cascade layer
-//! `base.css` names first holds only the cut `dist/footer-line.js` asks for
-//! and the least rows of a footer line with an expanded notice that script
-//! has enhanced, which every rule of the page's beats, in a layer named after
-//! the system's sheets or in none. A control that draws no box of its own has no corners at
+//! `base.css` names first holds only the cut `dist/footer-line.js` asks for,
+//! the least rows of a footer line with an expanded notice that script has
+//! enhanced, and a selection's colours, which every rule of the page's
+//! beats, in a layer named after the system's sheets or in none. A control that draws no box of its own has no corners at
 //! rest, and takes a control's with the focus, outside any layer, as in 0.4.0,
 //! so its ring is rounded under a page's layered reset. The sizes are written
 //! for `box-sizing: border-box`. The site's shell sets it on everything, and a
@@ -54,7 +57,9 @@
 //! it unset draws some boxes larger by their padding and border.
 //!
 //! `base.css` also declares the `--nd-*` custom properties that shipped
-//! rules read. That makes `--nd-*` a public name after being an internal one;
+//! rules read, and `--nd-veil-selection`, which is internal and no API: a
+//! page draws a selection of its own with a `::selection` rule of its own.
+//! That makes the others a public name after being an internal one;
 //! moving them into `spec/tokens.toml` as `--noctua-*` is the tidier answer and
 //! it is a rename, not a move, so it is not done here.
 //!

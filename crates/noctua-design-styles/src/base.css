@@ -2,19 +2,23 @@
 
 /* WHAT ANY RULE OF THE PAGE'S OVERRULES.
  *
- * This layer holds two rules (`footer.css`), and both reach only a line
- * `dist/footer-line.js` has enhanced: the cut a `FooterLine` makes across the
- * line, on the part of a page's that gives way, which the script asks for;
- * and, from 0.4.3, the least rows of a line with an expanded notice, which no
- * release before declared. Written in it, the part's own overflow and the
- * page's beat the cut, and a page's own rows on the line beat the system's,
- * in a layer of the page's own or in none. A layer is ordered by where it is
- * first named, so it is named here, before any rule, and a page that names
- * its own layers before it links this sheet puts them under it: there, where
- * it loads the script, a page's layered overflow on that part loses to the
- * cut, and its layered rows on that line to the system's. A page that does
- * not load it may link its sheets in either order, as 0.4.2 said. 0.4.0 had
- * neither the script nor the layer.
+ * This layer holds three things. Two are rules of `footer.css`, and both
+ * reach only a line `dist/footer-line.js` has enhanced: the cut a
+ * `FooterLine` makes across the line, on the part of a page's that gives way,
+ * which the script asks for; and, from 0.4.3, the least rows of a line with
+ * an expanded notice, which no release before declared. The third, from
+ * 0.4.4, is a selection's colours: the wash below, and a solid fill's own ink
+ * in the nine sheets that draw one. Written in it, the part's own overflow
+ * and the page's beat the cut, a page's own rows on the line beat the
+ * system's, and a page's own `::selection` beats the system's, in a layer of
+ * the page's own or in none. A layer is ordered by where it is first named,
+ * so it is named here, before any rule, and a page that names its own layers
+ * before it links this sheet puts them under it: there a page's layered
+ * selection loses to the system's, and, where it loads the script, its
+ * layered overflow on that part loses to the cut, and its layered rows on
+ * that line to the system's. A page that does not load the script and draws
+ * no selection of its own may link its sheets in either order, as 0.4.2
+ * said. 0.4.0 had neither the script nor the layer.
  *
  * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
  * as in 0.4.0. A zero written for them outside any layer undid a page's own
@@ -71,6 +75,71 @@
      right on a solid fill — where no `-muted` token was ever solved against
      the fill's own colour. */
   --nd-ink-quiet: 70%;
+  /* How much of the accent a selection is washed with (below), how much of
+     the page's ink it darkens or lightens a solid fill with, and twice what
+     it lightens or darkens the neutral tone's fill with. INTERNAL, NOT AN
+     API: a page draws a selection of its own with a `::selection` rule of its
+     own, never through this name, which a release may change or take away. */
+  --nd-veil-selection: 32%;
+}
+
+/* HEAVIER WHERE A READER ASKS FOR MORE CONTRAST: the wash stands 1.45:1 or
+   more from a light surface and 1.89:1 or more from a dark one, with the
+   page's ink at least 7.1:1 on it, over the 39 palettes and five surfaces.
+   WebKitGTK says `more` under the GTK HighContrast and HighContrastInverse
+   themes. */
+@media (prefers-contrast: more) {
+  :root {
+    --nd-veil-selection: 40%;
+  }
+}
+
+/* A SELECTION IS DRAWN IN THE PALETTE, IN EVERY ENGINE AND ON EVERY DESKTOP.
+   Until 0.4.4 no sheet named one, and each engine drew its own: Chromium a
+   saturated blue with every word on it turned white, and WebKitGTK the GTK
+   theme's, which stood 1.05:1 from a solid accent button under Adwaita and
+   left the muted line reading 3.49:1 under Adwaita's dark theme.
+
+   A WASH OF THE ACCENT, NEVER A STEP OF THE PALETTE. WebKit draws an opaque
+   `::selection` translucent all the same, so a step is one colour in
+   Chromium and another in WebKit; a mix with `transparent` is the same in
+   both, to a level, and it takes the colour of the field, tint or scope it
+   is drawn on.
+
+   IN THE PAGE'S INK. A word in a quieter or a coloured ink reads under 4.5:1
+   on a wash (the muted line read 4.04:1 on Adwaita's), so every selected word
+   is drawn in the page's ink, which reads 8.16:1 or better on this one in
+   every palette, mode and surface.
+
+   A DELIBERATE TRADE IN LIGHT MODE: there the wash stands 1.34–1.50:1 from
+   the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a mark and,
+   in places, under Adwaita's own 1.43:1, to keep the page's ink at 8.5:1 or
+   better on it. In dark mode it stands 1.63:1 or more.
+
+   ON A SOLID FILL THE FILL'S OWN INK IS KEPT. The wash would set the page's
+   ink on a fill it was never solved against, so the nine sheets that draw
+   words on a fill keep the fill's ink there and darken the fill in light
+   mode, lighten it in dark, with the page's ink at the same share. The words
+   then read 4.5:1 or better on every fill of every palette and tone, and no
+   worse than at rest where they read less. The neutral tone fills with the
+   page's ink itself, which would not move it, so it is lightened or darkened
+   with the surface instead, at half the share: that moves the fill toward
+   its own ink, and at the whole share its words read 4.00:1 in light mode
+   where a reader asks for more contrast. Each of those rules is a list of
+   selectors, the box and what it holds, and never one `:is()`: Chromium
+   works out a selection's colours for every element it restyles, and passes
+   a rule by at once only where the selector names the box itself, so inside
+   `:is()` they took a walk of focus over the Lineage page from 11 seconds to
+   21.
+
+   UNDER FORCED COLOURS nothing is written: both engines draw the system's
+   highlight whatever a sheet says, and `tests/browser/selection.spec.js`
+   holds that no sheet takes a box out of it. */
+@layer noctua-defaults {
+  ::selection {
+    background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
+    color: var(--nc-color-fg);
+  }
 }
 
 

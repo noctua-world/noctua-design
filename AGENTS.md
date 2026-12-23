@@ -710,14 +710,16 @@ under a rule in a layer of the page's spacing every side, named after the system
 named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
 `UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
 Tailwind's four layers named first.
-**`@layer noctua-defaults` holds two rules, and both reach only a line `dist/footer-line.js`
-has enhanced**: the cut a `FooterLine` makes across the part of the page's that gives way, which
-only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of a `FooterLine` with
-an expanded notice, which no release before declared. Written in the layer, the part's own
-overflow and the page's beat the cut, and a page's own rows on the line beat the system's (see
-"The window's footer"), in a layer the page names after the system's sheets or in none.
-`base.css` names the layer before any rule; a page that names its own layers first ranks the
-layer over them, so where it loads the script its layered overflow on that part loses to the cut,
+**`@layer noctua-defaults` holds three things.** Two are rules that reach only a line
+`dist/footer-line.js` has enhanced: the cut a `FooterLine` makes across the part of the page's
+that gives way, which only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of
+a `FooterLine` with an expanded notice, which no release before declared. The third, from 0.4.4,
+is a selection's colours (see "A selection is drawn in the palette"). Written in the layer, the
+part's own overflow and the page's beat the cut, a page's own rows on the line beat the system's
+(see "The window's footer"), and a page's own `::selection` beats the system's, in a layer the
+page names after the system's sheets or in none. `base.css` names the layer before any rule; a
+page that names its own layers first ranks the layer over them, so its layered selection loses to
+the system's, and where it loads the script its layered overflow on that part loses to the cut,
 and its layered rows on an expanded notice line to the system's, which the three READMEs say
 where a page imports Tailwind. 0.4.2 told a page that does not load the script that it may link
 its sheets in either order, and it still may: declared on every line, the rows beat such a page's
@@ -728,6 +730,28 @@ of what it marks"). No check of this repository can see a consumer's page, so a 
 changes what is in the layer says so in its notes.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
+
+**A selection is drawn in the palette, in every engine and on every desktop.** Until 0.4.4 no sheet
+named a `::selection`, so each engine drew its own: Chromium a saturated blue with every word on it
+turned white, and WebKitGTK the GTK theme's, which stood 1.05:1 from a solid accent button under
+Adwaita and left the muted line at 3.49:1 under Adwaita's dark theme. `base.css` draws a wash of
+the accent, a `color-mix()` with `transparent` at `--nd-veil-selection` (32%, and 40% under
+`prefers-contrast: more`), under the page's ink. The nine sheets that draw words on a solid fill
+keep the fill's own ink there, and darken the fill in light mode and lighten it in dark with the
+page's ink at the same share; the neutral tone, whose fill is the page's ink, with the surface at
+half of it, which moves that fill toward its ink. **Name the ink in every `::selection` rule**: one
+that names only a background leaves each word in the ink it had, and the muted line read 4.04:1 on
+a wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
+slot in a button or a line and the note a tag's AI mark opens are, or it is drawn in an ink that
+was never solved against it. **`--nd-veil-selection` is internal**, no API: a page draws a
+selection of its own with a `::selection` rule of its own. `tests/browser/selection.spec.js`
+holds the wash, its ink and how far it stands in every palette, mode and surface; every fill site
+in every palette, every tone and the neutral tone in every palette, at rest and under `more`; the
+cascade on either side of the layer; forced colours; and 0.4.3's pixels until something is
+selected. **The suite runs Chromium alone, so WebKitGTK is measured by hand**, off the X window,
+since a WebKit snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and
+HighContrastInverse, at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium.
+A change to them is measured there again.
 
 **Every duration is a pair.** `spec/tokens.toml` declares each duration with its reduced-motion
 collapse, and the emitter writes the value at `:root` and the collapse inside
@@ -2973,6 +2997,21 @@ anything.
   which keeps the unzoomed size, is exact. **So place a glyph without reading its box**: a glyph
   a row centres stays centred whatever zoom, font size or width a page gives it, where each of
   them moved a margin read off the box.
+- **WebKit draws an opaque `::selection` background translucent, and leaves the selection out
+  of a snapshot.** A solid step is then one colour in Chromium and another in WebKitGTK, so a
+  selection is written as a mix with `transparent`, which both draw alike; and a picture of a
+  WebKitGTK selection is read off the window, not off `get_snapshot()`.
+- **Chromium works out a `::selection` rule for every element it restyles**, selected or not, and
+  passes one by at once only where the selector names the box it is for outside `:is()` and
+  `:where()` (measured, not read in its source). Written as
+  `:is(BOX, BOX *)::selection`, the fills' twenty rules took a walk of focus over the Lineage page
+  from 11 seconds to 21, against a budget of 30; as a list of selectors, `BOX::selection` and
+  `BOX *::selection`, to 12 to 16. `selection.spec.js` holds the form, since a clock on a loaded
+  machine is too loud a test.
+- **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
+  element's own ink, and Chromium the ink of the parent's highlight, which is black where no
+  ancestor names one. In a `::selection`'s background, it is the selection's own `color` in
+  both. Name the colour instead.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

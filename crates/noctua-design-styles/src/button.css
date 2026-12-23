@@ -251,6 +251,34 @@
   border-color: var(--nc-color-success-hover);
 }
 
+/* A SELECTION ON THE FILL KEEPS THE FILL'S INK, and darkens the fill in light
+   mode and lightens it in dark with the page's ink (`base.css` says why). A
+   glass button of a tone is no fill: it draws the page's ink on a pane of
+   the surface, so it takes the page's selection. Nor is what an AI slot
+   holds: a chip with a box and an ink of its own. */
+@layer noctua-defaults {
+  .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone]):not(.nd-ai-slot, .nd-ai-slot *)::selection,
+  .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+    color: var(--nc-color-on-accent);
+  }
+
+  .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone]):not(.nd-ai-slot, .nd-ai-slot *)::selection,
+  .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+    color: var(--nc-color-on-subtle);
+  }
+
+  .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone]):not(.nd-ai-slot, .nd-ai-slot *)::selection,
+  .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+    color: var(--nc-color-on-danger);
+  }
+
+  .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone]):not(.nd-ai-slot, .nd-ai-slot *)::selection,
+  .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+    color: var(--nc-color-on-success);
+  }
+}
+
 /* --- outline ------------------------------------------------------------- */
 
 .nd-button[data-nd-variant="outline"] {

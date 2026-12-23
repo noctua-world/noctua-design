@@ -117,6 +117,17 @@
   background: var(--nc-color-accent-hover);
 }
 
+/* A SELECTION ON THE RESUME CONTROL KEEPS ITS INK, and darkens the accent's
+   fill in light mode and lightens it in dark with the page's ink (`base.css`
+   says why). */
+@layer noctua-defaults {
+  .nd-log-resume::selection,
+  .nd-log-resume *::selection {
+    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+    color: var(--nc-color-on-accent);
+  }
+}
+
 .nd-log-resume:is(:focus-visible, [data-nd-seat-focus]) {
   outline: var(--noctua-focus-width) solid var(--nc-color-ring);
   outline-offset: var(--noctua-focus-offset);

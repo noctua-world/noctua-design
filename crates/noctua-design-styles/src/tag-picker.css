@@ -206,6 +206,17 @@
   color: var(--nc-color-on-accent);
 }
 
+/* A SELECTION ON A CHOSEN OPTION KEEPS ITS INK, and darkens the accent's
+   fill in light mode and lightens it in dark with the page's ink (`base.css`
+   says why). */
+@layer noctua-defaults {
+  .nd-tag-picker-item[aria-selected="true"]::selection,
+  .nd-tag-picker-item[aria-selected="true"] *::selection {
+    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+    color: var(--nc-color-on-accent);
+  }
+}
+
 .nd-tag-picker-empty {
   padding: var(--noctua-space-2) var(--noctua-space-3);
   font-size: var(--noctua-size-small);

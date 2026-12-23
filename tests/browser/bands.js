@@ -1,14 +1,16 @@
 // A released sheet's bands, put in place of the bands the site serves.
 //
 // A patch release draws the markup of the release before it as that release
-// drew it, except for the defect it fixes. Three specs hold that in the
+// drew it, except for the defect it fixes. Four specs hold that in the
 // browser: `footer.spec.js`, a footer line to 0.4.0's rules
 // (`tests/browser/footer-0.4.0.css`), what it holds under a notice to
 // 0.4.1's (`tests/browser/footer-0.4.1.css`) and an expanded line to 0.4.2's
 // (`tests/browser/footer-0.4.2.css`); `focus.spec.js`, an option list to
-// 0.4.1's (`tests/browser/option-list-0.4.1.css`); and `table-fit.spec.js`,
+// 0.4.1's (`tests/browser/option-list-0.4.1.css`); `table-fit.spec.js`,
 // every table laid out as `auto`, `scroll` and `stack` to 0.4.2's
-// (`tests/browser/table-0.4.2.css`). Each fixture is the bands of the released
+// (`tests/browser/table-0.4.2.css`); and `selection.spec.js`, every page a
+// sheet that now draws a selection reaches, until something is selected, to
+// 0.4.3's (`tests/browser/selection-0.4.3.css`). Each fixture is the bands of the released
 // `dist/components.css` that reach what it holds, copied byte for byte. The
 // footer and the option list ask that no other band reaches it, so a band
 // that changed since is in the comparison or in neither sheet's reach; a

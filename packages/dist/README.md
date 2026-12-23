@@ -31,10 +31,11 @@ that list, generated, in the one order that works:
 
 **Two things fail silently if you skip them.** The order is load-bearing —
 `components.css` last, so your own stylesheet linked after it still wins. (The
-two rules the system writes in a cascade layer, `noctua-defaults`, are the cut
-a footer line makes once `footer-line.js` runs and the least rows it gives a
-footer line with an expanded notice, which a rule of yours on the part it cuts
-or on that line beats, in a layer named after these links or in none. The margins a
+three things the system writes in a cascade layer, `noctua-defaults`, are the
+cut a footer line makes once `footer-line.js` runs, the least rows it gives a
+footer line with an expanded notice and a selection's colours, below, which a
+rule of yours on the part it cuts, on that line or on `::selection` beats, in a
+layer named after these links or in none. The margins a
 browser gives a component's paragraph, heading or list are your page's, as in
 0.4.0.) And
 `bootstrap.html` has to run inline in `<head>`: it stamps the theme attributes
@@ -42,6 +43,16 @@ before the first paint, and without it the page has **no palette at all**,
 because this system's default palette is scope-anchored. (Writing
 `<body data-palette="blue-balanced" data-theme="dark">` yourself does the same
 job for a page with no theme switcher.)
+
+**A selection is drawn in the palette**, from 0.4.4, in every engine and on
+every desktop: a wash of the accent under the page's ink, heavier where a
+reader asks for more contrast, and on a solid fill the fill's own ink on the
+fill made darker in light mode and lighter in dark. In light mode the wash
+stands only 1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG
+1.4.11 asks of a mark, and that is a deliberate trade: the words on it read
+8.5:1 or better. A `::selection` rule of yours beats it, outside any layer or
+in one named after these links; name its `color` as well as its background,
+because the system names both and the cascade takes each on its own.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in
@@ -135,18 +146,20 @@ stylesheet:
 @import "./static/dist/tailwind/bridge.css";
 ```
 
-**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
-`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
-where it is first named. Named before `components.css`, they rank under
-`noctua-defaults`: the cut a footer line makes across the part of yours that
-gives way beats an overflow utility on that part, and the least rows the system
-gives a footer line with an expanded notice, new in 0.4.3, beat an
-`auto-rows-*` utility on that line. Both reach only a line the script has
-enhanced. A bundler that injects the entry stylesheet decides where it lands.
-Nothing else of the system's is in a layer, so a page that does not load that
-script may link its sheets in either order, as with 0.4.0, and Tailwind's
-preflight, in its `base` layer, takes the browser's margins off a component's
-paragraph, heading and list as it did.
+**With `footer-line.js`, or a selection of your own, link the entry stylesheet
+after the system's sheets.** `@import "tailwindcss"` names Tailwind's cascade
+layers, and a layer ranks by where it is first named. Named before
+`components.css`, they rank under `noctua-defaults`: the cut a footer line makes
+across the part of yours that gives way beats an overflow utility on that part,
+and the least rows the system gives a footer line with an expanded notice, new
+in 0.4.3, beat an `auto-rows-*` utility on that line. Both reach only a line the
+script has enhanced. The selection the system draws, new in 0.4.4, beats a
+`selection:` utility anywhere. A bundler that injects the entry stylesheet
+decides where it lands. Nothing else of the system's is in a layer, so a page
+that does not load that script and draws no selection of its own may link its
+sheets in either order, as with 0.4.0, and Tailwind's preflight, in its `base`
+layer, takes the browser's margins off a component's paragraph, heading and list
+as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
