@@ -82,6 +82,7 @@ pub(crate) fn Body(context: Context) -> Element {
                 // entry and whose jump index has nothing to point at.
                 "typography" => rsx! { Typography { context } },
                 "spacing" => rsx! { Spacing { context } },
+                "scrollbars" => rsx! { Scrollbars { context } },
                 "icons" => rsx! {
                     section { class: "nd-doc-section", id: "icons", Icons { context } }
                 },
@@ -1159,6 +1160,83 @@ const FRAME_SOURCE: &str = r#"ExampleFrame {
     label: Key::ComponentExamples,
     Example { source: "…", Button { … } }
 }"#;
+
+// --- Scrollbars -------------------------------------------------------------
+
+/// The three sections of the scrollbars page: the bar a page that asks nothing
+/// has, and the two a box may ask for.
+const SCROLLBARS_SECTIONS: [(&str, Key, Key, &str, Option<&str>); 3] = [
+    (
+        "scrollbars-engine",
+        Key::ScrollbarsEngineTitle,
+        Key::ScrollbarsEngineBody,
+        r#"<div class="pane">…</div>"#,
+        None,
+    ),
+    (
+        "scrollbars-drawn",
+        Key::ScrollbarsDrawnTitle,
+        Key::ScrollbarsDrawnBody,
+        r#"<div class="pane" data-nd-scrollbars="drawn">…</div>"#,
+        Some("drawn"),
+    ),
+    (
+        "scrollbars-overlay",
+        Key::ScrollbarsOverlayTitle,
+        Key::ScrollbarsOverlayBody,
+        r#"<div class="pane" data-nd-scrollbars="overlay" tabindex="0">…</div> · enhanceScrollbars()"#,
+        Some("overlay"),
+    ),
+];
+
+/// The bar every scroller draws, and the two a box may ask for, each in a box
+/// of its own that scrolls.
+///
+/// The page asks nothing on its root, so each box asks for itself, as one
+/// scroller of a page's may. The `overlay` box is given its bars by the shell,
+/// which enhances every example with every behaviour the system ships, last of
+/// all `enhanceScrollbars`.
+#[component]
+fn Scrollbars(context: Context) -> Element {
+    let marks = SCROLLBARS_SECTIONS
+        .iter()
+        .map(|(id, heading, ..)| Jump::section((*id).to_owned(), context.t(*heading)))
+        .collect();
+    rsx! {
+        DocIndex { context, marks }
+        for (id, heading, body, source, ask) in SCROLLBARS_SECTIONS {
+            section { class: "nd-doc-section", id: "{id}",
+                Heading { level: HeadingLevel::_2, size: HeadingSize::H2,
+                    "{context.t(heading)}"
+                }
+                ExampleFrame { context, name: id.to_owned(), label: heading,
+                    Example { context, source: source.to_owned(), note: body,
+                        ScrollDemo { context, ask }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A box that scrolls: the spacing scale's names, one a line, more than the
+/// box shows. A region with a name and a tab stop, so a keyboard scrolls it as
+/// a pointer does, whatever bar it draws.
+#[component]
+fn ScrollDemo(context: Context, ask: Option<&'static str>) -> Element {
+    rsx! {
+        div {
+            class: "nd-scroll-demo",
+            role: "region",
+            tabindex: "0",
+            "aria-label": context.t(Key::ScrollbarsDemoLabel),
+            "data-nd-scrollbars": ask,
+            for name in tokens::space::NAMES {
+                div { class: "nd-scroll-demo-line", Code { "{name}" } }
+            }
+        }
+    }
+}
 
 // --- Spacing ----------------------------------------------------------------
 

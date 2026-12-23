@@ -276,6 +276,24 @@ pub enum Key {
     SpacingRhythmNext,
     /// `spacing.rhythm.third`
     SpacingRhythmThird,
+    /// `page.scrollbars.title`
+    PageScrollbarsTitle,
+    /// `page.scrollbars.summary`
+    PageScrollbarsSummary,
+    /// `scrollbars.engine.title`
+    ScrollbarsEngineTitle,
+    /// `scrollbars.engine.body`
+    ScrollbarsEngineBody,
+    /// `scrollbars.drawn.title`
+    ScrollbarsDrawnTitle,
+    /// `scrollbars.drawn.body`
+    ScrollbarsDrawnBody,
+    /// `scrollbars.overlay.title`
+    ScrollbarsOverlayTitle,
+    /// `scrollbars.overlay.body`
+    ScrollbarsOverlayBody,
+    /// `scrollbars.demo.label`
+    ScrollbarsDemoLabel,
     /// `spacing.column.token`
     SpacingColumnToken,
     /// `spacing.column.step`
@@ -7056,7 +7074,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3466] = [
+    pub const ALL: [Self; 3475] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7135,6 +7153,15 @@ impl Key {
         Self::SpacingRhythmSecond,
         Self::SpacingRhythmNext,
         Self::SpacingRhythmThird,
+        Self::PageScrollbarsTitle,
+        Self::PageScrollbarsSummary,
+        Self::ScrollbarsEngineTitle,
+        Self::ScrollbarsEngineBody,
+        Self::ScrollbarsDrawnTitle,
+        Self::ScrollbarsDrawnBody,
+        Self::ScrollbarsOverlayTitle,
+        Self::ScrollbarsOverlayBody,
+        Self::ScrollbarsDemoLabel,
         Self::SpacingColumnToken,
         Self::SpacingColumnStep,
         Self::SpacingColumnRem,
@@ -10607,6 +10634,15 @@ impl Key {
             Self::SpacingRhythmSecond => "spacing.rhythm.second",
             Self::SpacingRhythmNext => "spacing.rhythm.next",
             Self::SpacingRhythmThird => "spacing.rhythm.third",
+            Self::PageScrollbarsTitle => "page.scrollbars.title",
+            Self::PageScrollbarsSummary => "page.scrollbars.summary",
+            Self::ScrollbarsEngineTitle => "scrollbars.engine.title",
+            Self::ScrollbarsEngineBody => "scrollbars.engine.body",
+            Self::ScrollbarsDrawnTitle => "scrollbars.drawn.title",
+            Self::ScrollbarsDrawnBody => "scrollbars.drawn.body",
+            Self::ScrollbarsOverlayTitle => "scrollbars.overlay.title",
+            Self::ScrollbarsOverlayBody => "scrollbars.overlay.body",
+            Self::ScrollbarsDemoLabel => "scrollbars.demo.label",
             Self::SpacingColumnToken => "spacing.column.token",
             Self::SpacingColumnStep => "spacing.column.step",
             Self::SpacingColumnRem => "spacing.column.rem",
@@ -14807,6 +14843,23 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "Far enough that the eye knows the subject changed before it reads a word."
                 }
+                Key::PageScrollbarsTitle => "Scrollbars",
+                Key::PageScrollbarsSummary => {
+                    "Draw a scroller's bar at one size at every zoom, or over what it scrolls."
+                }
+                Key::ScrollbarsEngineTitle => "The bar every scroller draws",
+                Key::ScrollbarsEngineBody => {
+                    "A page that asks nothing has the engine's own bar, thin and in the page's colours. WebKitGTK draws it in the screen's pixels, so it is smaller the larger the zoom. It takes 21 of the page's pixels at 96 dots an inch, and 12 at 168."
+                }
+                Key::ScrollbarsDrawnTitle => "One size at every zoom",
+                Key::ScrollbarsDrawnBody => {
+                    "`data-nd-page-scrollbars=\"drawn\"` on the root, or `data-nd-scrollbars=\"drawn\"` on a box, draws the theme's bar, `--noctua-space-2` wide at every zoom, beside what it scrolls. `data-nd-scrollbars=\"engine\"` gives a box the thin bar back."
+                }
+                Key::ScrollbarsOverlayTitle => "Over what a box scrolls",
+                Key::ScrollbarsOverlayBody => {
+                    "`data-nd-scrollbars=\"overlay\"` on a box, with `dist/scrollbars.js`, draws its bars over what it scrolls, taking no room. They show while it scrolls, while a pointer is at its edge and while a thumb is dragged."
+                }
+                Key::ScrollbarsDemoLabel => "A box that scrolls",
                 Key::SpacingColumnToken => "Token",
                 Key::SpacingColumnStep => "Step",
                 Key::SpacingColumnRem => "rem",
@@ -22657,6 +22710,23 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "Longe o bastante para o olho saber que o assunto mudou antes de ler uma palavra."
                 }
+                Key::PageScrollbarsTitle => "Barras de rolagem",
+                Key::PageScrollbarsSummary => {
+                    "Desenhe a barra de uma área que rola num só tamanho em todo zoom, ou sobre o que ela rola."
+                }
+                Key::ScrollbarsEngineTitle => "A barra que toda área que rola desenha",
+                Key::ScrollbarsEngineBody => {
+                    "Uma página que não pede nada tem a barra do próprio motor, fina e nas cores da página. O WebKitGTK a desenha nos pixels da tela, então ela diminui quanto maior o zoom. Ela ocupa 21 pixels da página a 96 pontos por polegada, e 12 a 168."
+                }
+                Key::ScrollbarsDrawnTitle => "Um só tamanho em todo zoom",
+                Key::ScrollbarsDrawnBody => {
+                    "`data-nd-page-scrollbars=\"drawn\"` na raiz, ou `data-nd-scrollbars=\"drawn\"` numa caixa, desenha a barra do tema, com `--noctua-space-2` em todo zoom, ao lado do que rola. `data-nd-scrollbars=\"engine\"` devolve a barra fina a uma caixa."
+                }
+                Key::ScrollbarsOverlayTitle => "Sobre o que uma caixa rola",
+                Key::ScrollbarsOverlayBody => {
+                    "`data-nd-scrollbars=\"overlay\"` numa caixa, com `dist/scrollbars.js`, desenha as barras sobre o que ela rola, sem ocupar espaço. Elas aparecem enquanto ela rola, com um ponteiro na borda e com um polegar arrastado."
+                }
+                Key::ScrollbarsDemoLabel => "Uma caixa que rola",
                 Key::SpacingColumnToken => "Token",
                 Key::SpacingColumnStep => "Degrau",
                 Key::SpacingColumnRem => "rem",
@@ -30571,6 +30641,23 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "⟦Faar eenoouugh thaat thee eeyee knoows thee suubjeect chaangeed beefooree iit reeaads aa woord.⟧"
                 }
+                Key::PageScrollbarsTitle => "⟦Scroollbaars⟧",
+                Key::PageScrollbarsSummary => {
+                    "⟦Draaw aa scroolleer's baar aat oonee siizee aat eeveery zoooom, oor ooveer whaat iit scroolls.⟧"
+                }
+                Key::ScrollbarsEngineTitle => "⟦Thee baar eeveery scroolleer draaws⟧",
+                Key::ScrollbarsEngineBody => {
+                    "⟦AA paagee thaat aasks noothiing haas thee eengiinee's oown baar, thiin aand iin thee paagee's cooloouurs. WeebKiitGTK draaws iit iin thee screeeen's piixeels, soo iit iis smaalleer thee laargeer thee zoooom. IIt taakees 21 oof thee paagee's piixeels aat 96 doots aan iinch, aand 12 aat 168.⟧"
+                }
+                Key::ScrollbarsDrawnTitle => "⟦OOnee siizee aat eeveery zoooom⟧",
+                Key::ScrollbarsDrawnBody => {
+                    "⟦`daataa-nd-paagee-scroollbaars=\"draawn\"` oon thee roooot, oor `daataa-nd-scroollbaars=\"draawn\"` oon aa boox, draaws thee theemee's baar, `--nooctuuaa-spaacee-2` wiidee aat eeveery zoooom, beesiidee whaat iit scroolls. `daataa-nd-scroollbaars=\"eengiinee\"` giivees aa boox thee thiin baar baack.⟧"
+                }
+                Key::ScrollbarsOverlayTitle => "⟦OOveer whaat aa boox scroolls⟧",
+                Key::ScrollbarsOverlayBody => {
+                    "⟦`daataa-nd-scroollbaars=\"ooveerlaay\"` oon aa boox, wiith `diist/scroollbaars.js`, draaws iits baars ooveer whaat iit scroolls, taakiing noo roooom. Theey shoow whiilee iit scroolls, whiilee aa pooiinteer iis aat iits eedgee aand whiilee aa thuumb iis draaggeed.⟧"
+                }
+                Key::ScrollbarsDemoLabel => "⟦AA boox thaat scroolls⟧",
                 Key::SpacingColumnToken => "⟦Tookeen⟧",
                 Key::SpacingColumnStep => "⟦Steep⟧",
                 Key::SpacingColumnRem => "⟦reem⟧",

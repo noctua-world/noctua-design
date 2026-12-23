@@ -38,6 +38,9 @@ export const PAGE = {
   // one has a box that scrolls, which is what `material.spec.js` is looking
   // for when it asserts that a scrollable element carries no radius.
   codeBlock: "code-block/",
+  // The scrollbars page: a box that asks nothing, one that asks for the drawn
+  // bar and one that asks for bars over what it scrolls, each live.
+  scrollbars: "scrollbars/",
   // The scene. On this list because the width x locale sweep and the no-shadow
   // sweep only cover the pages named here — and this is the one page that
   // draws in three dimensions, where "nothing scrolls sideways" is a claim

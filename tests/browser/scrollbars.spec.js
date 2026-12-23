@@ -940,3 +940,46 @@ test("an overlay thumb is seen under more contrast and under forced colours", as
     }
   });
 });
+
+test("the scrollbars page shows the three, each in a box of its own that asks for it", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE PAGE IS THE THREE BARS, not a description of them: a box that asks
+  // nothing draws the thin bar, one that asks for the drawn bar has it at the
+  // token's width, and one that asks for overlay bars has them, first in it,
+  // and takes no room for them. Each is a named region a keyboard reaches.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    for (const scale of [1, 1.75]) {
+      const { context, page } = await open(browser, { scale, page: PAGE.scrollbars });
+      const { bar } = await thickness(page);
+      const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll(".nd-scroll-demo")].map((box) => {
+          const style = getComputedStyle(box);
+          const border = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+          return {
+            ask: box.getAttribute("data-nd-scrollbars"),
+            room: box.offsetWidth - box.clientWidth - border,
+            width: style.scrollbarWidth,
+            first: box.firstElementChild.className,
+            scrolls: box.scrollHeight > box.clientHeight,
+            region: box.getAttribute("role") === "region" && !!box.getAttribute("aria-label") && box.tabIndex === 0,
+          };
+        }),
+      );
+      expect(boxes.map((box) => box.ask), `at ${scale}: the three asks`).toEqual([null, "drawn", "overlay"]);
+      for (const box of boxes) {
+        expect(box.scrolls, `at ${scale}, ${box.ask}: the box scrolls`).toBe(true);
+        expect(box.region, `at ${scale}, ${box.ask}: a named region with a tab stop`).toBe(true);
+      }
+      const [plain, drawn, over] = boxes;
+      expect(plain.width, `at ${scale}: asked nothing, the thin bar`).toBe("thin");
+      expect(plain.room, `at ${scale}: asked nothing, a bar that takes room`).toBeGreaterThan(0);
+      expect(drawn.room, `at ${scale}: the drawn bar, the token's width`).toBe(bar);
+      expect(over.first, `at ${scale}: the overlay bars, first in the box`).toBe("nd-scrollbars");
+      expect(over.room, `at ${scale}: the overlay bars take no room`).toBe(0);
+      await context.close();
+    }
+  });
+});

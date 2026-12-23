@@ -180,6 +180,17 @@ pub(crate) const SPACING: Page = Page {
     kind: Kind::Foundation,
     component: None,
 };
+/// The bar a scroller draws, and the two a page or a box may ask for: the
+/// theme's, at one size at every zoom, and the ones `dist/scrollbars.js` draws
+/// over what a box scrolls. Live, each in its own box, so the page is the
+/// three bars and not a description of them.
+pub(crate) const SCROLLBARS: Page = Page {
+    slug: "scrollbars",
+    title: Title::Message(Key::PageScrollbarsTitle),
+    summary: Key::PageScrollbarsSummary,
+    kind: Kind::Foundation,
+    component: None,
+};
 /// Every drawing the platform ships, and how to add one.
 ///
 /// **Named *Icons list*, because *Icons* was the component wearing a
@@ -713,7 +724,7 @@ pub(crate) fn collection(page: Page) -> Option<Collection> {
 /// scale. `index::ENTRIES` had already written down what would have to happen
 /// first — "adding them back means writing the page first" — so the twenty-one
 /// spacing names are searchable again with it.
-pub(crate) const FOUNDATIONS: [Page; 4] = [INTRO, TYPOGRAPHY, ICONS, SPACING];
+pub(crate) const FOUNDATIONS: [Page; 5] = [INTRO, TYPOGRAPHY, ICONS, SPACING, SCROLLBARS];
 
 /// Every page: the foundations, then one per component.
 ///

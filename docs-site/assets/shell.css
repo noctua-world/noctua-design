@@ -2364,6 +2364,21 @@ a {
   flex-direction: column;
 }
 
+/* THE SCROLLBARS PAGE'S BOX: shorter than what it holds, so it scrolls, and
+ * no wider than a pane, so a bar on its edge is seen beside its lines. No
+ * radius: a scroller here has none (`material.spec.js`). */
+.nd-scroll-demo {
+  max-inline-size: var(--noctua-space-64);
+  block-size: var(--noctua-space-48);
+  overflow: auto;
+  border: var(--noctua-border-hairline) solid var(--nc-color-border);
+  padding: var(--noctua-space-2) var(--noctua-space-4);
+}
+
+.nd-scroll-demo-line {
+  padding-block: var(--noctua-space-1);
+}
+
 /* THE GAP AT ITS REAL HEIGHT. The height comes off the token, so this is the
  * gap rather than a drawing of one, and the tint is what makes a height
  * visible at all. It carries no text now, so it is a measure and nothing else
