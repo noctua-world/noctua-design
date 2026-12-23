@@ -336,12 +336,25 @@ pub fn sources() -> [(&'static str, &'static str); 61] {
     ]
 }
 
-/// How many stylesheets ship.
-pub const COUNT: usize = 59;
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// How many stylesheets ship is [`sources`]'s length, which the compiler
+    /// holds to the list. A count written beside it is a second copy nothing
+    /// holds: `COUNT` said 59 while the list carried 61, and nothing read it.
+    #[test]
+    fn no_count_of_the_stylesheets_is_written_by_hand() {
+        let written: Vec<&str> = include_str!("lib.rs")
+            .lines()
+            .map(str::trim_start)
+            .filter(|line| line.starts_with("pub const") && line.contains(": usize"))
+            .collect();
+        assert!(
+            written.is_empty(),
+            "a count beside sources(), which its length already says: {written:?}"
+        );
+    }
 
     /// A file added to `src/` and left out of [`sources`] ships nowhere and
     /// reports nothing. `include_str!` catches a rename; only this catches an
