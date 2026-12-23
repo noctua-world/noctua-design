@@ -301,7 +301,9 @@ every checkout that runs the suite beside another a pair of its own, such as
 `NOCTUA_SITE_PORT=8761 NOCTUA_CONSUMER_PORT=8762 cargo xtask docs --verify`. A value that is not a
 port, or one port for both, stops the run. `tests/servers.js` is the one place the ports are read,
 and `tests/browser/servers.spec.js` fails on an origin or a server anywhere in the suite with its
-port written out.
+port written out. Both servers listen on 127.0.0.1 alone (`--bind`), since `python3 -m http.server`
+given no address serves the repository root, `.git` with it, on every interface while the suite
+runs; the same spec starts each and fails where it answers past the loopback address.
 
 > ⚠️ **`cargo xtask dev` runs the code it started with.** It is a long-running
 > `target/debug/xtask`, so editing an emitter does not change the emitter it uses. It watches

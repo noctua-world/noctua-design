@@ -40,8 +40,17 @@ if (SITE_PORT === CONSUMER_PORT) {
   );
 }
 
+// THE LOOPBACK ADDRESS ALONE. `python3 -m http.server` listens on every
+// interface unless it is given one, so while the suite ran it served the built
+// site, and the whole repository root with `.git` in it, to anything that could
+// reach the machine. Both servers are bound to the one address every origin
+// below names, which is all the suite visits.
+
+/** The address both servers listen on, and every origin names. */
+export const HOST = "127.0.0.1";
+
 /** The built site's origin, which is also every test's `baseURL`. */
-export const SITE = `http://127.0.0.1:${SITE_PORT}`;
+export const SITE = `http://${HOST}:${SITE_PORT}`;
 
 /** The repository root's origin. */
-export const CONSUMER = `http://127.0.0.1:${CONSUMER_PORT}`;
+export const CONSUMER = `http://${HOST}:${CONSUMER_PORT}`;

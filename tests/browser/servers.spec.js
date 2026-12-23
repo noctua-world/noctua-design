@@ -6,13 +6,15 @@
 // the suite is a run that meets the other suite's server and tests its
 // checkout without a word.
 //
-// So three things are held here, none of which needs a browser: what the ports
+// So four things are held here, none of which needs a browser: what the ports
 // resolve to, with the environment empty, set and set wrongly; what the config
-// builds from them; and that no origin and no server in the suite has its port
-// written out.
+// builds from them; that no origin and no server in the suite has its port
+// written out; and that each server answers on the loopback address alone.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { readFileSync, readdirSync } from "node:fs";
+import { connect, createServer } from "node:net";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
@@ -100,9 +102,9 @@ const SERVED =
 /** What the config is expected to build for a site and a consumer port. */
 const served = (site, consumer) => [
   at(site),
-  `python3 -m http.server ${site} --directory docs-site/dist`,
+  `python3 -m http.server ${site} --bind 127.0.0.1 --directory docs-site/dist`,
   `${at(site)}/en/intro/`,
-  `python3 -m http.server ${consumer} --directory .`,
+  `python3 -m http.server ${consumer} --bind 127.0.0.1 --directory .`,
   `${at(consumer)}/examples/consumer-web/index.html`,
 ];
 
@@ -134,4 +136,70 @@ test("no origin and no server in the suite has its port written out", () => {
   expect(found, "a port written out is one NOCTUA_SITE_PORT and NOCTUA_CONSUMER_PORT do not move").toEqual(
     [],
   );
+});
+
+/** A port nothing listens on, as the system hands one out. */
+function freePort() {
+  return new Promise((done, fail) => {
+    const server = createServer();
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => done(port));
+    });
+  });
+}
+
+/** Whether anything takes a connection to `host` on `port`. */
+function answers(host, port) {
+  return new Promise((done) => {
+    const socket = connect({ host, port });
+    socket.setTimeout(2_000);
+    socket.once("connect", () => {
+      socket.destroy();
+      done(true);
+    });
+    socket.once("error", () => done(false));
+    socket.once("timeout", () => {
+      socket.destroy();
+      done(false);
+    });
+  });
+}
+
+// THE LOOPBACK ADDRESS ALONE. A server `python3 -m http.server` starts with no
+// address listens on every interface, and served the site and the repository
+// root, `.git` included, to the network for as long as the suite ran. Each
+// command the config builds is started here, on ports the system hands out,
+// and asked twice: at 127.0.0.1, which it must answer, and at 127.0.0.2, which
+// is the same machine's loopback on Linux and Windows, and which a server
+// listening on every interface answers too. macOS gives its loopback interface
+// 127.0.0.1 alone, so there the second question has nothing to ask.
+test("each server listens on the loopback address alone", async () => {
+  test.setTimeout(60_000);
+  const site = await freePort();
+  let consumer = await freePort();
+  while (consumer === site) consumer = await freePort();
+  const commands = resolved(CONFIG, "({ default: c }) => c.webServer.map((s) => s.command)", {
+    NOCTUA_SITE_PORT: String(site),
+    NOCTUA_CONSUMER_PORT: String(consumer),
+  }).value;
+  expect(commands, "the config starts the two servers").toHaveLength(2);
+  for (const [command, port] of [
+    [commands[0], site],
+    [commands[1], consumer],
+  ]) {
+    const [program, ...args] = command.split(" ");
+    const child = spawn(program, args, { cwd: root, stdio: "ignore" });
+    const exited = Promise.race([once(child, "exit"), once(child, "error")]);
+    try {
+      await expect.poll(() => answers("127.0.0.1", port), { message: `${command} answers`, timeout: 20_000 }).toBe(true);
+      if (process.platform !== "darwin") {
+        expect(await answers("127.0.0.2", port), `${command} answers past 127.0.0.1`).toBe(false);
+      }
+    } finally {
+      child.kill();
+      await exited;
+    }
+  }
 });

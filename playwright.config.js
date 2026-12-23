@@ -11,7 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 8732 when unset. Two suites on one machine need a pair each, because both
 // servers below are reused when something already listens on their port
 // (`tests/servers.js` says why that is silent).
-import { CONSUMER, CONSUMER_PORT, SITE, SITE_PORT } from "./tests/servers.js";
+import { CONSUMER, CONSUMER_PORT, HOST, SITE, SITE_PORT } from "./tests/servers.js";
 
 // ONE PART OF THE SUITE, when NOCTUA_SHARD names one, as `2/4`. CI's `browser`
 // job runs the suite in four parts, because a runner's two workers would take
@@ -84,7 +84,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `python3 -m http.server ${SITE_PORT} --directory docs-site/dist`,
+      command: `python3 -m http.server ${SITE_PORT} --bind ${HOST} --directory docs-site/dist`,
       url: `${SITE}/en/intro/`,
       reuseExistingServer: true,
       timeout: 30_000,
@@ -95,7 +95,7 @@ export default defineConfig({
     // which Chrome refuses — so the one thing the example exists to prove
     // could not be proved.
     {
-      command: `python3 -m http.server ${CONSUMER_PORT} --directory .`,
+      command: `python3 -m http.server ${CONSUMER_PORT} --bind ${HOST} --directory .`,
       url: `${CONSUMER}/examples/consumer-web/index.html`,
       reuseExistingServer: true,
       timeout: 30_000,

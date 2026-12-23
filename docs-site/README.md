@@ -108,8 +108,9 @@ before Playwright can say why. Run `pnpm install` first, and bundle the React
 example: without it the specs that hold React against Dioxus skip or fail for
 want of one of the two.
 
-It serves the site and the repository root on two ports of its own, which
-`NOCTUA_SITE_PORT` and `NOCTUA_CONSUMER_PORT` move (`tests/servers.js`). A
+It serves the site and the repository root at 127.0.0.1 alone, on two ports of
+its own, which `NOCTUA_SITE_PORT` and `NOCTUA_CONSUMER_PORT` move
+(`tests/servers.js`). A
 server already listening on one of them is used as it is, so a suite run beside
 another on the same machine needs a pair of its own (`AGENTS.md`, under
 Commands).
