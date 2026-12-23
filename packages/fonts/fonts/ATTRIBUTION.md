@@ -97,16 +97,16 @@ draws one of their letters ("The rest of group A", below).
 
 | File | Before | After | |
 |---|---|---|---|
-| `NotoSans.woff2` | 889,348 | 52,740 | 17× |
-| `NotoSans-Italic.woff2` | 1,018,016 | 58,656 | 17× |
-| `NotoSerif.woff2` | 796,044 | 52,828 | 15× |
-| `NotoSerif-Italic.woff2` | 1,041,492 | 68,960 | 15× |
-| `NotoSansDisplay.woff2` | 682,952 | 55,088 | 12× |
-| `NotoSansDisplay-Italic.woff2` | 750,132 | 59,460 | 13× |
-| `NoctuaIosevka-Regular.woff2` | 1,619,328 | 17,528 | 92× |
-| `NoctuaIosevka-Bold.woff2` | 1,631,952 | 17,528 | 93× |
-| `NoctuaIosevka-Italic.woff2` | 1,753,356 | 20,280 | 86× |
-| **total** | **10,182,620** | **403,068** | **25×** |
+| `NotoSans.woff2` | 889,348 | 58,852 | 15× |
+| `NotoSans-Italic.woff2` | 1,018,016 | 64,384 | 16× |
+| `NotoSerif.woff2` | 796,044 | 57,420 | 14× |
+| `NotoSerif-Italic.woff2` | 1,041,492 | 73,904 | 14× |
+| `NotoSansDisplay.woff2` | 682,952 | 60,788 | 11× |
+| `NotoSansDisplay-Italic.woff2` | 750,132 | 65,384 | 11× |
+| `NoctuaIosevka-Regular.woff2` | 1,619,328 | 20,436 | 79× |
+| `NoctuaIosevka-Bold.woff2` | 1,631,952 | 20,472 | 80× |
+| `NoctuaIosevka-Italic.woff2` | 1,753,356 | 23,340 | 75× |
+| **total** | **10,182,620** | **444,980** | **23×** |
 
 ### The `wdth` axis is pinned, and that is most of the saving
 
@@ -114,8 +114,8 @@ The six Noto files upstream are variable on **two** axes — `wght 100–900` an
 `wdth 62.5–100`. Nothing in this design system uses width variation, and an axis
 nobody uses is payload every visitor downloads and never sees.
 
-Pinning `wdth=100` before subsetting took `NotoSans` from 87.4 KB to 51.5 KB — a
-41% saving on the largest files in the payload, and the difference between the
+Pinning `wdth=100` before subsetting takes `NotoSans` from 95.4 KB to 57.5 KB — a
+40% saving on the largest files in the payload, and the difference between the
 default payload fitting its budget and not.
 
 The consequence travels into `spec/fonts.toml`: **no face in this repository
@@ -125,19 +125,19 @@ carries a `wdth` axis**, so none declares `font-stretch`. That is trap 2 of
 ### The default payload
 
 The faces preloaded at first paint have a budget of **200 KB**. The five marked `preload = true` in `spec/fonts.toml` come to
-**162.8 KB**, and a test asserts the budget so it cannot drift.
+**183.1 KB**, and a test asserts the budget so it cannot drift.
 
 | Preloaded | |
 |---|---|
-| `NotoSans.woff2` | 51.5 KB |
-| `NotoSans-Italic.woff2` | 57.3 KB |
-| `NoctuaIosevka-Regular.woff2` | 17.1 KB |
-| `NoctuaIosevka-Bold.woff2` | 17.1 KB |
-| `NoctuaIosevka-Italic.woff2` | 19.8 KB |
-| **total** | **162.8 KB** |
+| `NotoSans.woff2` | 57.5 KB |
+| `NotoSans-Italic.woff2` | 62.9 KB |
+| `NoctuaIosevka-Regular.woff2` | 20.0 KB |
+| `NoctuaIosevka-Bold.woff2` | 20.0 KB |
+| `NoctuaIosevka-Italic.woff2` | 22.8 KB |
+| **total** | **183.1 KB** |
 
 Serif and Display are **not** preloaded, deliberately. Including them would put
-the payload at 393.6 KB. Both fall back to a family that *is* preloaded and
+the payload at 434.6 KB. Both fall back to a family that *is* preloaded and
 whose metrics are close — Display's own stack names Noto Sans as its fallback —
 so their `font-display: swap` costs a small, local reflow rather than a
 page-wide one. That trade is the reason they carry `swap` and not `optional`:
@@ -159,7 +159,7 @@ committed checksum list (the README in its docs folder says how). Run from the
 set -e
 F=repos/noctua-fonts
 OUT=repos/noctua-design/assets/fonts
-R="U+0020-007E,U+00A0-00FF,U+0100-017F,U+2010-2027,U+2030-205E,U+2070-209F,U+20A0-20BF,U+2122,U+2190-2199,U+21D0-21D2,U+2206,U+2212,U+2248,U+2260,U+2264-2265,U+25A0,U+25CF,U+2713,U+2717,U+FEFF,U+FFFD"
+R="U+0020-007E,U+00A0-00FF,U+0100-017F,U+0300-0304,U+0306-030C,U+031B,U+0323,U+0326-0328,U+2010-2027,U+2030-205E,U+2070-209F,U+20A0-20BF,U+2122,U+2190-2199,U+21D0-21D2,U+2206,U+2212,U+2248,U+2260,U+2264-2265,U+25A0,U+25CF,U+2713,U+2717,U+FEFF,U+FFFD"
 FLAGS="--flavor=woff2 --unicodes=$R --layout-features=kern,ccmp,mark,mkmk --desubroutinize --no-hinting --drop-tables+=DSIG"
 
 # The six Noto faces: pin the unused wdth axis, then subset.
@@ -222,6 +222,7 @@ glyphs, so a recut with one is compared to these before it replaces them.
 | `U+0020-007E` | ASCII |
 | `U+00A0-00FF` | Latin-1 Supplement — accented names such as Viénot and Björn |
 | `U+0100-017F` | Latin Extended-A — Portuguese and the rest of European orthography |
+| `U+0300-0304`, `U+0306-030C`, `U+031B`, `U+0323`, `U+0326-0328` | the combining marks a decomposed letter of the three above, of Vietnamese or of Romanian is written with (below) |
 | `U+2010-2027` | dashes, quotes, ellipsis, dagger |
 | `U+2030-205E` | per mille, primes, guillemets, the fraction slash |
 | `U+2070-209F` | super- and subscripts |
@@ -231,6 +232,18 @@ glyphs, so a recut with one is compared to these before it replaces them.
 | `U+2206`, `U+2212`, `U+2248`, `U+2260`, `U+2264-2265` | the maths relations that appear in measured tables |
 | `U+25A0`, `U+25CF`, `U+2713`, `U+2717` | bullets and check marks |
 | `U+FEFF`, `U+FFFD` | the byte-order mark and the replacement character |
+
+**The marks are here because a mark is drawn with the face of the letter under
+it**, and under a decomposed Latin letter that is a default face. Text typed or
+stored decomposed is ordinary: a Vietnamese keyboard on Windows types each tone
+as a mark after its vowel, and a Mac writes a file name decomposed. Without the
+marks, the whole letter, the vowel with its tone, was drawn in the machine's
+face. The seventeen are every mark a letter of Latin-1, Latin Extended-A,
+Vietnamese or Romanian decomposes to, and no more: all of `U+0300-036F` would
+put the default payload at 227.4 KB, over its budget. Cut with them, each
+default face sets every character it set before as it did, glyph for glyph,
+advance for advance and pair for pair at every weight the type tokens name,
+which `tests/browser/latin-metrics.spec.js` holds to 0.4.3's numbers.
 
 **`spec/fonts.toml`'s `range.latin` must match this list.** A declared range
 wider than the subset promises glyphs the file does not have, and the browser
@@ -285,10 +298,14 @@ whatever the machine's fontconfig picks, beside the served Latin on one line.
 
 None is preloaded and every one is `swap`, as for the script faces below: a
 Latin page fetches none of them, and a page fetches only the alphabet and style
-it draws. No range meets `latin`; the three share the combining marks. The
-numero sign, `U+2116` (№), is in the Cyrillic range: Russian and Ukrainian
-number with it, and `latin` does not carry it, so a Latin page that draws one
-fetches the Cyrillic face of its style.
+it draws. No range meets `latin` but in the combining marks, which all four
+share: a mark is drawn in the face of the letter under it. The cost of sharing
+them is bytes, not looks: in Chromium a line with a combining mark fetches the
+Greek, Cyrillic and extended Latin faces of its style, as each range claims the
+mark, though only the face of the letter under it draws it (334,304 bytes for
+upright Noto Sans, once). The numero sign, `U+2116` (№), is in the Cyrillic
+range: Russian and Ukrainian number with it, and `latin` does not carry it, so
+a Latin page that draws one fetches the Cyrillic face of its style.
 
 | Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
 |---|---|---|---|

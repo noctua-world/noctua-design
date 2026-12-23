@@ -11,7 +11,7 @@
 //!
 //! # Why they are not inside `dist/`, and why there is more than one crate
 //!
-//! Measured, not preferred. The faces come to 19.4 MB and are already
+//! Measured, not preferred. The faces come to 19.5 MB and are already
 //! compressed, and crates.io refuses a package over 10 MB. The Simplified
 //! Chinese slices alone are 8.7 MB. So no one crate can hold them all, with
 //! `dist/` or without it, and the cut follows the one line `spec/fonts.toml`

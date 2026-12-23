@@ -141,12 +141,21 @@ test("every script has a face of its own", async ({ page }) => {
 // The stressed Cyrillic word is the trap inside the fix: a combining mark is
 // drawn with the face of the letter it sits on, so a Cyrillic face without the
 // marks sends the whole cluster to the machine's face (WebKitGTK alike).
+//
+// So is decomposed Latin, the same trap in the default faces: a Mac stores a
+// file name decomposed, and a Vietnamese keyboard on Windows types each tone
+// as a mark after its vowel. The letter under the mark is a default face's,
+// so `latin` carries the marks those letters take (`spec/fonts.toml`).
 const ALPHABETS = [
   ["greek", "Ελληνικά ἀρετή"],
   ["cyrillic", "Русский Ґґ Ӂ №"],
   ["stressed", "уда́р"],
   ["vietnamese", "Tiếng Việt ơư"],
   ["romanian", "Română șț"],
+  ["decomposed", "ac\u0327a\u0303o Bjo\u0308rn"],
+  ["vietnamese decomposed", "Tie\u0302\u0301ng Vie\u0323\u0302t ngu\u031Bo\u031B\u0300i"],
+  ["vietnamese as Windows types it", "Ti\u00EA\u0301ng Vi\u00EA\u0323t ng\u01B0\u01A1\u0300i"],
+  ["romanian decomposed", "Roma\u0302na\u0306 s\u0326t\u0326"],
 ];
 const ROLES = [
   ["sans", "var(--noctua-font-sans)", "normal", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
