@@ -155,6 +155,13 @@ it; a class, a style or another attribute inside it, and a font around it set
 anywhere but in the root's `style`, are measured where you change them between
 `releaseTables` and `enhanceTables`. A CSS `zoom` around it is not followed.
 
+An `OptionList` in `columns` with `fit` is drawn in the columns its room holds
+where a scrollbar takes room, whatever brought the scrollbar, in a box that
+scrolls it with `overflow: auto`. A box given `overflow: scroll` or a
+`scrollbar-gutter` that stays keeps it in the columns beside its scrollbar,
+and a box whose `overflow` alone you change, or a page whose height alone
+changes, is followed at the list's next change.
+
 ## With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.

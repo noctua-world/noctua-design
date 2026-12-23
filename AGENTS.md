@@ -1362,7 +1362,39 @@ a drawer and in the page, where scrollbars take no room, to 0.4.3's band and scr
 an attribute is one a page's policy may refuse, as Noctua's own window's `style-src 'self'` does, and a
 hold refused there held nothing. And the list is held, not its root, whose last child is the note: on a
 page with no reset its margins are the browser's, and a root held at a size stops them passing through
-its edge, which moved what follows by as much. **A width written where a size is heard is not heard on**: the column it writes from a
+its edge, which moved what follows by as much. **And a scrollbar a moment brought does not keep it in
+fewer columns**: where scrollbars take room and the room holds a column more without one, two layouts
+keep themselves, more columns with nothing to scroll and fewer beside the scrollbar they need, and an
+engine keeps the one it had, so a narrower window made wide again, a drawer given a smaller share and
+its own again, or shut and opened, left the leader menu in one column beside a scrollbar where two
+fitted with none: in a drawer in WebKitGTK 2.52.4 with overlay scrolling off at 96, 100, 120, 144 and
+168 dpi, and in Chromium 150 with its scrollbars drawn in a drawer given its share again and where
+the page scrolls the menu. So the list is counted against its room and the scrollbar together, read
+held at its size in the columns that holds, and where what the read saves is as much as the box has
+to scroll, laid out in them for one layout and given back its style in the same task: the box drops
+its scrollbar there, and the list stands in them in the room it leaves. Nothing is held past the
+task: a hold kept until the scrollbar went drew the list past its room for one to three frames while
+a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitGTK one option to a
+column. A list that would scroll in more columns too is read and not laid out: laid out there, it
+kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
+reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
+filled to a pixel of the window in one column. The box that scrolls the list is heard while the list
+stands beside its scrollbar that way, from the next frame, since a drawer given a larger share
+changes that box and not the list, and let go before the list is laid out in more, since heard
+through it, the box's new width was one WebKitGTK said it did not deliver; the page is not heard. A
+box's scrollbar is read off the whole pixels it says the room inside it in, half a pixel short: read
+in full, a box a fraction too narrow for two columns counted them, and its list was laid out in them
+again at every frame; the page's is its whole pixels. A box that keeps its scrollbar's room,
+`overflow: scroll` or a `scrollbar-gutter` that stays, is left alone: laid out in more columns there,
+the list scrolled nothing for the layout and the box took back a reader's place. Not heard: a box
+whose `overflow` alone changes and a page whose height alone changes, which are drawn in the columns
+their room holds at the next read. `option-list.spec.js` walks the menu in a drawer and in the page
+with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
+with borders among them, and asks that nothing is read again and again once the menu stands; and it
+holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band
+and script. WebKitGTK is measured by hand: the suite runs Chromium, which never frees the list while
+it hears the box, so letting the box go before the free is proven in WebKitGTK alone.
+**A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
 it stops hearing the list until the next frame, which tells the size then. Written a frame later

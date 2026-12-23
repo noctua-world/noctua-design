@@ -2439,8 +2439,8 @@ const WINDOW = `<main id="nd-probe-window" style="display: flex; flex-direction:
 </div>
 </main>`;
 
-/** The menu where the page scrolls it, under a box the page keeps above it. */
-const PAGE_SCROLLED = `<div id="nd-probe-above"></div>${LEADER}`;
+/** The menu where the page scrolls it, under a box the page keeps above it, in a box its note's margins stay inside. */
+const PAGE_SCROLLED = `<div id="nd-probe-above"></div><div id="nd-probe-page" style="display: flow-root">${LEADER}</div>`;
 
 /**
  * Opens a page that links the site's own sheets, holds `body` in the type
@@ -2518,6 +2518,11 @@ function walkWindow(page, kind) {
     const one = content.querySelector(".nd-option-list");
     const items = one.querySelector(".nd-option-list-items");
     const label = items.querySelector(".nd-option-item-label");
+    // Every read the script makes lays the list out on one line.
+    let measured = 0;
+    new MutationObserver((records) => {
+      measured += records.filter((record) => record.oldValue === null).length;
+    }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
     // The scrollbar this browser draws, read off a box of its own.
     const probe = document.createElement("div");
     probe.style.overflowY = "scroll";
@@ -2532,6 +2537,7 @@ function walkWindow(page, kind) {
     const wide = 2 * column + gap + bar / 2;
     frame.style.inlineSize = `${wide}px`;
     let scrolledTo = null;
+    let idle = 0;
     const read = (name) => {
       if (kind === "boxes") {
         const corner = frame.getBoundingClientRect();
@@ -2557,6 +2563,7 @@ function walkWindow(page, kind) {
         columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
         scrolledTo,
         top: content.scrollTop,
+        measured: idle,
       };
     };
     const out = [];
@@ -2564,6 +2571,10 @@ function walkWindow(page, kind) {
       scrolledTo = null;
       await change();
       await settle();
+      // And what it reads once nothing changes: ten frames more.
+      const from = measured;
+      await frames(10);
+      idle = measured - from;
       out.push(read(name));
     };
     // To the end of what the box scrolls, and a name written again as it
@@ -2602,7 +2613,24 @@ function walkWindow(page, kind) {
       await settle();
       frame.style.inlineSize = `${wide}px`;
     });
+    // A FRACTION TOO NARROW FOR TWO COLUMNS, NO SCROLLBAR OR ONE, by less
+    // than the box rounds the room inside it down by, so a scrollbar read in
+    // full would count a column more.
+    const two = 2 * column + gap;
+    const fraction = two - Math.floor(two);
+    const short = (Math.max(0, fraction - 0.5) + fraction / 2) / 2;
+    await step("a box a fraction too narrow for two columns, with no scrollbar or one", () => {
+      frame.style.inlineSize = `${two - short}px`;
+    });
+    // And a box whose borders are no scrollbar's.
+    await step("a box with borders, too narrow inside them for two columns, with no scrollbar or one", () => {
+      content.style.borderInline = "medium solid";
+      const { borderLeftWidth, borderRightWidth } = getComputedStyle(content);
+      frame.style.inlineSize = `${two + Number.parseFloat(borderLeftWidth) + Number.parseFloat(borderRightWidth) - 0.75}px`;
+    });
     await step("a box that always shows its scrollbar, scrolled to the end, a name written again", async () => {
+      content.style.borderInline = "";
+      frame.style.inlineSize = `${wide}px`;
       content.style.overflowY = "scroll";
       await settle();
       await atTheEnd();
@@ -2613,7 +2641,7 @@ function walkWindow(page, kind) {
       await settle();
       await atTheEnd();
     });
-    return { bar, out, errors: window.ndErrors };
+    return { bar, fraction, out, errors: window.ndErrors };
   }, kind);
 }
 
@@ -2626,6 +2654,10 @@ function walkWindow(page, kind) {
 async function walkPage(page, kind) {
   const { column, gap, bar, two } = await page.evaluate(() => {
     const items = document.querySelector(".nd-option-list-items");
+    window.ndMeasured = 0;
+    new MutationObserver((records) => {
+      window.ndMeasured += records.filter((record) => record.oldValue === null).length;
+    }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
     const style = getComputedStyle(items);
     const probe = document.createElement("div");
     probe.style.overflowY = "scroll";
@@ -2636,22 +2668,35 @@ async function walkPage(page, kind) {
       column: Number.parseFloat(style.columnWidth),
       gap: Number.parseFloat(style.columnGap) || 0,
       bar,
-      two: items.getBoundingClientRect().height,
+      two: document.getElementById("nd-probe-page").getBoundingClientRect().height,
     };
   });
   const height = 600;
-  // Above the menu, what leaves a few pixels to spare under two columns.
-  await page.evaluate((above) => {
-    document.getElementById("nd-probe-above").style.blockSize = `${above}px`;
-  }, Math.floor(height - two - 4));
+  // Above the menu, what leaves `spare` pixels under two columns.
+  const above = (spare) =>
+    page.evaluate((length) => {
+      document.getElementById("nd-probe-above").style.blockSize = `${length}px`;
+    }, height - two - spare);
+  await above(Math.ceil(two) - two + 4);
   const wide = Math.ceil(2 * column + gap + bar / 2);
   const out = [];
-  const step = async (name, width) => {
-    await page.setViewportSize({ width, height });
+  const step = async (name, ...widths) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+    }
     out.push(
       await page.evaluate(
         async ([name, kind]) => {
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          // And what it reads once nothing changes: ten frames more.
+          const from = window.ndMeasured;
+          await frames(10);
+          const measured = window.ndMeasured - from;
           const page = document.documentElement;
           const items = document.querySelector(".nd-option-list-items");
           if (kind === "boxes") {
@@ -2673,15 +2718,18 @@ async function walkPage(page, kind) {
             bar: innerWidth - page.clientWidth,
             scrolls: page.scrollHeight > page.clientHeight,
             columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            measured,
           };
         },
         [name, kind],
       ),
     );
   };
-  await step("as first drawn", wide);
+  await step("as the page first draws it", wide);
   await step("a narrower window", Math.round(column));
-  await step("a wider one again", wide);
+  await step("a wider window again", wide);
+  await above(1);
+  await step("a window two columns fill to a pixel of, made narrower and wide again", Math.round(column), wide);
   return { bar, out, errors: await page.evaluate(() => window.ndErrors) };
 }
 
@@ -2743,5 +2791,74 @@ test("where scrollbars take no room, a list in a drawer or the page is drawn and
     }
   } finally {
     await overlay.close();
+  }
+});
+
+test("in columns a list is drawn in the columns its room holds, and not kept in fewer by a scrollbar they bring", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A SCROLLBAR THAT TAKES ROOM CAN KEEP A LIST IN COLUMNS THAT NEED IT. In a
+  // box a scrollbar's width short of two columns more than one, the menu in
+  // two fits with no scrollbar and in one needs it: each layout keeps itself,
+  // and an engine keeps the one it had. A drawer given its share again or a
+  // page made narrower and wide again left the menu in the one column a
+  // smaller box had needed, beside the scrollbar it needed, where two fitted
+  // with none. So the menu is drawn in the columns its room holds with no
+  // scrollbar wherever they leave nothing to scroll, and a reader who scrolled
+  // stays where they scrolled to: where two columns would scroll too, and in
+  // a box that keeps its scrollbar's room whatever it holds. Two columns that
+  // fill a page to a pixel of its window are drawn. And once the menu stands,
+  // nothing reads it again and again: not where two columns would scroll, nor
+  // in a box a fraction too narrow for them, with borders or none. The runner
+  // hides every scrollbar, so this browser draws them, as a window does.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const scale of [1, 1.75]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, WINDOW);
+        const inWindow = await walkWindow(page, "facts");
+        const other = await context.newPage();
+        const thrownToo = await openBare(other, PAGE_SCROLLED);
+        const inPage = await walkPage(other, "facts");
+        expect([inWindow.bar, inPage.bar], `at ${scale}: this browser draws scrollbars that take room`).toEqual([
+          expect.any(Number),
+          expect.any(Number),
+        ]);
+        expect(Math.min(inWindow.bar, inPage.bar), `at ${scale}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect(inWindow.fraction, `at ${scale}: two columns end a fraction past a pixel, so the box a fraction narrower asks something`).toBeGreaterThan(1 / 16);
+        const fits = { columns: 2, bar: 0, scrolls: false };
+        for (const one of [...inWindow.out, ...inPage.out]) {
+          const what = `at ${scale}, ${one.name}`;
+          const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
+          expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
+          if (
+            one.name === "a smaller share, where it scrolls" ||
+            one.name === "a narrower window" ||
+            one.name === "a box a fraction too narrow for two columns, with no scrollbar or one" ||
+            one.name === "a box with borders, too narrow inside them for two columns, with no scrollbar or one"
+          ) {
+            expect({ columns: seen.columns, scrolls: seen.scrolls }, `${what}: one column, and it scrolls`).toEqual({ columns: 1, scrolls: true });
+          } else if (one.scrolledTo !== null && one.scrolledTo !== undefined) {
+            expect(one.scrolledTo, `${what}: the box had nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
+            expect({ columns: seen.columns, top: one.top }, `${what}: one column, and the reader where they scrolled to`).toEqual({
+              columns: 1,
+              top: one.scrolledTo,
+            });
+          } else {
+            expect(seen, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual(fits);
+          }
+        }
+        expect([...thrown, ...thrownToo, ...inWindow.errors, ...inPage.errors], `at ${scale}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
   }
 });

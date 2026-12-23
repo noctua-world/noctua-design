@@ -132,6 +132,13 @@
 // browser, and a root held at a size no longer lets them pass through its
 // edge, which moved what follows it by as much.
 //
+// AND A SCROLLBAR A MOMENT BROUGHT DOES NOT KEEP IT IN FEWER COLUMNS. Where
+// scrollbars take room, a list beside one in fewer columns than its room holds
+// without it, in which what scrolls it would have nothing to scroll, is laid
+// out in those columns for one layout, which drops the scrollbar, and given
+// back its style in the same task (`freeOfBar`). The box that scrolls it is
+// heard while the list stands beside its scrollbar that way.
+//
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
 // column written there makes it shorter in the same frame. An engine that
@@ -212,6 +219,9 @@ function buildList(root_) {
     fits: root_.dataset.ndFit === "true",
     resized: null,
     watched: null,
+    // The box that scrolls a list that fits, heard while the list stands
+    // beside its scrollbar in fewer columns than its room holds without it.
+    scroller: null,
   };
 
   // IT READS PRINTABLE KEYS, AND SAYS SO: `search.js` leaves `/` alone on
@@ -269,11 +279,12 @@ function buildList(root_) {
  * with its own `size` or `layout`. Told after layout, and only the root's own
  * attributes: the measure's attribute and the width it writes are this
  * file's, and are not heard, and the list stands back at its size before any
- * size is told. Where a size heard here is answered with a width, the list is
- * not heard again until the next frame (above), and not then if it was
- * released in between: heard again, a released list was kept by its observer
- * and had its column written back. `fit` is heard as well, so a list that
- * stops asking has its column taken off.
+ * size is told. Where a size heard here is answered with a width, or with a
+ * layout in more columns (`freeOfBar`), the list is not heard again until the
+ * next frame (above), and not then if it was released in between: heard
+ * again, a released list was kept by its observer and had its column written
+ * back. `fit` is heard as well, so a list that stops asking has its column
+ * taken off.
  *
  * A FACE THAT ARRIVES LATE draws every name at another width, and no box
  * changes size for it: a list is as wide as what holds it. Heard for each list
@@ -375,9 +386,134 @@ function measureColumns(state) {
   const width = laidOutWith(list, held(style), () => laidOut(style));
   if (!width) return false;
   const value = `${Math.ceil(width * 64) / 64}px`;
-  if (root_.style.getPropertyValue(COLUMN) === value) return false;
-  root_.style.setProperty(COLUMN, value);
+  const wrote = root_.style.getPropertyValue(COLUMN) !== value;
+  if (wrote) root_.style.setProperty(COLUMN, value);
+  return freeOfBar(state, style) || wrote;
+}
+
+/**
+ * Lays a list out, for one layout, in the columns its room holds with no
+ * scrollbar beside it, where the box that scrolls it shows one and those
+ * columns would leave that box nothing to scroll, so the box drops the
+ * scrollbar. Says whether it did.
+ *
+ * A SCROLLBAR THAT TAKES ROOM CAN KEEP A LIST IN COLUMNS THAT NEED IT. Where
+ * the room holds a column more without the scrollbar than beside it, two
+ * layouts keep themselves: more columns, shorter, and nothing to scroll; or
+ * fewer, taller, beside the scrollbar they need. An engine keeps the one it
+ * had, so a scrollbar brought for a moment, by a narrower window made wide
+ * again, a drawer given a smaller share and its own again or shut and opened,
+ * left the list in one column with names scrolled out of view, where two
+ * fitted with none: in a drawer in WebKitGTK 2.52.4 with overlay scrolling off
+ * at 96, 100, 120, 144 and 168 dots an inch, and in Chromium 150 with its
+ * scrollbars drawn in a drawer given its share again and where the page
+ * scrolls the list. So the list is counted against its room and the
+ * scrollbar together, read in the columns that holds, held at its size, and
+ * where what that read saves is as much as the box has to scroll, it is laid
+ * out in them for one layout: the box has nothing to scroll there and drops
+ * its scrollbar, and the list, given back its own style, is laid out in the
+ * room the scrollbar leaves, which holds them.
+ *
+ * READ, NOT LAID OUT, WHERE IT WOULD SCROLL STILL. Laid out in more columns
+ * that still scroll, a list kept its scrollbar, was laid out there again at
+ * every frame, and in WebKitGTK the box took back the place a reader had
+ * scrolled to. And read to the pixel the box says its heights in, with none
+ * to spare: a pixel more asked kept a page that two columns filled to a pixel
+ * of the window in one column.
+ *
+ * IN ONE LAYOUT, AND NOTHING LEFT WRITTEN. A list held in those columns
+ * until the scrollbar went was drawn past its room, under a scrollbar a drawer
+ * still sliding kept, for one to three frames in WebKitGTK; held at no size
+ * instead, it was drawn back at that size by WebKitGTK, one option to a
+ * column. Laid out in the columns and back within the task, it is never drawn
+ * otherwise than the engine lays it out, and there is nothing to let go.
+ *
+ * NOTHING ELSE MOVES. Where scrollbars take no room, where the box shows none
+ * or where the list is in as many columns either way, nothing more is read or
+ * laid out; where it would scroll in more columns too, it is read held at its
+ * size and no more; and the list is drawn as 0.4.3 drew it. A box that keeps
+ * its scrollbar's room whatever it holds, `overflow: scroll` or a
+ * `scrollbar-gutter` that stays, is left alone too: laid out in more columns,
+ * a list there scrolled nothing for the layout, and the box took back the
+ * place a reader had scrolled to.
+ */
+function freeOfBar(state, style) {
+  const { root: root_, list } = state;
+  const scroller = scrollerOf(root_);
+  const { overflowY, scrollbarGutter = "auto" } = getComputedStyle(scroller);
+  const bar = overflowY === "scroll" || scrollbarGutter !== "auto" ? 0 : barOf(scroller);
+  const column = Number.parseFloat(style.columnWidth);
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  const room = Number.parseFloat(style.width);
+  const count = (width) => Math.max(1, Math.floor((width + gap) / (column + gap)));
+  const more = count(room + bar);
+  const columns = { "column-count": String(more) };
+  const fewer = more > count(room);
+  const kept =
+    fewer &&
+    Number.parseFloat(style.blockSize) - laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)) <
+      scroller.scrollHeight - scroller.clientHeight;
+  // THE BOX THAT SCROLLS IT IS HEARD while the list stands beside its
+  // scrollbar in fewer columns than its room holds without it: a drawer given
+  // a larger share changes that box's height and not the list's size, and a
+  // list heard for its own size alone stayed in one column there. And let go
+  // before the list is laid out in more, which takes the scrollbar from it:
+  // heard, its new width was one an engine says it did not deliver.
+  hear(state, kept && scroller !== document.scrollingElement ? scroller : null);
+  if (kept || !fewer) return false;
+  laidOutWith(list, columns, () => scroller.clientWidth);
   return true;
+}
+
+/** How far down a list's options reach, as it is laid out now, in its own pixels. */
+function lowest(list, style) {
+  const box = list.getBoundingClientRect();
+  const scale = box.width / laidOut(style) || 1;
+  let bottom = 0;
+  for (const part of list.children) {
+    if (part.getClientRects().length > 0) bottom = Math.max(bottom, part.getBoundingClientRect().bottom - box.top);
+  }
+  return bottom / scale;
+}
+
+/**
+ * Hears `scroller` for `state`'s list, or nothing, from the next frame: a box
+ * first observed inside a delivery is told at once, at a depth above the
+ * list's, and an engine says that one was not delivered.
+ */
+function hear(state, scroller) {
+  if (state.scroller === scroller) return;
+  if (state.scroller) state.resized.unobserve(state.scroller);
+  state.scroller = scroller;
+  if (!scroller) return;
+  requestAnimationFrame(() => {
+    if (lists.get(state.root) === state && state.scroller === scroller) state.resized.observe(scroller);
+  });
+}
+
+/** The box whose scrolling a list's room is laid out in: the nearest that scrolls down, or the page. */
+function scrollerOf(element) {
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    if (box === document.body || box === document.documentElement) break;
+    const { overflowY } = getComputedStyle(box);
+    if (overflowY !== "visible" && overflowY !== "clip") return box;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/**
+ * The room a scrollbar beside what a box scrolls takes from it, none or less
+ * where scrollbars take none. The page's is in its whole pixels. A box says
+ * the room inside it in whole pixels, rounded, so its scrollbar is read half a
+ * pixel short: read in full, a box a fraction too narrow for a column more
+ * without its scrollbar counted one, and its list was laid out in it again at
+ * every frame.
+ */
+function barOf(box) {
+  if (box === document.scrollingElement) return innerWidth - document.documentElement.clientWidth;
+  const style = getComputedStyle(box);
+  const borders = (Number.parseFloat(style.borderLeftWidth) || 0) + (Number.parseFloat(style.borderRightWidth) || 0);
+  return box.getBoundingClientRect().width - borders - box.clientWidth - 0.5;
 }
 
 /**
