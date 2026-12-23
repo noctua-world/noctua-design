@@ -36,6 +36,7 @@ import { enhanceDateInputs, releaseDateInputs } from "../assets/date-input.js";
 import { enhanceChoices, releaseChoices } from "../assets/choice.js";
 import { enhanceSearches, releaseSearches } from "../assets/search.js";
 import { enhanceSeats, releaseSeats } from "../assets/seats.js";
+import { enhanceTitles, releaseTitles } from "../assets/titles.js";
 
 /// Everything this system ships, turned on.
 export function enhance(root = document) {
@@ -69,6 +70,7 @@ export function enhance(root = document) {
   enhanceChoices(root);
   enhanceSearches(root);
   enhanceSeats(root);
+  enhanceTitles(root);
 }
 
 /// And off again.
@@ -105,4 +107,5 @@ export function release(root = document) {
   releaseChoices(root);
   releaseSearches(root);
   releaseSeats(root);
+  releaseTitles(root);
 }

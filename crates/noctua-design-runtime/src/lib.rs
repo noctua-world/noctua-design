@@ -38,6 +38,7 @@
 //! | `choice.js` | `enhanceChoices()` — a switch turns on, an item in a group becomes the chosen one, and a `change` says so |
 //! | `search.js`, `search-match.js` | `enhanceSearches()` — the listbox, the hotkey, the recent queries, and the ranking behind them |
 //! | `seats.js` | `seatHover()`, `seatFocus()`, `seatPress()`, `seatDrag()`, `seatOption()` — a second seat's state, written as the attributes every state rule is twinned with |
+//! | `titles.js` | `enhanceTitles()` — under `data-nd-page-titles="none"`, no `title` that only repeats its control's `aria-label`, now or when one is written again |
 //!
 //! # Why a crate holds JavaScript
 //!
@@ -180,6 +181,10 @@ pub const SEATS_SOURCE: &str = "crates/noctua-design-runtime/src/seats.js";
 /// `date-input.js`, likewise — the three boxes, not the month behind them.
 pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input.js";
 
+/// `titles.js`, likewise — the platform's hint taken off a control whose name
+/// it repeats, where a page asks, and the rule that says which hint that is.
+pub const TITLES_SOURCE: &str = "crates/noctua-design-runtime/src/titles.js";
+
 /// Every file this crate carries, as `(path, contents)`.
 ///
 /// `include_str!` rather than a read at build time: a file renamed out from
@@ -187,7 +192,7 @@ pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input
 /// `xtask` that runs and writes an empty artifact. The paths above are what
 /// name it; these are what it says.
 #[must_use]
-pub fn sources() -> [(&'static str, &'static str); 35] {
+pub fn sources() -> [(&'static str, &'static str); 36] {
     [
         (ANCHOR_SOURCE, include_str!("anchor.js")),
         (COLOR_SOURCE, include_str!("color.js")),
@@ -224,6 +229,7 @@ pub fn sources() -> [(&'static str, &'static str); 35] {
         (SEARCH_SOURCE, include_str!("search.js")),
         (SEARCH_MATCH_SOURCE, include_str!("search-match.js")),
         (SEATS_SOURCE, include_str!("seats.js")),
+        (TITLES_SOURCE, include_str!("titles.js")),
     ]
 }
 

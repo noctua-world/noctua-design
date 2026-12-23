@@ -643,6 +643,7 @@ fn copy_runtime(root: &Path, out: &Path) -> Result<usize, String> {
         "search.js",
         "search-match.js",
         "seats.js",
+        "titles.js",
     ] {
         count += copy(
             &root.join("dist").join(file),

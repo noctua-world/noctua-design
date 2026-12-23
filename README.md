@@ -306,6 +306,73 @@ ask only where that is wanted. No box is wider or narrower at its least for
 the ask. An engine with no dictionary for the language draws them as a page
 that asks nothing.
 
+### A control's name, drawn by the platform
+
+A control that shows an icon and no words carries its name twice: in
+`aria-label`, which names it, and in `title`, which every engine draws under a
+resting pointer as a hint of its own, in the platform's face, size and theme
+rather than the page's. WebKitGTK draws it as a GTK window in the toolkit's
+face, at the same size whatever the page's zoom. Chromium and WebKitGTK also
+read such a `title` as the control's description, so a screen reader may hear
+the name twice. A page that names its controls elsewhere, as a window whose
+info line names what is under the pointer, asks for none, on an element around
+the components, and runs `dist/titles.js`:
+
+```html
+<html data-nd-page-titles="none">
+```
+
+```js
+import { enhanceTitles } from "/static/dist/titles.js";
+enhanceTitles();
+```
+
+Every element under the ask whose `title` is its own `aria-label`, word for
+word, loses the `title`, and loses it again whenever a script or a framework
+writes it back, the page's own elements as much as the components'. The name
+stays where it was, and the description that repeated it goes. Ask before
+`enhanceTitles()` runs: on a page that asks nothing it watches nothing, and
+every `title` stays as 0.4.3 wrote it. A `title` the page is served with is
+drawn until the module runs, and where no script runs it stays; the ask does
+not reach into a shadow root. `releaseTitles()` stops the watching and gives
+no `title` back.
+
+These are the `title`s the components write, the same in Dioxus and in React,
+and what the ask does with each:
+
+| Written by | On | It says | Under the ask |
+|---|---|---|---|
+| `Button { hide_label }`, and every icon-only button a component draws with it: `Tag`'s remove, `Prompt`'s send, `TableRow`'s select and expand, `ColorPicker`'s close and eyedropper | the button | its `label` | taken off |
+| `CodeBlock` | its wrap and copy controls | their names | taken off |
+| `Disclosure` with an `icon` | its summary | its `summary` | taken off |
+| `Carousel` | its rotation, previous and next controls | their names | taken off |
+| `NumberInput` | its two steps | their names | taken off |
+| `Input` | its clear and reveal controls | their names | taken off |
+| `Search` | its clear and close controls | their names | taken off |
+| `Select` | its clear control | its name | taken off |
+| `Table` | its search control, and that search's clear | their names | taken off |
+| `TagPicker` | its clear control | its name | taken off |
+| `dist/carousel.js` | each dot, and the rotation as it pauses and plays | their names | taken off |
+| `dist/info.js` | the close it draws | its name | taken off |
+| `dist/tag-picker.js` | each tag's remove | its name | taken off |
+| `dist/inputs.js` | the reveal, as it shows and hides the password, and each file's remove | their names | taken off |
+| `dist/color-picker.js` | each copy, remove and swatch | their names | taken off |
+| `dist/tree.js` | each toggle, as it opens and closes | its name | taken off |
+| `dist/table.js` | each column's resize | its name | taken off |
+| `Abbr` | the abbreviation | the caller's `title` | stays |
+| `Truncate` | the cut text | the caller's `title` | stays |
+| `dist/date-picker.js` | each marked or refused day | that day's words | stays |
+| an icon-only `Button` whose `label` is empty, as the templates of `TagPicker`, `FileInput` and `ColorPicker` hold | the button | nothing | stays |
+
+None of the last four repeats an `aria-label`, so nothing takes them off: a
+page that wants no platform hint at all leaves `Abbr`'s and `Truncate`'s
+`title` unset. An empty `title` says that no hint of an element around it
+reaches it, and taking it off would let one through. `none` is the one value
+offered. A value such as `design`, drawing this system's own bubble in place of
+each `title` taken off, is not: it would bring a wait, a held touch and a
+description to every icon-only control. Any other value is a page that asks
+nothing.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.

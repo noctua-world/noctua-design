@@ -106,6 +106,19 @@ never hyphenates. The engine then also hyphenates a word at the end of a line
 that it carries whole without the ask, so ask only where that is wanted. No box
 is wider or narrower at its least for it.
 
+**A page that names its controls elsewhere asks for no platform hint.** A
+control that shows an icon and no words writes its name into `title` as well as
+`aria-label`. Every engine draws a `title` under a resting pointer in the
+platform's own face and theme, and Chromium and WebKitGTK read it as the
+control's description. With `data-nd-page-titles="none"` on an element around
+the components and `enhanceTitles()` from `dist/titles.js` run once, after the
+ask, every element under it whose `title` is its own `aria-label` loses the
+`title`, now and whenever one is written again; the name stays. An `Abbr`'s and
+a `Truncate`'s `title`, and a marked or refused day's, say something else and
+stay. A page that asks nothing keeps every `title`, and nothing watches it.
+`none` is the one value offered. The repository's README lists every `title`
+the components write.
+
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `@noctua-world/design-fonts` is those files with their licences: copy its

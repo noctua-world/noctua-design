@@ -3661,6 +3661,123 @@ mod tests {
         }
     }
 
+    /// Every component whose markup writes a `title`, in either half, and every
+    /// behaviour that writes one, is in the list of them the repository's
+    /// README gives under "A control's name, drawn by the platform", where a
+    /// page that asks for no such `title` learns which it loses and which it
+    /// keeps. Both halves write the same ones. A `title` the list leaves out is
+    /// one a host finds drawn in the platform's face and never knew was there.
+    #[test]
+    fn every_title_the_components_write_is_in_the_readmes_list() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // A component, by its file's name, as the list names it.
+        let named = |path: &std::path::Path| -> String {
+            let stem = path.file_stem().and_then(|s| s.to_str()).expect("a name");
+            stem.split('_')
+                .map(|word| {
+                    let mut letters = word.chars();
+                    letters.next().map_or_else(String::new, |first| {
+                        first.to_uppercase().chain(letters).collect()
+                    })
+                })
+                .collect()
+        };
+        let read = |dir: &str, extension: &str| -> Vec<(std::path::PathBuf, String)> {
+            let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
+                .expect(dir)
+                .map(|entry| entry.expect("an entry").path())
+                .filter(|path| path.extension().is_some_and(|e| e == extension))
+                .collect();
+            files.sort();
+            files
+                .into_iter()
+                .map(|path| {
+                    let text = std::fs::read_to_string(&path).expect("readable");
+                    (path, text)
+                })
+                .collect()
+        };
+        // The code on a line, without what a comment says of it.
+        let code = |line: &str| -> String {
+            let line = line.trim_start();
+            if line.starts_with("//") || line.starts_with('*') || line.starts_with("/*") {
+                String::new()
+            } else {
+                line.to_owned()
+            }
+        };
+
+        // DIOXUS: an attribute `title:` or `"title":` in an element, and not
+        // the prop of that name a component declares.
+        let mut dioxus = std::collections::BTreeSet::new();
+        for (path, text) in read("crates/noctua-design/src/components", "rs") {
+            let writes = text.lines().map(code).any(|line| {
+                let value = line
+                    .strip_prefix("title:")
+                    .or_else(|| line.strip_prefix("\"title\":"));
+                value.is_some_and(|value| {
+                    let value = value.trim_start();
+                    !value.starts_with("Option<") && !value.starts_with("String")
+                })
+            });
+            if writes {
+                dioxus.insert(named(&path));
+            }
+        }
+        // REACT: a `title` key in the props it hands `h`, written out or short.
+        let mut react = std::collections::BTreeSet::new();
+        for (path, text) in read("packages/react/src/components", "js") {
+            let writes = text.lines().map(code).any(|line| {
+                !line.starts_with("export function")
+                    && (line.starts_with("title:")
+                        || line == "title,"
+                        || line.contains("props[\"title\"]"))
+            });
+            if writes {
+                react.insert(named(&path));
+            }
+        }
+        assert_eq!(
+            dioxus, react,
+            "the two halves write a `title` on different components"
+        );
+        assert!(
+            dioxus.len() > 10,
+            "the components that write a `title`: {dioxus:?}"
+        );
+        // THE BEHAVIOURS: a `title` set on an element, not the document's.
+        let mut scripts = std::collections::BTreeSet::new();
+        for (path, text) in read("crates/noctua-design-runtime/src", "js") {
+            let writes = text.lines().map(code).any(|line| {
+                line.contains("setAttribute(\"title\"")
+                    || (line.contains(".title = ") && !line.contains("document.title"))
+            });
+            if writes {
+                let file = path.file_name().and_then(|s| s.to_str()).expect("a name");
+                scripts.insert(format!("dist/{file}"));
+            }
+        }
+        assert!(
+            scripts.len() > 5,
+            "the behaviours that write a `title`: {scripts:?}"
+        );
+
+        let text = std::fs::read_to_string(root.join("README.md")).expect("readable");
+        let start = text
+            .find("### A control's name, drawn by the platform")
+            .expect("the README says which `title`s a page that asks loses");
+        let section = &text[start..];
+        let section = &section[..section[4..]
+            .find("\n#")
+            .map_or(section.len(), |end| end + 4)];
+        for name in dioxus.iter().chain(&scripts) {
+            assert!(
+                section.contains(&format!("`{name}`")),
+                "README.md does not say `{name}` writes a `title`"
+            );
+        }
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how

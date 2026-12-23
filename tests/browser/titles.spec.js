@@ -1,0 +1,218 @@
+// The platform's own hint on a control whose name it only repeats, and the
+// page that asks for none (`crates/noctua-design-runtime/src/titles.js`).
+//
+// WHAT IS BEING GUARDED. A control that shows an icon and no words writes its
+// name into `title` as well as `aria-label`, and every engine draws a `title`
+// as a hint of its own, in the platform's face and theme. A host that names its
+// controls elsewhere asks `data-nd-page-titles="none"` and runs
+// `enhanceTitles()`; then no such title is left, whatever writes one again, and
+// the name is where it was. A page that asks nothing keeps every title, as 0.4.3
+// wrote them, and nothing watches it.
+
+import { expect, test } from "@playwright/test";
+
+import { showParts, url } from "./pages.js";
+
+/**
+ * Every page whose components write a title that repeats their name, or one
+ * of another kind: each row of the README's list is on one of them.
+ */
+const SLUGS = [
+  "button/", "code-block/", "disclosure/", "carousel/", "number-input/", "input/", "search/",
+  "select/", "tables/", "tag/", "tag-picker/", "prompt/", "tree/", "info/", "color-picker/",
+  "date-picker/", "file-input/", "tooltip/", "drawer/", "footer/", "inline-text/", "truncate/",
+];
+
+/** The titles on the page, each as the element that carries it and what it says. */
+async function titles(page) {
+  return page.evaluate(() => {
+    window.__titled ??= new Map();
+    let next = window.__titled.size;
+    return [...document.querySelectorAll("[title]")].map((element) => {
+      if (!window.__titled.has(element)) window.__titled.set(element, next++);
+      return {
+        at: window.__titled.get(element),
+        title: element.getAttribute("title"),
+        label: element.getAttribute("aria-label"),
+      };
+    });
+  });
+}
+
+const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
+const repeats = (one) => one.label !== null && said(one.title) !== "" && said(one.title) === said(one.label);
+
+async function served(page, slug) {
+  await page.goto(url(slug));
+  await showParts(page);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Runs `enhanceTitles()`, after the ask where `ask` is set, and answers how
+ * many observers it made: none is what a page that asks nothing costs.
+ */
+async function enhance(page, ask) {
+  return page.evaluate(async (ask) => {
+    if (ask) document.documentElement.setAttribute("data-nd-page-titles", "none");
+    const { enhanceTitles } = await import("/assets/titles.js");
+    const Real = window.MutationObserver;
+    let made = 0;
+    window.MutationObserver = class extends Real {
+      constructor(callback) {
+        super(callback);
+        made += 1;
+      }
+    };
+    try {
+      enhanceTitles();
+    } finally {
+      window.MutationObserver = Real;
+    }
+    return made;
+  }, ask);
+}
+
+for (const slug of SLUGS) {
+  test(`${slug}: a page that asks nothing keeps every title, and nothing watches it`, async ({ page }) => {
+    await served(page, slug);
+    const before = await titles(page);
+    expect(before.filter(repeats).length, "a page with no title that repeats a name proves nothing").toBeGreaterThan(0);
+    expect(await enhance(page, false), "an observer on a page that asked nothing").toBe(0);
+    await page.evaluate(async () => {
+      // Written after, as a framework or a script here would.
+      const late = document.createElement("button");
+      late.id = "late";
+      late.setAttribute("aria-label", "Late");
+      late.setAttribute("title", "Late");
+      document.body.append(late);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(await titles(page), "a title went on a page that asked nothing").toEqual([
+      ...before,
+      { at: before.length, title: "Late", label: "Late" },
+    ]);
+  });
+
+  test(`${slug}: a page that asks for none keeps no title that repeats a name, in either implementation`, async ({ page }) => {
+    await served(page, slug);
+    const before = await titles(page);
+    expect(await enhance(page, true), "one observer, for the page that asked").toBe(1);
+    const after = await titles(page);
+    expect(after.filter(repeats), "a title that repeats its control's name").toEqual([]);
+    // EVERY OTHER TITLE STAYS: an `Abbr`'s expansion, a `Truncate`'s full text,
+    // a marked day's words, an empty one. They say what no name says.
+    expect(after).toEqual(before.filter((one) => !repeats(one)));
+    // And the names do not move.
+    const names = await page.evaluate(() => [...document.querySelectorAll("[aria-label]")].map((one) => one.getAttribute("aria-label")));
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).toEqual(expect.arrayContaining(before.filter(repeats).map((one) => one.label)));
+
+    // REACT DRAWS EVERY EXAMPLE AGAIN, writing each title anew.
+    await page.locator('[data-nd-action="impl"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-nd-showing="react"]').length > 0, null, {
+      timeout: 20000,
+    });
+    await page.waitForTimeout(200);
+    expect((await titles(page)).filter(repeats), "a title React wrote again").toEqual([]);
+
+    // AND A SCRIPT RENAMES A CONTROL, as a toggle's does.
+    const renamed = await page.evaluate(async () => {
+      const controls = [...document.querySelectorAll("main [aria-label]")].filter((one) => one.getAttribute("aria-label").trim()).slice(0, 3);
+      for (const control of controls) control.setAttribute("title", control.getAttribute("aria-label"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return controls.filter((control) => control.hasAttribute("title")).length;
+    });
+    expect(renamed, "a title written again after the ask").toBe(0);
+  });
+}
+
+test("the tree's toggle, renamed by its script, writes no title where a page asks for none", async ({ page }) => {
+  await served(page, "tree/");
+  await enhance(page, true);
+  const toggle = page.locator(".nd-example-stage .nd-tree-toggle[aria-label]").first();
+  const name = await toggle.getAttribute("aria-label");
+  await toggle.click();
+  await expect(toggle).not.toHaveAttribute("aria-label", name);
+  await expect(toggle).not.toHaveAttribute("title");
+});
+
+test("an empty title stays where a page asks for none, as React draws a template a script clones", async ({ page }) => {
+  // `Button { hide_label }` with an empty `label`, as `TagPicker`, `FileInput`
+  // and `ColorPicker` put in the template their scripts clone. React draws a
+  // template's children into the page, so there it is an element with an
+  // empty `title`: no hint, and none of an element around it either.
+  const empty = () => page.evaluate(() => document.querySelectorAll('[title=""]').length);
+  await served(page, "tag-picker/");
+  await page.locator('[data-nd-action="impl"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-nd-showing="react"]').length > 0, null, {
+    timeout: 20000,
+  });
+  await page.waitForTimeout(200);
+  const before = await empty();
+  expect(before, "no empty title on the page proves nothing").toBeGreaterThan(0);
+  await enhance(page, true);
+  expect(await empty(), "an empty title taken off").toBe(before);
+});
+
+test("released, the titles watch no more, and what was taken off stays off", async ({ page }) => {
+  await served(page, "button/");
+  await enhance(page, true);
+  const seen = await page.evaluate(async () => {
+    const { releaseTitles } = await import("/assets/titles.js");
+    const button = document.querySelector('.nd-example-stage button.nd-button[data-nd-hide-label="true"]');
+    const off = button.hasAttribute("title");
+    releaseTitles();
+    const after = button.hasAttribute("title");
+    button.setAttribute("title", button.getAttribute("aria-label"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { off, after, again: button.getAttribute("title") === button.getAttribute("aria-label") };
+  });
+  expect(seen).toEqual({ off: false, after: false, again: true });
+});
+
+/** The controls a screen reader is asked about, one of each kind the ask takes a title off. */
+const READ = [
+  ["button/", '.nd-example-stage button.nd-button[data-nd-hide-label="true"]'],
+  ["code-block/", ".nd-example-stage .nd-codeblock-control[data-nd-copy]"],
+  ["disclosure/", ".nd-example-stage summary.nd-disclosure-summary[aria-label]"],
+];
+
+for (const [slug, selector] of READ) {
+  test(`${slug}: the name is unchanged for a screen reader, and the description is no longer the name again`, async ({ page, context }) => {
+    // What Chromium's accessibility tree says of an icon-only control: before
+    // the ask its `title` is its description, the name a second time; after it
+    // there is no description, and the name is the same.
+    const read = async () => {
+      const cdp = await context.newCDPSession(page);
+      const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+      const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      expect(nodeId, `${selector} is on ${slug}`).toBeGreaterThan(0);
+      const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+      const ax = nodes.find((node) => !node.ignored);
+      await cdp.detach();
+      return { name: ax.name?.value, description: ax.description?.value ?? null };
+    };
+    await served(page, slug);
+    const asked = await read();
+    expect(asked.name, "an icon-only control with no name").toBeTruthy();
+    expect(asked.description, "0.4.3: the title is the description").toBe(asked.name);
+    await enhance(page, true);
+    expect(await read()).toEqual({ name: asked.name, description: null });
+  });
+}
+
+for (const locale of ["en", "pt-BR"]) {
+  test(`${locale}: the Button page tells the ask where a reader looks for why the hint is gone`, async ({ page }) => {
+    // Told only in the READMEs, an ask is on no page of the site and has no
+    // Portuguese, which is what `hyphens.spec.js` found of its own.
+    await page.goto(url("button/", locale));
+    await showParts(page);
+    const told = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      code: [...document.querySelectorAll("main .nd-message code")].map((code) => code.textContent.trim()),
+    }));
+    expect(told.lang).toBe(locale);
+    expect(told.code).toContain('data-nd-page-titles="none"');
+  });
+}

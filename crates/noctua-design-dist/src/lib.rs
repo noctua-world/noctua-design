@@ -204,6 +204,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!(concat!("../", "dist/", "seats.js")),
     ),
     (
+        "titles.js",
+        include_str!(concat!("../", "dist/", "titles.js")),
+    ),
+    (
         "palettes/ochre-balanced.json",
         include_str!(concat!("../", "dist/", "palettes/ochre-balanced.json")),
     ),

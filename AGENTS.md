@@ -413,6 +413,7 @@ of these carries measured rules, not description:
 | a menu | `crates/noctua-design-runtime/src/menu.js` |
 | a switch, a segmented choice — anything that answers a click by choosing | `crates/noctua-design-runtime/src/choice.js` |
 | a second seat's hover, focus, press or drag | `crates/noctua-design-runtime/src/seats.js` |
+| a `title` a control carries, and the page that asks for none | `crates/noctua-design-runtime/src/titles.js` |
 | how a list filtered by typing matches, ranks or marks | `crates/noctua-design-runtime/src/search-match.js`, and "The fuzzy matcher" below |
 | a list walked by the keyboard, its active option, or the control that drives one | `crates/noctua-design-runtime/src/option-list.js` |
 | the prompt, its block cursor, or anything drawn over a text control | `crates/noctua-design-runtime/src/prompt.js` |
@@ -2907,6 +2908,17 @@ beside `base.html`, and the gate would pass a package whose link a fresh checkou
 How browsers behave, each of which has cost real debugging time here, and none of which logs
 anything.
 
+- **A `title` is drawn by the platform, never by the page.** Every engine draws one under a
+  resting pointer as a hint of its own, in the toolkit's face and theme — WebKitGTK as a GTK window
+  in its own face, one size under any page zoom — and Chromium and WebKitGTK read a `title` beside
+  an `aria-label` as the description, so the name is said twice. Every icon-only control here
+  writes its name into both. A page that names its controls elsewhere asks
+  `data-nd-page-titles="none"` and runs `dist/titles.js`, which takes off, under the ask, every
+  `title` that is its element's own `aria-label`, and keeps it off as a framework or a script
+  writes it again; a `title` that says something else stays, and a page that asks nothing keeps
+  every one. The README lists every `title` the components write, and
+  `every_title_the_components_write_is_in_the_readmes_list` fails on one it leaves out;
+  `tests/browser/titles.spec.js` holds the ask.
 - **An unregistered custom property reads back as its own source text.**
   `getPropertyValue("--nd-pitch")` answers `var(--noctua-scene-tilt)`, a string a script cannot
   compute with. Declare an `@property` for every custom property a script and the stylesheet

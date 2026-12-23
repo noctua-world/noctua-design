@@ -17,6 +17,7 @@
 //! | `dist/footer-line.js` | `enhanceFooterLines()` — `data-nd-cut` on a `FooterLine` that holds more than it shows, and `data-nd-gives-way` on the part of it that gives way |
 //! | `dist/task-flow.js` | `enhanceTaskFlows()` — `nd-task-flow-draft`, `nd-task-flow-finish` and `nd-task-flow-go`, and the focus on a new task |
 //! | `dist/seats.js` | a host showing a second pointer or keyboard in the same window |
+//! | `dist/titles.js` | a host that names its controls elsewhere, and asks for no platform hint that repeats a name |
 //! | `dist/palettes/*.json` | the Noctua tab, one file per palette, fetched on demand |
 //! | `packages/tokens/color.js` + `.d.ts` | the JavaScript package, and the Node test that checks the arithmetic |
 //!
@@ -46,7 +47,7 @@ use noctua_design_runtime::{
     MESSAGES_SOURCE, OPTION_LIST_SOURCE, PANELS_SOURCE, PICKER_SOURCE, POPOVER_SOURCE,
     PROMPT_SOURCE, ROVING_SOURCE, SEARCH_MATCH_SOURCE, SEARCH_SOURCE, SEATS_SOURCE, SELECT_SOURCE,
     SPLIT_SOURCE, SUMMARY_SOURCE, TABLE_SOURCE, TABS_SOURCE, TAG_PICKER_SOURCE, TASK_FLOW_SOURCE,
-    TOAST_SOURCE, TOOLTIP_SOURCE, TREE_SOURCE, source,
+    TITLES_SOURCE, TOAST_SOURCE, TOOLTIP_SOURCE, TREE_SOURCE, source,
 };
 use noctua_design_spec::Vendor;
 use noctua_design_spec::vendor::VENDOR;
@@ -97,6 +98,7 @@ pub fn emit(vendor: &Vendor, theme: &noctua_design_spec::Theme) -> Vec<EmittedFi
         EmittedFile::new("dist/search.js", copied(SEARCH_SOURCE)),
         EmittedFile::new("dist/search-match.js", copied(SEARCH_MATCH_SOURCE)),
         EmittedFile::new("dist/seats.js", copied(SEATS_SOURCE)),
+        EmittedFile::new("dist/titles.js", copied(TITLES_SOURCE)),
         EmittedFile::new("packages/tokens/color.js", copied(COLOR_SOURCE)),
         EmittedFile::new("packages/tokens/color.d.ts", color_types()),
     ];
