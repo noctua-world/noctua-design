@@ -221,8 +221,7 @@ test("the bubble is anchored to its control and carries no shadow", async ({ pag
 
 /**
  * 0.4.3's `dist/tooltip.js`, copied byte for byte from the release: the file
- * `fix/table-fit` carried at 11fa1f24, which is 0.4.2's too. Its sha256 is
- * below, to be checked against the `v0.4.3` tag.
+ * the tag `v0.4.3` holds, which is 0.4.2's too, and whose sha256 is below.
  */
 const BYTES_043 = readFileSync(new URL("./tooltip-0.4.3.js", import.meta.url));
 const SHA256_043 = "362b16d363739e431e69a9dfdb342bda15e0e93657a4f56f0cc4027b4cb6d039";

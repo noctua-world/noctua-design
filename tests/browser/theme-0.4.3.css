@@ -1,9 +1,8 @@
 /* 0.4.3'S SCROLLBAR, KEPT TO HOLD A PAGE THAT ASKS NOTHING TO IT.
  *
  * The rules of 0.4.3's `dist/theme.css` that draw a scrollbar, every one of
- * them, copied byte for byte from that sheet as the branch 0.4.3 is cut from
- * has it (`fix/table-fit` at `11fa1f24`, lines 54 to 83), their own comment
- * included. `scrollbars.spec.js` asks that the sheet the site serves
+ * them, copied byte for byte from that sheet as the tag `v0.4.3` holds it
+ * (lines 54 to 83), their own comment included. `scrollbars.spec.js` asks that the sheet the site serves
  * still holds them as they are, and that a page that asks for no scrollbar is
  * drawn the same with every rule of the site's sheets that draws one taken
  * out and these put in their place. Never edit it: it is what 0.4.3 shipped,
