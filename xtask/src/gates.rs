@@ -3620,9 +3620,15 @@ mod tests {
     /// and the crate's. One that leaves an ask out leaves whoever reads it
     /// never knowing the ask is there, as the npm package's left out
     /// `data-nd-page-hyphens` while the other two told it.
+    ///
+    /// AND SO IS EACH ASK A PAGE MAKES OF ONE BOX OF ITS OWN, `data-nd-scrollbars`
+    /// on a scroller, and each value a sheet reads either ask with, as the
+    /// sheet writes it: `data-nd-scrollbars="drawn"` is the ask a page
+    /// writes, and a README that told the attribute and not the value would
+    /// leave a reader guessing it.
     #[test]
     fn every_ask_a_page_makes_is_told_in_each_readme_a_consumer_reads() {
-        const ASK: &str = "data-nd-page-";
+        const ASKS: [&str; 2] = ["data-nd-page-", "data-nd-scrollbars"];
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
         let mut asks = std::collections::BTreeSet::new();
         for entry in std::fs::read_dir(root.join("dist")).expect("dist") {
@@ -3634,18 +3640,36 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&path).expect("readable");
-            for (at, _) in text.match_indices(ASK) {
-                let name: String = text[at + ASK.len()..]
-                    .chars()
-                    .take_while(|c| c.is_ascii_lowercase() || *c == '-')
-                    .collect();
-                asks.insert(format!("{ASK}{name}"));
+            for ask in ASKS {
+                for (at, _) in text.match_indices(ask) {
+                    let rest = &text[at + ask.len()..];
+                    let name: String = rest
+                        .chars()
+                        .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                        .collect();
+                    asks.insert(format!("{ask}{name}"));
+                    // The value, where the sheet writes one: `="drawn"`.
+                    if let Some(value) = rest[name.len()..].strip_prefix("=\"") {
+                        let value: String = value
+                            .chars()
+                            .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                            .collect();
+                        asks.insert(format!("{ask}{name}=\"{value}\""));
+                    }
+                }
             }
         }
         assert!(
             asks.len() > 2,
             "the shipped sheets and behaviours read {asks:?}"
         );
+        for told in [
+            "data-nd-page-scrollbars=\"drawn\"",
+            "data-nd-scrollbars=\"drawn\"",
+            "data-nd-scrollbars=\"engine\"",
+        ] {
+            assert!(asks.contains(told), "the reading missed {told}: {asks:?}");
+        }
         for readme in [
             "README.md",
             "packages/dist/README.md",
@@ -4891,15 +4915,16 @@ mod tests {
     }
 
     /// The component sheet is the only shipped sheet with a state rule in it,
-    /// but for one the rule cannot reach.
+    /// but for two the rule cannot reach.
     ///
     /// [`seat_twin`] reads the component sources, and the other sheets in
-    /// `dist/` are written by emitters it never sees. One of them does hold a
-    /// state rule: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`.
-    /// That is a part the engine draws, with no element behind it to carry an
-    /// attribute, so no seat can be shown there and it is the named exception.
-    /// Anything else arriving in an emitted sheet would be a state no gate held
-    /// to the rule.
+    /// `dist/` are written by emitters it never sees. One of them does hold
+    /// state rules: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`,
+    /// and the same hover where a page or a box asks for the drawn bar and a
+    /// reader for more contrast. That is a part the engine draws, with no
+    /// element behind it to carry an attribute, so no seat can be shown there
+    /// and the two are the named exception. Anything else arriving in an
+    /// emitted sheet would be a state no gate held to the rule.
     #[test]
     fn no_other_shipped_sheet_holds_a_state_a_seat_could_reach() {
         fn sheets(directory: &Path, into: &mut Vec<PathBuf>) {
@@ -4934,7 +4959,14 @@ mod tests {
         }
         // The reading is live: the sheet that is all state rules shows them.
         assert!(components > 0, "no state rule read out of components.css");
-        assert_eq!(stated, ["::-webkit-scrollbar-thumb:hover"]);
+        assert_eq!(
+            stated,
+            [
+                "::-webkit-scrollbar-thumb:hover",
+                ":where([data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, \
+                 [data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-thumb:hover",
+            ]
+        );
     }
 
     /// A comment naming a gate must name one that exists.

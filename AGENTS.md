@@ -422,6 +422,7 @@ of these carries measured rules, not description:
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
+| a scroller's bar: the drawn bar a page or a box asks for | `crates/noctua-design-emit/src/appearance.rs` (`drawn`) |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -1113,7 +1114,8 @@ anything else is refused.
 
 **Two things are outside the rule, and they are the whole list.** The documentation site's own
 chrome in `docs-site/assets/shell.css` is not held to it. And `::-webkit-scrollbar-thumb:hover`
-in `dist/theme.css` has no twin, because a scrollbar thumb is a part the engine draws and no
+in `dist/theme.css` has no twin, nor does the same hover where a page or a box asks for the drawn
+bar and a reader for more contrast, because a scrollbar thumb is a part the engine draws and no
 element is there to carry an attribute; a test beside the gate fails on any other state rule in a
 shipped sheet that is not `components.css`.
 
@@ -2612,6 +2614,21 @@ both draw every part as without the ask, so nothing here shows where a word brea
 every other `Code` under the ask inherits the page's own `hyphens`, and that no part's least width
 moves. The ask is told in the three READMEs and, in both languages, in the docs of `Heading`'s
 `children`, `OptionItem`'s `label` and `Code`'s `children`.
+
+**A scroller's bar is the engine's unless a page or the box asks.** `dist/theme.css` gives every
+scroller the thin bar in the page's colours, as 0.4.3 did, and `scrollbars.spec.js` holds a page
+that asks nothing to 0.4.3's rules (`tests/browser/theme-0.4.3.css`). WebKitGTK draws that bar in
+the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it took 21, 17, 14
+and 12 of the page's pixels with overlay scrolling off, and its overlay thumb was 3 device pixels
+at all four. An engine draws `::-webkit-scrollbar` only where both standard properties are
+`auto`, so `data-nd-page-scrollbars="drawn"` on the root, or `data-nd-scrollbars="drawn"` on one
+scroller, sets exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar
+is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
+WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
+`data-nd-scrollbars="engine"` gives one box the thin bar back. Under forced colours the drawn
+thumb was the window's white on the window's white, a fill the system forces, so there the asks
+set `scrollbar-width: thin` and the engine draws its own bar. The asks are told in the three
+READMEs, which `gates.rs` holds for every ask and value the shipped sheets read.
 
 ## The documentation site
 

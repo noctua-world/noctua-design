@@ -128,6 +128,17 @@ stay. A page that asks nothing keeps every `title`, and nothing watches it.
 `title` off, asked or not, while its bubble draws the name, and gives it back
 on release. The repository's README lists every `title` the components write.
 
+**A scrollbar at one size at every zoom, where you ask.** WebKitGTK draws its
+own scrollbar in the screen's pixels and reads no `thin`, so where it zooms a
+page its bar is smaller against the text the larger the zoom: 12 of the page's
+pixels at 168 dots an inch where it is 21 at 96. With
+`data-nd-page-scrollbars="drawn"` on the root every scroller draws the theme's
+bar, `--noctua-space-2` wide in the page's pixels, in the page's ink, in
+Chromium and in WebKit; it takes its room where an overlay bar took none, so
+ask only where that is wanted. Firefox draws the thin bar. One scroller asks
+for itself and wins over the page: `data-nd-scrollbars="drawn"`, or
+`data-nd-scrollbars="engine"` for the thin bar.
+
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `noctua-design-fonts` is those files with their licences:

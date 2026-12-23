@@ -82,6 +82,62 @@
   background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);
 }
 
+/* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.
+ 
+   WebKitGTK draws its own scrollbar in the screen's pixels whatever it
+   zooms the page by, and reads no `thin`, so beside the page's text it is
+   smaller the larger the zoom. An engine draws the bar above, laid out in
+   the page's pixels, only where both standard properties are `auto`, and
+   that is all these asks set: on the root, `data-nd-page-scrollbars="drawn"`
+   for every scroller in the page, and on one scroller,
+   `data-nd-scrollbars="drawn"` for it alone. The bar takes its room
+   beside what it scrolls, as a bar that is not an overlay does. A box's
+   own ask wins over the page's: `engine` gives it the thin bar back. A
+   rule of the page's own for a scroller, and a component's that draws no
+   bar, a drawer's rail, weigh more and win. An engine that draws no such
+   bar keeps the thin one, as a page that asks nothing does. */
+@supports selector(::-webkit-scrollbar) {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  /* Where both bars are drawn, the corner between them is the box's own
+     ground, and not the white square an engine fills it with. */
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* A box that asks for the engine's bar has the thin one, under a page that
+   asks for the drawn one as under a page that asks nothing. */
+:where([data-nd-scrollbars="engine"]) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent)
+                   transparent;
+}
+
+/* MORE CONTRAST, WHERE A READER ASKS FOR IT: the drawn thumb in the muted
+   ink, and in the ink itself under a pointer. */
+@media (prefers-contrast: more) {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb {
+    background: var(--nc-color-fg-muted);
+  }
+
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:hover {
+    background: var(--nc-color-fg);
+  }
+}
+
+/* UNDER FORCED COLOURS the engine draws its own bar again, in the system's
+   colours: a thumb drawn here is a fill, which the system paints as the
+   window. */
+@media (forced-colors: active) {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
+    scrollbar-width: thin;
+  }
+}
+
 /* Glass. Dimensions only — the color is mixed at the point of use, where
    the palette is already correct. A pre-mixed surface declared here would
    freeze to the page's palette and a themed component would show the

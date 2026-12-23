@@ -389,6 +389,44 @@ each `title` taken off, is not: it would bring a wait, a held touch and a
 description to every icon-only control. Any other value is a page that asks
 nothing.
 
+### Scrollbars at one size at every zoom
+
+Every scroller draws the engine's own scrollbar, thin and in the page's
+colours, as it did in 0.4.3. WebKitGTK draws that bar in the screen's pixels
+and reads no `thin`, so where it zooms a page by the screen's resolution the
+bar is smaller against the text the larger the zoom: with overlay scrolling off
+it took 21, 17, 14 and 12 of the page's pixels at 96, 120, 144 and 168 dots an
+inch, and with it on its thumb was 3, 2.4, 2 and 1.7 of them wide. Nothing a
+stylesheet says to that bar changes it. A page that wants one bar at every
+zoom asks, on its root:
+
+```html
+<html data-nd-page-scrollbars="drawn">
+```
+
+Every scroller in it then draws the bar the theme draws, `--noctua-space-2`
+wide in the page's pixels: 8 at every scale in Chromium, and 8, 7, 8 and 7 in
+WebKitGTK at those four resolutions, which rounds a bar to its own pixels. It
+is always there and takes its room beside what it scrolls, where an overlay
+bar took none, so a box that fitted its content beside an overlay bar may
+scroll beside this one: ask only where that is wanted. Its thumb is the page's
+ink, mixed as the thin one's is, so a page whose tokens make it red has red
+bars; under more contrast it is the muted ink, and under forced colours the
+engine draws its own bar again, in the system's colours. A component that
+draws no bar, a drawer's rail, draws none under the ask, and a page's own rule
+for a scroller still wins over it. An engine with no `::-webkit-scrollbar`,
+Firefox, draws the thin bar as a page that asks nothing.
+
+One scroller asks for itself, and its ask wins over the page's:
+`data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing, and
+`data-nd-scrollbars="engine"` for the thin one under a page that asks for the
+drawn one.
+
+WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
+the same rules draws the drawn bar where both standard properties are `auto`;
+on a Mac whose own bars are overlays it then takes room where they took none.
+Neither was measured here.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.

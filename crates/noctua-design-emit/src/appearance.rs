@@ -216,6 +216,78 @@ fn scrollbars(out: &mut String, prefix: &str) {
         }}\n"
     )
     .expect("write");
+    drawn(out);
+}
+
+/// The scrollbar drawn here, where a page or a box asks for it.
+///
+/// `WebKitGTK` draws its own bar in the screen's pixels whatever it zooms the
+/// page by, and reads no `thin`, so beside the page's text it is smaller the
+/// larger the zoom. The bar the rules above describe is laid out in the page's
+/// pixels, and an engine draws it only where both standard properties are
+/// `auto`: that is what the asks below set, and all they set. Nothing changes
+/// for a page that asks nothing.
+fn drawn(out: &mut String) {
+    const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"]";
+    writeln!(
+        out,
+        "/* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.\n\
+        \x20\n\
+        \x20  WebKitGTK draws its own scrollbar in the screen's pixels whatever it\n\
+        \x20  zooms the page by, and reads no `thin`, so beside the page's text it is\n\
+        \x20  smaller the larger the zoom. An engine draws the bar above, laid out in\n\
+        \x20  the page's pixels, only where both standard properties are `auto`, and\n\
+        \x20  that is all these asks set: on the root, `data-nd-page-scrollbars=\"drawn\"`\n\
+        \x20  for every scroller in the page, and on one scroller,\n\
+        \x20  `data-nd-scrollbars=\"drawn\"` for it alone. The bar takes its room\n\
+        \x20  beside what it scrolls, as a bar that is not an overlay does. A box's\n\
+        \x20  own ask wins over the page's: `engine` gives it the thin bar back. A\n\
+        \x20  rule of the page's own for a scroller, and a component's that draws no\n\
+        \x20  bar, a drawer's rail, weigh more and win. An engine that draws no such\n\
+        \x20  bar keeps the thin one, as a page that asks nothing does. */\n\
+        @supports selector(::-webkit-scrollbar) {{\n\
+        \x20 :where({DRAWN}) {{\n\
+        \x20   scrollbar-width: auto;\n\
+        \x20   scrollbar-color: auto;\n\
+        \x20 }}\n\
+        \n\
+        \x20 /* Where both bars are drawn, the corner between them is the box's own\n\
+        \x20    ground, and not the white square an engine fills it with. */\n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-corner {{\n\
+        \x20   background: transparent;\n\
+        \x20 }}\n\
+        }}\n\
+        \n\
+        /* A box that asks for the engine's bar has the thin one, under a page that\n\
+        \x20  asks for the drawn one as under a page that asks nothing. */\n\
+        :where([data-nd-scrollbars=\"engine\"]) {{\n\
+        \x20 scrollbar-width: thin;\n\
+        \x20 scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent)\n\
+        \x20                  transparent;\n\
+        }}\n\
+        \n\
+        /* MORE CONTRAST, WHERE A READER ASKS FOR IT: the drawn thumb in the muted\n\
+        \x20  ink, and in the ink itself under a pointer. */\n\
+        @media (prefers-contrast: more) {{\n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb {{\n\
+        \x20   background: var(--nc-color-fg-muted);\n\
+        \x20 }}\n\
+        \n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:hover {{\n\
+        \x20   background: var(--nc-color-fg);\n\
+        \x20 }}\n\
+        }}\n\
+        \n\
+        /* UNDER FORCED COLOURS the engine draws its own bar again, in the system's\n\
+        \x20  colours: a thumb drawn here is a fill, which the system paints as the\n\
+        \x20  window. */\n\
+        @media (forced-colors: active) {{\n\
+        \x20 :where({DRAWN}) {{\n\
+        \x20   scrollbar-width: thin;\n\
+        \x20 }}\n\
+        }}\n"
+    )
+    .expect("write");
 }
 
 /// The frosted surface, as dimensions only.
