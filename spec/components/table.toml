@@ -348,7 +348,7 @@ attribute = "data-nd-fit"
 # scrollbar down beside it, the table's last column and row under them, while
 # it stays a table: 22 pixels at a zoom of 1 and 13 at 1.75 for the docs
 # example. AGENTS.md, Tables, has the measurements.
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room, and as many more as a turn back to a table that its own drawing undid showed it brings. Absent with no script, where `fit` is `auto`."
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more, or what its drawing takes, where they take room. Absent with no script."
 
 [state.interactive]
 attribute = "data-nd-interactive"

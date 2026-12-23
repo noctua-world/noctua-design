@@ -1613,7 +1613,7 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
       holder.style.setProperty("block-size", `${innerHeight}px`);
       const spacer = document.createElement("div");
-      spacer.style.setProperty("block-size", "100px");
+      spacer.style.setProperty("block-size", "100px"); // allow-literal: a page's own spacer above the panel, not a step of the scale
       const panel = document.createElement("div");
       panel.style.setProperty("overflow-y", "auto");
       panel.append(frame);
@@ -1997,7 +1997,7 @@ test("many tables a change reaches are laid out at their least together, then ju
     };
     const first = await watched(() => enhanceTables(wrap));
     const turned = await watched(() => {
-      wrap.style.inlineSize = "320px";
+      wrap.style.inlineSize = "320px"; // allow-literal: a box width this test asks for, not a step of the scale
     });
     await watched(() => {
       wrap.style.inlineSize = "";
