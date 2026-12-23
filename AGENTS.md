@@ -2183,8 +2183,22 @@ since Chromium 150 writes a computed length to six figures; and WebKitGTK at a z
 width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
 the least may stack (one as wide as the least did, at 1.75). What the judgement cannot see is the
 engine's: at a few widths WebKitGTK 2.52.4 draws a table's last column a layout unit past a table
-exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, and the
-box scrolls a pixel sideways, as the same table under `auto` does at the same widths. **The least
+exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, as the
+same table under `auto` does at the same widths. Where scrollbars take no room, WebKitGTK's
+default, the box scrolls a pixel sideways. **Where they take room it scrolls a scrollbar and a
+pixel**, with overlay scrolling off: where the box ends just under a half pixel and the column
+just past it, the two round a pixel apart, that pixel brings a scrollbar along the box's foot and
+that one a scrollbar down beside it, and the table is not laid out again in what they leave. The
+docs example in a box of 607.47 at a zoom of 1 (its least 544.34) scrolls 22 pixels sideways and
+21 down, its last column and its last row under the scrollbars until a reader scrolls them, and
+stays a table, since its room still holds its least; at 1.75, the zoom said (540.49), 13 and 12 in
+a box of 598.55. Swept at boxes 45/64 of a pixel apart from the least to 90 past it, up to four
+of the 125 or so widths at which each docs table was judged a table did so at a zoom of 1 and up
+to seven at 1.75 (none of the one under a `height`, whose box scrolls down already), and `auto`
+at as many or more; none on the device-pixel grid, and none in Chromium 150 with its scrollbars
+drawn. It is said rather than mended: clipping such a box would have to tell the
+engine's pixel from a column a reader widened past the box, which must scroll, and the suite runs
+Chromium, which does not draw it. **The least
 is laid out only when what sets it changes**: at
 enhancement, as rows, words or `hidden` change inside it (a `MutationObserver`), and as a fold in a cell opens or closes: a `Disclosure` is `<details>`, whose
 `open` is all a reader's click changes, and not heard, a table judged a table scrolled sideways once

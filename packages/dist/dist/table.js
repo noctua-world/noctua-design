@@ -1566,6 +1566,13 @@ function measure(state) {
       : `${scroll.scrollWidth}x${scroll.clientWidth}x${scroll.scrollHeight}x${scroll.clientHeight}`;
   if (state.measured === seen) return;
   state.measured = seen;
+  // A `FIT` TABLE JUDGED TO FIT MAY STILL SCROLL HERE, AND IT IS THE ENGINE'S.
+  // At a few widths WebKitGTK 2.52.4 draws its last column a layout unit past
+  // its box, as it draws `auto`'s: a pixel sideways where scrollbars take no
+  // room, and with overlay scrolling off a scrollbar and a pixel, with a
+  // scrollbar down beside it, as its room still holds its least (AGENTS.md,
+  // Tables). It is a stop then, as any box that scrolls is. Clipped, a column
+  // a reader widened past the box could not be scrolled to.
   const wide = scroll.scrollWidth > scroll.clientWidth + 1;
   // A `fit` box that scrolls down, under a `height`, is a way in as well: it
   // is a stop while it scrolls either way, and only then.

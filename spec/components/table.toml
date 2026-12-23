@@ -322,6 +322,15 @@ attribute = "data-nd-fit"
 # scrollbars, so there is no band there. The box is the box less any padding
 # and borders a page gives it, which its room leaves out as well: held to the
 # box with them in it, a stacked table turned on every frame.
+#
+# WHAT IT CANNOT SEE IS THE ENGINE'S. At a few box widths off the device-pixel
+# grid WebKitGTK 2.52.4 draws a table judged to fit, as one under `auto` at the
+# same widths, with its last column a layout unit past its box. Where
+# scrollbars take no room, its default, the box scrolls a pixel sideways. With
+# overlay scrolling off it scrolls a scrollbar and a pixel and shows a
+# scrollbar down beside it, the table's last column and row under them, while
+# it stays a table: 22 pixels at a zoom of 1 and 13 at 1.75 for the docs
+# example. AGENTS.md, Tables, has the measurements.
 doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
