@@ -7361,10 +7361,16 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 /* `fit` IS A TABLE WHILE ITS COLUMNS FIT THE BOX AT THEIR LEAST, AND STACKED
  * WHILE THEY DO NOT. `dist/table.js` lays the table out at its least,
  * `inline-size: min-content`, with its words whole, and writes `data-nd-fit`:
- * `table` while that fits the box, `stack` while it does not. It measures again
- * as the box changes width, as fonts load or the font it inherits changes, and
- * as rows come, go or change, and never on a draw that changes none of them. With no script, and before it
- * runs, `fit` is `auto`: the rules above, at the same weight.
+ * `table` while that fits the box, `stack` while it does not. It judges the
+ * table again as the box changes width, and lays it out at its least again
+ * only as what sets the least changes: rows and words that come, go or
+ * change, what is `hidden`, a fold that opens or closes, a face that loads,
+ * the window's zoom, and the zoom or the text size the page's root says
+ * (`data-nd-page-zoom`, its `style`). A font, a said zoom, a class or a style
+ * changed anywhere else is measured where the page changes it between
+ * `releaseTables` and `enhanceTables`, and a CSS `zoom` around the table is
+ * not followed, as AGENTS.md says under "Tables". With no script, and before
+ * it runs, `fit` is `auto`: the rules above, at the same weight.
  *
  * WHOLE WORDS WHILE IT IS A TABLE. A column's heading wraps at its words
  * rather than keeping to one line, so a table stacks for a word that does not
