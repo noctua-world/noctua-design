@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { released, servedAndReleased } from "./bands.js";
 import { TOLD } from "./faces.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
@@ -2318,4 +2319,429 @@ test("with the script blocked a list in columns has columns at the floor, as man
     if (one.holds > 1) expect(one.columns, `${one.name}: a list that holds ${one.holds} columns draws one`).toBeGreaterThan(1);
   }
   await context.close();
+});
+
+test("in columns a measure reaches nothing that scrolls the list, down or across", async ({ page }) => {
+  // THE READ STAYS IN THE LIST'S OWN BOX. A list that fits is read as one
+  // column as wide as its widest name, and one column is taller than two: held
+  // at its least alone, it grew for the read, the box that scrolled it had
+  // more to scroll, and where scrollbars take room that box drew one, the
+  // list was laid out again beside it, and a column fewer fitted. In WebKitGTK
+  // 2.52.4 at a zoom of 1.04 a leader menu of seven in a drawer 166 pixels
+  // tall was drawn in one column 280 tall beside a scrollbar of 20, where two
+  // columns 160 tall fitted with none. A name wider than the room did the same
+  // across. So through every read the box that scrolls the list is as tall and
+  // as wide to scroll as it was drawn: with room for two columns, and with less
+  // room than the widest name.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const root = list(page, "leader");
+  await root.evaluate((one, entries) => {
+    one.dataset.ndSize = "medium";
+    const items = one.querySelector(".nd-option-list-items");
+    const model = items.querySelector(".nd-option-item");
+    items.replaceChildren(
+      ...entries.map(([key, name], at) => {
+        const item = model.cloneNode(true);
+        item.removeAttribute("id");
+        item.removeAttribute("data-nd-active");
+        item.dataset.ndValue = `entry-${at}`;
+        item.querySelector(".nd-option-item-shortcut").textContent = key;
+        item.querySelector(".nd-option-item-label").textContent = name;
+        return item;
+      }),
+    );
+    const holder = document.createElement("div");
+    holder.style.overflowY = "auto";
+    one.before(holder);
+    holder.append(one);
+  }, MENU.en);
+  await page.evaluate(() => document.fonts.ready);
+  const reads = await root.evaluate(async (one) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const holder = one.parentElement;
+    const items = one.querySelector(".nd-option-list-items");
+    const label = items.querySelector(".nd-option-item-label");
+    await frames();
+    const style = getComputedStyle(items);
+    const column = Number.parseFloat(style.columnWidth);
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    const scrolls = () => ({ down: holder.scrollHeight, across: holder.scrollWidth });
+    const seen = [];
+    let where = "";
+    let drawn = null;
+    const set = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+      set.call(this, name, value);
+      if (name === "data-nd-measuring" && this === items && where) seen.push({ where, drawn, read: scrolls() });
+    };
+    try {
+      for (const [name, inline] of [
+        // A gap over two columns, so the room holds two at any rounding.
+        ["room for two columns", 2 * (column + gap)],
+        ["less room than its widest name", column * 0.75],
+      ]) {
+        holder.style.inlineSize = `${inline}px`;
+        holder.style.blockSize = "";
+        await frames();
+        // Shorter than one column and no shorter than the list is drawn.
+        holder.style.blockSize = `${one.getBoundingClientRect().height * 1.25}px`;
+        await frames();
+        drawn = scrolls();
+        // A name written again as it was, as a framework writes it, is heard
+        // and measured.
+        where = name;
+        label.textContent = `${label.textContent}`;
+        await frames();
+        where = "";
+      }
+    } finally {
+      Element.prototype.setAttribute = set;
+    }
+    return seen;
+  });
+  for (const name of ["room for two columns", "less room than its widest name"]) {
+    const these = reads.filter((one) => one.where === name);
+    expect(these.length, `${name}: the list is measured`).toBeGreaterThan(0);
+    for (const one of these) expect(one.read, `${name}: what scrolls the list, through the read`).toEqual(one.drawn);
+  }
+});
+
+/** 0.4.3's `dist/option-list.js`, copied byte for byte from the release. */
+const SCRIPT_043 = readFileSync(new URL("./option-list-0.4.3.js", import.meta.url), "utf8");
+
+/** 0.4.3's option-list band (`tests/browser/option-list-0.4.3.css`). */
+const V043 = released("option-list-0.4.3.css");
+
+/** Where a page of the site's own sheets, a list and nothing else is served. */
+const BARE = "/nd-probe-bare.html";
+
+/** The leader menu, in columns and asking to fit, as an interface writes it. */
+const LEADER = `<div class="nd-option-list" data-nd-option-list="probe" data-nd-layout="columns" data-nd-size="medium" data-nd-fit="true" data-nd-ring="over">
+<ul class="nd-option-list-items" id="nd-probe" role="listbox" aria-label="Leader" tabindex="0">${MENU.en
+  .map(
+    ([key, name], at) =>
+      `<li class="nd-option-item" role="option" data-nd-value="entry-${at}"><span class="nd-option-item-shortcut">${key}</span><span class="nd-option-item-text"><span class="nd-match-text nd-option-item-label">${name}</span></span></li>`,
+  )
+  .join("")}</ul>
+<p class="nd-option-list-note" role="status"></p>
+</div>`;
+
+/**
+ * A window as an application lays one out: a flex column, the work, and
+ * under it a drawer whose share is a ceiling, its content the box that
+ * scrolls the menu, as Noctua's own window holds its leader menu.
+ */
+const WINDOW = `<main id="nd-probe-window" style="display: flex; flex-direction: column; block-size: 100vh">
+<div style="flex: 1 1 0; overflow: hidden"></div>
+<div class="nd-drawer" role="region" aria-label="Probe" data-nd-drawer="probe" data-nd-side="bottom" data-nd-collapsed="false" data-nd-share="33" data-nd-ceiling="true">
+<div class="nd-drawer-panel"><div id="nd-probe-content">${LEADER}</div></div>
+</div>
+</main>`;
+
+/** The menu where the page scrolls it, under a box the page keeps above it. */
+const PAGE_SCROLLED = `<div id="nd-probe-above"></div>${LEADER}`;
+
+/**
+ * Opens a page that links the site's own sheets, holds `body` in the type
+ * Noctua's own window gives its body and enhances its lists, with 0.4.3's option-list band and script in place of this release's
+ * where `as043`, its faces waited for and drawn when they come, and every
+ * error the window says kept in `ndErrors`.
+ */
+async function openBare(page, body, as043 = false) {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route("**/fonts.css", async (route) => {
+    const response = await route.fetch();
+    const sheet = await response.text();
+    await route.fulfill({ response, body: sheet.replaceAll("font-display: optional", "font-display: block") });
+  });
+  if (as043) {
+    const { released: asIn043 } = servedAndReleased(V043);
+    await page.route(
+      (at) => at.pathname === "/components.css",
+      (route) => route.fulfill({ status: 200, contentType: "text/css", body: asIn043 }),
+    );
+    await page.route(
+      (at) => at.pathname === "/assets/option-list.js",
+      (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT_043 }),
+    );
+  }
+  await page.goto(url(PAGE.optionList, "en"));
+  const { root, head } = await page.evaluate(() => ({
+    root: [...document.documentElement.attributes]
+      .filter((one) => one.name === "lang" || one.name === "dir" || one.name.startsWith("data-"))
+      .map((one) => ` ${one.name}="${one.value}"`)
+      .join(""),
+    head: [...document.querySelectorAll('link[rel="stylesheet"]')]
+      .map((one) => new URL(one.href).pathname)
+      .filter((path) => path !== "/assets/shell.css")
+      .map((path) => `<link rel="stylesheet" href="${path}">`)
+      .join(""),
+  }));
+  await page.route(
+    (at) => at.pathname === BARE,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        body: `<!DOCTYPE html><html${root}><head><meta charset="utf-8">${head}</head><body style="margin: 0; font-family: var(--noctua-font-ui); font-size: var(--noctua-size-body); line-height: var(--noctua-leading-body)">${body}<script>window.ndErrors = []; addEventListener("error", (event) => window.ndErrors.push(String(event.message)));</script><script type="module">const { enhanceOptionLists } = await import("/assets/option-list.js"); enhanceOptionLists(); window.ndEnhanced = true;</script></body></html>`,
+      }),
+  );
+  await page.goto(BARE);
+  await page.waitForFunction(() => window.ndEnhanced === true);
+  await page.evaluate(() => document.fonts.ready);
+  return errors;
+}
+
+/**
+ * Walks `WINDOW` through what may bring a scrollbar for a moment, as wide as
+ * two columns, a gap and half the scrollbar the browser draws, and reads it
+ * after each step as `kind` says: `facts`, what a reader sees of the menu, or
+ * `boxes`, every box and attribute of every part and where its box scrolls.
+ */
+function walkWindow(page, kind) {
+  return page.evaluate(async (kind) => {
+    const frames = (count = 2) =>
+      new Promise((done) => {
+        const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+        next(count);
+      });
+    const settle = async () => {
+      await frames();
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+      await frames(4);
+    };
+    const frame = document.getElementById("nd-probe-window");
+    const drawer = frame.querySelector(".nd-drawer");
+    const content = document.getElementById("nd-probe-content");
+    const one = content.querySelector(".nd-option-list");
+    const items = one.querySelector(".nd-option-list-items");
+    const label = items.querySelector(".nd-option-item-label");
+    // The scrollbar this browser draws, read off a box of its own.
+    const probe = document.createElement("div");
+    probe.style.overflowY = "scroll";
+    document.body.append(probe);
+    const bar = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+    await settle();
+    const style = getComputedStyle(items);
+    const column = Number.parseFloat(style.columnWidth);
+    const gap = Number.parseFloat(style.columnGap) || 0;
+    // IN THE BAND: room for two columns with no scrollbar, and for one beside it.
+    const wide = 2 * column + gap + bar / 2;
+    frame.style.inlineSize = `${wide}px`;
+    let scrolledTo = null;
+    const read = (name) => {
+      if (kind === "boxes") {
+        const corner = frame.getBoundingClientRect();
+        return [
+          name,
+          [frame, ...frame.querySelectorAll("*")].map((part) => {
+            const box = part.getBoundingClientRect();
+            return [
+              `${part.localName}.${part.className}`,
+              [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                .map((length) => Math.round(length * 1000) / 1000)
+                .join(","),
+              [...part.attributes].map((at) => `${at.name}=${at.value}`).sort().join(" "),
+            ].join(" ");
+          }),
+          `scrolled ${content.scrollTop},${content.scrollLeft} of ${content.scrollHeight},${content.scrollWidth}`,
+        ];
+      }
+      return {
+        name,
+        bar: content.offsetWidth - content.clientWidth,
+        scrolls: content.scrollHeight > content.clientHeight,
+        columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+        scrolledTo,
+        top: content.scrollTop,
+      };
+    };
+    const out = [];
+    const step = async (name, change) => {
+      scrolledTo = null;
+      await change();
+      await settle();
+      out.push(read(name));
+    };
+    // To the end of what the box scrolls, and a name written again as it
+    // was, as a framework writes it, which is heard and measured.
+    const atTheEnd = async () => {
+      content.scrollTop = content.scrollHeight;
+      await frames();
+      scrolledTo = content.scrollTop;
+      label.textContent = `${label.textContent}`;
+    };
+    await step("as first drawn", () => {});
+    await step("a smaller share, where it scrolls", () => {
+      drawer.dataset.ndShare = "20";
+    });
+    await step("there, scrolled to the end, a name written again", atTheEnd);
+    await step("its share again", () => {
+      drawer.dataset.ndShare = "33";
+    });
+    await step("its share again while it moved", async () => {
+      drawer.dataset.ndShare = "20";
+      await frames(3);
+      drawer.dataset.ndShare = "33";
+    });
+    await step("shut and opened", async () => {
+      drawer.dataset.ndCollapsed = "true";
+      await settle();
+      drawer.dataset.ndCollapsed = "false";
+    });
+    await step("a shorter window, then a taller one", async () => {
+      frame.style.blockSize = "60vh";
+      await settle();
+      frame.style.blockSize = "100vh";
+    });
+    await step("a narrower window, then a wider one", async () => {
+      frame.style.inlineSize = `${column + gap}px`;
+      await settle();
+      frame.style.inlineSize = `${wide}px`;
+    });
+    await step("a box that always shows its scrollbar, scrolled to the end, a name written again", async () => {
+      content.style.overflowY = "scroll";
+      await settle();
+      await atTheEnd();
+    });
+    await step("a box whose gutter stays, scrolled to the end, a name written again", async () => {
+      content.style.overflowY = "";
+      content.style.scrollbarGutter = "stable";
+      await settle();
+      await atTheEnd();
+    });
+    return { bar, out, errors: window.ndErrors };
+  }, kind);
+}
+
+/**
+ * Walks `PAGE_SCROLLED` through a window two columns, a gap and half the
+ * page's scrollbar wide and made narrower and wide again, a window the menu
+ * in one column overflows and in two does not, and reads it after each step
+ * as `walkWindow` does.
+ */
+async function walkPage(page, kind) {
+  const { column, gap, bar, two } = await page.evaluate(() => {
+    const items = document.querySelector(".nd-option-list-items");
+    const style = getComputedStyle(items);
+    const probe = document.createElement("div");
+    probe.style.overflowY = "scroll";
+    document.body.append(probe);
+    const bar = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+    return {
+      column: Number.parseFloat(style.columnWidth),
+      gap: Number.parseFloat(style.columnGap) || 0,
+      bar,
+      two: items.getBoundingClientRect().height,
+    };
+  });
+  const height = 600;
+  // Above the menu, what leaves a few pixels to spare under two columns.
+  await page.evaluate((above) => {
+    document.getElementById("nd-probe-above").style.blockSize = `${above}px`;
+  }, Math.floor(height - two - 4));
+  const wide = Math.ceil(2 * column + gap + bar / 2);
+  const out = [];
+  const step = async (name, width) => {
+    await page.setViewportSize({ width, height });
+    out.push(
+      await page.evaluate(
+        async ([name, kind]) => {
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+          const page = document.documentElement;
+          const items = document.querySelector(".nd-option-list-items");
+          if (kind === "boxes") {
+            return [
+              name,
+              [document.body, ...document.body.querySelectorAll("*")].map((part) => {
+                const box = part.getBoundingClientRect();
+                return [
+                  `${part.localName}.${part.className}`,
+                  [box.left, box.top, box.width, box.height].map((length) => Math.round(length * 1000) / 1000).join(","),
+                  [...part.attributes].map((at) => `${at.name}=${at.value}`).sort().join(" "),
+                ].join(" ");
+              }),
+              `scrolled ${page.scrollTop} of ${page.scrollHeight}`,
+            ];
+          }
+          return {
+            name,
+            bar: innerWidth - page.clientWidth,
+            scrolls: page.scrollHeight > page.clientHeight,
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          };
+        },
+        [name, kind],
+      ),
+    );
+  };
+  await step("as first drawn", wide);
+  await step("a narrower window", Math.round(column));
+  await step("a wider one again", wide);
+  return { bar, out, errors: await page.evaluate(() => window.ndErrors) };
+}
+
+test("where scrollbars take no room, a list in a drawer or the page is drawn and written as 0.4.3 drew and wrote it", async ({
+  browser,
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE READ CHANGED, AND NOTHING A READER SEES WHERE A SCROLLBAR TAKES NO
+  // ROOM. The menu in a drawer and the menu the page scrolls, driven with this
+  // release's sheet and script on one side and 0.4.3's band
+  // (`tests/browser/option-list-0.4.3.css`) and script
+  // (`tests/browser/option-list-0.4.3.js`) on the other, each page in its own
+  // context, with the scrollbars hidden, as the suite draws them, and as
+  // overlays: every box of every part, every attribute either writes and where
+  // what scrolls the menu stands, after each step, the same.
+  test.setTimeout(120_000);
+  const overlay = await playwright[browserName].launch({
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  try {
+    for (const [kind, launched] of [
+      ["hidden", browser],
+      ["overlay", overlay],
+    ]) {
+      const drive = async (as043) => {
+        const context = await launched.newContext({ viewport: { width: 1000, height: 600 } });
+        try {
+          const page = await context.newPage();
+          const thrown = await openBare(page, WINDOW, as043);
+          const inWindow = await walkWindow(page, "boxes");
+          const other = await context.newPage();
+          const thrownToo = await openBare(other, PAGE_SCROLLED, as043);
+          const inPage = await walkPage(other, "boxes");
+          return { bar: [inWindow.bar, inPage.bar], out: [...inWindow.out, ...inPage.out], errors: [...thrown, ...thrownToo, ...inWindow.errors, ...inPage.errors] };
+        } finally {
+          await context.close();
+        }
+      };
+      const now = await drive(false);
+      const then = await drive(true);
+      expect(now.bar, `${kind}: a scrollbar takes room`).toEqual([0, 0]);
+      expect(now.errors, `${kind}: this script threw or the window said so`).toEqual([]);
+      expect(then.errors, `${kind}: 0.4.3's script threw or the window said so`).toEqual([]);
+      expect(now.out.length, `${kind}: as many steps`).toBe(then.out.length);
+      const differences = [];
+      now.out.forEach(([name, lines, scrolled], step) => {
+        const [, before, scrolledThen] = then.out[step];
+        if (lines.length < 10) differences.push(`${name}: only ${lines.length} parts read`);
+        lines.forEach((line, index) => {
+          if (line !== before[index]) differences.push(`${name}: ${line}\n  0.4.3: ${before[index]}`);
+        });
+        if (scrolled !== scrolledThen) differences.push(`${name}: ${scrolled}\n  0.4.3: ${scrolledThen}`);
+      });
+      expect(differences.slice(0, 12), kind).toEqual([]);
+    }
+  } finally {
+    await overlay.close();
+  }
 });

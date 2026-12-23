@@ -59,8 +59,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # list's `size`, `layout`, `fit`, class or width changes, and when a face
 # finishes loading. The list is read where it stands, so nothing is added to
 # the page, in layouts of its own, so the rows a reader sees stay put as
-# options above them change, and held at its block size, so the window or a
-# box that scrolls it keeps the place a reader scrolled to.
+# options above them change, and held at its block size, its least and its
+# most, with what it holds past that and its width on one line clipped, so the
+# window or a box that scrolls it keeps the place a reader scrolled to and has
+# no more to scroll, down or across, for the read.
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it

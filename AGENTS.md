@@ -1348,9 +1348,17 @@ by every row removed, added or hidden above them. **And held at its size through
 whose names wrap where it is drawn is shorter as one column on one line, so for the read what scrolls
 it, the window or a drawer, had less to scroll, took back the room a reader had scrolled into, and did
 not give it back; a reader at the end was moved up by every wrapped line at any change heard, a name
-written again as it was among them. So the list keeps the block size it was laid out at, a
-`min-block-size` written over the page's own, which is given back as it was, with no `style` left on a
-list the page gave none. It is written through the object model, as the column is: a style written as
+written again as it was among them. And a list drawn in columns is taller as one, so for the read what
+scrolls it had more to scroll, and where scrollbars take room it drew one, beside which a column fewer
+fitted, and the list stayed there: in WebKitGTK 2.52.4 at a zoom of 1.04 the leader menu of a drawer
+166 pixels tall was drawn in one column 280 tall beside a scrollbar where two 160 tall fitted with
+none. So the list keeps the block size it was laid out at, its least and its most, a `min-block-size`
+and a `max-block-size` written over the page's own, which are given back as they were, with no `style`
+left on a list the page gave none, and its root clips what the list holds past that and its width on
+one line (`:has()`, so an engine without it grows what scrolls the list for the read, as 0.4.3 did).
+`option-list.spec.js` reads what scrolls the list down and across inside a read, and holds the menu in
+a drawer and in the page, where scrollbars take no room, to 0.4.3's band and script
+(`tests/browser/option-list-0.4.3.css`, `tests/browser/option-list-0.4.3.js`). It is written through the object model, as the column is: a style written as
 an attribute is one a page's policy may refuse, as Noctua's own window's `style-src 'self'` does, and a
 hold refused there held nothing. And the list is held, not its root, whose last child is the note: on a
 page with no reset its margins are the browser's, and a root held at a size stops them passing through

@@ -1,0 +1,408 @@
+/* 0.4.3'S RULES FOR AN OPTION LIST, KEPT TO HOLD 0.4.4 TO THEM.
+ *
+ * The band of 0.4.3's `dist/components.css` that lays out an option list,
+ * copied byte for byte from that sheet, its own header included.
+ * `option-list.spec.js` puts it in place of the band of the same name in the
+ * sheet the site serves, and 0.4.3's script (`tests/browser/option-list-0.4.3.js`)
+ * in place of this one, and asks that where scrollbars take no room a list
+ * that fits is drawn and written exactly as under both of this release's.
+ * Never edit it: it is what 0.4.3 shipped, and a patch release draws 0.4.3's
+ * markup as 0.4.3 drew it.
+ */
+
+/* --- crates/noctua-design-styles/src/option-list.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- OptionList ------------------------------------------------------------
+ *
+ * The list a reader walks with the keyboard: the command list and the leader
+ * menu of `NOCTUA.md §12.9`, and any list of things to choose among. It sits
+ * directly on the background, with no border, no box and no shadow.
+ *
+ * THE ROW'S HEIGHT IS DECLARED, because a row is a target and a target that is
+ * its font size and padding added up agrees with its neighbour by accident.
+ * A size is the floor and the air together: a line of text is taller than the
+ * two smaller floors, so a floor alone drew `small` and `medium` as one row. */
+.nd-option-list {
+  --nd-option-row: var(--noctua-space-8);
+  --nd-option-air: var(--noctua-space-1);
+  /* IT FILLS THE LINE IT IS GIVEN, wherever it is put. A list that shrank to
+     its longest name inside a flex parent would draw the active row's fill as
+     wide as that name, and would measure its columns against a width that
+     holds one. */
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.nd-option-list[data-nd-size="small"] {
+  --nd-option-row: var(--noctua-space-6);
+  --nd-option-air: var(--noctua-space-0);
+  font-size: var(--noctua-size-small);
+}
+
+.nd-option-list[data-nd-size="large"] {
+  --nd-option-row: var(--noctua-space-12);
+  --nd-option-air: var(--noctua-space-3);
+}
+
+.nd-option-list-items,
+.nd-option-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The ring is drawn inside the list's own box, so a list at the edge of a
+   drawer does not lose half of it to the clip. */
+.nd-option-list-items {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+/* COLUMNS ARE THE PLATFORM'S, NOT A GRID. A multi-column box fills down and
+   then across, which is the order the arrows walk and the order a screen
+   reader reads, so the Down arrow never moves the mark sideways. It makes as
+   many columns as the width holds and one where it holds one, with nothing to
+   decide at a breakpoint. */
+.nd-option-list[data-nd-layout="columns"] > .nd-option-list-items {
+  column-width: var(--noctua-space-64);
+  column-gap: var(--noctua-space-6);
+}
+
+/* THE RING OVER WHAT THE LIST HOLDS, WHERE THE LIST ASKS FOR IT.
+ *
+ * The ring of a focused list is its own outline, drawn inside its box
+ * (`base.css`), and two engines paint things the list holds over an outline
+ * inside it. WebKit paints what a box lays out in columns over it: in
+ * WebKitGTK 2.52, at 96, 144 and 168 dots an inch and with the page's zoom
+ * said, the ring of a focused list in columns was cut by the active row's fill
+ * across the top of the first column, by its bar down the start and by a
+ * hovered row's fill, in both modes and both directions, where Chromium draws
+ * the ring over them. And both engines paint a box the list lifts over it: a
+ * refused option, which its opacity lifts, drew its fill and its bar over the
+ * ring at half strength wherever it stood at an edge (below).
+ *
+ * DRAWING THE RING OVER THEM CHANGES WHAT 0.4.1 DREW AROUND THE LIST, in
+ * paint order, in what a pointer hits and in what a box is placed against, as
+ * each block below says, so a list asks for it: `ring` writes
+ * `data-nd-ring="over"`, and every rule here asks for that attribute. A list
+ * that does not ask is drawn by 0.4.1's rules alone, its ring cut as it was
+ * there, and `focus.spec.js` holds it to the bands of 0.4.1's sheet that reach
+ * it (`tests/browser/option-list-0.4.1.css`), in pixels, in what a pointer
+ * hits and in what a box is placed against.
+ *
+ * IN COLUMNS, WITH THE FOCUS, THE RING IS A BOX LAID OVER THE LIST, last of
+ * what it holds, which both engines paint over the rows, and over a refused
+ * option as over the rest. The box draws the list's own outline,
+ * `outline: inherit`, so a page's ring for the list is the ring: its colour,
+ * style and offset reach the box, and its `outline: none` takes the ring away.
+ * The list keeps that outline and gives it no width, and the box draws it at
+ * the width the rule for the focus draws a ring at (`base.css`). So the ring
+ * is drawn once, in the list's place, colour and corners, and Chromium draws
+ * the same pixels as without the box, at every zoom. Drawn twice, the list's
+ * and the box's, its soft edges at a fractional zoom were drawn darker.
+ * Nothing the list holds changes: the list's colour is not touched, so a
+ * page's own row, a border in `currentColor` and a column rule the page gives
+ * no colour are drawn as at rest. A page's width for the list's outline is
+ * not the box's: it draws the list's own outline again, under the box's,
+ * which keeps the width of the rule for the focus.
+ *
+ * The box takes no pointer, so a press reaches the option under it, and no
+ * z-index, so it is painted in the order of the page and over nothing the
+ * list does not hold. Only with the focus, so the list at rest is 0.4.1's.
+ * Not under forced colours: Chromium draws the ring there in a colour of its
+ * own, which the box drew again in another, and WebKitGTK, which matches
+ * `forced-colors: none`, forces none. There a refused option is laid under
+ * the ring instead (below).
+ *
+ * WHAT A LIST IN COLUMNS THAT ASKS TAKES ON WHILE IT HAS THE FOCUS. The list is
+ * placed, so the box is laid over it, at the weight of the state alone, as a
+ * region's ring is (`base.css`): a page's own place for the list, linked after
+ * these sheets, wins, and one in a layer loses while the list has the focus.
+ * Nothing cheaper lays a box over it: WebKit paints the columns over the
+ * list's own outline whatever else the list is given, an `overflow` or an
+ * `isolation` included; a box laid where the list stands is placed against
+ * the list; and whatever makes the list what a box is placed against, a
+ * place, a transform or a containment, paints the list with the placed boxes,
+ * as the place does. Placed, it is painted with the placed boxes, in the
+ * order of the page: a box of the page's placed before it with no z-index, a
+ * header that sticks or an overlay, is drawn under the focused list and loses
+ * its clicks to it, and a box placed inside it, a badge on an option, is
+ * placed against it and moves there as the focus arrives. A page that keeps it
+ * in the flow, `position: static`, leaves the box placed against what holds
+ * the list. A box laid over the list scrolls with what it holds and stands
+ * inside its border: a list that scrolls itself draws the ring where the list
+ * stood before it scrolled, and one the page gives a border draws it inside
+ * the border, where the list's own outline lay over it. And a page's own
+ * `::after` on the listbox is the box's while the list has the focus. */
+@media (forced-colors: none) {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus]) {
+    position: relative;
+    outline-width: 0;
+  }
+
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items):is(:focus-visible, [data-nd-seat-focus])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    outline: inherit;
+    outline-width: var(--noctua-focus-width);
+    outline-offset: inherit;
+    border-radius: inherit; /* allow-literal: the box takes the list's own corners, so the ring it draws is the list's */
+    pointer-events: none;
+  }
+}
+
+/* A COLUMN AS WIDE AS ITS WIDEST OPTION, WHERE THE LIST ASKS FOR IT, and never
+ * under the floor. `fit` writes `data-nd-fit="true"`, `dist/option-list.js`
+ * measures the widest option of such a list on one line and writes it on the
+ * root as `--nd-option-column`, and the column is the larger of it and the
+ * floor. The floor is declared on the list that asks, so it is the floor until
+ * the script has measured, and with no script. A list that does not ask is
+ * drawn by the rule above alone, as in 0.4.0. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] {
+  --nd-option-column: var(--noctua-space-64);
+}
+
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items {
+  column-width: max(var(--noctua-space-64), var(--nd-option-column));
+}
+
+/* While the script reads it, a list that fits is one column as wide as its
+   widest option, where it stands. Taken off in the same task, so it is never
+   drawn, and laid out in a layout of its own, so the page keeps its place:
+   Chromium keeps the rows a reader sees in place as options above them change,
+   but not through a layout that also changed the size of a box around them.
+   The script holds the list at the block size it was drawn at, since a list
+   whose names wrap is shorter on one line, and what scrolls it would take back
+   the room a reader scrolled into. */
+.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
+  column-width: auto;
+  inline-size: max-content;
+}
+
+.nd-option-item {
+  display: flex;
+  align-items: center;
+  gap: var(--noctua-space-3);
+  min-block-size: max(var(--nd-option-row), var(--noctua-target-min));
+  padding-block: var(--nd-option-air);
+  padding-inline: var(--noctua-space-3);
+  /* THE BAR'S ROOM IS ALWAYS THERE. The active row draws a bar down its
+     leading edge, and a border that arrived with the state would move every
+     name in the row by its width on every arrow. */
+  border-inline-start: var(--noctua-border-rule) solid transparent;
+  color: var(--nc-color-fg);
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+.nd-option-item:is(:hover, [data-nd-seat-hover]) {
+  background: color-mix(in oklab, var(--nc-color-surface-raised) var(--nd-veil), transparent);
+}
+
+/* WHERE THE KEYBOARD IS: A FILL AND A BAR. The focus never enters the list,
+ * so this is all a sighted reader has to say which option Enter will choose.
+ * The fill is the neutral raised surface and never a tint of the accent,
+ * because the matched characters in the row are drawn in the accent and have
+ * to stay legible on it (`NOCTUA.md §12.4`). The bar is the half that is not a
+ * colour.
+ *
+ * After the hover rule, so a row that is both reads as active.
+ *
+ * AND A SECOND SEAT'S PLACE IN THE LIST IS DRAWN BY THE SAME RULE. The mark is
+ * one attribute on one option, so another seat's keyboard has nowhere to be
+ * written but its own attribute, `data-nd-seat-option` (`dist/seats.js`), and
+ * `seat_twin` refuses the mark written without it. */
+.nd-option-item:is([data-nd-active="true"], [data-nd-seat-option]) {
+  background: var(--nc-color-surface-raised);
+  border-inline-start-color: var(--nc-color-selected);
+}
+
+/* UNDER FORCED COLOURS THE BAR IS ALL THAT IS LEFT, SO IT IS NAMED IN THE
+ * SYSTEM'S OWN COLOURS. The system paints every fill as the window and every
+ * border as the text, so the room each row keeps for the bar became a bar on
+ * every row, and the active row looked like the rest. A system colour is the
+ * one value forced colours keep: the window's own, where the keyboard is not,
+ * and the highlight where it is. */
+@media (forced-colors: active) {
+  .nd-option-item {
+    border-inline-start-color: Canvas;
+  }
+
+  .nd-option-item:is([data-nd-active="true"], [data-nd-seat-option]) {
+    border-inline-start-color: Highlight;
+  }
+}
+
+.nd-option-item[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */
+}
+
+/* A REFUSED OPTION IS LAID UNDER THE RING OF A LIST THAT ASKS FOR ITS RING
+ * OVER WHAT IT HOLDS, while that list has the focus.
+ *
+ * Its opacity lifts it, and both engines paint a lifted box after an outline
+ * drawn inside the box that holds it (`base.css`). So the fill and the bar of
+ * a refused option that is active, a second seat's or hovered drew over the
+ * ring of a focused list at half strength, along every side the option stands
+ * at: in rows its start and its end, and the top or the foot where it is first
+ * or last; in columns under forced colours, where no box draws the ring. Under
+ * forced colours its bar did so marked or not. In Chromium and in WebKitGTK
+ * 2.52, light and dark, both directions, at a zoom of 1 and 1.5 said. The
+ * ring then stood at 1.8:1 against a light page, where it stands at 3:1. A
+ * list that does not ask, `ring` left at `outline`, is drawn so, as in 0.4.1.
+ *
+ * So while a list that asks and holds one has the focus, the list is a
+ * stacking context of its own, `isolation`, and what it holds directly that is
+ * or holds a refused option, the option or its group, is laid under the rest of
+ * what the list draws, `z-index: -1`, which is under its ring. The option is
+ * dimmed as it was, and its group is laid down whole, so a fill a page gives
+ * the group or its rows is still drawn under the option and not over it. The
+ * list draws its own outline, so a page's ring for the list, a list that
+ * scrolls itself and one the page gives a border are drawn as without this,
+ * where the box a list in columns is drawn with (above) draws the ring where a
+ * list that scrolls itself stood before it scrolled; and Chromium's own ring
+ * under forced colours is drawn over the option, in the colour it is drawn in
+ * elsewhere. A press and a pointer reach the option as before in a list in
+ * rows, in both engines. A list in rows that asks and holds no refused option
+ * has nothing laid down, and is drawn as one that does not ask.
+ *
+ * NOT IN COLUMNS, BUT UNDER FORCED COLOURS. WebKit hit-tests nothing laid under
+ * what a box lays out in columns: in WebKitGTK 2.52 a press on an option laid
+ * down, and on every option of a group laid down, enabled ones too, landed on
+ * the list, so it chose nothing, and the option took no hover, where 0.4.1
+ * chose it. A list in columns needs nothing laid down there: the box drawn
+ * over it while it has the focus (above) draws the ring over a refused option
+ * as over the rest, a placed box painted after the option in the order of the
+ * page. So a list in columns is laid down only under forced colours, where no
+ * box is drawn, and where Chromium hit-tests what is laid down and WebKitGTK,
+ * which forces no colours, never draws it. A list in columns is the system's:
+ * one whose root says `data-nd-layout="columns"`, as the rule that lays it out
+ * asks.
+ *
+ * WHAT A LIST THAT ASKS TAKES ON while it holds a refused option and has the
+ * focus, at the weight of the state alone, so a page's own rule for the list,
+ * linked after these sheets, decides: the list is painted with the placed
+ * boxes, so a box of the page's placed before it with no z-index, a header
+ * that sticks, is drawn under it and loses its clicks to it; a z-index a page
+ * gives a box inside the list orders it inside the list; a box placed inside
+ * what is laid under is placed against it; and the list is drawn as a picture
+ * of its own, so in a list that scrolls itself or over a fill of the page's a
+ * pixel of the refused option may be a level off in a channel, and at a zoom
+ * that is not whole the smoothed edge of its fill or its bar may fall a device
+ * pixel over, neither of which is a colour or a place anyone sees. Its words
+ * are drawn as without this, which `focus.spec.js` holds. */
+:where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+  isolation: isolate;
+}
+
+:where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+  position: relative;
+  z-index: -1;
+}
+
+@media (forced-colors: active) {
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) {
+    isolation: isolate;
+  }
+
+  :where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):is(:focus-visible, [data-nd-seat-focus]) > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"])) {
+    position: relative;
+    z-index: -1;
+  }
+}
+
+/* THE KEY, AS PLAIN TEXT. No box, no border and no background: the leader
+   menu is a key and a name and nothing drawn around either. */
+.nd-option-item-shortcut {
+  flex: none;
+  font-family: var(--noctua-font-mono);
+  font-size: var(--noctua-size-caption);
+  color: var(--nc-color-fg-muted);
+}
+
+/* In rows the key is a hint at the trailing edge. It stays first in the
+   markup, so it is still read before the name. */
+.nd-option-list[data-nd-layout="rows"] .nd-option-item-shortcut {
+  order: 1;
+}
+
+/* In columns it leads, at one width, so the names under each other line up. */
+.nd-option-list[data-nd-layout="columns"] .nd-option-item-shortcut {
+  min-inline-size: var(--noctua-space-12);
+}
+
+.nd-option-item-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.nd-option-item-label,
+.nd-option-item-detail {
+  overflow-wrap: anywhere;
+}
+
+/* At a hyphen where a page asks, as a heading does (`heading.css`). */
+:is(.nd-option-item-label, .nd-option-item-detail):where([data-nd-page-hyphens="auto"] *) {
+  hyphens: auto;
+}
+
+.nd-option-item-detail {
+  font-size: var(--noctua-size-caption);
+  color: var(--nc-color-fg-muted);
+}
+
+/* The tick: what was chosen, said by a shape. After the key in a row. */
+.nd-option-item-mark {
+  display: flex;
+  flex: none;
+  order: 2;
+  color: var(--nc-color-selected);
+}
+
+.nd-option-group-label {
+  padding-block: var(--noctua-space-2);
+  /* Under the names, not under the bar: the leading inset is an option's own,
+     its padding and the room its bar keeps. */
+  padding-inline: calc(var(--noctua-space-3) + var(--noctua-border-rule)) var(--noctua-space-3);
+  font-size: var(--noctua-size-caption);
+  font-weight: var(--noctua-weight-semibold);
+  letter-spacing: var(--noctua-tracking-caps);
+  text-transform: uppercase;
+  color: var(--nc-color-fg-muted);
+  /* A name at the foot of one column and its options at the head of the next
+     is a name over nothing. */
+  break-after: avoid;
+}
+
+/* A group with no option showing is a name over nothing, too. */
+.nd-option-group:not(:has(.nd-option-item:not([hidden]))) {
+  display: none;
+}
+
+/* NOTHING TO CHOOSE: THE SENTENCE, AND NO LISTBOX.
+ *
+ * The sentence is in the markup from the start and shown by this rule alone,
+ * so a list a framework re-renders says it without a script noticing. The
+ * listbox goes with it: an empty `role="listbox"` is a tab stop onto nothing
+ * and a container that owes options it does not have. */
+.nd-option-list-empty {
+  display: none;
+  padding-block: var(--noctua-space-2);
+  padding-inline: calc(var(--noctua-space-3) + var(--noctua-border-rule)) var(--noctua-space-3);
+  font-size: var(--noctua-size-small);
+  color: var(--nc-color-fg-muted);
+}
+
+.nd-option-list:not(:has(.nd-option-item:not([hidden]))) .nd-option-list-empty {
+  display: block;
+}
+
+.nd-option-list:not(:has(.nd-option-item:not([hidden]))) > .nd-option-list-items {
+  display: none;
+}
+

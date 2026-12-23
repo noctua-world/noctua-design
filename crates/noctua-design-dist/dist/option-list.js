@@ -128,9 +128,13 @@
 // and did not give it back once the list stood at its size again. A reader at
 // the end of a page or of a drawer was moved up by every line the wrapped
 // names took, at any change heard, a name written again as it was among them.
-// So the list keeps the block size it was laid out at, a `min-block-size`
-// written over the page's own, which is given back as it was, and no `style`
-// is left on a list the page gave none. It is written through the object
+// And a list drawn in columns is taller in one, so what scrolls it had more to
+// scroll, and where scrollbars take room it drew one, beside which a column
+// fewer fitted (`held`). So the list keeps the block size it was laid out at,
+// its least and its most, a `min-block-size` and a `max-block-size` written
+// over the page's own, which are given back as they were, what it holds past
+// that and its width on one line are clipped by its root, and no `style` is
+// left on a list the page gave none. It is written through the object
 // model, as the column is: a style written as an attribute is one a page's
 // policy may refuse, as Noctua's own window does, and a hold refused there
 // held nothing. And it is the list that is held, not its root: the root's
@@ -164,8 +168,8 @@ const COLUMN = "--nd-option-column";
 /** The attribute the stylesheet lays a list out on one line by, for the moment it is read. */
 const MEASURING = "data-nd-measuring";
 
-/** What holds a list at its size for the moment it is read. */
-const HOLD = "min-block-size";
+/** What holds a list at its size for the moment it is read: its least and its most. */
+const HOLDS = ["min-block-size", "max-block-size"];
 
 export function enhanceOptionLists(root = document) {
   for (const root_ of root.querySelectorAll(LIST)) {
@@ -377,27 +381,59 @@ function measureColumns(state) {
   // What changed is laid out, and the page keeps its place for it.
   list.getBoundingClientRect();
   const style = getComputedStyle(list);
-  // And it keeps the block size it was laid out at through the read, over
-  // the page's own and given back as it was, through the object model, which
-  // a policy that refuses inline style still lets a script write.
+  // And it keeps the block size it was laid out at through the read.
+  const width = laidOutWith(list, held(style), () => laidOut(style));
+  if (!width) return false;
+  const value = `${Math.ceil(width * 64) / 64}px`;
+  if (root_.style.getPropertyValue(COLUMN) === value) return false;
+  root_.style.setProperty(COLUMN, value);
+  return true;
+}
+
+/**
+ * The block size `style` says a list was laid out at, as its least and its
+ * most, so a read neither grows nor shrinks what scrolls it.
+ *
+ * HELD AT ITS LEAST ALONE, A LIST GREW FOR THE READ. One column is taller than
+ * the columns a list is drawn in, so the box that scrolled it had more to
+ * scroll for the moment of the read, and where scrollbars take room that box
+ * drew one: the list was laid out again beside it, where a column fewer fit,
+ * and so it went on scrolling. In WebKitGTK 2.52.4 at a zoom of 1.04, a menu
+ * of seven in a drawer 166 pixels tall was drawn in one column 280 tall
+ * beside a scrollbar of 20, where two columns 160 tall fit with none, and the
+ * window said "ResizeObserver loop completed with undelivered notifications".
+ * So the list is held at its most as well, what it holds past that is clipped,
+ * and its root clips it along the line (`option-list.css`).
+ */
+function held(style) {
+  return Object.fromEntries(HOLDS.map((name) => [name, style.blockSize]));
+}
+
+/**
+ * Lays `list` out for one read, `then`, as the stylesheet lays out a list it
+ * measures, one column on one line inside a root that clips it
+ * (`option-list.css`), with `set` written over the page's own, and lays it out
+ * as it was again before returning what `then` read.
+ *
+ * Written through the object model and given back as it was, which a policy
+ * that refuses inline style still lets a script write, and with no `style`
+ * left on a list the page gave none.
+ */
+function laidOutWith(list, set, then) {
   const bare = list.getAttribute("style") === null;
-  const own = [list.style.getPropertyValue(HOLD), list.style.getPropertyPriority(HOLD)];
-  list.style.setProperty(HOLD, style.blockSize);
+  const own = Object.keys(set).map((name) => [name, list.style.getPropertyValue(name), list.style.getPropertyPriority(name)]);
+  for (const [name, value] of Object.entries(set)) list.style.setProperty(name, value);
   list.setAttribute(MEASURING, "");
-  const width = laidOut(style);
+  const read = then();
   list.removeAttribute(MEASURING);
-  list.style.setProperty(HOLD, ...own);
+  for (const [name, value, priority] of own) list.style.setProperty(name, value, priority);
   // A style emptied that way is left as an empty attribute, which is read
   // before it is taken off: an engine writes it out only when it is read.
   if (bare && list.getAttribute("style") === "") list.removeAttribute("style");
   // And the list as it was, so no change made after this one is laid out
   // with the way back from the read.
   list.getBoundingClientRect();
-  if (!width) return false;
-  const value = `${Math.ceil(width * 64) / 64}px`;
-  if (root_.style.getPropertyValue(COLUMN) === value) return false;
-  root_.style.setProperty(COLUMN, value);
-  return true;
+  return read;
 }
 
 /**
