@@ -2758,11 +2758,11 @@ a patch, reaches every consumer with no edit and no warning. **A value added to 
 one**: the generated enums are exhaustive and their `ALL` is an array of their length, so a caller
 that matched every value or bound `ALL` stops compiling, and so does a TypeScript switch over the
 union that ends in `never`. A patch asks for something new with a prop of its own, as `Table.fit`
-does. Such a change is marked `!` after its
-type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
-pull request's title and body. **Whoever merges by squash gives the commit that title and body**,
-because this repository's own default writes the branch's commit messages as the body, and the
-subject of a branch of one commit as the title: the body is read with
+does. A change a caller must act on is marked `!` after its type, or by a `BREAKING CHANGE:` footer
+saying what a caller does about it, in its commit and in its pull request's title and body.
+**Whoever merges by squash gives the commit that title and body**, because this repository's own
+default writes the branch's commit messages as the body, and the subject of a branch of one commit
+as the title: the body is read with
 `gh pr view <number> --json body --jq .body` and piped into
 `gh pr merge <number> --squash --subject "<its title> (#<number>)" --body-file -`, or both are
 pasted into the merge dialog. A break seen only once its commit was pushed is marked by a later
