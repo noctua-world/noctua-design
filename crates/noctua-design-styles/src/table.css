@@ -952,8 +952,10 @@
    inside a `block` parent and shrank to its own `min-content`. */
 .nd-table[data-nd-layout="stack"],
 .nd-table[data-nd-layout="auto"],
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])),
 .nd-table[data-nd-layout="stack"] > :is(thead, tbody, tfoot),
-.nd-table[data-nd-layout="auto"] > :is(thead, tbody, tfoot) {
+.nd-table[data-nd-layout="auto"] > :is(thead, tbody, tfoot),
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > :is(thead, tbody, tfoot) {
   display: block;
 }
 
@@ -988,8 +990,10 @@
  * the query must be written to lose on ORDER alone. */
 .nd-table[data-nd-layout="stack"] > .nd-table-caption,
 .nd-table[data-nd-layout="auto"] > .nd-table-caption,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > .nd-table-caption,
 .nd-table[data-nd-layout="stack"] .nd-table-note,
-.nd-table[data-nd-layout="auto"] .nd-table-note {
+.nd-table[data-nd-layout="auto"] .nd-table-note,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-note {
   display: block;
 }
 
@@ -997,7 +1001,8 @@
    off the screen rather than out of the layout, so a screen reader still
    associates each cell with the column that named it. */
 .nd-table[data-nd-layout="stack"] > thead,
-.nd-table[data-nd-layout="auto"] > thead {
+.nd-table[data-nd-layout="auto"] > thead,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > thead {
   position: absolute;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
@@ -1006,14 +1011,16 @@
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-row,
-.nd-table[data-nd-layout="auto"] .nd-table-row {
+.nd-table[data-nd-layout="auto"] .nd-table-row,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-row {
   display: block;
   padding-block: var(--noctua-space-3);
   border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
 }
 
 .nd-table[data-nd-layout="stack"] :is(.nd-table-cell, .nd-table-header-cell),
-.nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+.nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) :is(.nd-table-cell, .nd-table-header-cell) {
   display: block;
   padding-inline: 0;
   padding-block: var(--noctua-space-1);
@@ -1023,7 +1030,8 @@
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-label,
-.nd-table[data-nd-layout="auto"] .nd-table-label {
+.nd-table[data-nd-layout="auto"] .nd-table-label,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-label {
   display: block;
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
@@ -1033,7 +1041,8 @@
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-pinned,
-.nd-table[data-nd-layout="auto"] .nd-table-pinned {
+.nd-table[data-nd-layout="auto"] .nd-table-pinned,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-pinned {
   position: static;
   border-inline-end: 0;
 }
@@ -1049,11 +1058,13 @@
    stacks on a wide screen. That is the case a media query gets wrong every
    time, and the case a documentation site is made of. */
 @container nd-table (min-width: 30rem) {
-  .nd-table[data-nd-layout="auto"] {
+  .nd-table[data-nd-layout="auto"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) {
     display: table;
   }
 
-  .nd-table[data-nd-layout="auto"] > thead {
+  .nd-table[data-nd-layout="auto"] > thead,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > thead {
     display: table-header-group;
     position: static;
     inline-size: auto;
@@ -1062,30 +1073,37 @@
     clip-path: none;
   }
 
-  .nd-table[data-nd-layout="auto"] > tbody {
+  .nd-table[data-nd-layout="auto"] > tbody,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > tbody {
     display: table-row-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > tfoot {
+  .nd-table[data-nd-layout="auto"] > tfoot,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > tfoot {
     display: table-footer-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > .nd-table-caption {
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > .nd-table-caption {
     display: table-caption;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-row {
+  .nd-table[data-nd-layout="auto"] .nd-table-row,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-row {
     display: table-row;
     padding-block: 0;
     border-block-end: 0;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row,
-  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row {
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row,
+  .nd-table[data-nd-layout="fit"][data-nd-rules="rows"]:where(:not([data-nd-fit])) tbody .nd-table-row,
+  .nd-table[data-nd-layout="fit"][data-nd-rules="grid"]:where(:not([data-nd-fit])) tbody .nd-table-row {
     border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell),
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell) {
     display: table-cell;
     padding-block: var(--noctua-space-3);
     padding-inline: var(--noctua-space-4);
@@ -1100,25 +1118,107 @@
      block already restores `display`, `padding` and `position`; alignment
      belongs on the same list. */
   .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
     text-align: end;
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
     text-align: center;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
+    :is(.nd-table-cell, .nd-table-header-cell),
+  .nd-table[data-nd-layout="fit"][data-nd-density="compact"]:where(:not([data-nd-fit]))
     :is(.nd-table-cell, .nd-table-header-cell) {
     padding-block: var(--noctua-space-2);
     padding-inline: var(--noctua-space-3);
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-label {
+  .nd-table[data-nd-layout="auto"] .nd-table-label,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-label {
     display: none;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-pinned {
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-pinned {
     position: sticky;
   }
+}
+
+/* `fit` IS A TABLE WHILE ITS COLUMNS FIT THE BOX AT THEIR LEAST, AND STACKED
+ * WHILE THEY DO NOT. `dist/table.js` lays the table out at its least,
+ * `inline-size: min-content`, with its words whole, and writes `data-nd-fit`:
+ * `table` while that fits the box, `stack` while it does not. It judges the
+ * table again as the box changes width, and lays it out at its least again
+ * only as what sets the least changes: rows and words that come, go or
+ * change, what is `hidden`, a fold that opens or closes, a face that loads,
+ * the window's zoom, and the zoom or the text size the page's root says
+ * (`data-nd-page-zoom`, its `style`). A font, a said zoom, a class or a style
+ * changed anywhere else is measured where the page changes it between
+ * `releaseTables` and `enhanceTables`, and a CSS `zoom` around the table is
+ * not followed, as AGENTS.md says under "Tables". With no script, and before
+ * it runs, `fit` is `auto`: the rules above, at the same weight.
+ *
+ * WHOLE WORDS WHILE IT IS A TABLE. A column's heading wraps at its words
+ * rather than keeping to one line, so a table stacks for a word that does not
+ * fit, never for a heading. It wraps so at every width: a heading of several
+ * words over a column narrower than they are, one of `fit` width under short
+ * values, is on several lines in a box of any width. A row's heading is a value, and keeps its `wrap`.
+ * And nothing in a cell breaks inside a word: `anywhere`, which a fragment of
+ * code carries, takes a column's least down to a letter, and a
+ * table of columns a letter wide fits any box, never stacks, and breaks every
+ * word at every letter instead. So the table's least is its longest words, and
+ * it stacks before one has to break.
+ *
+ * A HEADING IN A LANGUAGE WRITTEN WITH NO SPACES IS HELD WHOLE. Such a language
+ * breaks between any two of its characters on its own, so a heading in one had
+ * a least of a character: a table of Japanese columns fitted every box down to
+ * 369 pixels, a heading of six characters on six lines, in Chromium 150 and in
+ * WebKitGTK 2.52.4. So a column's heading holds such a run whole (`keep-all`),
+ * and its column is never narrower than it. A value breaks where its language
+ * breaks, as under `auto`. Held whole, a sentence of Japanese in a value
+ * stacked a table whose columns fitted a box of 700 with the sentence on four
+ * lines; and WebKitGTK's `keep-all` also allows no break after 、 or 。, nor at a
+ * hyphen or a dash between letters, where Chromium's does, so a value's least
+ * was the engine's: "INV-0044" was 71 pixels there and 37 in Chromium. A
+ * heading of words joined by a hyphen is held whole in WebKitGTK, as 0.4.2's
+ * `nowrap` held it, and may break at the hyphen in Chromium.
+ *
+ * STACKED, A VALUE BREAKS WHERE IT MUST. Each has the box's width to itself,
+ * under the label that names its column, and one with no break in it, a path
+ * or a hash, breaks inside it rather than standing past the box, `nowrap` or
+ * not. A cut value (`truncate`) keeps its cut. */
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
+  overflow-wrap: break-word;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell,
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell :where(*) {
+  word-break: keep-all;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell[data-nd-wrap="nowrap"] {
+  white-space: normal;
+}
+
+/* A PINNED COLUMN IS STICKY WHILE IT IS A TABLE. A heading with a resize
+   handle is `relative`, to place its handle, at a weight over
+   `.nd-table-pinned`'s `sticky`, so its pin read as an offset: the heading
+   stood its pin to the right of its column, over the next one. `auto` gives
+   the pin back in its query, and this is the same, for `fit` judged a table. */
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) .nd-table-pinned {
+  position: sticky;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
+  overflow-wrap: anywhere;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-wrap="nowrap"] {
+  white-space: normal;
 }

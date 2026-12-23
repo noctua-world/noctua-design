@@ -38,7 +38,7 @@ impl TableCellAlign {
     }
 }
 
-/// What a long value does. `wrap` is the default. `nowrap` is for a value that means nothing broken across two lines, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**.
+/// What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps `nowrap` too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TableCellWrap {
     #[default]
@@ -146,7 +146,7 @@ pub fn TableCell(
     align: TableCellAlign,
     /// Which of the colour system's tones the cell is painted from, named rather than chosen from a closed list: `overdue`, `shipped`, `degraded`. A name no family declares fails the build. **Never the only signal** (`NOCTUA.md §8.8.6`).
     tone: Option<String>,
-    /// What a long value does. `wrap` is the default. `nowrap` is for a value that means nothing broken across two lines, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**.
+    /// What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps `nowrap` too.
     #[props(default)]
     wrap: TableCellWrap,
     /// How many columns this cell covers. It renders as a real `colspan`, which is what a screen reader counts and what the layout is built from. Text rather than a number, like every prop that crosses the two languages.

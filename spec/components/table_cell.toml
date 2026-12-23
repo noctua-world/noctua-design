@@ -28,7 +28,7 @@ type = "enum"
 values = ["wrap", "nowrap", "truncate"]
 default = "wrap"
 attribute = "data-nd-wrap"
-doc = "What a long value does. `wrap` is the default. `nowrap` is for a value that means nothing broken across two lines, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**."
+doc = "What a long value does. `wrap` is the default. `nowrap` suits a value that means nothing broken, such as a date or a code. `truncate` cuts it with an ellipsis and **keeps the whole value in the markup**. A stacked `fit` table wraps `nowrap` too."
 
 [prop.span]
 type = "text"

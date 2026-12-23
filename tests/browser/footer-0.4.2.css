@@ -1,0 +1,541 @@
+/* 0.4.2'S RULES FOR A FOOTER LINE AND A GLYPH, KEPT TO HOLD 0.4.3 TO THEM.
+ *
+ * Every band of 0.4.2's `dist/components.css` with a rule that reaches a line
+ * with an expanded notice: the footer, the line, the notice, its glyph and its
+ * words, what the line holds under them and what that holds, and the control
+ * that expands it. Each is copied byte for byte from the sheet tagged
+ * `v0.4.2`, its own header included. `footer.spec.js` puts each in place of
+ * the band of the same name in the sheet the site serves and asks that a line
+ * is laid out the same under both, but where the page makes it shorter than
+ * its notice and what it holds under it, and that no other band reaches the
+ * line. Never edit it: it is what 0.4.2 shipped, and a patch release draws
+ * 0.4.2's markup as 0.4.2 drew it.
+ */
+
+/* --- crates/noctua-design-styles/src/icon-glyph.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* `.nd-icon` and `.nd-icon--small` are gone. They were a class anything could
+   take, on a control that might or might not have had a name — the header's
+   menu trigger and four cycling scope controls wore them. All five are
+   `Button` or `Segmented` now, which cannot be built without a name. */
+
+/* The generated `Icon` writes `width="1em" height="1em"`, so its box is the
+   font size these rules give it: a step of the type scale whatever the text
+   around it, or a font size a page gives the glyph itself. */
+.nd-icon-glyph {
+  font-size: var(--noctua-size-body);
+  flex: none;
+}
+
+.nd-icon-glyph[data-nd-size="small"] {
+  font-size: var(--noctua-size-small);
+}
+
+.nd-icon-glyph[data-nd-size="large"] {
+  font-size: var(--noctua-size-h3);
+}
+
+/* AT A ZOOM THE PAGE SAYS, THE BOX IS `1em` TIMES THAT ZOOM.
+ *
+ * WEBKIT DOES NOT ZOOM A FONT SIZE DECLARED ON AN SVG ELEMENT, and every glyph
+ * has one declared: the rules above, a component's, a `Rating`'s and a toggle's
+ * `inherit`, or a page's own. WebKitGTK zooms a page by the screen's resolution
+ * over 96, which is how Noctua Central's window is drawn where a person scales
+ * their text, and there a glyph's `1em` was its font size over the zoom:
+ * 10.29 pixels beside text of 18 at a zoom of 1.75, on every page of the site,
+ * in WebKitGTK 2.52 (Safari is the same engine, and was not measured). A `px`
+ * and a `rem` are zoomed, so a page's own `width` in them is right as it stands.
+ *
+ * No stylesheet can read that a page is zoomed, nor tell a glyph WebKit drew
+ * small from one a page made small, so the page says it: `data-nd-page-zoom`
+ * on an element around its glyphs, and `--nd-page-zoom` there, the zoom WebKit
+ * draws it at. Not `--nd-zoom`, which is a `Lineage` camera's, set on every
+ * scene. NOTHING READS `--nd-page-zoom` OUTSIDE `[data-nd-page-zoom]`, so a
+ * page that says neither draws every glyph as 0.4.0 drew it. Measured in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said: every glyph
+ * on every page of the site is the box it is at a zoom of 1, but two avatars
+ * a turned `Lineage` scene projects otherwise at each zoom, and a font size a
+ * page gives a glyph, larger or smaller than its step, is the size of the
+ * same font size given to a `<span>`.
+ *
+ * THE ATTRIBUTE WITH NO ZOOM REACHING IT IS A ZOOM OF 1, as where a policy
+ * refuses the inline style that carries the zoom: each rule here and in
+ * `checkbox.css` reads `var(--nd-page-zoom, 1)`, so each glyph keeps the box
+ * and the weight it has with nothing said. A bare `var()` would be `unset`
+ * there: a box of `auto`, which WebKitGTK 2.52 drew at 1/1.75 of the glyph's
+ * size at 168 dots an inch, and a line of the initial 1 (`icon.spec.js` holds
+ * it).
+ *
+ * Only where the glyph's own attribute is `1em`, so a page's `width` or
+ * `height` attribute sizes the glyph as it did, and at no specificity, so a
+ * page's own rule does too, outside a cascade layer: this is not in one. */
+:where([data-nd-page-zoom] .nd-icon-glyph[width="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  width: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+:where([data-nd-page-zoom] .nd-icon-glyph[height="1em"]) { /* allow-literal: the attribute the generated `Icon` writes */
+  height: calc(1em * var(--nd-page-zoom, 1)); /* allow-literal: `1em` is the box 0.4.0's attribute drew, and `--nd-page-zoom` the page's own, declared where it says its zoom */
+}
+
+/* AND ITS LINES ARE THE WEIGHT `spec/icons.toml` GIVES, AS AT A ZOOM OF 1.
+ *
+ * WEBKIT ZOOMS A STROKE WIDTH ON THE OUTERMOST SVG, AND NOT THE SHAPES THAT
+ * DRAW IT. The root is a CSS box, so its `stroke-width` is zoomed as any
+ * length on a box is, the attribute `Icon` writes included. The shapes inside
+ * it are not zoomed: they inherit that width and draw it in units of the
+ * drawing's own 24-unit grid, which the box already scales by the zoom. So
+ * every line was the zoom times its weight, said or not: 3.07 units where the
+ * spec says 1.75 at a zoom of 1.75, and a `Checkbox`'s tick 8.75 where its
+ * rule says 5, past the 6 at which its notch closes (`checkbox.css`).
+ * Chromium at a ratio of 1.75 draws 1.75 and 5.
+ *
+ * Where the page says its zoom, the root's width is the weight over that zoom,
+ * which WebKit zooms back to the weight: 1.75 and 5 units, measured as ink in
+ * WebKitGTK 2.52 at 1.25, at 1.75 and at 168 dots an inch, said on the root
+ * or on the glyph's parent. Only where the glyph's own attribute is the weight
+ * `Icon` writes, so a page's own attribute draws as it did, and at no
+ * specificity, so a page's own rule does too, outside a cascade layer; WebKit
+ * zooms either, as it did before. A component that gives its glyphs a weight
+ * of its own says it over the zoom beside its rule, as `checkbox.css` does for
+ * the tick. The weight is written twice here, and a test in
+ * `crates/noctua-design-emit` holds both to `spec/icons.toml`.
+ *
+ * A PAGE'S ZOOM, AND NOT A CSS `zoom` ON AN ELEMENT, which these rules are
+ * not for: under `zoom: 2` WebKitGTK 2.52 draws a body-step glyph at 18
+ * pixels and its line at 3.5 units, as 0.4.0 did, where Chromium draws 36 and
+ * 1.75. */
+:where([data-nd-page-zoom] .nd-icon-glyph[stroke-width="1.75"]) { /* allow-literal: the weight the generated `Icon` writes, `spec/icons.toml`'s `stroke_width` */
+  stroke-width: calc(1.75px / var(--nd-page-zoom, 1)); /* allow-literal: `spec/icons.toml`'s `stroke_width`, over the zoom the page says, which WebKit zooms back */
+}
+/* --- crates/noctua-design-styles/src/footer.css ---
+   COPIED, NOT GENERATED. Edit the file named above. */
+
+
+/* --- Footer ----------------------------------------------------------------
+ *
+ * The lines an application window keeps at its bottom edge, and the corner at
+ * each end of them (`NOCTUA.md §12.3`).
+ *
+ * NO BORDER, AND NO GAP. A line is told from the one above it by its shade
+ * alone, and the three shades and the corners' are the colour system's:
+ * `modeline`, `infoline`, `corner`, and the page's own surface for the line a
+ * reader types in.
+ *
+ * THE HEIGHT OF A LINE IS DECLARED, as `--noctua-shell-line`: one line of
+ * caption text at the body leading, and the smallest padding above and below.
+ * It is the small `Button`'s height, so a control in a line fills it. */
+.nd-footer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-size: var(--noctua-size-caption);
+  line-height: var(--noctua-leading-body);
+  color: var(--nc-color-fg);
+}
+
+/* THE CORNERS STAND IN THE FOOTER'S OWN PADDING, for its whole height. Nothing
+   counts lines: a line that grows makes the footer taller, and a corner that is
+   as tall as the footer is as tall as all of them. The room is made only where
+   a corner is, so a footer with one corner, or none, gives its lines the rest. */
+.nd-footer:has(> .nd-footer-corner[data-nd-side="start"]) {
+  padding-inline-start: var(--noctua-shell-rail);
+}
+
+.nd-footer:has(> .nd-footer-corner[data-nd-side="end"]) {
+  padding-inline-end: var(--noctua-shell-rail);
+}
+
+.nd-footer-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: var(--noctua-shell-rail);
+  /* A control taller than a footer of one line is cut, not hung over the page
+     above the footer. */
+  overflow: clip;
+  background: var(--nc-color-corner);
+}
+
+.nd-footer > .nd-footer-corner {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0 auto;
+}
+
+.nd-footer > .nd-footer-corner[data-nd-side="end"] {
+  inset-inline: auto 0;
+}
+
+/* A FOLDED FOOTER IS A STRIP ALONG ITS OWN EDGE, AND IT OPENS IN THE FLOW.
+ *
+ * The strip is what a pointer reaching the bottom of the window lands on, and
+ * the three rules after it are what opens it: a pointer over it, the focus
+ * inside it, and the caller's own `shown` for everything the footer cannot see.
+ * It stays in the tab order while folded, so the Tab key opens it too.
+ *
+ * It takes its height from what is above it and never lies over it: a footer
+ * that opened on top of the page could cover the control the keyboard is on
+ * (WCAG 2.4.11). */
+.nd-footer[data-nd-visibility="auto"] {
+  block-size: var(--noctua-space-1);
+  overflow: clip;
+}
+
+.nd-footer[data-nd-visibility="auto"][data-nd-shown="true"],
+.nd-footer[data-nd-visibility="auto"]:is(:hover, [data-nd-seat-hover]),
+.nd-footer[data-nd-visibility="auto"]:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) {
+  block-size: auto;
+  overflow: visible;
+}
+
+/* THE RING IS DRAWN INSIDE THE CONTROL'S OWN BOX. The lines touch, and each
+   cuts its content at its own edge, so a ring drawn outside a control would be
+   cut by the line it is in and painted over by the line below. */
+.nd-footer :is(:focus-visible, [data-nd-seat-focus]) {
+  outline-offset: calc(-1 * var(--noctua-focus-width));
+}
+
+.nd-footer-line {
+  display: flex;
+  flex: none;
+  min-inline-size: 0;
+  min-block-size: var(--noctua-shell-line);
+  background: var(--nc-color-modeline);
+}
+
+.nd-footer-line[data-nd-kind="info"] {
+  background: var(--nc-color-infoline);
+}
+
+/* The line a reader types in is the page's own colour (`NOCTUA.md §12.3`). */
+.nd-footer-line[data-nd-kind="prompt"] {
+  background: var(--nc-color-surface);
+}
+
+/* ONE LINE, AND WHAT DOES NOT FIT IS CUT. The box has the line's height and
+   not its content's, and its children keep their own widths, so what reaches
+   past the line's end is cut there and nothing wraps under it. On an `info`
+   line the last part it lays out gives way first (below). */
+.nd-footer-line-content {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--noctua-shell-line);
+  padding-inline: var(--noctua-space-2);
+  overflow: clip;
+  white-space: nowrap;
+}
+
+/* WHERE AN INFO LINE CUTS ITS WORDS, IT SAYS SO.
+ *
+ * An engine ends only a box of lines of text with an ellipsis, never a row of
+ * boxes. So the row stays the row it was, and the ellipsis goes where words
+ * are laid out as text:
+ *
+ *   * Words alone, with no element around them, are laid out as one line of
+ *     text on a line that is cut, and the line ends them (below).
+ *   * Otherwise the last part the line lays out gives way before the others,
+ *     where it is an element, and where it lays its words out as text, at any
+ *     depth of inline elements, it ends them. `dist/footer-line.js` names it,
+ *     `data-nd-gives-way`. Words after an element are a run of their own that
+ *     no rule can narrow, and the element before them gave way in their
+ *     place, squeezed to nothing: so where words come last no part gives way,
+ *     and the line cuts them at its own edge as it always did. A part out of
+ *     the flow, a name kept for a screen reader alone, is no part of the row.
+ *     A control or a glyph never gives way, and a part laid out as a row or a
+ *     grid of its own is cut with no ellipsis. A part laid out as
+ *     `display: contents` draws no box to give way with, so what it holds is
+ *     cut at the line's edge, as what comes before it is.
+ *
+ * Anything before the part that gives way is cut as it always was. `clip`
+ * and not `hidden`, so neither box is one that a focus or a search scrolls
+ * sideways. A modeline is a row of controls, and what gives way in it is the
+ * caller's to cut.
+ *
+ * THE PART GIVES WAY ONLY ON A LINE THAT IS CUT. A glyph draws past its
+ * advance: an italic f's hook past the last letter, a J's tail before the
+ * first, and the marks Devanagari, Thai, Arabic and Vietnamese stack above and
+ * below a letter. A box cut at the edges of its own words cut those off a line
+ * with nothing to cut. So the part cuts only where `dist/footer-line.js` has
+ * written `data-nd-cut`, and then only across the line: a mark above or below
+ * its letter stays whole. It is narrowed to the room left there too, and
+ * nowhere else: narrowed and not cut, the words of a part that draws a box of
+ * its own, a key's chip or a fragment of code's veil, ran out past its border
+ * on a line with no script. The script reads the line with the part narrowed
+ * (`data-nd-measuring`), where the ellipsis would be drawn, so its answer is
+ * the same whether the line was cut before or not. A line that fits, and
+ * every line with no script, is drawn as 0.4.0 drew it, every part whole and
+ * cut at the line's own edge.
+ *
+ * AND WORDS ALONE ARE A LINE OF TEXT ONLY THERE TOO. An ellipsis needs one,
+ * so on a line the script cuts, and while it reads one, the content is a
+ * block whose words end in an ellipsis where the script reads the cut, as a
+ * part that gives way ends its words. Everywhere else the content is 0.4.0's
+ * row, and the words are a part as wide as themselves in it. A block on every
+ * line drew 0.4.0's markup another way. Its ellipsis, at the content edge, a
+ * padding's width before the edge the line cuts at, cut words that reached
+ * into the end padding, "before it." becoming "befor…". It took the
+ * `text-align-last` the page set, and not the page's `justify-content` or
+ * `align-items` for the row. And it drew words taller than the line from
+ * their top.
+ *
+ * CUT, THE WORDS START AT THE LINE'S START, where the ellipsis can end them,
+ * whatever the page aligns its text to: its last line's alignment too, which
+ * words taller than the line and no wider would otherwise take. They stand in
+ * the middle of the line as the row's parts do, taller ones cut above and
+ * below: `unsafe`, because a block's `center` is a safe one in Chromium, and
+ * drew them from their top.
+ *
+ * UNDER A NOTICE THEY ARE PUT AWAY, cut or read, as the rest of the content is
+ * (below). This rule weighs more than the one that puts them away, so it
+ * leaves a line with a notice out: matched there, the script's reading drew
+ * the words beside the notice, measured them there and cut the line on them,
+ * and the notice was squeezed to an ellipsis before words it had put away. */
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"], [data-nd-notice="true"])
+  > .nd-footer-line-content:not(:has(> *)) {
+  display: block;
+  align-content: unsafe center;
+  text-align: start;
+  text-align-last: auto;
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-kind="info"]:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-content
+  > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+/* A PART THAT CUTS ITSELF KEEPS ITS OWN CUT. Cut across the line only, a box
+   keeps no rounded corners in Chromium, so an `Avatar` last on a cut line drew
+   its initials and its picture square where its own `overflow: hidden` cuts
+   them to its circle. So the line's cut is written in the layer every rule
+   outside it beats (`base.css`): whatever says how a part cuts what it holds,
+   the part's own rule or the page's, in a layer of its own or in none, wins
+   over it, and a part that says nothing is cut across the line. */
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-kind="info"][data-nd-cut="true"]:not([data-nd-expanded="true"])
+    > .nd-footer-line-content
+    > [data-nd-gives-way]:not(button, input, select, textarea, img, svg, .nd-button, .nd-icon-glyph) {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
+/* EXPANDED, IT WRAPS AND GROWS, and the height it had becomes its floor. */
+.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-content {
+  flex-wrap: wrap;
+  block-size: auto;
+  min-block-size: var(--noctua-shell-line);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The line a reader types in is as tall as what is in it, which grows and
+   stops at its own limit. */
+.nd-footer-line[data-nd-kind="prompt"] > .nd-footer-line-content {
+  block-size: auto;
+  min-block-size: var(--noctua-shell-line);
+  overflow: visible;
+  white-space: normal;
+}
+
+/* A CONTROL AND A GLYPH KEEP THEIR SIZE. When a line is too narrow for what is
+   in it, the words give way and are cut. A control squeezed under its own
+   width would be a target under the floor. */
+.nd-footer-line-content > :is(.nd-button, .nd-icon-glyph) {
+  flex: none;
+}
+
+/* THE NOTICE IS A PART OF ITS OWN, BEFORE THE CONTENT, and the only part a
+ * screen reader is told about (`NOCTUA.md §12.6`). With `live` it is on the
+ * page while it is empty, so a notice written into it later is announced, and
+ * empty it takes no room: no width and no padding.
+ *
+ * A NOTICE TAKES THE LINE. On a line of one line it is all the line shows,
+ * cut at the line's end like the content, which is put away until the notice
+ * is gone. */
+.nd-footer-line-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--noctua-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  overflow: clip;
+  white-space: nowrap;
+}
+
+.nd-footer-line-notice > .nd-icon-glyph {
+  flex: none;
+}
+
+/* The words give way before the glyph does, and on an expanded line they wrap
+   beside it rather than under it. */
+.nd-footer-line-said {
+  min-inline-size: 0;
+}
+
+/* One line tall, the words that do not fit end in an ellipsis, on a line of
+   any kind, and they too are cut only on a line found cut, and only across
+   it: a notice that fits keeps every mark its letters draw (above).
+
+   THE ELLIPSIS TOO IS ONLY THERE, and where the script reads the line, so it
+   reads the words where the ellipsis would end them. 0.4.0 wrote none, so a
+   page that cut the words with an `overflow` of its own had them cut at their
+   edge; written on every line, it ended them in an ellipsis on that page with
+   no script, "The setting" drawn "The sett…". */
+.nd-footer-line:is([data-nd-cut="true"], [data-nd-measuring]):not([data-nd-expanded="true"])
+  > .nd-footer-line-notice
+  > .nd-footer-line-said {
+  text-overflow: ellipsis;
+}
+
+.nd-footer-line[data-nd-cut="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-notice > .nd-footer-line-said {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.nd-footer-line[data-nd-notice="true"] > .nd-footer-line-notice {
+  flex: 1 1 auto;
+  block-size: var(--noctua-shell-line);
+  padding-inline: var(--noctua-space-2);
+}
+
+.nd-footer-line[data-nd-notice="true"]:not([data-nd-expanded="true"]) > .nd-footer-line-content {
+  display: none;
+}
+
+/* EXPANDED, THE NOTICE COMES FIRST AND THE CONTENT STANDS UNDER IT. A grid of
+   two columns, so the control that expands the line keeps the first line's
+   end, as it does on a line with no notice.
+
+   The notice itself is 0.4.0's row, its glyph centred against all its words,
+   so beside the middle one once they wrap. A grid that held the glyph on the
+   first line drew 0.4.0's markup otherwise in a patch release, and a page's
+   own rules for the row stopped placing what they placed. `footer.spec.js`
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {
+  grid-row: 1;
+  grid-column: 1;
+  block-size: auto;
+  min-block-size: var(--noctua-shell-line);
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-content {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+/* NOTHING UNDER THE NOTICE TAKES NO ROW, WHERE THE LINE ASKS, `snug`.
+ *
+ * The content's floor of one line drew an empty row under an expanded notice
+ * where it held nothing, in 0.4.0 and 0.4.1. On a line that carries
+ * `data-nd-snug="true"`, content that holds no element and no text, `:empty`,
+ * has no floor there: a comment leaves it empty, so the placeholder Dioxus
+ * writes for no children does too, and so does a text node with no text. What
+ * the content draws itself, a page's `::before` or `::after` on it, its border
+ * or its padding, still takes the room it draws, and only that: the floor goes
+ * and nothing else. What draws only in the room the floor gave, a page's
+ * background on that content, draws nothing there, the limit of `snug`.
+ * Content that holds anything, white space or an empty element included,
+ * keeps its floor and the row 0.4.1 gave it.
+ *
+ * IT IS THE LINE'S TO ASK, because no rule can tell content that draws nothing
+ * from content a page draws on itself: put away on every line, empty content
+ * took with it what a page drew on it, a placeholder in `:empty::before`, an
+ * `::after` of its own or a border, in a patch release. A line that does not
+ * ask is laid out by 0.4.1's rules, the empty row with them.
+ *
+ * AT THE WEIGHT OF THE FLOOR IT TAKES AWAY, and after it, so a page's own floor
+ * for the content beats it where it beat the floor. `footer.spec.js` holds a
+ * line that does not ask to 0.4.1's bands, and one that asks to them less the
+ * floor of content that holds nothing. */
+.nd-footer-line:where([data-nd-notice="true"][data-nd-snug="true"])[data-nd-expanded="true"]
+  > .nd-footer-line-content:where(:empty) {
+  min-block-size: 0;
+}
+
+.nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-toggle {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+/* THE CONTROL THAT EXPANDS A LINE. A square one line tall, which clears the
+   smallest target, and it stays on the first line when the line grows. */
+.nd-footer-line-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: max(var(--noctua-shell-line), var(--noctua-target-min));
+  block-size: max(var(--noctua-shell-line), var(--noctua-target-min));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nc-color-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* THE GLYPH POINTS THE WAY THE LINE WILL GO: up while it is one line tall,
+   and down once it has grown. Both bodies draw one chevron, and this turns it
+   from the attribute that says the state. */
+.nd-footer-line-toggle[aria-expanded="true"] > .nd-icon-glyph {
+  transform: rotate(180deg);
+}
+
+/* The transparent `Button`'s own hover, so the control beside the ones a
+   caller puts in a line answers a pointer as they do. The ink changes as well
+   as the ground: on the info line the ground alone is a shade nobody sees. */
+.nd-footer-line-toggle:is(:hover, [data-nd-seat-hover]) {
+  color: var(--nc-color-fg);
+  background: color-mix(in oklab, var(--nc-color-subtle-bg) var(--nd-veil), transparent);
+}
+
+/* IT SHOWS WHILE THE LINE IS HOVERED OR HOLDS THE FOCUS (`NOCTUA.md §12.6`),
+ * and only a window with a pointer that hovers hides it at all: on a touch
+ * screen nothing would ever bring it back. Hidden, it is still in the tab
+ * order, and reaching it shows it.
+ *
+ * An expanded line keeps it showing, because the way back is not something a
+ * reader should have to find again. A cut line shows it too: `data-nd-cut` is
+ * written by `dist/footer-line.js` while what the line holds does not all
+ * show, so a reader sees there is more without first finding the control.
+ * With no script the attribute never comes, and the control shows as it did. */
+@media (hover: hover) {
+  .nd-footer-line-toggle {
+    opacity: 0;
+  }
+}
+
+.nd-footer-line:is(:hover, [data-nd-seat-hover]) > .nd-footer-line-toggle,
+.nd-footer-line:is(:focus-within, [data-nd-seat-focus], :has([data-nd-seat-focus])) > .nd-footer-line-toggle,
+.nd-footer-line[data-nd-expanded="true"] > .nd-footer-line-toggle,
+.nd-footer-line[data-nd-cut="true"] > .nd-footer-line-toggle {
+  opacity: 1;
+}
+

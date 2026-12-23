@@ -87,6 +87,56 @@ default = "auto"
 attribute = "data-nd-layout"
 doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and stacks into label-and-value pairs where there is not. `scroll` and `stack` fix the choice. It is a container query, so a table in a narrow column stacks on a wide screen."
 
+# `fit` IS ASKED FOR, AND `auto` STAYS WHAT IT WAS. `auto` stacks under a
+# box of `30rem` and scrolls sideways over it, so a table of many columns
+# scrolled in a box that held a stack well, and one of three stacked in a box
+# that held it whole. `fit` stacks while its columns at their least do not fit
+# the box, at any width, measured by `dist/table.js`. Moved into `auto`, that
+# would have stacked every wide table a page of 0.4.2 drew scrolling, and
+# drawn a table every narrow one drew stacked: a drawing no caller asked for.
+# With no script `fit` is `auto`, so a page that never runs one loses nothing.
+#
+# A PROP OF ITS OWN, NOT A FOURTH `layout`. A value added to `layout` is a
+# variant added to `TableLayout`, which is exhaustive, and a `TableLayout::ALL`
+# of another length: a caller of 0.4.2 that matched every layout, or bound
+# `ALL` as three, stopped compiling at a patch it asked nothing of, and so did a
+# TypeScript switch over the union that ended in `never`. A prop is a field
+# that defaults off. The markup is one attribute either way: `fit` writes
+# `data-nd-layout="fit"` where `layout`'s value would be, so the page, its
+# sheet and its script read one value, and a page of HTML writes it by hand.
+# No attribute is declared, since `fit` writes no attribute of its own.
+#
+# WHAT IS MEASURED AGAIN, AND WHAT A PAGE CHANGES WHILE IT IS RELEASED.
+# `dist/table.js` hears rows, words, `hidden` and a fold's `open` change
+# inside the table (a `Disclosure` is `<details>`, which a reader opens): what
+# it and a reader change in place. It does not hear a class, a style or
+# another attribute a page changes inside it, a `colspan`, a `wrap`, a density
+# or rules among them, since the pins write `class` and `style` on every
+# resize, and a table drawn again keeps its least where it is the copy taken
+# as it was released, which already holds such a change. So a page makes it
+# while the table is released, between `releaseTables` and `enhanceTables`,
+# where the table is not its copy and is measured again. The three READMEs say
+# so beside `releaseX`. A font changed around it anywhere but in its root's
+# `style` is measured where the table is drawn again, where it is compared.
+# Nor does it follow a CSS `zoom` on an element around it, which WebKitGTK
+# lays words out at: a page zooms its window, which is followed, or says its
+# zoom on its root (`data-nd-page-zoom`), which is.
+#
+# ANY OTHER `ResizeObserver` WHOSE BOX IT RESIZES IS TOLD OF A TURN. The
+# verdict is written where the table's box is heard, before the frame is
+# drawn, and it resizes every box around the table there, so an observer a
+# page keeps on one of them is told "ResizeObserver loop completed with
+# undelivered notifications" on the window, at most once a turn of the
+# verdict, in Chromium and WebKitGTK alike. So is another table's, `fit`
+# or `auto`, where scrollbars take room and a turn brings or takes the page's
+# scrollbar, which resizes every box across the page: a page of two tables
+# and no observer of its own is told so too. An `auto` table alone tells
+# none.
+[prop.fit]
+type = "bool"
+default = "false"
+doc = """Whether the table stacks while its columns at their least do not fit the box, at any width, as `dist/table.js` measures it. It writes `data-nd-layout="fit"` in place of `layout`. With no script it is `auto`."""
+
 [prop.sticky_header]
 type = "bool"
 default = "false"
@@ -252,7 +302,7 @@ attribute = "data-nd-scrollable"
 # the tab stop are server-rendered and the script only ever removes them, which
 # is the safe direction: a scrolling box nobody can reach by keyboard is a
 # defect, and a script that never runs must not be able to cause one.
-doc = """Set when the table is wider than its box. The `role="region"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one."""
+doc = """Set when the table is wider than its box. The `role="region"` and the tab stop are rendered, and the script takes them off a table that fits. An enhancement may remove a way in, never add one. Under `fit` they stay while the box scrolls either way."""
 
 [state.sorted]
 attribute = "data-nd-sorted"
@@ -261,6 +311,48 @@ doc = "Which column the rows are ordered by, or absent in document order. Writte
 [state.filtered]
 attribute = "data-nd-filtered"
 doc = "Set when rows are hidden by a filter. Rows are hidden, never removed, so clearing the filter restores the table. Every total in the foot is recounted from what is left."
+
+[state.fit]
+attribute = "data-nd-fit"
+# A STACKED TABLE IS A TABLE AGAIN ONLY PAST A BAND. Where scrollbars
+# take room, a table drawn in place of its stack may make its box scroll down
+# under a `height`, or a page or a panel around it, and the scrollbar narrows
+# the room it was judged in: judged on that room alone, such a table turned
+# between table and stack on every frame. So it stays a table while its room,
+# the box less a scrollbar it shows, holds its least; and stacked it is a table
+# again only once its box holds its least and two scrollbars more, the box's
+# own and one around it, as a box under a `height` in a page that scrolls only
+# while it is a table loses. Where its drawing takes more, a box under a
+# `height` in a panel that scrolls only while it is a table, in a page that
+# does too, such a table turned on every frame two and a half scrollbars over
+# its least; so a turn back to a table that its own drawing undoes where its
+# box is next heard widens the band by what the turn showed the drawing
+# brings, as many scrollbars as its box and the boxes around it that may
+# scroll down can show and no more, for as long as the table is drawn again as
+# it was, and it settles stacked. A box a page narrows by no more than those
+# in the frame after such a turn widens the band so as well. The
+# scrollbar is read once at each zoom and is none under overlay or hidden
+# scrollbars, so there is no band there. The box is the box less any padding
+# and borders a page gives it, which its room leaves out as well: held to the
+# box with them in it, a stacked table turned on every frame. Where there is
+# no band a stacked table is held to its room, as a table is: WebKitGTK
+# 2.52.4 lays a fractional border or padding out up to a layout unit wider
+# than its style says, and held to the box less what its style says, a
+# stacked table a layout unit short of its least turned on every frame there.
+#
+# WHAT IT CANNOT SEE IS THE ENGINE'S. At a few box widths off the device-pixel
+# grid WebKitGTK 2.52.4 draws a table judged to fit, as one under `auto` at the
+# same widths, with its last column a layout unit past its box. Where
+# scrollbars take no room, its default, the box scrolls a pixel sideways. With
+# overlay scrolling off it scrolls a scrollbar and a pixel and shows a
+# scrollbar down beside it, the table's last column and row under them, while
+# it stays a table, a scrollbar or more past its least: 22 pixels at a zoom of
+# 1 and 13 at 1.75 for the docs example. Less than a scrollbar past, what those
+# scrollbars leave of its room does not hold its least, so it is stacked, and
+# stays stacked until its box holds the band. Reached from a box that already
+# scrolled so, the box scrolls only a pixel at either, and it stays a table.
+# AGENTS.md, Tables, has the measurements.
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more, or what its drawing takes, where they take room. Absent with no script."
 
 [state.interactive]
 attribute = "data-nd-interactive"

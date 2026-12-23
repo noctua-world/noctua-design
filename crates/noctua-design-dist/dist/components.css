@@ -10,16 +10,21 @@
    COPIED, NOT GENERATED. Edit the file named above. */
 
 
-/* WHAT A SCRIPT A PAGE OPTS INTO ASKS FOR, ANY RULE OF THE PAGE'S OVERRULES.
+/* WHAT ANY RULE OF THE PAGE'S OVERRULES.
  *
- * This layer holds one rule: the cut a `FooterLine` makes across the line, on
- * the part of a page's that gives way, which `dist/footer-line.js` asks for
- * (`footer.css`). Written in it, the part's own overflow and the page's beat
- * it, in a layer of the page's own or in none. A layer is ordered by where it
- * is first named, so it is named here, before any rule, and a page that names
- * its own layers before it links this sheet puts them under it: there a page's
- * layered overflow on that part loses to the cut. 0.4.0 had neither the script
- * nor the layer, so a page made for 0.4.0 meets neither.
+ * This layer holds two rules (`footer.css`), and both reach only a line
+ * `dist/footer-line.js` has enhanced: the cut a `FooterLine` makes across the
+ * line, on the part of a page's that gives way, which the script asks for;
+ * and, from 0.4.3, the least rows of a line with an expanded notice, which no
+ * release before declared. Written in it, the part's own overflow and the
+ * page's beat the cut, and a page's own rows on the line beat the system's,
+ * in a layer of the page's own or in none. A layer is ordered by where it is
+ * first named, so it is named here, before any rule, and a page that names
+ * its own layers before it links this sheet puts them under it: there, where
+ * it loads the script, a page's layered overflow on that part loses to the
+ * cut, and its layered rows on that line to the system's. A page that does
+ * not load it may link its sheets in either order, as 0.4.2 said. 0.4.0 had
+ * neither the script nor the layer.
  *
  * THE MARGINS A BROWSER GIVES A PARAGRAPH, A HEADING OR A LIST ARE THE PAGE'S,
  * as in 0.4.0. A zero written for them outside any layer undid a page's own
@@ -2658,6 +2663,19 @@ span.nd-search-input {
   overflow-wrap: anywhere;
 }
 
+/* A WORD WIDER THAN ITS BOX BREAKS AT A HYPHEN WHERE A PAGE ASKS. At a width
+ * of its own, `anywhere` breaks a word only where it is wider than the line,
+ * exactly where `break-word` does; it breaks it at the last letter that fits.
+ * A page that asks, `data-nd-page-hyphens="auto"` on an element around the
+ * components, has the engine break it at a hyphen in the element's `lang`,
+ * where the engine has hyphenation for that language. Asked for and not
+ * given: with it the engine also hyphenates a word at the end of a line that
+ * 0.4.2 carried whole to the next, a drawing a caller did not ask for. It
+ * keeps `anywhere`, so no box is narrower or wider at its least than before. */
+.nd-heading:where([data-nd-page-hyphens="auto"] *) {
+  hyphens: auto;
+}
+
 .nd-note {
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);
@@ -4618,6 +4636,17 @@ a.nd-avatar-more-chip[data-nd-seat-hover] {
      page sideways. It breaks now, mid-name, which is ugly exactly once and
      readable always — the same call `.nd-scale-name` already made. */
   overflow-wrap: anywhere;
+}
+/* Never at a hyphen: one drawn in code is a character the code does not have.
+   A heading, an option's name or its detail that hyphenates where a page asks
+   (`heading.css`, `option-list.css`) hands its `hyphens` down to the code it
+   holds, so that code takes it back. ONLY THAT CODE: gated on the ask alone,
+   every fragment of code under it was `manual`, in the page's own prose too,
+   where the page's own `hyphens: auto` reached it with no ask. */
+.nd-code-inline:where(
+    [data-nd-page-hyphens="auto"] :is(.nd-heading, .nd-option-item-label, .nd-option-item-detail) *
+  ) {
+  hyphens: manual;
 }
 .nd-code-inline[data-nd-tone="subtle"] { background: none; color: var(--nc-color-fg-muted); }
 
@@ -7133,8 +7162,10 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    inside a `block` parent and shrank to its own `min-content`. */
 .nd-table[data-nd-layout="stack"],
 .nd-table[data-nd-layout="auto"],
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])),
 .nd-table[data-nd-layout="stack"] > :is(thead, tbody, tfoot),
-.nd-table[data-nd-layout="auto"] > :is(thead, tbody, tfoot) {
+.nd-table[data-nd-layout="auto"] > :is(thead, tbody, tfoot),
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > :is(thead, tbody, tfoot) {
   display: block;
 }
 
@@ -7169,8 +7200,10 @@ dl.nd-list > .nd-list-item + .nd-list-term {
  * the query must be written to lose on ORDER alone. */
 .nd-table[data-nd-layout="stack"] > .nd-table-caption,
 .nd-table[data-nd-layout="auto"] > .nd-table-caption,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > .nd-table-caption,
 .nd-table[data-nd-layout="stack"] .nd-table-note,
-.nd-table[data-nd-layout="auto"] .nd-table-note {
+.nd-table[data-nd-layout="auto"] .nd-table-note,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-note {
   display: block;
 }
 
@@ -7178,7 +7211,8 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    off the screen rather than out of the layout, so a screen reader still
    associates each cell with the column that named it. */
 .nd-table[data-nd-layout="stack"] > thead,
-.nd-table[data-nd-layout="auto"] > thead {
+.nd-table[data-nd-layout="auto"] > thead,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) > thead {
   position: absolute;
   inline-size: var(--noctua-border-hairline);
   block-size: var(--noctua-border-hairline);
@@ -7187,14 +7221,16 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-row,
-.nd-table[data-nd-layout="auto"] .nd-table-row {
+.nd-table[data-nd-layout="auto"] .nd-table-row,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-row {
   display: block;
   padding-block: var(--noctua-space-3);
   border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
 }
 
 .nd-table[data-nd-layout="stack"] :is(.nd-table-cell, .nd-table-header-cell),
-.nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+.nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) :is(.nd-table-cell, .nd-table-header-cell) {
   display: block;
   padding-inline: 0;
   padding-block: var(--noctua-space-1);
@@ -7204,7 +7240,8 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-label,
-.nd-table[data-nd-layout="auto"] .nd-table-label {
+.nd-table[data-nd-layout="auto"] .nd-table-label,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-label {
   display: block;
   font-size: var(--noctua-size-small);
   font-weight: var(--noctua-weight-semibold);
@@ -7214,7 +7251,8 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 }
 
 .nd-table[data-nd-layout="stack"] .nd-table-pinned,
-.nd-table[data-nd-layout="auto"] .nd-table-pinned {
+.nd-table[data-nd-layout="auto"] .nd-table-pinned,
+.nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit="table"])) .nd-table-pinned {
   position: static;
   border-inline-end: 0;
 }
@@ -7230,11 +7268,13 @@ dl.nd-list > .nd-list-item + .nd-list-term {
    stacks on a wide screen. That is the case a media query gets wrong every
    time, and the case a documentation site is made of. */
 @container nd-table (min-width: 30rem) {
-  .nd-table[data-nd-layout="auto"] {
+  .nd-table[data-nd-layout="auto"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) {
     display: table;
   }
 
-  .nd-table[data-nd-layout="auto"] > thead {
+  .nd-table[data-nd-layout="auto"] > thead,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > thead {
     display: table-header-group;
     position: static;
     inline-size: auto;
@@ -7243,30 +7283,37 @@ dl.nd-list > .nd-list-item + .nd-list-term {
     clip-path: none;
   }
 
-  .nd-table[data-nd-layout="auto"] > tbody {
+  .nd-table[data-nd-layout="auto"] > tbody,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > tbody {
     display: table-row-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > tfoot {
+  .nd-table[data-nd-layout="auto"] > tfoot,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > tfoot {
     display: table-footer-group;
   }
 
-  .nd-table[data-nd-layout="auto"] > .nd-table-caption {
+  .nd-table[data-nd-layout="auto"] > .nd-table-caption,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) > .nd-table-caption {
     display: table-caption;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-row {
+  .nd-table[data-nd-layout="auto"] .nd-table-row,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-row {
     display: table-row;
     padding-block: 0;
     border-block-end: 0;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-rules="rows"] tbody .nd-table-row,
-  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row {
+  .nd-table[data-nd-layout="auto"][data-nd-rules="grid"] tbody .nd-table-row,
+  .nd-table[data-nd-layout="fit"][data-nd-rules="rows"]:where(:not([data-nd-fit])) tbody .nd-table-row,
+  .nd-table[data-nd-layout="fit"][data-nd-rules="grid"]:where(:not([data-nd-fit])) tbody .nd-table-row {
     border-block-end: var(--noctua-border-hairline) solid var(--nc-color-border);
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell) {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell),
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell) {
     display: table-cell;
     padding-block: var(--noctua-space-3);
     padding-inline: var(--noctua-space-4);
@@ -7281,28 +7328,111 @@ dl.nd-list > .nd-list-item + .nd-list-term {
      block already restores `display`, `padding` and `position`; alignment
      belongs on the same list. */
   .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="end"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="numeric"] {
     text-align: end;
   }
 
-  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
+  .nd-table[data-nd-layout="auto"] :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"],
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-align="center"] {
     text-align: center;
   }
 
   .nd-table[data-nd-layout="auto"][data-nd-density="compact"]
+    :is(.nd-table-cell, .nd-table-header-cell),
+  .nd-table[data-nd-layout="fit"][data-nd-density="compact"]:where(:not([data-nd-fit]))
     :is(.nd-table-cell, .nd-table-header-cell) {
     padding-block: var(--noctua-space-2);
     padding-inline: var(--noctua-space-3);
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-label {
+  .nd-table[data-nd-layout="auto"] .nd-table-label,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-label {
     display: none;
   }
 
-  .nd-table[data-nd-layout="auto"] .nd-table-pinned {
+  .nd-table[data-nd-layout="auto"] .nd-table-pinned,
+  .nd-table[data-nd-layout="fit"]:where(:not([data-nd-fit])) .nd-table-pinned {
     position: sticky;
   }
 }
+
+/* `fit` IS A TABLE WHILE ITS COLUMNS FIT THE BOX AT THEIR LEAST, AND STACKED
+ * WHILE THEY DO NOT. `dist/table.js` lays the table out at its least,
+ * `inline-size: min-content`, with its words whole, and writes `data-nd-fit`:
+ * `table` while that fits the box, `stack` while it does not. It judges the
+ * table again as the box changes width, and lays it out at its least again
+ * only as what sets the least changes: rows and words that come, go or
+ * change, what is `hidden`, a fold that opens or closes, a face that loads,
+ * the window's zoom, and the zoom or the text size the page's root says
+ * (`data-nd-page-zoom`, its `style`). A font, a said zoom, a class or a style
+ * changed anywhere else is measured where the page changes it between
+ * `releaseTables` and `enhanceTables`, and a CSS `zoom` around the table is
+ * not followed, as AGENTS.md says under "Tables". With no script, and before
+ * it runs, `fit` is `auto`: the rules above, at the same weight.
+ *
+ * WHOLE WORDS WHILE IT IS A TABLE. A column's heading wraps at its words
+ * rather than keeping to one line, so a table stacks for a word that does not
+ * fit, never for a heading. It wraps so at every width: a heading of several
+ * words over a column narrower than they are, one of `fit` width under short
+ * values, is on several lines in a box of any width. A row's heading is a value, and keeps its `wrap`.
+ * And nothing in a cell breaks inside a word: `anywhere`, which a fragment of
+ * code carries, takes a column's least down to a letter, and a
+ * table of columns a letter wide fits any box, never stacks, and breaks every
+ * word at every letter instead. So the table's least is its longest words, and
+ * it stacks before one has to break.
+ *
+ * A HEADING IN A LANGUAGE WRITTEN WITH NO SPACES IS HELD WHOLE. Such a language
+ * breaks between any two of its characters on its own, so a heading in one had
+ * a least of a character: a table of Japanese columns fitted every box down to
+ * 369 pixels, a heading of six characters on six lines, in Chromium 150 and in
+ * WebKitGTK 2.52.4. So a column's heading holds such a run whole (`keep-all`),
+ * and its column is never narrower than it. A value breaks where its language
+ * breaks, as under `auto`. Held whole, a sentence of Japanese in a value
+ * stacked a table whose columns fitted a box of 700 with the sentence on four
+ * lines; and WebKitGTK's `keep-all` also allows no break after 、 or 。, nor at a
+ * hyphen or a dash between letters, where Chromium's does, so a value's least
+ * was the engine's: "INV-0044" was 71 pixels there and 37 in Chromium. A
+ * heading of words joined by a hyphen is held whole in WebKitGTK, as 0.4.2's
+ * `nowrap` held it, and may break at the hyphen in Chromium.
+ *
+ * STACKED, A VALUE BREAKS WHERE IT MUST. Each has the box's width to itself,
+ * under the label that names its column, and one with no break in it, a path
+ * or a hash, breaks inside it rather than standing past the box, `nowrap` or
+ * not. A cut value (`truncate`) keeps its cut. */
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
+  overflow-wrap: break-word;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell,
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell :where(*) {
+  word-break: keep-all;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) > thead .nd-table-header-cell[data-nd-wrap="nowrap"] {
+  white-space: normal;
+}
+
+/* A PINNED COLUMN IS STICKY WHILE IT IS A TABLE. A heading with a resize
+   handle is `relative`, to place its handle, at a weight over
+   `.nd-table-pinned`'s `sticky`, so its pin read as an offset: the heading
+   stood its pin to the right of its column, over the next one. `auto` gives
+   the pin back in its query, and this is the same, for `fit` judged a table. */
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="table"]) .nd-table-pinned {
+  position: sticky;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell),
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell) :where(*) {
+  overflow-wrap: anywhere;
+}
+
+.nd-table[data-nd-layout="fit"]:where([data-nd-fit="stack"]) :is(.nd-table-cell, .nd-table-header-cell)[data-nd-wrap="nowrap"] {
+  white-space: normal;
+}
+
 /* --- crates/noctua-design-styles/src/search.css ---
    COPIED, NOT GENERATED. Edit the file named above. */
 
@@ -12934,6 +13064,11 @@ because a specimen of a `needs_name` component must not render a
   overflow-wrap: anywhere;
 }
 
+/* At a hyphen where a page asks, as a heading does (`heading.css`). */
+:is(.nd-option-item-label, .nd-option-item-detail):where([data-nd-page-hyphens="auto"] *) {
+  hyphens: auto;
+}
+
 .nd-option-item-detail {
   font-size: var(--noctua-size-caption);
   color: var(--nc-color-fg-muted);
@@ -13305,11 +13440,53 @@ because a specimen of a `needs_name` component must not render a
    so beside the middle one once they wrap. A grid that held the glyph on the
    first line drew 0.4.0's markup otherwise in a patch release, and a page's
    own rules for the row stopped placing what they placed. `footer.spec.js`
-   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`). */
+   holds the notice to 0.4.0's rules (`tests/browser/footer-0.4.0.css`).
+
+   EACH ROW IS AT LEAST AS TALL AS WHAT IT HOLDS, so what the line holds
+   starts under the notice whatever their heights. The notice and the content
+   each declare a floor of one line, and that floor, not their height, was all
+   a row of `auto` kept: a line the page makes shorter than both, one that
+   shrinks in a footer of a bounded height and scrolls itself, shared its
+   height between the two rows, and the content was drawn over the notice's
+   words: in a window of 320 by 240, a first row of 89 pixels under a notice
+   of 168 in WebKitGTK 2.52.4, and of 144 in Chromium. A row's least is its
+   content's now, and its most is still `auto`, so a
+   line as tall as what it holds, or taller, is laid out as 0.4.2 laid it out
+   (`tests/browser/footer-0.4.2.css`).
+
+   IN THE LAYER EVERY RULE OUTSIDE IT BEATS (`base.css`), because no release
+   before declared the line's rows, so a page's own rows were the rows it
+   drew. At the weight of the rule above, a page's `grid-auto-rows:
+   max-content` in a line it made six lines tall lost to them, and the
+   content stood 64 pixels under the notice in Chromium, where 0.4.2 drew it
+   right under it; at no weight but in no layer, the same rows lost to them
+   in a layer of the page's, where every utility of Tailwind's is. A page
+   that says the rows itself, in a layer of its own or in none, keeps them,
+   and with them the overlap where it makes the line shorter than both.
+
+   AND ONLY ON A LINE `footer-line.js` HAS ENHANCED, as the cut is. A page
+   that names its layers before it links this sheet ranks this layer over
+   them, and 0.4.2 told only a page that loads the script to link its layers
+   after the sheets: one that does not was told it may link them in either
+   order, as nothing of the system's it draws was in a layer. Declared on
+   every line, these rows beat such a page's `max-content` rows in Tailwind's
+   `utilities` with no script, and the content of a line six lines tall
+   started 84 pixels down it, where 0.4.2 drew it at 32. So a line no script
+   enhanced is laid out as 0.4.2 laid it out, the overlap included, and on
+   one it enhanced a page's layered rows lose to these only where its layers
+   are named first, as its layered overflow loses to the cut. `footer.spec.js`
+   holds a page's rows, in no layer and in one named after the system's
+   sheets, and with no script in one named before them, to 0.4.2's bands. */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
+}
+
+@layer noctua-defaults {
+  .nd-footer-line[data-nd-enhanced="footer-line"][data-nd-notice="true"][data-nd-expanded="true"] {
+    grid-auto-rows: minmax(min-content, auto);
+  }
 }
 
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] > .nd-footer-line-notice {

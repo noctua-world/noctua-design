@@ -8,8 +8,8 @@ syllable block. About 1.2 MB. A browser fetches only the slices a page draws fro
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.2"
-noctua-design-fonts-kr = "0.4.2"
+noctua-design-dist = "0.4.3"
+noctua-design-fonts-kr = "0.4.3"
 ```
 
 ```rust

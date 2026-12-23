@@ -8,9 +8,11 @@
 // and what opens it, that a cut line ends in an ellipsis, when the control
 // that expands a line shows, and that an expanded notice, and a notice of one
 // line with no script, is drawn as 0.4.0's rules draw it
-// (`tests/browser/footer-0.4.0.css`), and what it holds under the notice as
+// (`tests/browser/footer-0.4.0.css`), what it holds under the notice as
 // 0.4.1's rules lay it out, but the empty row a `snug` line takes away
-// (`tests/browser/footer-0.4.1.css`).
+// (`tests/browser/footer-0.4.1.css`), and the whole line as 0.4.2's rules lay
+// it out, but in a line shorter than what it holds, where what it holds starts
+// under the notice (`tests/browser/footer-0.4.2.css`).
 // And what a screen reader is told, read from the engine's own accessibility
 // tree: a notice, and never what a pointer or a keyboard is on
 // (`NOCTUA.md §12.6`).
@@ -20,7 +22,8 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
-import { LOCALES, PAGE, showParts, url } from "./pages.js";
+import { TOLD } from "./faces.js";
+import { LOCALES, OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, extremes, pixelAt } from "./pixels.js";
 
 async function open(page, locale = "en") {
@@ -1541,41 +1544,217 @@ test("a line set right to left is cut where its words run past its left edge", a
   }
 });
 
-test("a face that arrives late is measured again", async ({ page }) => {
-  // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
-  // line is as wide as its footer whatever face it is drawn in. The face is
-  // held back until the line has been measured in the one before it.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
-  let arrive;
-  const held = new Promise((done) => {
-    arrive = done;
-  });
-  await page.route("**/nd-probe-late.woff2", async (route) => {
-    await held;
-    await route.fulfill({ body: face, contentType: "font/woff2" });
-  });
-  await open(page);
-  await lines(page, 600, [["info", "Close the page and every page it opened."]]);
-  await script(page, "enhanceFooterLines");
-  const line = page.locator('[data-probe="line-0"]');
-  await expect(line, "the words do not fit before the face arrives, so this asks nothing").not.toHaveAttribute(
-    "data-nd-cut",
-  );
-  await page.evaluate(() => {
-    const sheet = document.createElement("style");
-    sheet.textContent =
-      '@font-face { font-family: "NdProbeLate"; src: url("/nd-probe-late.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
-      "font-display: block; size-adjust: 300%; }\n" +
-      '[data-probe="line-0"] .nd-footer-line-content { font-family: "NdProbeLate", sans-serif; }'; // allow-literal: the face held back, then the fallback
-    document.head.append(sheet);
-  });
-  await frames(page);
-  await expect(line, "the line was cut before the face arrived").not.toHaveAttribute("data-nd-cut");
-  arrive();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(line, "a face that arrived late is not measured").toHaveAttribute("data-nd-cut", "true");
-});
+/**
+ * When a line is enhanced, against the face its words are drawn in: before
+ * the face starts loading, as a page draws a line and then names a face for
+ * it; and while it loads, as a page that draws as it opens does, its faces
+ * still coming, where the face started loading before the line could hear it.
+ */
+const ENHANCED = ["before the face starts loading", "while the face loads"];
+
+// The page is told a face has loaded as each engine tells it (`faces.js`).
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const when of ENHANCED) {
+    test(`a face that arrives late is measured again, enhanced ${when}, ${told}`, async ({ page }) => {
+      // THE SAME WORDS AT ANOTHER WIDTH, and no box changes size for it: the
+      // line is as wide as its footer whatever face it is drawn in. The face
+      // is held back until the line has been measured in the one before it.
+      if (engine) await page.addInitScript(engine);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+      let arrive;
+      const held = new Promise((done) => {
+        arrive = done;
+      });
+      await page.route("**/nd-probe-late.woff2", async (route) => {
+        await held;
+        await route.fulfill({ body: face, contentType: "font/woff2" });
+      });
+      await open(page);
+      await lines(page, 600, [["info", "Close the page and every page it opened."]]);
+      await script(page, "enhanceFooterLines");
+      const line = page.locator('[data-probe="line-0"]');
+      await expect(line, "the words do not fit before the face arrives, so this asks nothing").not.toHaveAttribute(
+        "data-nd-cut",
+      );
+      // Every line on the page released before the face starts loading, so
+      // none hears it start: one held would measure them all once it came.
+      if (when === "while the face loads") {
+        await page.evaluate(async () => {
+          const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+          const { releaseFooterLines } = await import(new URL("footer-line.js", tag.src).href);
+          releaseFooterLines(document);
+        });
+        await expect(page.locator("[data-nd-enhanced='footer-line']"), "a line is still enhanced").toHaveCount(0);
+      }
+      await page.evaluate(() => {
+        const sheet = document.createElement("style");
+        sheet.textContent =
+          '@font-face { font-family: "NdProbeLate"; src: url("/nd-probe-late.woff2") format("woff2"); ' + // allow-literal: a face the test holds back, which no token names
+          "font-display: block; size-adjust: 300%; }\n" +
+          '[data-probe="line-0"] .nd-footer-line-content { font-family: "NdProbeLate", sans-serif; }'; // allow-literal: the face held back, then the fallback
+        document.head.append(sheet);
+      });
+      await frames(page);
+      expect(await page.evaluate(() => document.fonts.status), "the face is not loading, so this asks nothing").toBe(
+        "loading",
+      );
+      if (when === "while the face loads") {
+        await script(page, "enhanceFooterLines");
+        await frames(page);
+        await expect(line, "the line was not enhanced again, so this asks nothing").toHaveAttribute(
+          "data-nd-enhanced",
+          "footer-line",
+        );
+        expect(await page.evaluate(() => document.fonts.status), "the face loaded before the line was enhanced").toBe(
+          "loading",
+        );
+      }
+      await expect(line, "the line was cut before the face arrived").not.toHaveAttribute("data-nd-cut");
+      arrive();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(line, "a face that arrived late is not measured").toHaveAttribute("data-nd-cut", "true");
+      // AND IT SAYS WHAT A LINE ENHANCED IN THAT FACE SAYS: released and
+      // enhanced again, it is cut as it was.
+      await script(page, "releaseFooterLines");
+      await expect(line, "the line was not released, so this asks nothing").not.toHaveAttribute("data-nd-cut");
+      await script(page, "enhanceFooterLines");
+      await expect(line, "a line enhanced in the face that arrived is not cut").toHaveAttribute("data-nd-cut", "true");
+    });
+  }
+}
+
+/** 0.4.2's `dist/footer-line.js`, copied byte for byte from the release. */
+const SCRIPT_042 = readFileSync(new URL("./footer-line-0.4.2.js", import.meta.url), "utf8");
+
+for (const [told, engine] of Object.entries(TOLD)) {
+  for (const locale of OFFERED) {
+    test(`${locale}: with no face arriving late, every line is measured as 0.4.2's script measured it, ${told}`, async ({
+      browser,
+    }) => {
+      // THE SCRIPT CHANGED HOW IT HEARS A FACE, AND NOTHING ELSE. Every line on
+      // the page is driven by this script on one side and by 0.4.2's on the
+      // other, each page in its own context: drawn again with every face
+      // loaded, as a face no line draws loads, in footers 320 pixels wide,
+      // with longer words, each kind turned, each line expanded or collapsed,
+      // at the page's width again, and drawn again. Every box of every part,
+      // and every attribute either script writes, the same.
+      test.setTimeout(120_000);
+      const drive = async (script) => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const page = await context.newPage();
+        if (engine) await page.addInitScript(engine);
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(String(error)));
+        // THE PAGE'S OWN FACES ON BOTH SIDES, waited for and drawn when they
+        // come, as `table-fit.spec.js` says why.
+        await page.route("**/fonts.css", async (route) => {
+          const response = await route.fetch();
+          const sheet = await response.text();
+          const waited = sheet.replaceAll("font-display: optional", "font-display: block");
+          expect(waited, "fonts.css no longer preloads a face it may leave unused, so this route asks nothing").not.toBe(
+            sheet,
+          );
+          await route.fulfill({ response, body: waited });
+        });
+        if (script) {
+          await page.route(
+            (at) => at.pathname === "/assets/footer-line.js",
+            (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: script }),
+          );
+        }
+        await open(page, locale);
+        await page.evaluate(() => document.fonts.ready);
+        const readings = await page.evaluate(async () => {
+          const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const tag = document.querySelector('script[type="module"][src*="shell.js"]');
+          const { enhanceFooterLines, releaseFooterLines } = await import(new URL("footer-line.js", tag.src).href);
+          const footers = [...document.querySelectorAll(".nd-footer")];
+          const all = [...document.querySelectorAll(".nd-footer-line")];
+          const read = () =>
+            all.flatMap((line, at) => {
+              const corner = line.getBoundingClientRect();
+              return [line, ...line.querySelectorAll("*")].map((part) => {
+                const box = part.getBoundingClientRect();
+                return [
+                  `${at} ${part.localName}.${part.className}`,
+                  [box.left - corner.left, box.top - corner.top, box.width, box.height]
+                    .map((length) => Math.round(length * 1000) / 1000)
+                    .join(","),
+                  [...part.attributes].map((one) => `${one.name}=${one.value}`).sort().join(" "),
+                ].join(" ");
+              });
+            });
+          const out = {};
+          const step = async (name, change) => {
+            await change();
+            await frames();
+            out[name] = read();
+          };
+          await step("drawn again with every face loaded", () => {
+            releaseFooterLines(document);
+            enhanceFooterLines(document);
+          });
+          await step("as a face no line draws loads", async () => {
+            const face = new FontFace("NdProbeUnused", 'url("/assets/fonts/NoctuaIosevka-Regular.woff2")'); // allow-literal: a face the test loads, which no line draws
+            document.fonts.add(face);
+            await face.load();
+          });
+          await step("in footers 320 pixels wide", () => {
+            for (const footer of footers) footer.style.inlineSize = "320px"; // allow-literal: a narrow window's footer, which no token names
+          });
+          await step("with longer words", () => {
+            for (const line of all) {
+              const content = line.querySelector(".nd-footer-line-content");
+              const words = [...(content?.childNodes ?? [])].find((one) => one.nodeType === Node.TEXT_NODE && one.data.trim());
+              if (words) words.data = `${words.data} and every page it opened`;
+            }
+          });
+          await step("each kind turned", () => {
+            for (const line of all) {
+              const kind = line.getAttribute("data-nd-kind");
+              if (kind === "info") line.setAttribute("data-nd-kind", "modeline");
+              else if (kind === "modeline") line.setAttribute("data-nd-kind", "info");
+            }
+          });
+          await step("each line expanded or collapsed", () => {
+            for (const line of all) {
+              if (line.hasAttribute("data-nd-expanded")) line.removeAttribute("data-nd-expanded");
+              else line.setAttribute("data-nd-expanded", "true");
+            }
+          });
+          await step("at the page's width again", () => {
+            for (const footer of footers) footer.style.removeProperty("inline-size");
+          });
+          await step("drawn again", () => {
+            releaseFooterLines(document);
+            enhanceFooterLines(document);
+          });
+          return out;
+        });
+        await context.close();
+        return { readings, errors };
+      };
+      const now = await drive(null);
+      const then = await drive(SCRIPT_042);
+      expect(now.errors, "this script threw").toEqual([]);
+      expect(then.errors, "0.4.2's script threw").toEqual([]);
+      const differences = [];
+      for (const [step, lines] of Object.entries(now.readings)) {
+        lines.forEach((line, index) => {
+          if (line !== then.readings[step][index]) differences.push(`${step}: ${line}\n  0.4.2: ${then.readings[step][index]}`);
+        });
+        if (lines.length !== then.readings[step].length) differences.push(`${step}: ${lines.length} parts, 0.4.2 ${then.readings[step].length}`);
+        if (lines.length < 200) differences.push(`${step}: only ${lines.length} parts read`);
+      }
+      // A line is cut in a footer 320 pixels wide, so a drive that cut none
+      // asked nothing of the measure.
+      const cut = now.readings["in footers 320 pixels wide"].filter((line) => line.includes("data-nd-cut=true")).length;
+      if (cut < 5) differences.push(`only ${cut} lines cut at 320`);
+      expect(differences.slice(0, 12)).toEqual([]);
+    });
+  }
+}
 
 test("a line taken off the page is let go", async ({ page }) => {
   // A ROUTER DROPS A PAGE WITHOUT RELEASING IT FIRST. The line is released as
@@ -2167,6 +2346,19 @@ const PAGE_RULES = [
 const AS_IN_040 = "nd-as-in-0.4.0";
 
 /**
+ * What a later release fixed in an expanded notice's computed styles and in
+ * none of its boxes: the part, the longhand, its value now and in 0.4.0.
+ *
+ * 0.4.3 gives each row of the line's grid a least of what it holds
+ * (`footer.css`), which moves no box of a line as tall as what it holds, the
+ * only line this test reads; the test of a line shorter than what it holds,
+ * below, holds every box of both to 0.4.2's bands
+ * (`tests/browser/footer-0.4.2.css`). Each is a value exactly, so any other
+ * value of the longhand is a difference, and each must be seen.
+ */
+const FIXED_SINCE_040 = [["line", "grid-auto-rows", "minmax(min-content, auto)", "auto"]];
+
+/**
  * The sheet the site serves, its bands, and the same sheet with each band of
  * `tests/browser/footer-0.4.0.css` in place of the band of the same name.
  */
@@ -2193,7 +2385,9 @@ for (const scale of [1, 1.75]) {
     // of the same name, and every box, every line of the words, and every
     // computed style but a colour and a custom property, of the footer, the
     // line, the notice, its glyph and its words, what the line holds and the
-    // control that expands it, is the same. On a notice of one line and of
+    // control that expands it, is the same, but each computed style a later
+    // release fixed and that moves no box here, `FIXED_SINCE_040`, at exactly
+    // its value then and now. On a notice of one line and of
     // many, with and without content under it, left to right and right to
     // left, with nothing of the page's and with each rule in `PAGE_RULES`
     // linked after the sheets. The line does not ask to be `snug`, so content
@@ -2233,7 +2427,7 @@ for (const scale of [1, 1.75]) {
       const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
       await grown.scrollIntoViewIfNeeded();
       const seen = await grown.evaluate(
-        async (line, [rules, others, query]) => {
+        async (line, [rules, others, query, fixes]) => {
           const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           const footer = line.closest(".nd-footer");
           const notice = line.querySelector(":scope > .nd-footer-line-notice");
@@ -2375,6 +2569,7 @@ for (const scale of [1, 1.75]) {
           await frame();
 
           const differences = [];
+          const fixedSeen = new Set();
           now.forEach((at, index) => {
             const was = then[index];
             const where =
@@ -2390,6 +2585,14 @@ for (const scale of [1, 1.75]) {
             for (const [name, values] of Object.entries(at.styles)) {
               values.forEach((value, property) => {
                 if (value !== was.styles[name][property]) {
+                  const fixed = fixes.findIndex(
+                    ([part, longhand, today, then040]) =>
+                      part === name && longhand === names[property] && today === value && then040 === was.styles[name][property],
+                  );
+                  if (fixed !== -1) {
+                    fixedSeen.add(fixed);
+                    return;
+                  }
                   differences.push(
                     `${where}: the ${name}'s ${names[property]} is ${value}, in 0.4.0 ${was.styles[name][property]}`,
                   );
@@ -2411,6 +2614,7 @@ for (const scale of [1, 1.75]) {
           return {
             differences: differences.slice(0, 40),
             count: differences.length,
+            unseen: fixes.filter((_, index) => !fixedSeen.has(index)),
             reached: [...reached],
             unasked: [...unasked],
             asked,
@@ -2419,11 +2623,12 @@ for (const scale of [1, 1.75]) {
             lines: plain.map(({ many, lines }) => ({ many, lines })),
           };
         },
-        [PAGE_RULES, others, AS_IN_040],
+        [PAGE_RULES, others, AS_IN_040, FIXED_SINCE_040],
       );
       expect(seen.differences, `${locale}: what is drawn otherwise than 0.4.0's rules draw it (${seen.count})`).toEqual(
         [],
       );
+      expect(seen.unseen, `${locale}: a fix since 0.4.0 that changes nothing, so it is no fix`).toEqual([]);
       expect(seen.reached, `${locale}: a band not in footer-0.4.0.css reaches the line`).toEqual([]);
       expect(seen.unasked, `${locale}: selectors of another band that cannot be asked`).toEqual([]);
       // FLOORS: every rule of every other band was asked, the comparison read
@@ -2803,6 +3008,472 @@ for (const scale of [1, 1.75]) {
       });
     }
     expect(asked, "the sheet with 0.4.1's bands was not loaded once a locale").toBe(LOCALES.length);
+    await context.close();
+  });
+}
+
+/**
+ * The bands of 0.4.2's sheet that reach a line with an expanded notice, by
+ * the source each was copied from (`tests/browser/footer-0.4.2.css`).
+ */
+const V042 = released("footer-0.4.2.css");
+
+/** The query a page asks for the sheet with 0.4.2's bands in place of these. */
+const AS_IN_042 = "nd-as-in-0.4.2";
+
+/**
+ * A line the page makes shorter than what it holds, as a window's footer of a
+ * bounded height does: the footer one line tall, and the line shrinking in it
+ * and scrolling what it holds past its room.
+ */
+const SHORT =
+  ".nd-footer[data-probe-short] { block-size: var(--noctua-shell-line); }\n" +
+  ".nd-footer[data-probe-short] > .nd-footer-line { flex-shrink: 1; overflow-x: hidden; overflow-y: auto; }";
+
+/**
+ * What a page may say of an expanded line's own rows, in a sheet linked after
+ * the system's, at a weight under the system's rules for an expanded notice:
+ * rows as tall as what each holds, in a line the page makes taller than both,
+ * so each stands as tall as what it holds and no taller. In no layer, and in
+ * a layer of the page's, named after the system's sheets, as a page that
+ * imports Tailwind there keeps every utility. No release before 0.4.3
+ * declared the line's rows, so a page's were the rows it drew.
+ */
+const ON_LINE = [
+  {
+    what: "rows of the page's own in a line it makes taller than what it holds",
+    rule:
+      '.nd-footer-line[data-nd-expanded="true"] ' +
+      "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); }",
+  },
+  {
+    what: "rows of the page's own in a layer of its own, as Tailwind's utilities are, in a line it makes taller than what it holds",
+    rule:
+      "@layer theme, base, components, utilities;\n" +
+      '@layer utilities { .nd-footer-line[data-nd-expanded="true"] ' +
+      "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); } }",
+  },
+];
+
+for (const scale of [1, 1.75]) {
+  test(`what a line holds under its expanded notice starts under it in a line shorter than both, and is laid out as in 0.4.2 elsewhere, at a scale of ${scale}`, async ({
+    browser,
+  }) => {
+    // THE CONTENT WAS DRAWN OVER THE NOTICE'S WORDS. The two rows of an
+    // expanded notice were `auto`, and the notice and the content each declare
+    // a floor of one line, so in a line the page makes shorter than both, one
+    // that shrinks in a footer of a bounded height and scrolls itself, the rows
+    // shared the line's height and the content started inside the notice. A
+    // row's least is what it holds now (`footer.css`).
+    //
+    // SO THE SITE'S SHEET IS HELD TO 0.4.2'S, on the same page and the same
+    // markup, as the tests above hold it to 0.4.0's and 0.4.1's: the line is
+    // read with the sheet the site serves, and again with each band of
+    // `tests/browser/footer-0.4.2.css` put in place of the band of the same
+    // name. A line as tall as what it holds is laid out as 0.4.2 laid it out:
+    // every box of the footer, the line, the notice, its glyph and its words,
+    // the content and what it holds, and the control that expands the line,
+    // and the content's display, floor and place in the grid, snug or not,
+    // whatever the content holds, with nothing of the page's on a notice of
+    // one line and of many, left to right and right to left, and with each
+    // drawing of the page's on a notice of one line, left to right; in each
+    // locale. In a line shorter than what it holds, every box but the
+    // content's is 0.4.2's, the content is 0.4.2's size and lays out what it
+    // holds as 0.4.2 did, and it starts where the first row ends, under the
+    // notice and the control: snug or not, whatever it holds, on a notice of
+    // one line and of many, in both directions.
+    //
+    // AND THE COMPARISON SEES THE DEFECT: with 0.4.2's rules, the content of
+    // a short line under a notice of many lines starts inside the notice.
+    //
+    // A PAGE'S OWN ROWS ARE THE LINE'S, as in 0.4.2, which declared none: the
+    // least of what each holds is declared in `noctua-defaults`, the layer
+    // every rule outside it beats, so the page's rows in a line it makes
+    // taller than what it holds (`ON_LINE`), in no layer and in a layer of its
+    // own named after the system's sheets, are drawn as 0.4.2 drew them, each
+    // drawing of the page's above, and the content stands right under the
+    // notice, not where a row of the system's would stretch it to. That line
+    // is taller than what its rows hold with 0.4.2's rules, or the page's rows
+    // would ask nothing.
+    //
+    // AND NO OTHER BAND REACHES THE LINE, or one that changed since 0.4.2
+    // would be in both sheets and in neither comparison.
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const { served, named, released: asIn042 } = servedAndReleased(V042);
+    for (const name of V042.keys()) {
+      expect(
+        named.map(([one]) => one),
+        `the site's sheet has no band from ${name}`,
+      ).toContain(name);
+    }
+    expect(asIn042, "0.4.2's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+    let asked = 0;
+    await page.route(
+      (url) => url.searchParams.has(AS_IN_042),
+      (route) => {
+        asked += 1;
+        return route.fulfill({ status: 200, contentType: "text/css", body: asIn042 });
+      },
+    );
+    const others = named.filter(([name]) => !V042.has(name));
+    let overlapped = 0;
+    let shortened = 0;
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      await page.evaluate(() => document.fonts.ready);
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const seen = await grown.evaluate(
+        async (line, [cases, drawn, others, query, short]) => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (!line.matches('[data-nd-notice="true"][data-nd-expanded="true"]')) {
+            throw new Error("the line is not an expanded notice");
+          }
+          if (line.hasAttribute("data-nd-snug")) throw new Error("the line asks to be snug before the test asks");
+          const footer = line.closest(".nd-footer");
+          const notice = line.querySelector(":scope > .nd-footer-line-notice");
+          const parts = {
+            footer,
+            line,
+            notice,
+            glyph: notice.querySelector(":scope > .nd-icon-glyph"),
+            said: notice.querySelector(":scope > .nd-footer-line-said"),
+            toggle: line.querySelector(":scope > .nd-footer-line-toggle"),
+          };
+          const content = line.querySelector(":scope > .nd-footer-line-content");
+          for (const [name, el] of Object.entries({ ...parts, content })) {
+            if (!el) throw new Error(`the line has no ${name}`);
+          }
+          if (content.hasAttribute("style")) throw new Error("the content has a style of its own");
+          if (footer.hasAttribute("data-probe-short")) throw new Error("the footer is short before the test asks");
+          const { said } = parts;
+          const words = said.textContent;
+          const held = [...content.childNodes];
+          const dir = footer.getAttribute("dir");
+          const shortSheet = document.createElement("style");
+          shortSheet.textContent = short;
+          document.head.append(shortSheet);
+          const fill = (index) =>
+            [
+              () => [],
+              () => [document.createComment("placeholder")],
+              () => [document.createTextNode("")],
+              () => [document.createTextNode(" ")],
+              () => [document.createElement("span")],
+              () => [document.createTextNode(words)],
+            ][index]();
+          // Every case with nothing of the page's, on a notice of one line and
+          // of many, in both directions, in a line as tall as what it holds
+          // and in one shorter; and every case under each drawing of the
+          // page's, on a notice of one line, left to right, as tall as what it
+          // holds. Each asking to be snug and not.
+          const states = drawn.flatMap((on, rule) =>
+            cases.flatMap((it, index) =>
+              (rule === 0 ? [false, true] : [false]).flatMap((many) =>
+                [false, true].flatMap((snug) =>
+                  (rule === 0 ? [false, true] : [false]).flatMap((rtl) =>
+                    (rule === 0 ? [false, true] : [false]).map((shortened) => ({
+                      ...it,
+                      index,
+                      rule,
+                      on: on.what,
+                      many,
+                      snug,
+                      rtl,
+                      shortened,
+                    })),
+                  ),
+                ),
+              ),
+            ),
+          );
+          let sheet = null;
+          const enter = (state) => {
+            said.textContent = state.many ? Array(12).fill(words).join(" ") : words;
+            content.replaceChildren(...fill(state.index));
+            if (drawn[state.rule].rule !== "") {
+              sheet = document.createElement("style");
+              sheet.textContent = drawn[state.rule].rule;
+              document.head.append(sheet);
+            }
+            if (state.snug) line.setAttribute("data-nd-snug", "true");
+            if (state.shortened) footer.setAttribute("data-probe-short", "");
+            if (state.rtl) footer.setAttribute("dir", "rtl");
+          };
+          const leave = () => {
+            said.textContent = words;
+            content.replaceChildren(...held);
+            sheet?.remove();
+            sheet = null;
+            line.removeAttribute("data-nd-snug");
+            footer.removeAttribute("data-probe-short");
+            if (dir === null) footer.removeAttribute("dir");
+            else footer.setAttribute("dir", dir);
+          };
+          const read = () => {
+            const corner = line.getBoundingClientRect();
+            const rect = (el, from = corner) => {
+              const at = el.getBoundingClientRect();
+              return [at.left - from.left, at.top - from.top, at.width, at.height].map(
+                (length) => Math.round(length * 1000) / 1000,
+              );
+            };
+            const style = getComputedStyle(content);
+            const own = content.getBoundingClientRect();
+            return {
+              height: corner.height,
+              tall: line.scrollHeight > line.clientHeight + 1,
+              boxes: Object.fromEntries(Object.entries(parts).map(([name, el]) => [name, rect(el)])),
+              content: {
+                display: style.display,
+                floor: style.minBlockSize,
+                box: rect(content),
+                held: [...content.children].map((el) => rect(el, own)),
+                grid: [style.gridRowStart, style.gridColumnStart],
+              },
+            };
+          };
+          const run = async () => {
+            const readings = [];
+            for (const state of states) {
+              enter(state);
+              await frame();
+              readings.push({ ...state, ...read() });
+              leave();
+            }
+            await frame();
+            return readings;
+          };
+
+          // WHAT ELSE REACHES THE LINE, in every state, with the site's sheet.
+          const selectors = others.map(([band, text]) => {
+            const parsed = new CSSStyleSheet();
+            parsed.replaceSync(text);
+            const list = [];
+            const walk = (rules) => {
+              for (const rule of rules) {
+                if (rule.selectorText !== undefined) {
+                  list.push(rule.selectorText.replace(/::[\w-]+(?:\([^()]*\))?/g, ""));
+                }
+                if (rule.cssRules) walk(rule.cssRules);
+              }
+            };
+            walk(parsed.cssRules);
+            return [band, list];
+          });
+          const reached = new Set();
+          const unasked = new Set();
+          let asked = 0;
+          for (const state of states.filter((one) => one.rule === 0)) {
+            enter(state);
+            const reach = { ...parts, content, ...Object.fromEntries([...content.children].map((el, at) => [`content's ${at}`, el])) };
+            for (const [band, list] of selectors) {
+              for (const selector of list) {
+                if (selector.trim() === "") continue;
+                asked += 1;
+                for (const [name, el] of Object.entries(reach)) {
+                  try {
+                    if (el.matches(selector)) reached.add(`${band}: \`${selector}\` reaches the ${name}`);
+                  } catch {
+                    unasked.add(`${band}: \`${selector}\``);
+                  }
+                }
+              }
+            }
+            leave();
+          }
+
+          const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+            new URL(one.href).pathname.endsWith("/components.css"),
+          );
+          if (!link) throw new Error("the page links no components.css");
+          const href = link.href;
+          const swap = (to) =>
+            new Promise((done, fail) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
+              link.href = to;
+            });
+          const now = await run();
+          const url = new URL(href);
+          url.searchParams.set(query, "");
+          await swap(url.href);
+          await frame();
+          const then = await run();
+          await swap(href);
+          await frame();
+          shortSheet.remove();
+          return { now, then, reached: [...reached], unasked: [...unasked], asked };
+        },
+        [UNDER_NOTICE, [...ON_CONTENT, ...ON_LINE], others, AS_IN_042, SHORT],
+      );
+      expect(seen.reached, `${locale}: a band not in footer-0.4.2.css reaches the line`).toEqual([]);
+      expect(seen.unasked, `${locale}: selectors of another band that cannot be asked`).toEqual([]);
+      expect(seen.asked, `${locale}: no rule of another band was asked`).toBeGreaterThan(1000);
+      seen.now.forEach((at, index) => {
+        const was = seen.then[index];
+        const rows = ON_LINE.some(({ what }) => what === at.on);
+        const tall = rows ? "in a line taller than it holds" : "in a line as tall as it holds";
+        const where =
+          `${locale}, ${at.snug ? "snug" : "not snug"}, ${at.what}, ${at.on}, ` +
+          `${at.many ? "many lines" : "one line"}, ${at.rtl ? "right to left" : "left to right"}, ` +
+          `${at.shortened ? "in a line shorter than it holds" : tall}`;
+        expect(at.boxes, `${where}: the line's parts, as 0.4.2 drew them`).toEqual(was.boxes);
+        if (rows) {
+          // THE PAGE'S ROWS ASK SOMETHING: 0.4.2's line has room under what
+          // its rows hold, which a row whose most is `auto` would take.
+          expect(
+            was.content.box[1] + was.content.box[3],
+            `${where}: 0.4.2's line is no taller than what its rows hold, so this asks nothing`,
+          ).toBeLessThan(was.height - 1);
+        }
+        if (!at.shortened) {
+          expect(at.content, `${where}: the content, as 0.4.2 laid it out`).toEqual(was.content);
+          return;
+        }
+        if (at.tall) shortened += 1;
+        // UNDER THE FIRST ROW, the notice and the control, and otherwise as
+        // 0.4.2 laid it out.
+        const { notice, toggle } = at.boxes;
+        const under = Math.max(notice[1] + notice[3], toggle[1] + toggle[3]);
+        expect(Math.abs(at.content.box[1] - under), `${where}: the content starts at ${at.content.box[1]}, not under the notice and the control at ${under}`).toBeLessThan(0.01);
+        expect(at.content.box[0], `${where}: the content's start, as 0.4.2 placed it`).toBe(was.content.box[0]);
+        expect(at.content.box.slice(2), `${where}: the content's size, as 0.4.2 laid it out`).toEqual(was.content.box.slice(2));
+        expect(at.content.held, `${where}: what the content holds, as 0.4.2 laid it out in it`).toEqual(was.content.held);
+        expect([at.content.display, at.content.floor, at.content.grid], `${where}: the content's display, floor and place`).toEqual([
+          was.content.display,
+          was.content.floor,
+          was.content.grid,
+        ]);
+        const before = Math.max(was.boxes.notice[1] + was.boxes.notice[3], was.boxes.toggle[1] + was.boxes.toggle[3]);
+        if (was.content.box[1] < before - 1) overlapped += 1;
+      });
+    }
+    expect(shortened, "no line was shorter than what it holds, so this asks nothing").toBeGreaterThan(LOCALES.length * 24);
+    expect(overlapped, "0.4.2's rules drew no content inside the notice, so this asks nothing").toBeGreaterThan(0);
+    expect(asked, "the sheet with 0.4.2's bands was not loaded once a locale").toBe(LOCALES.length);
+    await context.close();
+  });
+}
+
+/**
+ * A page's rows on an expanded line, in a layer of the page's it names before
+ * it links the system's sheets, as a page that links its Tailwind entry first
+ * names Tailwind's four, in a line it makes taller than what it holds.
+ */
+const NAMED_FIRST =
+  "@layer theme, base, components, utilities;\n" +
+  '@layer utilities { .nd-footer-line[data-nd-expanded="true"] ' +
+  "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); } }";
+
+for (const scale of [1, 1.75]) {
+  test(`with no script, a page's layered rows on an expanded notice line are drawn as in 0.4.2, its layers named before the system's sheets, at a scale of ${scale}`, async ({
+    browser,
+  }) => {
+    // 0.4.2 TOLD A PAGE THAT DOES NOT LOAD `footer-line.js` THAT IT MAY LINK
+    // ITS SHEETS IN EITHER ORDER, as nothing of the system's it draws is in a
+    // layer. The least rows of an expanded notice line are in
+    // `noctua-defaults`, which a page that names its layers first ranks over
+    // its own, so they are declared only on a line the script has enhanced,
+    // where 0.4.2 already told the page to link its layers after the sheets.
+    // Declared on every line, a page's `max-content` rows in Tailwind's
+    // `utilities` lost to them with no script, and the content of a line six
+    // lines tall started 84 pixels down it in Chromium 150, where 0.4.2 drew
+    // it right under the notice, at 32. So, the line released, its every box
+    // is 0.4.2's, the content under the notice as 0.4.2 placed it, in each
+    // locale.
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const { served, released: asIn042 } = servedAndReleased(V042);
+    expect(asIn042, "0.4.2's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+    let asked = 0;
+    await page.route(
+      (url) => url.searchParams.has(AS_IN_042),
+      (route) => {
+        asked += 1;
+        return route.fulfill({ status: 200, contentType: "text/css", body: asIn042 });
+      },
+    );
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      await page.evaluate(() => document.fonts.ready);
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const seen = await grown.evaluate(
+        async (line, [rule, query]) => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (!line.matches('[data-nd-notice="true"][data-nd-expanded="true"]')) {
+            throw new Error("the line is not an expanded notice");
+          }
+          const { enhanceFooterLines, releaseFooterLines } = await import("/assets/footer-line.js");
+          const footer = line.closest(".nd-footer");
+          if (line.getAttribute("data-nd-enhanced") !== "footer-line") throw new Error("the script did not enhance the line");
+          releaseFooterLines(footer);
+          if (line.hasAttribute("data-nd-enhanced")) throw new Error("the line is still enhanced");
+          const parts = {
+            line,
+            notice: line.querySelector(":scope > .nd-footer-line-notice"),
+            content: line.querySelector(":scope > .nd-footer-line-content"),
+            toggle: line.querySelector(":scope > .nd-footer-line-toggle"),
+          };
+          for (const [name, el] of Object.entries(parts)) if (!el) throw new Error(`the line has no ${name}`);
+          // Named before every sheet the page links, so before the layer
+          // `base.css` names.
+          const sheet = document.createElement("style");
+          sheet.textContent = rule;
+          document.head.querySelector('link[rel="stylesheet"]').before(sheet);
+          const read = () => {
+            const corner = line.getBoundingClientRect();
+            return Object.fromEntries(
+              Object.entries(parts).map(([name, el]) => {
+                const at = el.getBoundingClientRect();
+                return [
+                  name,
+                  [at.left - corner.left, at.top - corner.top, at.width, at.height].map(
+                    (length) => Math.round(length * 1000) / 1000,
+                  ),
+                ];
+              }),
+            );
+          };
+          const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+            new URL(one.href).pathname.endsWith("/components.css"),
+          );
+          if (!link) throw new Error("the page links no components.css");
+          const href = link.href;
+          const swap = (to) =>
+            new Promise((done, fail) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
+              link.href = to;
+            });
+          await frame();
+          const now = read();
+          const url = new URL(href);
+          url.searchParams.set(query, "");
+          await swap(url.href);
+          await frame();
+          const then = read();
+          await swap(href);
+          sheet.remove();
+          enhanceFooterLines(footer);
+          await frame();
+          return { now, then };
+        },
+        [NAMED_FIRST, AS_IN_042],
+      );
+      const where = `${locale}, no script, the page's rows in a layer named before the system's sheets`;
+      // THE PAGE'S ROWS ASK SOMETHING: 0.4.2's line has room under what its
+      // rows hold, which a row whose most is `auto` would take.
+      const { content, line } = seen.then;
+      expect(content[1] + content[3], `${where}: 0.4.2's line is no taller than what its rows hold, so this asks nothing`).toBeLessThan(
+        line[3] - 1,
+      );
+      expect(seen.now, `${where}: the line's parts, as 0.4.2 drew them`).toEqual(seen.then);
+    }
+    expect(asked, "the sheet with 0.4.2's bands was not loaded once a locale").toBe(LOCALES.length);
     await context.close();
   });
 }

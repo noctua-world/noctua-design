@@ -3614,6 +3614,53 @@ mod tests {
         assert!(!findings.is_empty(), "inspect did not ask for the twin");
     }
 
+    /// Every ask a page makes of the components on an element around them, each
+    /// `data-nd-page-*` a shipped sheet or behaviour reads, is told in each of
+    /// the three READMEs a consumer reads: the repository's, the npm package's
+    /// and the crate's. One that leaves an ask out leaves whoever reads it
+    /// never knowing the ask is there, as the npm package's left out
+    /// `data-nd-page-hyphens` while the other two told it.
+    #[test]
+    fn every_ask_a_page_makes_is_told_in_each_readme_a_consumer_reads() {
+        const ASK: &str = "data-nd-page-";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let mut asks = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(root.join("dist")).expect("dist") {
+            let path = entry.expect("an entry").path();
+            if !path
+                .extension()
+                .is_some_and(|extension| extension == "css" || extension == "js")
+            {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("readable");
+            for (at, _) in text.match_indices(ASK) {
+                let name: String = text[at + ASK.len()..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                    .collect();
+                asks.insert(format!("{ASK}{name}"));
+            }
+        }
+        assert!(
+            asks.len() > 2,
+            "the shipped sheets and behaviours read {asks:?}"
+        );
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            for ask in &asks {
+                assert!(
+                    text.contains(ask.as_str()),
+                    "{readme} does not tell a page it may ask `{ask}`"
+                );
+            }
+        }
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how

@@ -15,4 +15,4 @@ doc = "How strongly the fragment stands out from the prose around it. `default` 
 
 [prop.children]
 type = "children"
-doc = "The code."
+doc = """The code. In a heading or an option a page asks to hyphenate, with `data-nd-page-hyphens="auto"`, it never breaks at a hyphen."""

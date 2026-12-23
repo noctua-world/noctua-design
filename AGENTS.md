@@ -699,13 +699,19 @@ under a rule in a layer of the page's spacing every side, named after the system
 named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
 `UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
 Tailwind's four layers named first.
-**`@layer noctua-defaults` holds one rule**: the cut a `FooterLine` makes across the part of the
-page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for. Written in the
-layer, the part's own overflow and the page's beat it (see "The window's footer"), in a layer the
-page names after the system's sheets or in none. `base.css` names the layer before any rule; a
-page that loads the script and names its own layers first ranks the layer over them, and its
-layered overflow on that part loses to the cut, which the three READMEs say where a page imports
-Tailwind. The corners a control that draws no box of its own rounds its ring with are not in the
+**`@layer noctua-defaults` holds two rules, and both reach only a line `dist/footer-line.js`
+has enhanced**: the cut a `FooterLine` makes across the part of the page's that gives way, which
+only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of a `FooterLine` with
+an expanded notice, which no release before declared. Written in the layer, the part's own
+overflow and the page's beat the cut, and a page's own rows on the line beat the system's (see
+"The window's footer"), in a layer the page names after the system's sheets or in none.
+`base.css` names the layer before any rule; a page that names its own layers first ranks the
+layer over them, so where it loads the script its layered overflow on that part loses to the cut,
+and its layered rows on an expanded notice line to the system's, which the three READMEs say
+where a page imports Tailwind. 0.4.2 told a page that does not load the script that it may link
+its sheets in either order, and it still may: declared on every line, the rows beat such a page's
+`max-content` rows in Tailwind's `utilities`, its layers named first, and stood the content of a
+line six lines tall 84 pixels down it where 0.4.2 drew it at 32. The corners a control that draws no box of its own rounds its ring with are not in the
 layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
 of what it marks"). No check of this repository can see a consumer's page, so a release that
 changes what is in the layer says so in its notes.
@@ -1275,7 +1281,13 @@ each way it was tried, what a page made for 0.4.0 saw, so measuring is asked for
 later is measured from its next enhancement, and one that loses it has its column taken off at once.
 On a list that fits, it measures again as the options, the list's `size`, `layout`, `fit` or classes,
 its width or a face change, and as a name is renamed where it stands, which Dioxus and React do by
-writing the text an option holds and which a list heard only for its children never heard. Words an
+writing the text an option holds and which a list heard only for its children never heard. **A face
+is heard as it starts loading** (`loading`) and measured once the page's faces are `ready`, as a
+`fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
+column it measured in the face before, and a list enhanced while a face loads, which heard none of
+its `loading`, waits for the set too; `option-list.spec.js` tells a page of a face as each engine
+tells it (`tests/browser/faces.js`), and holds a list with no face arriving late to 0.4.2's script
+(`tests/browser/option-list-0.4.2.js`). Words an
 option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
 shadow root is heard only where it changes the list's size, since no observer hears into one.
 **Each measure lays the whole list out twice more**, as one column for the read and back as it was,
@@ -1415,7 +1427,12 @@ only behind `@media (hover: hover)`, and a pointer on the line or the focus insi
 so a touch screen and a keyboard both reach it. **And a cut line shows it, where the page runs
 the script**: `dist/footer-line.js` writes `data-nd-cut` while what the line holds, or its notice,
 does not all show, counting a box of the caller's own inside the line that cuts its words, and
-measures again as the line resizes, changes or loads a face. A consumer imports
+measures again as the line resizes, changes or loads a face. **A face is heard as it starts
+loading** and every line measured once the page's faces are `ready`, as an option list's is:
+WebKitGTK 2.52.4 never fires `loadingdone`, which a line waited for, so a line whose words came
+wider in a face that arrived late was never said to be cut. `footer.spec.js` tells a page of a face
+as each engine tells it, and holds every line with no face arriving late to 0.4.2's script
+(`tests/browser/footer-line-0.4.2.js`). A consumer imports
 `enhanceFooterLines` and `releaseFooterLines` from it, and with no script the control shows as it
 did before. **It reads where the words are drawn, in fractions of a pixel**, and never compares
 `scrollWidth` with `clientWidth`: each is rounded on its own, and WebKit at a scale of 1.25 counts
@@ -1461,7 +1478,28 @@ background on that content, draws nothing there: the limit of `snug`. Content th
 white space or an empty element included, keeps its floor, and a line that does not ask is laid
 out by 0.4.1's rules, the empty row included. `footer.spec.js` holds both to 0.4.1's bands
 (`tests/browser/footer-0.4.1.css`) in each locale at a scale of 1 and 1.75: in both directions, and
-left to right with a page's placeholder, `::after`, border and floor on the content.
+left to right with a page's placeholder, `::after`, border and floor on the content. **What an
+expanded line holds starts under its notice whatever their heights**: each row of its grid is at
+least as tall as what it holds (`grid-auto-rows: minmax(min-content, auto)`). The notice and the
+content each declare a floor of one line, and a row of `auto` kept only that floor where the page
+made the line shorter than both, one that shrinks in a footer of a bounded height and scrolls
+itself, so the content was drawn over the notice's words. A line as tall as what it holds, or
+taller, is laid out as 0.4.2 laid it out, and `footer.spec.js` holds it to 0.4.2's bands
+(`tests/browser/footer-0.4.2.css`), and a short line's every box but the content's. The rows are
+declared in `@layer noctua-defaults`, because no release before declared them, so a page's own
+`grid-auto-rows` on the line was the rows it drew and still is, in a layer of the page's own or in
+none: declared at the weight of the line's other rules, they beat a page's `max-content` rows in
+a line it made taller, stretched the rows to fill it and stood the content 64 pixels lower than
+0.4.2 drew it in Chromium 150; declared at no weight, `:where()`, but in no layer, they did the
+same to those rows in a layer of the page's, as Tailwind's `auto-rows-max` is. A page that says
+the rows itself keeps them, and with them the overlap where it makes the line shorter than both;
+`footer.spec.js` holds such a page's line to 0.4.2's bands too, its rows in no layer and in a
+layer named after the system's sheets. **The rows are declared only on a line the script has
+enhanced**, as the cut is: a page that names its layers before it links the system's sheets ranks
+`noctua-defaults` over its own, so there its layered rows lose to the system's, the layer's limit
+(see "Styling"), and 0.4.2 told only a page that loads the script to link its layers after the
+sheets. A line no script enhanced is laid out as 0.4.2 laid it out, the overlap included, and
+`footer.spec.js` holds it so with the page's rows in a layer named before the sheets.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order
@@ -2114,6 +2152,233 @@ resizing by pointer *and* by Alt with the arrows, column visibility, several pin
 copy that writes tab-separated text and never reads the clipboard. Every sentence it says is the
 caller's, with named holes; every number it writes is `Intl`'s, in the document's own locale.
 
+**`fit` stacks while the columns at their least do not fit the box, at any width, and is asked
+for.** `auto` turns at a box of `30rem`, so a table of many columns scrolled sideways in a box that
+held its stack and one of three stacked in a box that held it whole. **It is a prop of its own,
+`fit`, not a fourth `layout`**: `TableLayout` is an exhaustive enum, and a fourth variant and an
+`ALL` of four broke a 0.4.2 caller's `match` over the layouts and its `[TableLayout; 3]` at a patch
+(`crates/noctua-design/tests/table.rs` holds that code). The markup is one value either way: `fit`
+writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML writes by hand, and the
+sheet and the script read nothing else. `dist/table.js` lays a `fit`
+table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
+fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
+as its observer last told its content box, less a scrollbar, both in layout pixels, so a
+zoom or a `scale()` around it moves neither. It is judged there and nowhere else: the observer tells
+the box first before the frame is drawn, so a table is not judged as it is enhanced, and a change it
+hears before then is measured where the box is first told. **A stacked table is a table again only
+past a band**: it stays a table while its room, the box less a scrollbar it shows, holds its
+least, and once stacked it is a table again only when its box, its own scrollbar in it and any
+padding and borders a page gives it out of it, holds its least and two scrollbars more: the room
+leaves them out, and held to the box with them in it a stacked table was a table, stacked in its
+room and a table again on every frame (in Chromium 150 at a pixel of border and 16 of padding a
+side with its scrollbars drawn), so they are read off the box's style where it is heard. **Where no
+scrollbar takes room, a stacked table is held to its room**, as a table is, since there is no band
+there to take what the box's style says from what it lays out: WebKitGTK 2.52.4 lays a fractional
+border or padding out up to a layout unit wider than its style says (a 1px border at a zoom of 1.25
+says 0.8px a side and is laid out at 0.8047), and held to the box less what its style says, a
+stacked table in a box that close over its least in its room was a table, stacked in its room and a
+table again on every frame, with overlay scrolling on: at a zoom of 0.75 under a border of 1px or
+2px, at 1.25 under one of 1px or 0.3px of padding, and at 1.75 under one of 3px.
+`table-fit.spec.js` asks it in Chromium 150, which lays a border out no wider than its style says,
+with the box's style told to say each border half a layout unit under it. Where scrollbars take room a table drawn in place of its stack may
+make its box scroll down (under a `height`) or the scroller around it (a page or a panel that
+scrolls only while it is a table), and judged on the room alone such a table was a table, was
+stacked in what its scrollbar left, and was a table again once the stack gave the room back, on
+every frame (39 turns in 40, in Chromium 150 and in WebKitGTK 2.52.4 with overlay scrolling off).
+Two is what its drawing takes under a `height` in a page that scrolls only for it, the box's own
+and one around it: with one, such a table still turned on every frame in Chromium 150 and in
+WebKitGTK 2.52.4 at a zoom of 1; with two, nothing turns in Chromium 150 with its scrollbars drawn
+or in WebKitGTK 2.52.4 with overlay scrolling off at a zoom of 1 and 1.75, and the band costs
+exactly two scrollbars: 20 pixels where Chromium 150 draws them 10 wide, 42 in WebKitGTK at a zoom
+of 1 and 24 at 1.75. **Two is not what every drawing can take**: under a `height` in a panel that
+scrolls only while it is a table, in a page that does too, three scrollbars take the box's room,
+and a table two and a half scrollbars over its least was a table, stacked in what three left and a
+table again on every frame, 29 turns in 30 in Chromium 150 with its scrollbars drawn and in
+WebKitGTK 2.52.4 with overlay scrolling off. Counted off the boxes around the table, the
+scrollbars were a style read of each, and an `overflow` that lets a box scroll down is no sign that
+it does (the site's example frame is `auto` both ways, and every example's band would have taken a
+scrollbar it does not need). So **a turn back to a table that its own drawing undoes widens the
+band by what it showed the drawing brings**: a stacked table turned into a table and stacked again
+where its box is next heard, its room under the box it turned in by more than its band, has shown
+what its drawing takes, its band takes that, kept while it is drawn again as it was, and it
+settles stacked, at most three turns from a wider box or a narrower one. Only as many scrollbars as
+its own box and the boxes around it that may scroll down can show are taken: a test that narrowed a
+box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
+and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
+the frame after such a turn by no more than those widens the band so as well, the limit of it. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
+laid out in the page's body where a stacked table is first judged, and is none under overlay or
+hidden scrollbars, WebKitGTK's default and the runner's, where there is no band. A table not yet
+judged is judged as a table is, so a table that brings a scrollbar from its first draw turns once.
+Nothing else is learned from a box that moves: a box a page narrows for a frame and gives back
+leaves the table to that box. `table-fit.spec.js` holds the band's edges and the settling in a
+browser that draws its scrollbars, under a `height`, in a page that scrolls, and both, and the
+settling a scrollbar later under a `height` in a panel in a page.
+**And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
+`clientWidth`, a least of 609.15 was judged to
+fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
+pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
+since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's
+width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
+the least may stack (one as wide as the least did, at 1.75). What the judgement cannot see is the
+engine's: at a few widths WebKitGTK 2.52.4 draws a table's last column a layout unit past a table
+exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, as the
+same table under `auto` does at the same widths. Where scrollbars take no room, WebKitGTK's
+default, the box scrolls a pixel sideways. **Where they take room it scrolls a scrollbar and a
+pixel**, with overlay scrolling off: where the box ends just under a half pixel and the column
+just past it, the two round a pixel apart, that pixel brings a scrollbar along the box's foot and
+that one a scrollbar down beside it, and the table is not laid out again in what they leave. The
+docs example in a box of 607.47 at a zoom of 1 (its least 544.34) scrolls 22 pixels sideways and
+21 down, its last column and its last row under the scrollbars until a reader scrolls them, and
+stays a table, since its room still holds its least; at 1.75, the zoom said (540.49), 13 and 12 in
+a box of 598.55. **Less than a scrollbar past its least it is stacked instead**, though its box
+holds its least: what the two scrollbars leave of its room does not, so it is stacked where its
+box is next heard, and stays stacked until its box holds the band; drawn fresh there, it is laid
+out as a table first, as any table not yet judged is. The docs example is stacked so in a box of
+544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box at which it already scrolled a
+scrollbar and a pixel**, a box at another such width scrolls only a pixel, with at most the
+scrollbar along its foot, and the table stays one, less than a scrollbar past its least or more
+(the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at 589.48). Swept a
+sixty-fourth of a pixel apart, each width reached from a box of 1280, every width from the least
+to 90 past it at which the docs example scrolled a pixel with overlay scrolling on was stacked
+with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75), and
+scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept at
+boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
+which each docs table was judged a table drew its last column past its box at a zoom of 1 and up
+to seven at 1.75 (none of the one under a `height`, whose box scrolls down already), and `auto`
+at as many or more; none on the device-pixel grid, and none in Chromium 150 with its scrollbars
+drawn. It is said rather than mended: clipping such a box would have to tell the
+engine's pixel from a column a reader widened past the box, which must scroll, and the suite runs
+Chromium, which does not draw it. **The least
+is laid out only when what sets it changes**: at
+enhancement, as rows, words or `hidden` change inside it (a `MutationObserver`), and as a fold in a cell opens or closes: a `Disclosure` is `<details>`, whose
+`open` is all a reader's click changes, and not heard, a table judged a table scrolled sideways once
+a fold holding a fragment of code was opened, and one drawn with it open stayed stacked once it was
+closed, in WebKitGTK 2.52.4 and Chromium 150; and as a face loads, once the face set is `ready`
+again: WebKitGTK 2.52.4
+fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
+in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
+since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
+zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as its
+page says another zoom on its root (`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every
+glyph whose attribute is `1em`, a `Tag`'s, an icon in a `Button` and a choice control's among them,
+and resizes no box: Noctua Central says it a round trip after WebKitGTK's own `resize`, so a table
+of `Tag`s with a check, measured at that `resize`, stayed a table in boxes up to six pixels narrower
+than its least at 1.75 and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike; and as its
+root's `style` sets another text size, with which a table's least grew from 544 to 680 and, not
+compared, it stayed a table in a box of 600 and scrolled sideways. The root's attribute and its
+`style` are heard (a `MutationObserver`), and the font the table inherits, read as longhands since
+Chromium 150 writes the computed `font` shorthand as nothing on a page that asks for tabular
+figures, the zoom said, and whether it is said, are compared, so a page that writes other properties
+on its root lays nothing out. **Nothing but the box is read where the box is heard**, its sizes and
+its own padding and borders (and, at a box of none alone, whether the table is drawn, below), on every frame
+of a drawer that animates, so a font changed anywhere else, by a media query of the page's that
+steps it, a reader's own text size or a class around the table, and a zoom said on another element,
+are measured where the table is drawn again or something else that sets its least changes: compared
+where the box was heard, they were a style read on every frame for a case Noctua Central does not
+meet. Nor a CSS `zoom` on an element around it, which WebKitGTK lays words out at as at a page's
+zoom (under a `zoom` of 0.8 on the page's body the docs example's least went from 544 to 586 in
+2.52.4, and the table stayed a table in a box of 560 and scrolled 25 pixels sideways): followed, it
+was a rect and a style read on every delivery, for a page that zooms an element of its own, which
+Noctua Central does not. That is a limit: a page zooms its window or says its zoom on its root, and
+a table under a CSS `zoom` that changes keeps the least it measured until something else that sets
+it changes. **A table that
+is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
+drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
+its box is first heard. Read there, its least is not a number, which fits no box and is never
+measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. **And one
+hidden once judged keeps its verdict**: its observer tells a box of none, and judged on it a table a
+pixel or a scrollbar wider than its least was stacked as it was hidden and, shown again in the same
+box, stayed stacked short of the band, in Chromium 150 with its scrollbars drawn and in WebKitGTK
+2.52.4 with overlay scrolling off; a `Tabs` panel is hidden so. A box of none is judged only where
+the table is drawn in it, which is read there and nowhere else, so a box a page narrows to nothing
+stacks it; `table-fit.spec.js` holds both in a browser that draws its scrollbars. The box's
+width comes with each resize, from the one `ResizeObserver` every `fit` table's box is heard by, so
+a drawer that animates is a comparison per frame and a write only where the answer changes, and
+nothing walks the document. **One observer, so a delivery lays the page out once for every table
+in it**: every box is read, every table whose least is not known is laid out at it and read back
+together, every verdict is written, and then every box is measured; and a change that reaches many
+tables in one task, a face that loads or a cell a page writes in each, measures them together in a
+microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out
+at its least after the one before had written its verdict, a layout of the page for each: 200
+tables of the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s
+0.3 to 0.4, and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150
+draws them first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to
+210 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at
+1.75 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to
+0.6 by hand. What is left is the layout at their least and the layout of a stack, which `auto` does
+not draw. `table-fit.spec.js` holds the order of that work: every table set to its least before
+any is taken off it, as it is first drawn and as a cell is written in each, and every verdict
+written before any box is measured. Where it writes, the box is not heard
+again until the next frame, since the verdict changes the box's height inside the delivery that
+heard it, and the window would hear an undelivered notification; and so it is where the table is
+laid out at its least there, which may resize the box too (a fresh table under a `height` in a
+panel and a page that scroll only for its drawing as a table took a scrollbar into its box, 399
+pixels wide to 389, in Chromium 150 with its scrollbars drawn). **That covers its own box alone**:
+the verdict resizes every box around the table inside that delivery, so a page's own observer on
+one of them is told so (`ResizeObserver loop completed with undelivered notifications` on the
+window) at a turn of the verdict, at most once a turn, in Chromium 150 and WebKitGTK 2.52.4 alike:
+with one on the page's body, five over seven turns in Chromium and seven in WebKitGTK, and on a box
+the page sizes around the table, none in Chromium and seven in WebKitGTK. **So is any other
+observer whose box the verdict resizes, another table's among them**: where scrollbars take
+room, a turn that brings or takes the page's scrollbar resizes every box across the page, and a
+page of a `fit` table and a second table, `fit` or `auto`, with no observer of its own was told so
+at each of four turns in Chromium 150 with its scrollbars drawn, and at none with them hidden. An
+`auto` table alone tells none, as in 0.4.2. Written after the delivery, the verdict would be drawn a frame late at every
+turn, a table that does not fit scrolling sideways for that frame, so the limit is said rather than
+paid for, and `table-fit.spec.js` holds it to at most one a turn, none while the verdict holds and
+none around `auto`, with a page's observer and with a second table's. **A table drawn again as it was keeps
+what it measured**: a page that draws a region again releases and enhances every table in it, so
+`releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
+table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at
+the zoom its page said then and at its zoom, and lays out only one that changed. It keeps its
+verdict as well, until its box is first told (judged as it was enhanced, on the box's `clientWidth`,
+which is rounded, a box within half a pixel of its least was judged the other way and back on every
+draw). **What another component writes inside it is in the copy**, and an `Info`'s marker,
+shown as it is enhanced, sets the least, so it comes back as it went only where the page releases it
+before what it holds and enhances it after (`releaseTables` first, `enhanceTables` last): released
+and enhanced in the same order as an `Info` or a `Tooltip` it holds, either first, a table was laid
+out at its least on every draw, and enhanced before an `Info` it is measured again as the marker
+shows.
+**While it is a table its least is its longest words**: a column's heading wraps at its words in
+place of `nowrap`, and nothing in a cell breaks inside a word (`break-word` on each cell and what it
+holds, a fragment of code's `anywhere` included), since `anywhere` takes a column's least to a
+letter and a table of columns a letter wide fits every box and stacks in none. **A column's heading
+holds a run of a language written with no spaces whole** (`keep-all`), since such a run breaks
+between any two characters on its own, and a table of Japanese columns fitted every box down to 369
+pixels with a heading of six characters on six lines. **A value breaks where its language breaks**,
+as under `auto`: held whole, a Japanese sentence in a value took a table's least to 888 pixels in
+Chromium 150 and 1086 in WebKitGTK 2.52.4, against 647 in both broken as Japanese breaks, the
+sentence on four lines in a box of 700; and WebKitGTK's `keep-all` breaks after neither 、 nor 。, nor
+at a hyphen or a dash between letters (`INV-0044` is 71 pixels there and 37 in Chromium), so a least
+of held values was the engine's. A heading of words joined by a hyphen is held whole in WebKitGTK,
+as `nowrap` held it in 0.4.2. It wraps so at every width while the table is one: a heading of
+several words over a column narrower than they are, as one of `fit` width under short values is, is
+drawn on several lines in a box of 1280 where `auto` draws it on one. A row's heading is a value and
+keeps its `wrap`. A pinned column is `sticky` while it is a table, as `auto` gives it back in its
+query: a heading with a resize handle is `relative`, to place the handle, at a weight over the
+pin's, and its pin read as an offset that stood it over the next heading. **Stacked, a value breaks
+where it must** (`anywhere`, and `nowrap` wraps, and a `truncate` value keeps its cut), so one with
+no break in it, a path or a hash, stands in the box under its column's `label`. **Its box is a stop
+while it scrolls either way**, down under a `height` as well as sideways, and only then. With no
+script `fit` is `auto`, its selectors beside `auto`'s at their weight. What does not move it: a
+column a reader resizes, whose width is a preference laid out between the least and the most, and an
+attribute of the table's own changed while it is enhanced; a table that changes its layout is drawn
+again. **Nor a class, a style or another attribute a page changes inside it while it is enhanced**, a
+`colspan`, a `wrap`, a density or rules among them, which the observer does not hear (it hears only
+what the script and a reader change in place, and the pins write `class` and `style` on every
+resize) and the copy a
+draw compares with already holds: a value a page's class drew at eight times its size, added in
+place, left a table 938 pixels at its least judged a table in a box of 800, and drawn again it
+kept that. So a page makes
+such a change while the table is released, between `releaseTables` and `enhanceTables`, where the
+table is not its copy and is measured again; the three READMEs say so beside `releaseX`, and
+`table.toml` above `fit`. `table-fit.spec.js` holds each, and every table on the page, one of them
+in Japanese, laid
+out as `auto`, `scroll` and `stack` to 0.4.2's band (`tests/browser/table-0.4.2.css`), every
+longhand of every part but a colour, and driven as 0.4.2's script drove it
+(`tests/browser/table-0.4.2.js`): a table that does not ask for `fit` is measured on its box's
+widths alone, as in 0.4.2, so its pinned columns are painted again where 0.4.2 painted them.
+
 **No prop value names a domain.** `TableRow.emphasis` is `subtle` or `strong` — **weights, not
 meanings** — answering *where does this section end* and *which line is the answer*: a subtotal
 and a total in a ledger, a regional count above a fleet-wide one, a baseline above the run it is
@@ -2248,6 +2513,25 @@ document's locale is one the language menu offers. `qps` is not: it exists to br
 during review, is absent from the menu and from every link, and is reached only by typing it. It
 is a routed locale like the other two, browsable link by link, and a row in the width sweep, which
 is where a layout that fits only because English is short shows up.
+
+**A word wider than its box breaks at a hyphen only where a page asks.** A heading, an option's
+name and its detail keep `overflow-wrap: anywhere`: at a width of their own it breaks a word only
+where the word is wider than the line, exactly where `break-word` does, and it alone keeps their
+least width at a letter, which a box sized by what it holds reads (`break-word` there stood a
+heading of the `Heading` page's variants 7 pixels past its stage at 320, in pt-BR). A page that
+asks, `data-nd-page-hyphens="auto"` on an element around the components, has the three
+`hyphens: auto`, so the engine breaks such a word at a hyphen in the element's `lang`, and the
+`Code` in them `hyphens: manual`, since a hyphen drawn in code is a character the code does not
+have. Only that `Code`: the rule is gated on the three inside the ask, not on the ask alone, which
+drew every `Code` under it `manual`, a page's own prose included, where the page's own `hyphens`
+reached it with no ask. It is asked for because the engine then also hyphenates a word at the end
+of a line that it carried whole before, wherever it has a dictionary for the language. Neither the
+Chromium the suite runs nor WebKitGTK 2.52.4 with no `hyphen` dictionary installed has one, and
+both draw every part as without the ask, so nothing here shows where a word breaks:
+`hyphens.spec.js` holds what each part is given, asked on the root and around one example, that
+every other `Code` under the ask inherits the page's own `hyphens`, and that no part's least width
+moves. The ask is told in the three READMEs and, in both languages, in the docs of `Heading`'s
+`children`, `OptionItem`'s `label` and `Code`'s `children`.
 
 ## The documentation site
 
@@ -2482,11 +2766,15 @@ the one failure each tolerates. `cargo xtask release` prepares the version.
 
 **A breaking change takes the minor while the version is 0.x, and the major after.** Cargo and npm
 read a caret on `0.3.1` as every `0.3.x` from it up, so a change a caller must act on, released as
-a patch, reaches every consumer with no edit and no warning. Such a change is marked `!` after its
-type, or by a `BREAKING CHANGE:` footer saying what a caller does about it, in its commit and in its
-pull request's title and body. **Whoever merges by squash gives the commit that title and body**,
-because this repository's own default writes the branch's commit messages as the body, and the
-subject of a branch of one commit as the title: the body is read with
+a patch, reaches every consumer with no edit and no warning. **A value added to an enum prop is
+one**: the generated enums are exhaustive and their `ALL` is an array of their length, so a caller
+that matched every value or bound `ALL` stops compiling, and so does a TypeScript switch over the
+union that ends in `never`. A patch asks for something new with a prop of its own, as `Table.fit`
+does. A change a caller must act on is marked `!` after its type, or by a `BREAKING CHANGE:` footer
+saying what a caller does about it, in its commit and in its pull request's title and body.
+**Whoever merges by squash gives the commit that title and body**, because this repository's own
+default writes the branch's commit messages as the body, and the subject of a branch of one commit
+as the title: the body is read with
 `gh pr view <number> --json body --jq .body` and piped into
 `gh pr merge <number> --squash --subject "<its title> (#<number>)" --body-file -`, or both are
 pasted into the merge dialog. A break seen only once its commit was pushed is marked by a later

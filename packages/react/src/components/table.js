@@ -21,11 +21,12 @@ import { columns2 } from "@noctua-world/design-tokens/icons/columns-2.js";
 import { copy } from "@noctua-world/design-tokens/icons/copy.js";
 import { download } from "@noctua-world/design-tokens/icons/download.js";
 import { search } from "@noctua-world/design-tokens/icons/search.js";
-export function Table({ name, caption, hideCaption, note, density, rules, zebra, hover, width, height, layout, stickyHeader, selectedLabel, sortAscendingLabel, sortDescendingLabel, sortClearedLabel, filteredLabel, resizeLabel, resizedLabel, columnsLabel, columnShownLabel, columnHiddenLabel, searchLabel, searchPlaceholder, searchClearLabel, export: _export, exportLabel, csvLabel, jsonLabel, printLabel, exportedLabel, moreSrc, moreLabel, moreStatusLabel, total, copy, copyLabel, copiedLabel, summaryLabel, aiMark, aiLabel, aiNote, className, children, ...rest }) {
+export function Table({ name, caption, hideCaption, note, density, rules, zebra, hover, width, height, layout, fit, stickyHeader, selectedLabel, sortAscendingLabel, sortDescendingLabel, sortClearedLabel, filteredLabel, resizeLabel, resizedLabel, columnsLabel, columnShownLabel, columnHiddenLabel, searchLabel, searchPlaceholder, searchClearLabel, export: _export, exportLabel, csvLabel, jsonLabel, printLabel, exportedLabel, moreSrc, moreLabel, moreStatusLabel, total, copy, copyLabel, copiedLabel, summaryLabel, aiMark, aiLabel, aiNote, className, children, ...rest }) {
   const density_ = density ?? "default";
   const rules_ = rules ?? "rows";
   const width_ = width ?? "full";
-  const layout_ = layout ?? "auto";
+  // `fit` in place of the layout, as the Dioxus half writes it.
+  const layout_ = fit ? "fit" : (layout ?? "auto");
   const height_ = height ?? "auto";
   // `export` IS A KEYWORD, so the generator binds this prop to `_export` — see
   // `props.rs`. The prop a caller writes is still `export`; only the local

@@ -6,7 +6,7 @@ they read — embedded, with one call that writes them out.
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.2"
+noctua-design-dist = "0.4.3"
 ```
 
 ```rust
@@ -40,9 +40,10 @@ is the list, generated, in the one order that works:
 
 **Two things fail silently if you skip them.** The order is load-bearing —
 `components.css` comes last so your own stylesheet, linked after it, still wins.
-(The one rule the system writes in a cascade layer, `noctua-defaults`, is the
-cut a footer line makes once `footer-line.js` runs, which a rule of yours on
-the part it cuts beats, in a layer named after these links or in none. The
+(The two rules the system writes in a cascade layer, `noctua-defaults`, are the
+cut a footer line makes once `footer-line.js` runs and the least rows it gives a
+footer line with an expanded notice, which a rule of yours on the part it cuts
+or on that line beats, in a layer named after these links or in none. The
 margins a browser gives a component's paragraph, heading or list are your
 page's, as in 0.4.0.) And `bootstrap.html` has to run inline in `<head>`: it stamps the theme
 attributes before the first paint, and without it the page has **no palette at
@@ -93,6 +94,15 @@ the container and make the container `inline-size: 100%`. A component in a
 shadow root is not reached by the ask outside it, and its media queries switch
 in `rem`.
 
+**A word wider than its line breaks at a hyphen where you ask.** A heading, an
+option's name and its detail break such a word at the last letter that fits.
+With `data-nd-page-hyphens="auto"` on an element around the components they are
+`hyphens: auto`, so the engine breaks it at a hyphen in the element's `lang`,
+where it has a dictionary for that language, and a fragment of `Code` in them
+never hyphenates. The engine then also hyphenates a word at the end of a line
+that it carries whole without the ask, so ask only where that is wanted. No box
+is wider or narrower at its least for it.
+
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
 `noctua-design-fonts` is those files with their licences:
@@ -111,7 +121,14 @@ Each behaviour module is an ES module a page imports directly, exporting
 </script>
 ```
 
-Import the two or three your markup needs; nothing pulls in the rest.
+Import the two or three your markup needs; nothing pulls in the rest. A `fit`
+table drawn again as it was keeps the least it measured where it is released
+before what it holds and enhanced after it: call `releaseTables` before the
+other releases and `enhanceTables` after the other enhancements. It measures
+itself again as rows, words, `hidden` or a `Disclosure`'s `open` change inside
+it; a class, a style or another attribute inside it, and a font around it set
+anywhere but in the root's `style`, are measured where you change them between
+`releaseTables` and `enhanceTables`. A CSS `zoom` around it is not followed.
 
 ## With Tailwind
 
@@ -132,12 +149,15 @@ stylesheet:
 **With `footer-line.js`, link the entry stylesheet after the system's sheets.**
 `@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
 where it is first named. Named before `components.css`, they rank under
-`noctua-defaults`, and the cut a footer line makes across the part of yours that
-gives way beats an overflow utility on that part. A bundler that injects the
-entry stylesheet decides where it lands. Nothing else of the system's is in a
-layer, so a page that does not load that script may link its sheets in either
-order, as with 0.4.0, and Tailwind's preflight, in its `base` layer, takes the
-browser's margins off a component's paragraph, heading and list as it did.
+`noctua-defaults`: the cut a footer line makes across the part of yours that
+gives way beats an overflow utility on that part, and the least rows the system
+gives a footer line with an expanded notice, new in 0.4.3, beat an
+`auto-rows-*` utility on that line. Both reach only a line the script has
+enhanced. A bundler that injects the entry stylesheet decides where it lands.
+Nothing else of the system's is in a layer, so a page that does not load that
+script may link its sheets in either order, as with 0.4.0, and Tailwind's
+preflight, in its `base` layer, takes the browser's margins off a component's
+paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,

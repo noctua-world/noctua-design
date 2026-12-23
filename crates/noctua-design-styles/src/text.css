@@ -212,6 +212,17 @@
      readable always — the same call `.nd-scale-name` already made. */
   overflow-wrap: anywhere;
 }
+/* Never at a hyphen: one drawn in code is a character the code does not have.
+   A heading, an option's name or its detail that hyphenates where a page asks
+   (`heading.css`, `option-list.css`) hands its `hyphens` down to the code it
+   holds, so that code takes it back. ONLY THAT CODE: gated on the ask alone,
+   every fragment of code under it was `manual`, in the page's own prose too,
+   where the page's own `hyphens: auto` reached it with no ask. */
+.nd-code-inline:where(
+    [data-nd-page-hyphens="auto"] :is(.nd-heading, .nd-option-item-label, .nd-option-item-detail) *
+  ) {
+  hyphens: manual;
+}
 .nd-code-inline[data-nd-tone="subtle"] { background: none; color: var(--nc-color-fg-muted); }
 
 .nd-kbd {

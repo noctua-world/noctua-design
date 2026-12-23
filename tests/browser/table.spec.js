@@ -126,6 +126,12 @@ test("the caption of a wide table is its heading, at its width and above it", as
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(url(PAGE.tables));
   await showParts(page);
+  // AS A READER SEES IT, once a frame has come. A `fit` table is judged where
+  // its box is first heard, before the next frame is drawn, and a fold that is
+  // closed hides its box from the observer: read as the folds open, before
+  // that frame, the page's `fit` example had no verdict yet and was laid out
+  // as `auto`, a state no frame draws, in Chromium 150.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
   const seen = await page.evaluate(() => {
     // The declared breakpoint the stack is undone at, read rather than typed:
@@ -150,10 +156,12 @@ test("the caption of a wide table is its heading, at its width and above it", as
         drop: box.top - whole.top,
         // Roomy AND allowed to undo the stack. `layout: "stack"` is the caller
         // fixing the choice, and it is a block caption at every width.
+        // `fit` is laid out as a table where the script judged its columns fit.
         roomy:
-          table.getAttribute("data-nd-layout") === "auto" &&
-          !!scroll &&
-          scroll.getBoundingClientRect().width >= room,
+          (table.getAttribute("data-nd-layout") === "auto" &&
+            !!scroll &&
+            scroll.getBoundingClientRect().width >= room) ||
+          (table.getAttribute("data-nd-layout") === "fit" && table.getAttribute("data-nd-fit") === "table"),
       };
       if (table.getAttribute("data-nd-caption-hidden") === "true") hidden.push(entry);
       else visible.push(entry);

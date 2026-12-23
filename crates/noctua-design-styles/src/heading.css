@@ -12,6 +12,19 @@
   overflow-wrap: anywhere;
 }
 
+/* A WORD WIDER THAN ITS BOX BREAKS AT A HYPHEN WHERE A PAGE ASKS. At a width
+ * of its own, `anywhere` breaks a word only where it is wider than the line,
+ * exactly where `break-word` does; it breaks it at the last letter that fits.
+ * A page that asks, `data-nd-page-hyphens="auto"` on an element around the
+ * components, has the engine break it at a hyphen in the element's `lang`,
+ * where the engine has hyphenation for that language. Asked for and not
+ * given: with it the engine also hyphenates a word at the end of a line that
+ * 0.4.2 carried whole to the next, a drawing a caller did not ask for. It
+ * keeps `anywhere`, so no box is narrower or wider at its least than before. */
+.nd-heading:where([data-nd-page-hyphens="auto"] *) {
+  hyphens: auto;
+}
+
 .nd-note {
   font-size: var(--noctua-size-small);
   color: var(--nc-color-fg-muted);

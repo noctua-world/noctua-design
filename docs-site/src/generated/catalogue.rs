@@ -13534,6 +13534,18 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 doc: Key::ComponentTablePropLayoutDoc,
             },
             DocProp {
+                name: "fit",
+                kind: "bool",
+                values: &[],
+                elements: &[],
+                default: Some("false"),
+                attribute: None,
+                required: false,
+                variants: true,
+                specimen: None,
+                doc: Key::ComponentTablePropFitDoc,
+            },
+            DocProp {
                 name: "sticky_header",
                 kind: "bool",
                 values: &[],
@@ -13933,6 +13945,11 @@ pub(crate) static COMPONENTS: [DocComponent; 106] = [
                 name: "filtered",
                 attribute: "data-nd-filtered",
                 doc: Key::ComponentTableStateFilteredDoc,
+            },
+            DocState {
+                name: "fit",
+                attribute: "data-nd-fit",
+                doc: Key::ComponentTableStateFitDoc,
             },
             DocState {
                 name: "interactive",

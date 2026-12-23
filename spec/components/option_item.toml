@@ -31,7 +31,7 @@ doc = "What this option *is*, as a script finds it. The list's events carry it, 
 [prop.label]
 type = "text"
 required = true
-doc = "The option's name. Text and not children, because `hits` marks characters in it by position. Required."
+doc = """The option's name. Text and not children, because `hits` marks characters in it by position. Required. Under `data-nd-page-hyphens="auto"`, it and `detail` break a long word at a hyphen where the engine hyphenates the language."""
 
 [prop.hits]
 type = "text"

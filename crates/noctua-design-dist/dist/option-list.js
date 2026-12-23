@@ -283,7 +283,7 @@ function buildList(root_) {
  *
  * A FACE THAT ARRIVES LATE draws every name at another width, and no box
  * changes size for it: a list is as wide as what holds it. Heard for each list
- * that fits, and let go with the list.
+ * that fits, and let go with the list (`whenFacesLoad`).
  */
 function fitColumns(state) {
   const { root: root_, signal } = state;
@@ -300,8 +300,42 @@ function fitColumns(state) {
     attributes: true,
     attributeFilter: ["data-nd-layout", "data-nd-size", "data-nd-fit", "class"],
   });
-  document.fonts?.addEventListener("loadingdone", () => measureColumns(state), { signal });
+  whenFacesLoad(() => measureColumns(state), signal);
   measureColumns(state);
+}
+
+/**
+ * Calls `then` once the document's faces are ready again, each time a face
+ * starts loading, and once they are where one is loading already, until
+ * `signal` is aborted.
+ *
+ * AS A FACE STARTS LOADING, NOT AS IT ENDS. Once a face starts loading, the
+ * set's `ready` is a promise that waits for it, in Chromium 150 and in
+ * WebKitGTK 2.52.4 alike. `loadingdone` is not heard: WebKitGTK 2.52.4, the
+ * engine Noctua Central's window runs in, never fires it, for a `FontFace`
+ * loaded by a script or for a face a stylesheet names, and fires `loading`
+ * alone. A list that waited for it kept the column it measured in the face
+ * before: a menu whose names came in a face narrower than the one before kept
+ * a column of 381.55 pixels at a zoom of 1.75 where the face that came made it
+ * 363.88, and drew one column where its names fit in two; one whose names came
+ * wider kept 391.41 where they needed 667, and wrapped them. A list enhanced
+ * while a face loads heard none of its `loading`, so it waits for the set
+ * then too. `table.js` hears faces the same way.
+ */
+function whenFacesLoad(then, signal) {
+  const fonts = document.fonts;
+  if (!fonts) return;
+  let waiting = false;
+  const settle = () => {
+    if (waiting) return;
+    waiting = true;
+    fonts.ready.then(() => {
+      waiting = false;
+      if (!signal.aborted) then();
+    });
+  };
+  if (fonts.status === "loading") settle();
+  fonts.addEventListener("loading", settle, { signal });
 }
 
 /**
