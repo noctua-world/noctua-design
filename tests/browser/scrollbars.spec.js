@@ -12,6 +12,8 @@
 //   144 and 168 dots an inch.
 // - `engine`, on one scroller: the thin bar again, under a page that asks for
 //   the drawn one.
+// - `overlay`, on one scroller: bars `dist/scrollbars.js` draws over what it
+//   scrolls, taking none of its room (below).
 //
 // THE RUNNER HIDES EVERY SCROLLBAR (`--hide-scrollbars`), so each test here
 // starts a browser of its own that draws them.
@@ -284,14 +286,16 @@ const RULES_043 = V043.slice(V043.indexOf("/* One scrollbar treatment"));
  * Takes out of the page's sheets every rule that draws a scrollbar, and puts
  * 0.4.3's in their place: out of `theme.css` every rule that names a
  * scrollbar at all, with 0.4.3's rules where that sheet stands in the
- * cascade. Read and changed through the engine's own parser, so a rule is a
- * rule however it is written.
+ * cascade, and out of `components.css` every rule of the band that draws the
+ * overlay bars. Read and changed through the engine's own parser, so a rule is
+ * a rule however it is written.
  */
 async function asIn043(page) {
   await page.evaluate((rules) => {
     const sheets = [...document.styleSheets];
     const theme = sheets.find((sheet) => sheet.href?.endsWith("/theme.css"));
-    if (!theme) throw new Error("the page links no theme.css");
+    const components = sheets.find((sheet) => sheet.href?.endsWith("/components.css"));
+    if (!theme || !components) throw new Error("the page links no theme.css or no components.css");
     const strip = (list, drop) => {
       let dropped = 0;
       for (let at = list.cssRules.length - 1; at >= 0; at -= 1) {
@@ -308,7 +312,11 @@ async function asIn043(page) {
       return dropped;
     };
     const fromTheme = strip(theme, (rule) => rule.cssText.includes("scrollbar"));
+    const fromComponents = strip(components, (rule) =>
+      /nd-scrollbar|data-nd-(page-)?scrollbars/.test(rule.selectorText ?? ""),
+    );
     if (!fromTheme) throw new Error("no scrollbar rule was taken out of theme.css");
+    if (!fromComponents) throw new Error("no rule of the overlay bars was taken out of components.css");
     const earlier = document.createElement("style");
     earlier.textContent = rules;
     theme.ownerNode.after(earlier);
@@ -364,3 +372,571 @@ for (const scale of [1, 1.75]) {
     });
   });
 }
+
+// --- Bars over what a box scrolls -----------------------------------------
+//
+// `data-nd-scrollbars="overlay"` on a box of the page's own, and
+// `dist/scrollbars.js` draws its bars over what it scrolls: shown while it
+// scrolls, while a pointer is at its edge and while a thumb is dragged, and
+// gone a moment after. The box takes the engine's bar away only once these
+// are drawn.
+
+/**
+ * Puts one box that asks for overlay bars over the page, and gives it its
+ * bars. Its first child is a paragraph with margins, four times as tall as
+ * the box and, where `wide`, four times as wide.
+ */
+async function overlay(page, { wide = false, padded = false, dir = "", layout = "" } = {}) {
+  await page.evaluate(
+    async ({ wide, padded, dir, layout }) => {
+      document.querySelector("#sb-overlay")?.remove();
+      const box = document.createElement("div");
+      box.id = "sb-overlay";
+      box.tabIndex = 0;
+      box.setAttribute("data-nd-scrollbars", "overlay");
+      if (dir) box.dir = dir;
+      Object.assign(box.style, {
+        position: "fixed",
+        insetBlockStart: "var(--noctua-space-16)",
+        insetInlineStart: "var(--noctua-space-16)",
+        inlineSize: "var(--noctua-space-64)",
+        blockSize: "var(--noctua-space-48)",
+        overflow: "auto",
+        background: "var(--nc-color-surface)",
+        zIndex: "var(--noctua-layer-tooltip)",
+      });
+      if (layout) box.style.display = layout;
+      if (padded) {
+        box.style.padding =
+          "var(--noctua-space-4) var(--noctua-space-6) var(--noctua-space-3) var(--noctua-space-2)";
+      }
+      const inside = document.createElement("p");
+      inside.textContent = "What the box scrolls.";
+      inside.style.marginBlock = "var(--noctua-space-4)";
+      inside.style.blockSize = "calc(4 * var(--noctua-space-48))";
+      inside.style.background = "var(--nc-color-surface)";
+      if (wide) inside.style.inlineSize = "calc(4 * var(--noctua-space-64))";
+      box.append(inside);
+      document.body.append(box);
+      const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+      enhanceScrollbars(box);
+    },
+    { wide, padded, dir, layout },
+  );
+  await frames(page);
+}
+
+/** The box, its bars, and where each is, in the window's pixels. */
+const overlayFacts = (page) =>
+  page.evaluate(() => {
+    const box = document.querySelector("#sb-overlay");
+    const rect = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
+    const style = getComputedStyle(box);
+    const outer = box.getBoundingClientRect();
+    const inner = {
+      left: outer.left + parseFloat(style.borderLeftWidth),
+      top: outer.top + parseFloat(style.borderTopWidth),
+    };
+    inner.right = inner.left + box.clientWidth;
+    inner.bottom = inner.top + box.clientHeight;
+    const content = box.querySelector("p").getBoundingClientRect();
+    const facts = {
+      first: box.firstElementChild.className,
+      room: [box.offsetWidth - box.clientWidth, box.offsetHeight - box.clientHeight],
+      width: style.scrollbarWidth,
+      scroll: [box.scrollLeft, box.scrollTop],
+      range: [box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight],
+      client: [box.clientWidth, box.clientHeight],
+      inner,
+      content: { left: content.left - inner.left + box.scrollLeft, top: content.top - inner.top + box.scrollTop, width: content.width },
+      hidden: box.querySelector(".nd-scrollbars")?.getAttribute("aria-hidden") ?? null,
+      focusable: box.querySelectorAll(".nd-scrollbars [tabindex], .nd-scrollbars button, .nd-scrollbars a").length,
+    };
+    for (const track of box.querySelectorAll(".nd-scrollbar")) {
+      facts[track.dataset.ndAxis] = {
+        shown: track.hasAttribute("data-nd-shown"),
+        dragging: track.hasAttribute("data-nd-dragging"),
+        opacity: Number(getComputedStyle(track).opacity),
+        track: rect(track.getBoundingClientRect()),
+        thumb: rect(track.firstElementChild.getBoundingClientRect()),
+      };
+    }
+    return facts;
+  });
+
+/** The token a bar is as thick as, and the one a thumb is at rest, in pixels. */
+const thickness = (page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    probe.style.inlineSize = "var(--noctua-space-2)";
+    const bar = probe.getBoundingClientRect().width;
+    probe.style.inlineSize = "var(--noctua-space-1)";
+    const thumb = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { bar, thumb };
+  });
+
+/** How long, in the page's own time, a bar stays after the box last moved. */
+const IDLE = 1000;
+
+for (const dir of ["ltr", "rtl"]) {
+  test(`a box that asks for overlay bars has them over its edges, taking no room, ${dir}`, async ({ playwright, browserName, launchOptions }) => {
+    // OVER WHAT IT SCROLLS AND AGAINST ITS EDGES. The bar down the box runs
+    // along its end edge, the right one where it reads from the left and the
+    // left one where it reads from the right, as tall as what the box shows
+    // but for the corner where the bar along its foot meets it; the bar along
+    // the foot is as wide. Both are the token's thickness, and the thumbs are
+    // as long as what the box shows is of what it holds, and as far along as
+    // the box is scrolled, along a line read from the left whichever way the
+    // box reads. The box takes no room for any of it, and showing a bar moves
+    // nothing in it. With padding the bars stand at the box's edges and not
+    // its content's.
+    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+      const { context, page } = await open(browser);
+      const sizes = await thickness(page);
+      for (const padded of [false, true]) {
+        await overlay(page, { wide: true, padded, dir });
+        const rest = await overlayFacts(page);
+        const label = `${dir}${padded ? ", padded" : ""}`;
+        expect(rest.first, `${label}: the bars are the box's first child`).toBe("nd-scrollbars");
+        expect(rest.room, `${label}: no room taken`).toEqual([0, 0]);
+        expect(rest.width, `${label}: the engine's bar is gone`).toBe("none");
+        expect(rest.hidden, `${label}: hidden from assistive technology`).toBe("true");
+        expect(rest.focusable, `${label}: nothing in the bars takes the focus`).toBe(0);
+        expect(rest.y.shown || rest.x.shown, `${label}: nothing shows at rest`).toBe(false);
+
+        await page.evaluate(() => {
+          const box = document.querySelector("#sb-overlay");
+          box.scrollTop = box.scrollHeight;
+          box.scrollLeft = box.dir === "rtl" ? -box.scrollWidth : box.scrollWidth;
+        });
+        await frames(page);
+        const end = await overlayFacts(page);
+        const near = (a, b, what) => expect(Math.abs(a - b), `${label}: ${what}, ${a} and ${b}`).toBeLessThanOrEqual(1);
+        expect(end.y.shown && end.x.shown, `${label}: both shown as both moved`).toBe(true);
+        expect(end.y.opacity, `${label}: the bar down the box shows at once`).toBe(1);
+        // The bar down the box, along its end edge.
+        near(end.y.track.width, sizes.bar, "the bar down the box is the token's thickness");
+        if (dir === "rtl") near(end.y.track.left, end.inner.left, "down the box's left edge");
+        else near(end.y.track.right, end.inner.right, "down the box's right edge");
+        near(end.y.track.top, end.inner.top, "from its top");
+        near(end.y.track.bottom, end.inner.bottom - sizes.bar, "to the corner");
+        // The bar along its foot.
+        near(end.x.track.height, sizes.bar, "the bar along the foot is the token's thickness");
+        near(end.x.track.bottom, end.inner.bottom, "along the box's foot");
+        if (dir === "rtl") {
+          near(end.x.track.left, end.inner.left + sizes.bar, "from the corner");
+          near(end.x.track.right, end.inner.right, "to the right edge");
+        } else {
+          near(end.x.track.left, end.inner.left, "from the left edge");
+          near(end.x.track.right, end.inner.right - sizes.bar, "to the corner");
+        }
+        // The thumbs: as long as the share shown, at the end scrolled to.
+        const along = end.y.track.height;
+        near(end.y.thumb.height, Math.max(along * (end.client[1] / (end.client[1] + end.range[1])), 0), "the thumb's length");
+        near(end.y.thumb.bottom, end.y.track.bottom, "the thumb at the foot of its track");
+        if (dir === "rtl") near(end.x.thumb.left, end.x.track.left, "the thumb at the left, where the box scrolled to");
+        else near(end.x.thumb.right, end.x.track.right, "the thumb at the right, where the box scrolled to");
+        // Nothing moved for it.
+        expect(end.room, `${label}: still no room`).toEqual([0, 0]);
+        expect(end.client, `${label}: what the box shows is as wide and as tall`).toEqual(rest.client);
+        expect(end.content, `${label}: what it holds stands where it stood`).toEqual(rest.content);
+        // And back at the start, the thumbs at the start: the top, and the
+        // side the box reads from.
+        await page.evaluate(() => {
+          const box = document.querySelector("#sb-overlay");
+          box.scrollTop = 0;
+          box.scrollLeft = 0;
+        });
+        await frames(page);
+        const start = await overlayFacts(page);
+        near(start.y.thumb.top, start.y.track.top, "the thumb at the top of its track");
+        if (dir === "rtl") near(start.x.thumb.right, start.x.track.right, "the thumb at the right, where the box starts");
+        else near(start.x.thumb.left, start.x.track.left, "the thumb at the left, where the box starts");
+      }
+      await context.close();
+    });
+  });
+}
+
+test("an overlay bar an engine lets go with what the box holds is moved back to the box's edges", async ({ playwright, browserName, launchOptions }) => {
+  // WHERE THE ENGINE LETS IT SLIP. WebKitGTK does not hold the sticky element
+  // the bars are drawn in along the line of a box that reads from the right
+  // and is scrolled along it, so the bars would go with what the box holds.
+  // Chromium holds it, so the slip is made here by an element that does not
+  // stick, and the bars must still be at the box's edges once the box is
+  // scrolled, either way it reads, along both axes, and back at its start.
+  // Where the engine holds the element, nothing is written on it.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    const moved = () => page.evaluate(() => document.querySelector("#sb-overlay > .nd-scrollbars").style.translate);
+    const scroll = async (to) => {
+      await page.evaluate((to) => {
+        const box = document.querySelector("#sb-overlay");
+        box.scrollTop = to === "end" ? box.scrollHeight : 0;
+        box.scrollLeft = to === "start" ? 0 : box.dir === "rtl" ? -box.scrollWidth : box.scrollWidth;
+      }, to);
+      await frames(page);
+      return overlayFacts(page);
+    };
+    for (const dir of ["ltr", "rtl"]) {
+      await overlay(page, { wide: true, padded: true, dir });
+      await scroll("end");
+      expect(await moved(), `${dir}: held by the engine, nothing written`).toBe("");
+
+      await overlay(page, { wide: true, padded: true, dir });
+      await page.evaluate(() => {
+        document.querySelector("#sb-overlay > .nd-scrollbars").style.position = "relative";
+      });
+      for (const to of ["end", "start"]) {
+        const facts = await scroll(to);
+        const label = `${dir}, scrolled to the ${to}`;
+        const near = (a, b, what) => expect(Math.abs(a - b), `${label}: ${what}, ${a} and ${b}`).toBeLessThanOrEqual(1);
+        if (dir === "rtl") near(facts.y.track.left, facts.inner.left, "the bar down the box on its left edge");
+        else near(facts.y.track.right, facts.inner.right, "the bar down the box on its right edge");
+        near(facts.y.track.top, facts.inner.top, "from its top");
+        near(facts.x.track.bottom, facts.inner.bottom, "the bar along its foot at its foot");
+        if (dir === "rtl") near(facts.x.track.right, facts.inner.right, "to its right edge");
+        else near(facts.x.track.left, facts.inner.left, "from its left edge");
+        near(facts.x.track.width, facts.client[0] - sizes.bar, "as wide as the box but for the corner");
+      }
+    }
+    await context.close();
+  });
+});
+
+test("an overlay bar shows while its box scrolls, however it is scrolled, and goes a moment after", async ({ playwright, browserName, launchOptions }) => {
+  // WHILE IT SCROLLS, ALONG THE AXIS THAT MOVED. A script's scroll, the wheel
+  // and a key each show the bar down the box and not the one along its foot,
+  // at once; a second later, with nothing moving, it goes, over the slow
+  // duration. A box at rest asks for no frame at all.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page, { wide: true });
+    await page.evaluate(() => {
+      window.__sbFrames = 0;
+      const ask = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => {
+        if (callback.name === "draw") window.__sbFrames += 1;
+        return ask(callback);
+      };
+    });
+    await page.waitForTimeout(IDLE / 2);
+    const quiet = await page.evaluate(() => window.__sbFrames);
+    expect(quiet, "a box at rest asks for no frame").toBe(0);
+
+    const ways = {
+      script: () => page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 40 })),
+      wheel: async () => {
+        const facts = await overlayFacts(page);
+        await page.mouse.move(facts.inner.left + facts.client[0] / 2, facts.inner.top + facts.client[1] / 2);
+        await page.mouse.wheel(0, 60);
+      },
+      key: async () => {
+        await page.focus("#sb-overlay");
+        await page.keyboard.press("PageDown");
+      },
+    };
+    for (const [way, move] of Object.entries(ways)) {
+      await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+      await page.mouse.move(0, 0);
+      const before = (await overlayFacts(page)).scroll[1];
+      await move();
+      await page.waitForFunction((before) => document.querySelector("#sb-overlay").scrollTop !== before, before);
+      const started = await page.evaluate(() => performance.now());
+      await frames(page);
+      const moving = await overlayFacts(page);
+      expect(moving.y.shown, `${way}: the bar down the box shows`).toBe(true);
+      expect(moving.x.shown, `${way}: the bar along its foot does not`).toBe(false);
+      await page.waitForTimeout(IDLE / 2);
+      expect((await overlayFacts(page)).y.shown, `${way}: still there half a second later`).toBe(true);
+      await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+      const gone = (await page.evaluate(() => performance.now())) - started;
+      expect(gone, `${way}: gone a second after the box stopped`).toBeGreaterThanOrEqual(IDLE - 50);
+      expect(gone, `${way}: gone a second after the box stopped`).toBeLessThan(IDLE * 2);
+      const fading = (await overlayFacts(page)).y.opacity;
+      expect(fading, `${way}: fading out, not gone in a frame`).toBeGreaterThan(0);
+    }
+    await page.evaluate(() => {
+      window.__sbFrames = 0;
+    });
+    await page.waitForTimeout(IDLE / 2);
+    expect(await page.evaluate(() => window.__sbFrames), "at rest again: no frame").toBe(0);
+    await context.close();
+  });
+});
+
+test("an overlay bar goes without a fade for a reader who asks for less motion", async ({ playwright, browserName, launchOptions }) => {
+  // NO TRANSITION UNDER REDUCED MOTION. The bar fades over the slow duration,
+  // which is none for a reader who asks for less motion: there it is gone in
+  // the frame its wait ends, and its thumb grows under a pointer at once.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await overlay(page);
+    await page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 40 }));
+    await frames(page);
+    expect((await overlayFacts(page)).y.opacity, "shown").toBe(1);
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+    expect((await overlayFacts(page)).y.opacity, "gone at once").toBe(0);
+    const durations = await page.evaluate(() =>
+      [".nd-scrollbar", ".nd-scrollbar-thumb"].map(
+        (selector) => getComputedStyle(document.querySelector(`#sb-overlay ${selector}`)).transitionDuration,
+      ),
+    );
+    expect(durations, "nothing moves over time").toEqual(["0s", "0s"]);
+    await context.close();
+  });
+});
+
+test("an overlay bar shows while a pointer is at the box's edge, and its thumb drags and its track pages", async ({ playwright, browserName, launchOptions }) => {
+  // UNDER A POINTER AT THE EDGE. A pointer over the strip the bar is drawn in
+  // shows it and keeps it while it stays; the bar goes a second after it
+  // leaves. Its thumb, under the pointer, grows to the track's thickness.
+  // Dragged, the thumb follows the pointer and the box scrolls as far as the
+  // thumb went, in the share its travel is of the box's, held while the
+  // pointer is anywhere; pressed below the thumb, the track scrolls the box
+  // by most of what it shows, as a page key does.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    await overlay(page);
+    const rest = await overlayFacts(page);
+    const edge = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + rest.client[1] / 2 };
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    await frames(page);
+    let facts = await overlayFacts(page);
+    expect(facts.y.shown, "a pointer at the edge shows the bar").toBe(true);
+    await page.waitForTimeout(IDLE * 1.5);
+    facts = await overlayFacts(page);
+    expect(facts.y.shown, "and keeps it while it stays").toBe(true);
+    expect(facts.y.thumb.width, "the thumb under it as thick as the track").toBeCloseTo(sizes.bar, 0);
+
+    // The thumb, dragged.
+    const thumb = { x: facts.y.thumb.left + facts.y.thumb.width / 2, y: facts.y.thumb.top + facts.y.thumb.height / 2 };
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    await frames(page);
+    expect((await overlayFacts(page)).y.dragging, "dragged").toBe(true);
+    const by = 30;
+    await page.mouse.move(thumb.x - rest.client[0], thumb.y + by, { steps: 3 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    const travel = facts.y.track.height - facts.y.thumb.height;
+    expect(Math.abs(facts.scroll[1] - (by * facts.range[1]) / travel), `the box scrolled as far as the thumb went: ${facts.scroll[1]}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(facts.y.thumb.top - facts.y.track.top - by), "and the thumb went with the pointer").toBeLessThanOrEqual(1);
+    await page.waitForTimeout(IDLE * 1.5);
+    expect((await overlayFacts(page)).y.shown, "held while dragged, the pointer off the box").toBe(true);
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.y.dragging, "let go").toBe(false);
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+
+    // The track, pressed below the thumb.
+    await page.mouse.move(edge.x, rest.inner.bottom - sizes.bar);
+    await frames(page);
+    const before = (await overlayFacts(page)).scroll[1];
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(Math.abs(facts.scroll[1] - before - facts.client[1] * 0.875), `a page down: ${before} to ${facts.scroll[1]}`).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.activeElement?.id ?? ""), "the press took no focus").not.toBe("sb-overlay");
+    // Nor does a press of another button, which the bar does not answer.
+    await page.mouse.down({ button: "middle" });
+    await page.mouse.up({ button: "middle" });
+    expect(await page.evaluate(() => document.activeElement?.id ?? ""), "a middle press took no focus").not.toBe("sb-overlay");
+    await context.close();
+  });
+});
+
+test("a second seat's hover and drag on an overlay bar are drawn as the pointer's", async ({ playwright, browserName, launchOptions }) => {
+  // `NOCTUA.md §9.7`: a state another seat brings arrives as an attribute and
+  // is drawn exactly like the pointer's. `seats.spec.js` finds no bar shown,
+  // so the two pictures are compared here: the bar under the pointer and the
+  // bar a seat says is hovered, then the thumb the pointer drags and the one a
+  // seat says is dragged. A dragged thumb is the strongest of the three,
+  // stronger than one only under the pointer, though the pointer that drags it
+  // is over it too.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const sizes = await thickness(page);
+    await overlay(page);
+    const rest = await overlayFacts(page);
+    const clip = { x: rest.inner.left, y: rest.inner.top, width: rest.client[0], height: rest.client[1] };
+    const picture = async () => {
+      await frames(page);
+      return page.screenshot({ clip });
+    };
+    /** The thumb's colour in a picture, and the box's ground beside it. */
+    const colours = async (shot) => {
+      const { thumb } = (await overlayFacts(page)).y;
+      return {
+        thumb: await pixelAt(page, shot, thumb.left + thumb.width / 2 - clip.x, thumb.top + thumb.height / 2 - clip.y),
+        ground: await pixelAt(page, shot, clip.width / 2, clip.height / 2),
+      };
+    };
+    /** The pointer off the box, the bar gone, and then shown by a seat. */
+    const seat = async (attribute) => {
+      await page.mouse.move(0, 0);
+      await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+      await page.evaluate((attribute) => {
+        const track = document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]');
+        track.setAttribute("data-nd-shown", "");
+        track.setAttribute(attribute, "");
+      }, attribute);
+      const shot = await picture();
+      await page.evaluate((attribute) => {
+        const track = document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]');
+        track.removeAttribute("data-nd-shown");
+        track.removeAttribute(attribute);
+      }, attribute);
+      return shot;
+    };
+    const edge = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + rest.client[1] / 2 };
+
+    // HOVER.
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    const hovered = await picture();
+    expect((await overlayFacts(page)).y.shown, "the pointer at the edge shows the bar").toBe(true);
+    const under = await colours(hovered);
+    expect((await seat("data-nd-seat-hover")).equals(hovered), "a seat's hover draws the bar as the pointer's").toBe(true);
+
+    // DRAG.
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    await frames(page);
+    const { thumb } = (await overlayFacts(page)).y;
+    await page.mouse.move(thumb.left + thumb.width / 2, thumb.top + thumb.height / 2);
+    await page.mouse.down();
+    expect((await overlayFacts(page)).y.dragging, "the thumb is dragged").toBe(true);
+    const dragged = await picture();
+    const held = await colours(dragged);
+    expect(
+      contrast(held.thumb, held.ground),
+      `a dragged thumb, ${held.thumb}, stands out more than one under the pointer, ${under.thumb}, on ${held.ground}`,
+    ).toBeGreaterThan(contrast(under.thumb, under.ground) + 0.1);
+    await page.mouse.up();
+    expect((await seat("data-nd-seat-drag")).equals(dragged), "a seat's drag draws the bar as the pointer's").toBe(true);
+    await context.close();
+  });
+});
+
+test("a box's bars go with its ask, with release, and stay first among its children", async ({ playwright, browserName, launchOptions }) => {
+  // WHAT A FRAMEWORK AND A ROUTER DO TO A BOX. A child put before the bars
+  // finds them first again; released, or with its ask taken away, the box has
+  // the engine's bar back and no bars of its own; a box laid out as flex,
+  // grid or columns keeps the engine's bar and is given none.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page);
+    await page.evaluate(() => document.querySelector("#sb-overlay").prepend(document.createElement("span")));
+    await frames(page);
+    expect((await overlayFacts(page)).first, "first again").toBe("nd-scrollbars");
+
+    const engine = await page.evaluate(() => {
+      const plain = document.createElement("div");
+      Object.assign(plain.style, { overflow: "scroll", blockSize: "var(--noctua-space-8)" });
+      document.body.append(plain);
+      const room = plain.offsetWidth - plain.clientWidth;
+      plain.remove();
+      return room;
+    });
+    expect(engine, "this browser draws the engine's bar with room").toBeGreaterThan(0);
+
+    await page.evaluate(async () => {
+      const { releaseScrollbars } = await import("/assets/scrollbars.js");
+      releaseScrollbars(document.querySelector("#sb-overlay"));
+    });
+    let facts = await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
+    });
+    expect(facts, "released: the engine's bar").toEqual({ bars: 0, room: engine });
+
+    await overlay(page);
+    await page.evaluate(() => document.querySelector("#sb-overlay").removeAttribute("data-nd-scrollbars"));
+    await frames(page);
+    facts = await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
+    });
+    expect(facts, "the ask taken away: the engine's bar").toEqual({ bars: 0, room: engine });
+
+    for (const layout of ["flex", "grid"]) {
+      await overlay(page, { layout });
+      facts = await page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
+      });
+      expect(facts, `${layout}: the engine's bar`).toEqual({ bars: 0, room: engine });
+    }
+    await context.close();
+  });
+});
+
+for (const scheme of ["light", "dark"]) {
+  test(`an overlay bar is drawn in the page's own colours, a red page's red and a green page's green, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
+    // THE THUMB IS THE PAGE'S INK, mixed at the point of use, over the box's
+    // own ground: a page made red from the danger ramp's tokens has a red
+    // thumb and the same page made green from the success ramp's a green one,
+    // and on the page's own ground the ink alone makes it so.
+    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+      const { context, page } = await open(browser, { scheme });
+      for (const ink of [false, true]) {
+        for (const [ramp, channel] of HUES) {
+          await paint(page, ramp, { ink });
+          const what = `${ramp}${ink ? ", the ink alone" : ""}`;
+          await overlay(page);
+          await page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 1 }));
+          await frames(page);
+          const facts = await overlayFacts(page);
+          const shot = await page.screenshot();
+          const thumb = await pixelAt(page, shot, facts.y.thumb.left + facts.y.thumb.width / 2, facts.y.thumb.top + facts.y.thumb.height / 2);
+          const ground = await pixelAt(page, shot, facts.inner.left + facts.client[0] / 2, facts.inner.top + facts.client[1] / 2);
+          expect(contrast(thumb, ground), `${what}: a thumb is drawn, ${thumb} on ${ground}`).toBeGreaterThan(1.2);
+          expect(leads(thumb, channel), `${what}: the thumb ${thumb} is the page's hue`).toBeGreaterThanOrEqual(12);
+        }
+      }
+      await context.close();
+    });
+  });
+}
+
+test("an overlay thumb is seen under more contrast and under forced colours", async ({ playwright, browserName, launchOptions }) => {
+  // MORE CONTRAST: the thumb in the muted ink, and in the ink itself under a
+  // pointer. FORCED COLOURS: every fill is the window's, so the thumb is drawn
+  // again in the text colour, which the system keeps, and in the highlight
+  // under a pointer.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    for (const mode of ["more", "forced"]) {
+      const { context, page } = await open(browser, { contrastMore: mode === "more" });
+      if (mode === "forced") await forceColours(page);
+      await overlay(page);
+      await page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 1 }));
+      await frames(page);
+      const read = async () => {
+        const facts = await overlayFacts(page);
+        const shot = await page.screenshot();
+        const thumb = await pixelAt(page, shot, facts.y.thumb.left + facts.y.thumb.width / 2, facts.y.thumb.top + facts.y.thumb.height / 2);
+        const ground = await pixelAt(page, shot, facts.inner.left + facts.client[0] / 2, facts.inner.top + facts.client[1] / 2);
+        return { facts, thumb, ground };
+      };
+      const shown = await read();
+      expect(contrast(shown.thumb, shown.ground), `${mode}: the thumb ${shown.thumb} on ${shown.ground}`).toBeGreaterThanOrEqual(3);
+      const { thumb } = shown.facts.y;
+      await page.mouse.move(thumb.left + thumb.width / 2, thumb.top + thumb.height / 2, { steps: 2 });
+      await frames(page);
+      const held = await read();
+      expect(held.thumb, `${mode}: under a pointer, another colour`).not.toEqual(shown.thumb);
+      expect(contrast(held.thumb, held.ground), `${mode}: under a pointer, the thumb ${held.thumb} on ${held.ground}`).toBeGreaterThanOrEqual(3);
+      await context.close();
+    }
+  });
+});

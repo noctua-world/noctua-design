@@ -1,0 +1,204 @@
+/* --- Scrollbars over what a box scrolls --------------------------------------
+ *
+ * The bars `dist/scrollbars.js` draws in a box that asks for them,
+ * `data-nd-scrollbars="overlay"`: over what the box scrolls, taking none of
+ * its room, shown while it scrolls and gone a moment after. The script puts one
+ * element first in the box, `.nd-scrollbars`, and the two bars in it; these
+ * rules place them against the box's edges and paint them. The other two asks,
+ * `drawn` and `engine`, and the page's, are `dist/theme.css`'s.
+ *
+ * THE COLOURS ARE THE THEME'S, mixed at the point of use from the ink and the
+ * surface of whatever scope the box is in, so a bar in a themed subtree is that
+ * theme's bar and a palette that reddens the page reddens its bars with it. No
+ * colour is written here and none is held in a custom property. */
+
+/* THE ENGINE'S BAR GOES ONCE THIS ONE IS THERE. Asked of the element the
+   script puts in the box, so with the script blocked, or before it runs, the
+   box keeps the engine's bar and scrolls as it did. It weighs nothing, as the
+   bar `theme.css` gives every scroller does, and comes after it. */
+:where([data-nd-scrollbars="overlay"]:has(> .nd-scrollbars)) {
+  scrollbar-width: none;
+}
+
+/* An engine that reads no `scrollbar-width` takes the bar away here. One that
+   does reads this only where both standard properties are `auto`. */
+:where([data-nd-scrollbars="overlay"]:has(> .nd-scrollbars))::-webkit-scrollbar {
+  display: none;
+}
+
+/* THE ELEMENT THE BARS ARE DRAWN IN: first in the box, a block as wide as the
+   box's content and as tall as nothing, which the engine keeps where the box
+   shows its content however far it is scrolled. An engine holds what sticks
+   inside the box's padding, so at no inset it stays where it starts, at the
+   top and the start of the box's content. The padding and the height the box
+   shows are written on it by the script, over the none declared here, and so
+   is a `translate` where an engine lets it go with what the box holds, as
+   WebKitGTK does along the line of a box that reads from the right. Weighed
+   with the ask, so a page's own rule for the box's children does not size,
+   space or move it. It takes no pointer: only a bar that shows does. */
+[data-nd-scrollbars="overlay"] > .nd-scrollbars {
+  --nd-scrollport-top: var(--noctua-space-0);
+  --nd-scrollport-start: var(--noctua-space-0);
+  --nd-scrollport-end: var(--noctua-space-0);
+  --nd-scrollport-block: var(--noctua-space-0);
+  position: sticky;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--noctua-layer-overlay);
+  display: block;
+  float: none;
+  box-sizing: content-box;
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: none;
+  block-size: 0;
+  min-block-size: 0;
+  max-block-size: none;
+  margin: var(--noctua-space-0);
+  border: 0;
+  padding: var(--noctua-space-0);
+  pointer-events: none;
+}
+
+/* A BAR: a track as thick as the theme's drawn bar, along the edge of what the
+   box shows, there whether it shows or not, so showing it moves nothing. It
+   shows at once and goes over the slow duration, which is none for a reader
+   who asks for less motion. A bar that is not shown takes no pointer, so what
+   it lies over is pressed through it. */
+.nd-scrollbar {
+  position: absolute;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  transition: opacity var(--noctua-duration-slow) var(--noctua-easing-out);
+}
+
+.nd-scrollbar[data-nd-shown] {
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}
+
+/* DOWN THE BOX'S END EDGE, the right one where it reads from the left, its full
+   height but for the corner where both bars meet. */
+.nd-scrollbar[data-nd-axis="y"] {
+  inset-block-start: calc(-1 * var(--nd-scrollport-top));
+  inset-inline-end: calc(-1 * var(--nd-scrollport-end));
+  inline-size: var(--noctua-space-2);
+  block-size: var(--nd-scrollport-block);
+}
+
+.nd-scrollbars[data-nd-corner] > .nd-scrollbar[data-nd-axis="y"] {
+  block-size: calc(var(--nd-scrollport-block) - var(--noctua-space-2));
+}
+
+/* ALONG ITS FOOT, its full width but for the corner. */
+.nd-scrollbar[data-nd-axis="x"] {
+  inset-block-start: calc(var(--nd-scrollport-block) - var(--nd-scrollport-top) - var(--noctua-space-2));
+  inset-inline-start: calc(-1 * var(--nd-scrollport-start));
+  inline-size: calc(100% + var(--nd-scrollport-start) + var(--nd-scrollport-end));
+  block-size: var(--noctua-space-2);
+}
+
+.nd-scrollbars[data-nd-corner] > .nd-scrollbar[data-nd-axis="x"] {
+  inline-size: calc(100% + var(--nd-scrollport-start) + var(--nd-scrollport-end) - var(--noctua-space-2));
+}
+
+/* THE THUMB: half the track's thickness and in its middle, the whole of it
+   while a pointer is on the track or drags the thumb. Its length and its place
+   along the track are the script's, from the track's top and its left: a place
+   along a line, which is the same line whichever way the box reads. */
+.nd-scrollbar-thumb {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: var(--noctua-radius-pill);
+  background: color-mix(in oklab, var(--nc-color-fg) 40%, transparent);
+}
+
+.nd-scrollbar[data-nd-axis="y"] > .nd-scrollbar-thumb {
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: var(--noctua-space-1);
+  min-block-size: var(--noctua-space-8);
+  transition: inline-size var(--noctua-duration-base) var(--noctua-easing-out);
+}
+
+.nd-scrollbar[data-nd-axis="x"] > .nd-scrollbar-thumb {
+  /* The left, and not the start: the script places it from the left. */
+  left: 0;
+  inset-block: 0;
+  margin-block: auto;
+  block-size: var(--noctua-space-1);
+  min-inline-size: var(--noctua-space-8);
+  transition: block-size var(--noctua-duration-base) var(--noctua-easing-out);
+}
+
+/* A POINTER ON A BAR THAT SHOWS, OR ON THE THUMB IT DRAGS: the surface behind
+   the bar, so the thumb reads over what the box holds, and the thumb grown to
+   the track. A bar that does not show takes no pointer, so it is never under
+   one. */
+.nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]),
+.nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) {
+  background: color-mix(in oklab, var(--nc-color-surface) 72%, transparent);
+}
+
+.nd-scrollbar[data-nd-axis="y"][data-nd-shown]:is(:hover, [data-nd-seat-hover]) > .nd-scrollbar-thumb,
+.nd-scrollbar[data-nd-axis="y"][data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) > .nd-scrollbar-thumb {
+  inline-size: var(--noctua-space-2);
+}
+
+.nd-scrollbar[data-nd-axis="x"][data-nd-shown]:is(:hover, [data-nd-seat-hover]) > .nd-scrollbar-thumb,
+.nd-scrollbar[data-nd-axis="x"][data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) > .nd-scrollbar-thumb {
+  block-size: var(--noctua-space-2);
+}
+
+.nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]) > .nd-scrollbar-thumb {
+  background: color-mix(in oklab, var(--nc-color-fg) 56%, transparent);
+}
+
+/* A dragged thumb is the strongest, though the pointer that drags it is on it:
+   weighed as the hovered one, and after it. */
+.nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) > .nd-scrollbar-thumb {
+  background: color-mix(in oklab, var(--nc-color-fg) 72%, transparent);
+}
+
+/* MORE CONTRAST, WHERE A READER ASKS FOR IT: the thumb in the muted ink and the
+   ink itself, on the surface. */
+@media (prefers-contrast: more) {
+  .nd-scrollbar-thumb {
+    background: var(--nc-color-fg-muted);
+  }
+
+  .nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]),
+  .nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) {
+    background: var(--nc-color-surface);
+  }
+
+  .nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]) > .nd-scrollbar-thumb,
+  .nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) > .nd-scrollbar-thumb {
+    background: var(--nc-color-fg);
+  }
+}
+
+/* UNDER FORCED COLOURS the system paints every fill as the window, so a thumb
+   drawn as one is gone. It is drawn again in the text colour, a colour of the
+   system's own, which the system keeps, on the window behind the bar, and in
+   the highlight while it is held. */
+@media (forced-colors: active) {
+  .nd-scrollbar-thumb {
+    background: CanvasText;
+  }
+
+  .nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]),
+  .nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) {
+    background: Canvas;
+  }
+
+  .nd-scrollbar[data-nd-shown]:is(:hover, [data-nd-seat-hover]) > .nd-scrollbar-thumb,
+  .nd-scrollbar[data-nd-shown]:is([data-nd-dragging], [data-nd-seat-drag]) > .nd-scrollbar-thumb {
+    background: Highlight;
+  }
+}

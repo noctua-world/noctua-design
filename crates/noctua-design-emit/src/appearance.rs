@@ -241,7 +241,8 @@ fn drawn(out: &mut String) {
         \x20  for every scroller in the page, and on one scroller,\n\
         \x20  `data-nd-scrollbars=\"drawn\"` for it alone. The bar takes its room\n\
         \x20  beside what it scrolls, as a bar that is not an overlay does. A box's\n\
-        \x20  own ask wins over the page's: `engine` gives it the thin bar back. A\n\
+        \x20  own ask wins over the page's: `engine` gives it the thin bar back, and\n\
+        \x20  `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A\n\
         \x20  rule of the page's own for a scroller, and a component's that draws no\n\
         \x20  bar, a drawer's rail, weigh more and win. An engine that draws no such\n\
         \x20  bar keeps the thin one, as a page that asks nothing does. */\n\

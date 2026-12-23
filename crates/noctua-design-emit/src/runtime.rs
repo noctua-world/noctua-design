@@ -15,6 +15,7 @@
 //! | `dist/key-capture.js` | `enhanceKeyCaptures()` — the shortcut a `KeyCapture` records, and `nd-key-capture-change` |
 //! | `dist/log.js` | `enhanceLogs()` — the end a `Log` follows, and `nd-log-follow` |
 //! | `dist/footer-line.js` | `enhanceFooterLines()` — `data-nd-cut` on a `FooterLine` that holds more than it shows, and `data-nd-gives-way` on the part of it that gives way |
+//! | `dist/scrollbars.js` | `enhanceScrollbars()` — the bars a box that asks with `data-nd-scrollbars="overlay"` draws over what it scrolls |
 //! | `dist/task-flow.js` | `enhanceTaskFlows()` — `nd-task-flow-draft`, `nd-task-flow-finish` and `nd-task-flow-go`, and the focus on a new task |
 //! | `dist/seats.js` | a host showing a second pointer or keyboard in the same window |
 //! | `dist/titles.js` | a host that names its controls elsewhere, and asks for no platform hint that repeats a name |
@@ -45,9 +46,10 @@ use noctua_design_runtime::{
     DATE_PICKER_SOURCE, DIALOG_SOURCE, DRAWER_SOURCE, FOOTER_LINE_SOURCE, INFO_SOURCE,
     INPUTS_SOURCE, KEY_CAPTURE_SOURCE, LOG_SOURCE, MENU_SOURCE, MESSAGE_BAR_SOURCE,
     MESSAGES_SOURCE, OPTION_LIST_SOURCE, PANELS_SOURCE, PICKER_SOURCE, POPOVER_SOURCE,
-    PROMPT_SOURCE, ROVING_SOURCE, SEARCH_MATCH_SOURCE, SEARCH_SOURCE, SEATS_SOURCE, SELECT_SOURCE,
-    SPLIT_SOURCE, SUMMARY_SOURCE, TABLE_SOURCE, TABS_SOURCE, TAG_PICKER_SOURCE, TASK_FLOW_SOURCE,
-    TITLES_SOURCE, TOAST_SOURCE, TOOLTIP_SOURCE, TREE_SOURCE, source,
+    PROMPT_SOURCE, ROVING_SOURCE, SCROLLBARS_SOURCE, SEARCH_MATCH_SOURCE, SEARCH_SOURCE,
+    SEATS_SOURCE, SELECT_SOURCE, SPLIT_SOURCE, SUMMARY_SOURCE, TABLE_SOURCE, TABS_SOURCE,
+    TAG_PICKER_SOURCE, TASK_FLOW_SOURCE, TITLES_SOURCE, TOAST_SOURCE, TOOLTIP_SOURCE, TREE_SOURCE,
+    source,
 };
 use noctua_design_spec::Vendor;
 use noctua_design_spec::vendor::VENDOR;
@@ -91,6 +93,7 @@ pub fn emit(vendor: &Vendor, theme: &noctua_design_spec::Theme) -> Vec<EmittedFi
         EmittedFile::new("dist/key-capture.js", copied(KEY_CAPTURE_SOURCE)),
         EmittedFile::new("dist/log.js", copied(LOG_SOURCE)),
         EmittedFile::new("dist/footer-line.js", copied(FOOTER_LINE_SOURCE)),
+        EmittedFile::new("dist/scrollbars.js", copied(SCROLLBARS_SOURCE)),
         EmittedFile::new("dist/task-flow.js", copied(TASK_FLOW_SOURCE)),
         EmittedFile::new("dist/tabs.js", copied(TABS_SOURCE)),
         EmittedFile::new("dist/date-input.js", copied(DATE_INPUT_SOURCE)),

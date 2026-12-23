@@ -92,7 +92,8 @@
    for every scroller in the page, and on one scroller,
    `data-nd-scrollbars="drawn"` for it alone. The bar takes its room
    beside what it scrolls, as a bar that is not an overlay does. A box's
-   own ask wins over the page's: `engine` gives it the thin bar back. A
+   own ask wins over the page's: `engine` gives it the thin bar back, and
+   `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A
    rule of the page's own for a scroller, and a component's that draws no
    bar, a drawer's rail, weigh more and win. An engine that draws no such
    bar keeps the thin one, as a page that asks nothing does. */

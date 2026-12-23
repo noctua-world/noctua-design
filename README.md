@@ -389,7 +389,7 @@ each `title` taken off, is not: it would bring a wait, a held touch and a
 description to every icon-only control. Any other value is a page that asks
 nothing.
 
-### Scrollbars at one size at every zoom
+### Scrollbars at one size, or over what they scroll
 
 Every scroller draws the engine's own scrollbar, thin and in the page's
 colours, as it did in 0.4.3. WebKitGTK draws that bar in the screen's pixels
@@ -418,9 +418,41 @@ for a scroller still wins over it. An engine with no `::-webkit-scrollbar`,
 Firefox, draws the thin bar as a page that asks nothing.
 
 One scroller asks for itself, and its ask wins over the page's:
-`data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing, and
+`data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
 `data-nd-scrollbars="engine"` for the thin one under a page that asks for the
-drawn one.
+drawn one, and `data-nd-scrollbars="overlay"` for bars drawn over what it
+scrolls, which take none of its room. Those need `dist/scrollbars.js`:
+
+```html
+<div class="pane" data-nd-scrollbars="overlay" tabindex="0">…</div>
+<script type="module">
+  import { enhanceScrollbars } from "./static/dist/scrollbars.js";
+  enhanceScrollbars();
+</script>
+```
+
+The box keeps the engine's bar until the script has drawn its own, and gets
+it back with `releaseScrollbars(root)` or when its ask changes. Its bars show
+while it scrolls, by a wheel, a finger, a key or a script, along the axis that
+moved; while a pointer is over the strip of its edge a bar is drawn in; and
+while a thumb is dragged. A second after the last of them they fade out over
+`--noctua-duration-slow`, at once for a reader who asks for less motion. The
+engine still scrolls the box: the bars only follow, held at its edges by the
+engine, but in WebKitGTK, where a box that reads from the right is scrolled
+along its line, by the script a frame later. A pointer drags a thumb,
+and a press on a track scrolls the box by most of what it shows, as a page key
+does. They are hidden from assistive
+technology and take no focus, so the box itself is what a keyboard reaches:
+give it `tabindex="0"` where nothing in it takes the focus. The script puts
+one element first in the box, `.nd-scrollbars`, so a rule of the page's for
+the box's first child, or for every child after the first, reaches it one
+place later. It asks the box to be a block container: a box laid out as flex,
+as grid or in columns is left with the engine's bar, as are the root and the
+body. A page cannot ask for overlay bars everywhere: finding every scroller
+means reading the style of every element, and on this documentation's pages,
+4,500 to 13,000 elements, one such pass took 70 to 133 milliseconds in
+Chromium and 24 to 83 in WebKitGTK after a change to the page's styles, a pass
+that would have to run again whenever a style or the page changed.
 
 WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
 the same rules draws the drawn bar where both standard properties are `auto`;

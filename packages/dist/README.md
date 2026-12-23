@@ -120,16 +120,24 @@ stay. A page that asks nothing keeps every `title`, and nothing watches it.
 `title` off, asked or not, while its bubble draws the name, and gives it back
 on release. The repository's README lists every `title` the components write.
 
-**A scrollbar at one size at every zoom, where you ask.** WebKitGTK draws its
-own scrollbar in the screen's pixels and reads no `thin`, so where it zooms a
-page its bar is smaller against the text the larger the zoom: 12 of the page's
-pixels at 168 dots an inch where it is 21 at 96. With
-`data-nd-page-scrollbars="drawn"` on the root every scroller draws the theme's
-bar, `--noctua-space-2` wide in the page's pixels, in the page's ink, in
-Chromium and in WebKit; it takes its room where an overlay bar took none, so
+**A scrollbar at one size at every zoom, or over what it scrolls, where you
+ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no
+`thin`, so where it zooms a page its bar is smaller against the text the larger
+the zoom: 12 of the page's pixels at 168 dots an inch where it is 21 at 96.
+With `data-nd-page-scrollbars="drawn"` on the root every scroller draws the
+theme's bar, `--noctua-space-2` wide in the page's pixels, in the page's ink,
+in Chromium and in WebKit; it takes its room where an overlay bar took none, so
 ask only where that is wanted. Firefox draws the thin bar. One scroller asks
-for itself and wins over the page: `data-nd-scrollbars="drawn"`, or
-`data-nd-scrollbars="engine"` for the thin bar.
+for itself and wins over the page: `data-nd-scrollbars="drawn"`,
+`data-nd-scrollbars="engine"` for the thin bar, or
+`data-nd-scrollbars="overlay"` for bars `scrollbars.js` draws over what it
+scrolls, taking none of its room, shown while it scrolls, while a pointer is at
+its edge and while a thumb is dragged, and gone a second after; its
+`enhanceScrollbars(root)` draws them and `releaseScrollbars(root)` gives the
+box the engine's bar back. Those take a block container, never flex, grid or
+columns, and put one element first in it, so a rule of the page's for its
+first child reaches that element. Overlay bars are asked for one box at a
+time: no page-wide ask finds every scroller cheaply.
 
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you copied, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

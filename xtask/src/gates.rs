@@ -3623,7 +3623,7 @@ mod tests {
     ///
     /// AND SO IS EACH ASK A PAGE MAKES OF ONE BOX OF ITS OWN, `data-nd-scrollbars`
     /// on a scroller, and each value a sheet reads either ask with, as the
-    /// sheet writes it: `data-nd-scrollbars="drawn"` is the ask a page
+    /// sheet writes it: `data-nd-scrollbars="overlay"` is the ask a page
     /// writes, and a README that told the attribute and not the value would
     /// leave a reader guessing it.
     #[test]
@@ -3667,6 +3667,7 @@ mod tests {
             "data-nd-page-scrollbars=\"drawn\"",
             "data-nd-scrollbars=\"drawn\"",
             "data-nd-scrollbars=\"engine\"",
+            "data-nd-scrollbars=\"overlay\"",
         ] {
             assert!(asks.contains(told), "the reading missed {told}: {asks:?}");
         }

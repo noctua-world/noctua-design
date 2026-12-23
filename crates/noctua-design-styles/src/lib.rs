@@ -87,7 +87,7 @@ pub const SOURCE_DIR: &str = "crates/noctua-design-styles/src/";
     clippy::too_many_lines,
     reason = "one line per stylesheet, and the order is the point"
 )]
-pub fn sources() -> [(&'static str, &'static str); 60] {
+pub fn sources() -> [(&'static str, &'static str); 61] {
     [
         (
             "crates/noctua-design-styles/src/base.css",
@@ -328,6 +328,10 @@ pub fn sources() -> [(&'static str, &'static str); 60] {
         (
             "crates/noctua-design-styles/src/task-flow.css",
             include_str!("task-flow.css"),
+        ),
+        (
+            "crates/noctua-design-styles/src/scrollbars.css",
+            include_str!("scrollbars.css"),
         ),
     ]
 }

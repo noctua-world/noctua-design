@@ -1,0 +1,412 @@
+// The scrollbar an area asks to have drawn over what it scrolls.
+//
+// AN AREA ASKS, `data-nd-scrollbars="overlay"` on a box of the page's own that
+// scrolls, and this file draws its bars: over what the box scrolls, taking no
+// room from it, shown while it scrolls and gone a moment after, so a narrow
+// pane or a list laid out in columns keeps every pixel of its width. The
+// engine still scrolls the box, whatever moves it: a wheel, a finger, a key, a
+// focus brought into view, a snap, a script. What is drawn here only follows,
+// and a pointer can drag its thumb and press its track. `drawn` and `engine`
+// are the other two asks, and `dist/theme.css` alone answers them.
+//
+// WHEN A BAR SHOWS, AND WHEN IT GOES:
+//
+// 1. While the box scrolls, along the axis that moved.
+// 2. While a pointer is over the strip of the box's edge a bar is drawn in,
+//    or over the bar.
+// 3. While its thumb is dragged.
+//
+// It goes `IDLE` milliseconds after the last of them, faded out by the
+// stylesheet over `--noctua-duration-slow`, which is none for a reader who
+// asks for less motion. It comes back at once.
+//
+// WHAT IS DRAWN, AND WHERE. One element is put first in the box, `.nd-scrollbars`,
+// `aria-hidden="true"` and with nothing in it that takes the focus: the bars
+// are a picture of where the box is scrolled, and the box itself is what a
+// reader's keyboard and screen reader reach. It is `position: sticky`, so the
+// engine keeps it where the box shows its content, at its corner, however far
+// the box is scrolled and in the frame it scrolls: nothing here moves it, and
+// nothing lags behind a scroll the engine makes off the main thread. But for
+// one engine, along one line: WebKitGTK lets it go with what the box holds
+// where the box reads from the right and is scrolled along its line, so each
+// frame reads where it stands, and where that is not where it is held it is
+// moved back, a frame behind that scroll. In it are
+// the two bars, `.nd-scrollbar` with `data-nd-axis` `y` and `x`, each a track
+// with one `.nd-scrollbar-thumb`, placed against the box's edges by the
+// stylesheet from four lengths written on the element as custom properties:
+// the box's padding at its top, its start and its end, and the height it
+// shows. The thumb's length and place are written as the box scrolls.
+//
+// WHAT IT ASKS OF THE BOX. It is a block container: a box laid out as flex or
+// grid would place the element as one of its items, and a box in columns would
+// put it in the first column, so such a box is left with the engine's bar, and
+// is given bars only by a later call that finds it a block. Not the page's root
+// or its body, which a page scrolls by its window. And the element is the box's
+// first child, which a page's own rules that count its children see: a rule for
+// the first child, or for every child after the first, reaches the box's own
+// first child one place later.
+//
+// THE ENGINE'S BAR GOES ONLY ONCE THIS ONE IS DRAWN: the stylesheet takes it
+// away from a box that holds `.nd-scrollbars`, so with the script blocked, or
+// before it runs, the box keeps the engine's bar, and where that bar takes room
+// the box is given its room back once, when the element arrives. A framework
+// that takes the element away gives the box its own bar back until the observer
+// below puts it first again.
+//
+// NO WORK ON A FRAME WHERE NOTHING MOVED. A scroll, a pointer moving over the
+// box and a change of the box's size or of what it holds each ask for one
+// frame, and that frame reads the box once and writes only what changed. A box
+// at rest costs nothing but its listeners.
+
+/** The ask, and the one value this file answers. */
+const ASK = "data-nd-scrollbars";
+const OVERLAY = "overlay";
+
+/** How long a bar stays after the last thing that showed it, in milliseconds. */
+const IDLE = 1000;
+
+/** How much of the box a press on the track scrolls it by: a page, as a page key does. */
+const PAGE = 0.875;
+
+/** Every enhanced area's teardown, so a subtree can be released. */
+const areas = new WeakMap();
+
+/** The areas under `root`, and `root` itself where it is one. */
+function asked(root, selector) {
+  const found = [...root.querySelectorAll(selector)];
+  if (root instanceof Element && root.matches(selector)) found.unshift(root);
+  return found;
+}
+
+export function enhanceScrollbars(root = document) {
+  for (const area of asked(root, `[${ASK}="${OVERLAY}"]`)) {
+    if (areas.has(area)) continue;
+    if (area === document.documentElement || area === document.body) continue;
+    if (!block(getComputedStyle(area))) continue;
+    areas.set(area, enhance(area));
+  }
+}
+
+/**
+ * Takes the bars back off every area under `root`.
+ *
+ * A BEHAVIOUR THAT CANNOT BE RELEASED IS A DEFECT FOR EVERY CONSUMER WITH A
+ * CLIENT-SIDE ROUTER. The element goes with the listeners, the observers and
+ * the timer, so the box draws the engine's bar again, as with no script.
+ */
+export function releaseScrollbars(root = document) {
+  for (const area of asked(root, `[${ASK}]`)) {
+    areas.get(area)?.();
+    areas.delete(area);
+  }
+}
+
+/** Whether a box lays its children out as blocks, in one column. */
+function block(style) {
+  return (
+    ["block", "flow-root", "inline-block", "list-item"].includes(style.display) &&
+    style.columnCount === "auto" &&
+    style.columnWidth === "auto"
+  );
+}
+
+/** Whether a box scrolls along an axis its `overflow` names. */
+function scrolls(value) {
+  return value === "auto" || value === "scroll";
+}
+
+function bar(axis) {
+  const track = document.createElement("div");
+  track.className = "nd-scrollbar";
+  track.dataset.ndAxis = axis;
+  const thumb = document.createElement("div");
+  thumb.className = "nd-scrollbar-thumb";
+  track.append(thumb);
+  return { axis, track, thumb, shown: false, holding: false, length: -1, at: -1 };
+}
+
+function enhance(area) {
+  const binding = new AbortController();
+  const { signal } = binding;
+
+  const bars = document.createElement("div");
+  bars.className = "nd-scrollbars";
+  bars.setAttribute("aria-hidden", "true");
+  const y = bar("y");
+  const x = bar("x");
+  bars.append(y.track, x.track);
+
+  const state = {
+    frame: 0,
+    timer: 0,
+    /** What the last frame read, so a frame that reads the same writes nothing. */
+    read: null,
+    /** Where a pointer is over the box, in the window's pixels, or none. */
+    pointer: null,
+    /** The thumb a pointer drags. */
+    drag: null,
+    /** Which axes moved since the last frame drew. */
+    moved: { x: false, y: false },
+    /** How far the element is moved back to where the engine should hold it. */
+    shift: { x: 0, y: 0 },
+  };
+
+  /** Everything a frame needs, read before anything is written. */
+  function measure() {
+    const style = getComputedStyle(area);
+    const rtl = style.direction === "rtl";
+    const box = area.getBoundingClientRect();
+    // The box's own scale, where a transform around it draws it larger or smaller.
+    const scale = area.offsetWidth > 0 ? box.width / area.offsetWidth : 1;
+    const read = {
+      top: area.scrollTop,
+      left: area.scrollLeft,
+      height: area.clientHeight,
+      width: area.clientWidth,
+      tall: area.scrollHeight,
+      wide: area.scrollWidth,
+      padTop: style.paddingTop,
+      padStart: rtl ? style.paddingRight : style.paddingLeft,
+      padEnd: rtl ? style.paddingLeft : style.paddingRight,
+      rtl,
+      box,
+      scale,
+      // The bar's thickness and a thumb's least length, which the stylesheet says.
+      thick: y.track.offsetWidth,
+      least: parseFloat(getComputedStyle(y.thumb).minHeight) || 0,
+      held: null,
+      slip: null,
+    };
+    read.y = scrolls(style.overflowY) && read.tall - read.height >= 1;
+    read.x = scrolls(style.overflowX) && read.wide - read.width >= 1;
+    read.held = state.drag ? state.drag.axis : near(read, style);
+    // HOW FAR THE ELEMENT STANDS FROM WHERE IT IS HELD: the top left corner of
+    // the box's content as the box shows it. None where the engine holds it
+    // there; a box the page does not draw has no place to hold it at.
+    if (area.offsetWidth > 0) {
+      const stands = bars.getBoundingClientRect();
+      read.slip = {
+        x: (box.left + (parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)) * scale - stands.left) / scale,
+        y: (box.top + (parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)) * scale - stands.top) / scale,
+      };
+    }
+    return read;
+  }
+
+  /** The bar a pointer is over, or over the strip of the edge it is drawn in. */
+  function near(read, style) {
+    const pointer = state.pointer;
+    if (!pointer) return null;
+    const { box, scale } = read;
+    const across = pointer.x - (box.left + parseFloat(style.borderLeftWidth) * scale);
+    const down = pointer.y - (box.top + parseFloat(style.borderTopWidth) * scale);
+    const width = read.width * scale;
+    const height = read.height * scale;
+    const thick = read.thick * scale;
+    if (across < 0 || down < 0 || across > width || down > height) return null;
+    if (read.y && (read.rtl ? across <= thick : across >= width - thick)) return "y";
+    if (read.x && down >= height - thick) return "x";
+    return null;
+  }
+
+  function draw() {
+    state.frame = 0;
+    const read = measure();
+    const was = state.read;
+    state.read = read;
+
+    // THE BOX: its padding and the height it shows, which place both bars.
+    if (!was || was.padTop !== read.padTop || was.padStart !== read.padStart || was.padEnd !== read.padEnd || was.height !== read.height) {
+      bars.style.setProperty("--nd-scrollport-top", read.padTop);
+      bars.style.setProperty("--nd-scrollport-start", read.padStart);
+      bars.style.setProperty("--nd-scrollport-end", read.padEnd);
+      bars.style.setProperty("--nd-scrollport-block", `${read.height}px`);
+    }
+    const corner = read.y && read.x;
+    if (corner !== bars.hasAttribute("data-nd-corner")) bars.toggleAttribute("data-nd-corner", corner);
+
+    // WHERE THE ENGINE LETS IT SLIP, IT IS MOVED BACK. WebKitGTK does not hold
+    // a sticky element along the line of a box that reads from the right and is
+    // scrolled along it: the element goes with what the box holds. It is moved
+    // back by as far as it went, a frame after the scroll that moved it. Where
+    // the engine holds it, as every engine does in a box that reads from the
+    // left, it is where it should be and nothing is written.
+    const slip = read.slip;
+    if (slip && (Math.abs(slip.x) >= 0.5 || Math.abs(slip.y) >= 0.5)) {
+      state.shift.x += slip.x;
+      state.shift.y += slip.y;
+      bars.style.translate = `${state.shift.x}px ${state.shift.y}px`;
+    }
+
+    // EACH BAR: shown while its axis moves or a pointer holds it, and kept a
+    // while after. The wait starts again when either moves or is let go.
+    let wake = false;
+    for (const one of [y, x]) {
+      const scroll = read[one.axis];
+      const holding = scroll && read.held === one.axis;
+      const moved = scroll && state.moved[one.axis];
+      if ((moved || holding) && !one.shown) show(one, true);
+      if (!scroll && one.shown) show(one, false);
+      if (moved || (one.holding && !holding)) wake = true;
+      one.holding = holding;
+      if (one.shown) place(one, read, corner);
+    }
+    state.moved.x = state.moved.y = false;
+    if (wake) rest();
+  }
+
+  function show(one, shown) {
+    one.shown = shown;
+    one.track.toggleAttribute("data-nd-shown", shown);
+  }
+
+  /** Writes a thumb's length and place along its track, where either changed. */
+  function place(one, read, corner) {
+    const vertical = one.axis === "y";
+    const track = (vertical ? read.height : read.width) - (corner ? read.thick : 0);
+    const shown = vertical ? read.height : read.width;
+    const whole = vertical ? read.tall : read.wide;
+    const length = Math.min(track, Math.max(read.least, (track * shown) / whole));
+    const range = whole - shown;
+    // Along the line, from the left: a box that reads from the right scrolls
+    // from 0 at its right edge to minus its range at its left.
+    const scrolled = vertical ? read.top : read.rtl ? read.left + range : read.left;
+    const at = range > 0 ? ((track - length) * Math.min(Math.max(scrolled, 0), range)) / range : 0;
+    if (length !== one.length) {
+      one.length = length;
+      one.thumb.style.setProperty(vertical ? "block-size" : "inline-size", `${length}px`);
+    }
+    if (at !== one.at) {
+      one.at = at;
+      one.thumb.style.transform = vertical ? `translateY(${at}px)` : `translateX(${at}px)`;
+    }
+  }
+
+  /** Starts the wait after which a bar nothing holds goes. */
+  function rest() {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      state.timer = 0;
+      for (const one of [y, x]) if (one.shown && !one.holding) show(one, false);
+    }, IDLE);
+  }
+
+  function ask() {
+    if (!state.frame) state.frame = requestAnimationFrame(draw);
+  }
+
+  area.addEventListener("scroll", () => {
+    const read = state.read;
+    if (!read || area.scrollTop !== read.top) state.moved.y = true;
+    if (!read || area.scrollLeft !== read.left) state.moved.x = true;
+    ask();
+  }, { signal, passive: true });
+
+  area.addEventListener("pointermove", (event) => {
+    state.pointer = { x: event.clientX, y: event.clientY };
+    ask();
+  }, { signal, passive: true });
+
+  area.addEventListener("pointerleave", () => {
+    state.pointer = null;
+    ask();
+  }, { signal, passive: true });
+
+  // A PRESS ON A BAR IS THE BAR'S. It takes no focus and starts no selection,
+  // as a press on the engine's own bar does neither.
+  bars.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+
+  for (const one of [y, x]) {
+    const vertical = one.axis === "y";
+    one.track.addEventListener("pointerdown", (event) => {
+      const read = state.read;
+      if (event.button !== 0 || !one.shown || !read) return;
+      event.preventDefault();
+      if (event.target === one.thumb) {
+        // THE THUMB FOLLOWS THE POINTER: as far along the box as the pointer
+        // moved along the track, in the share the thumb's travel is of it.
+        const box = area.getBoundingClientRect();
+        const scale = area.offsetWidth > 0 ? box.width / area.offsetWidth : 1;
+        const corner = read.x && read.y ? read.thick : 0;
+        const track = (vertical ? read.height : read.width) - corner;
+        const range = vertical ? read.tall - read.height : read.wide - read.width;
+        state.drag = {
+          axis: one.axis,
+          id: event.pointerId,
+          from: vertical ? event.clientY : event.clientX,
+          start: vertical ? area.scrollTop : area.scrollLeft,
+          ratio: range / (Math.max(track - one.length, 1) * scale),
+        };
+        one.track.setPointerCapture(event.pointerId);
+        one.track.setAttribute("data-nd-dragging", "");
+        ask();
+        return;
+      }
+      // A PRESS ON THE TRACK SCROLLS A PAGE toward it.
+      const thumb = one.thumb.getBoundingClientRect();
+      const before = vertical ? event.clientY < thumb.top : event.clientX < thumb.left;
+      const step = (before ? -1 : 1) * (vertical ? read.height : read.width) * PAGE;
+      area.scrollBy(vertical ? { top: step } : { left: step });
+    }, { signal });
+
+    one.track.addEventListener("pointermove", (event) => {
+      const drag = state.drag;
+      if (!drag || drag.id !== event.pointerId || drag.axis !== one.axis) return;
+      const moved = ((vertical ? event.clientY : event.clientX) - drag.from) * drag.ratio;
+      if (vertical) area.scrollTop = drag.start + moved;
+      else area.scrollLeft = drag.start + moved;
+    }, { signal, passive: true });
+
+    const drop = (event) => {
+      const drag = state.drag;
+      if (!drag || drag.id !== event.pointerId || drag.axis !== one.axis) return;
+      state.drag = null;
+      one.track.removeAttribute("data-nd-dragging");
+      if (one.track.hasPointerCapture(event.pointerId)) one.track.releasePointerCapture(event.pointerId);
+      ask();
+    };
+    one.track.addEventListener("pointerup", drop, { signal });
+    one.track.addEventListener("pointercancel", drop, { signal });
+    one.track.addEventListener("lostpointercapture", drop, { signal });
+  }
+
+  // THE BOX AND WHAT IT HOLDS: a change of either's size moves a bar.
+  const sized = new ResizeObserver(() => ask());
+  sized.observe(area);
+  for (const child of area.children) sized.observe(child);
+
+  // THE ELEMENT STAYS FIRST. A framework that writes the box's children may
+  // take it away, or put a child of its own before it, and a sticky element
+  // anywhere else stands where that child ends. What leaves the box is no
+  // longer watched, so a box whose children come and go keeps none of them.
+  const kept = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.removedNodes) if (node !== bars && node instanceof Element) sized.unobserve(node);
+      for (const node of record.addedNodes) if (node !== bars && node instanceof Element) sized.observe(node);
+    }
+    if (area.firstChild !== bars) area.prepend(bars);
+    ask();
+  });
+
+  // AN ASK THAT CHANGES IS AN ASK TAKEN BACK.
+  const turned = new MutationObserver(() => {
+    if (area.getAttribute(ASK) === OVERLAY) return;
+    areas.get(area)?.();
+    areas.delete(area);
+  });
+
+  area.prepend(bars);
+  kept.observe(area, { childList: true });
+  turned.observe(area, { attributes: true, attributeFilter: [ASK] });
+  ask();
+
+  return () => {
+    binding.abort();
+    sized.disconnect();
+    kept.disconnect();
+    turned.disconnect();
+    if (state.frame) cancelAnimationFrame(state.frame);
+    clearTimeout(state.timer);
+    bars.remove();
+  };
+}

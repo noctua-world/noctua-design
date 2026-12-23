@@ -920,6 +920,14 @@ const UNSEEN = [
   ':where(.nd-option-list[data-nd-ring="over"]:not([data-nd-layout="columns"]) > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
   ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible',
   ':where(.nd-option-list[data-nd-ring="over"][data-nd-layout="columns"] > .nd-option-list-items:has(.nd-option-item[aria-disabled="true"])):focus-visible > :where(.nd-option-item[aria-disabled="true"], :has(.nd-option-item[aria-disabled="true"]))',
+  // An overlay bar shows only while its box scrolls or a pointer is at its
+  // edge, and the boxes that ask for one are on the scrollbars page, outside
+  // any example's stage, so no sweep finds one shown. `scrollbars.spec.js`
+  // points at it, drags it, and reads both of its seats' pictures alike.
+  ".nd-scrollbar[data-nd-shown]:hover",
+  '.nd-scrollbar[data-nd-axis="y"][data-nd-shown]:hover > .nd-scrollbar-thumb',
+  '.nd-scrollbar[data-nd-axis="x"][data-nd-shown]:hover > .nd-scrollbar-thumb',
+  ".nd-scrollbar[data-nd-shown]:hover > .nd-scrollbar-thumb",
 ];
 
 /**

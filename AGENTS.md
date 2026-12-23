@@ -422,7 +422,7 @@ of these carries measured rules, not description:
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
-| a scroller's bar: the drawn bar a page or a box asks for | `crates/noctua-design-emit/src/appearance.rs` (`drawn`) |
+| a scroller's bars: the drawn bar a page or a box asks for, and the bars drawn over what a box scrolls | `crates/noctua-design-emit/src/appearance.rs` (`drawn`), `crates/noctua-design-runtime/src/scrollbars.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -1117,7 +1117,8 @@ chrome in `docs-site/assets/shell.css` is not held to it. And `::-webkit-scrollb
 in `dist/theme.css` has no twin, nor does the same hover where a page or a box asks for the drawn
 bar and a reader for more contrast, because a scrollbar thumb is a part the engine draws and no
 element is there to carry an attribute; a test beside the gate fails on any other state rule in a
-shipped sheet that is not `components.css`.
+shipped sheet that is not `components.css`. The bars `dist/scrollbars.js` draws are elements, and
+their state rules are twinned like any other.
 
 **The source gates do not walk the compiler crates.** They are about component and styling
 source: a component hardcoding `13px` sits between two steps for ever, while a compiler that
@@ -2627,7 +2628,28 @@ is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, an
 WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
 `data-nd-scrollbars="engine"` gives one box the thin bar back. Under forced colours the drawn
 thumb was the window's white on the window's white, a fill the system forces, so there the asks
-set `scrollbar-width: thin` and the engine draws its own bar. The asks are told in the three
+set `scrollbar-width: thin` and the engine draws its own bar. `data-nd-scrollbars="overlay"` is
+the third ask of a box, and the only one a script answers: `dist/scrollbars.js` puts one sticky,
+`aria-hidden` element first in the box, two tracks in it placed from four lengths it writes (the
+box's padding at its top, start and end, and the height it shows; Chromium and WebKitGTK both hold
+a sticky child inside the scroller's padding, so the element stays at the content's corner and
+the tracks stand off it by the padding), and only then does `components.css` take the engine's
+bar away, so with no script the box scrolls as it did. WebKitGTK 2.52.4 does not hold that
+element along the line of a box that reads from the right once the box is scrolled along it: at
+`scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge, with
+`inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So each
+frame reads where the element stands against the corner of the box's content and, where they
+differ by half a pixel or more, writes a `translate` that moves it back, a frame behind that
+scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left, nothing
+is written, and the spec holds both, the slip made in Chromium by an element that does not stick.
+A bar shows while its axis moves, while a
+pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
+`IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
+so a box that reads from the right scrolls from 0 at its right to minus its range. It refuses a
+flex, grid or multi-column box, which would make the element an item or put it in a column, and
+the root and the body. There is no page-wide overlay ask: finding every scroller is a style read
+of every element, 70 to 133 milliseconds on this site's pages after a change to their styles in
+Chromium and 24 to 83 in WebKitGTK, again on every change. The asks are told in the three
 READMEs, which `gates.rs` holds for every ask and value the shipped sheets read.
 
 ## The documentation site

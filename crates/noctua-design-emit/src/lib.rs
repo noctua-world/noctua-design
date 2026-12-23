@@ -615,6 +615,7 @@ mod tests {
                     noctua_design_runtime::KEY_CAPTURE_SOURCE,
                     noctua_design_runtime::LOG_SOURCE,
                     noctua_design_runtime::FOOTER_LINE_SOURCE,
+                    noctua_design_runtime::SCROLLBARS_SOURCE,
                     noctua_design_runtime::TASK_FLOW_SOURCE,
                     noctua_design_runtime::TABS_SOURCE,
                     noctua_design_runtime::DATE_INPUT_SOURCE,
