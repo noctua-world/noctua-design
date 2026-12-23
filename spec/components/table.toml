@@ -122,12 +122,16 @@ doc = "The narrow-screen layout. `auto` scrolls sideways where there is room and
 # lays words out at: a page zooms its window, which is followed, or says its
 # zoom on its root (`data-nd-page-zoom`), which is.
 #
-# A PAGE'S OWN `ResizeObserver` AROUND IT IS TOLD OF A TURN. The verdict is
-# written where the table's box is heard, before the frame is drawn, and it
-# resizes every box around the table there, so an observer a page keeps on
-# one of them is told "ResizeObserver loop completed with undelivered
-# notifications" on the window, at most once a turn of the verdict, in
-# Chromium and WebKitGTK alike. An `auto` table tells none.
+# ANY OTHER `ResizeObserver` WHOSE BOX IT RESIZES IS TOLD OF A TURN. The
+# verdict is written where the table's box is heard, before the frame is
+# drawn, and it resizes every box around the table there, so an observer a
+# page keeps on one of them is told "ResizeObserver loop completed with
+# undelivered notifications" on the window, at most once a turn of the
+# verdict, in Chromium and WebKitGTK alike. So is another table's, `fit`
+# or `auto`, where scrollbars take room and a turn brings or takes the page's
+# scrollbar, which resizes every box across the page: a page of two tables
+# and no observer of its own is told so too. An `auto` table alone tells
+# none.
 [prop.fit]
 type = "bool"
 default = "false"
@@ -310,14 +314,23 @@ doc = "Set when rows are hidden by a filter. Rows are hidden, never removed, so 
 
 [state.fit]
 attribute = "data-nd-fit"
-# A STACKED TABLE IS A TABLE AGAIN ONLY PAST A FIXED BAND. Where scrollbars
+# A STACKED TABLE IS A TABLE AGAIN ONLY PAST A BAND. Where scrollbars
 # take room, a table drawn in place of its stack may make its box scroll down
 # under a `height`, or a page or a panel around it, and the scrollbar narrows
 # the room it was judged in: judged on that room alone, such a table turned
 # between table and stack on every frame. So it stays a table while its room,
 # the box less a scrollbar it shows, holds its least; and stacked it is a table
 # again only once its box holds its least and two scrollbars more, the box's
-# own and one around it, which is as much as its drawing can take. The
+# own and one around it, as a box under a `height` in a page that scrolls only
+# while it is a table loses. Where its drawing takes more, a box under a
+# `height` in a panel that scrolls only while it is a table, in a page that
+# does too, such a table turned on every frame two and a half scrollbars over
+# its least; so a turn back to a table that its own drawing undoes where its
+# box is next heard widens the band by what the turn showed the drawing
+# brings, as many scrollbars as its box and the boxes around it that may
+# scroll down can show and no more, for as long as the table is drawn again as
+# it was, and it settles stacked. A box a page narrows by no more than those
+# in the frame after such a turn widens the band so as well. The
 # scrollbar is read once at each zoom and is none under overlay or hidden
 # scrollbars, so there is no band there. The box is the box less any padding
 # and borders a page gives it, which its room leaves out as well: held to the
@@ -335,7 +348,7 @@ attribute = "data-nd-fit"
 # scrollbar down beside it, the table's last column and row under them, while
 # it stays a table: 22 pixels at a zoom of 1 and 13 at 1.75 for the docs
 # example. AGENTS.md, Tables, has the measurements.
-doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room. Absent with no script, where `fit` is `auto`."
+doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more where they take room, and as many more as a turn back to a table that its own drawing undid showed it brings. Absent with no script, where `fit` is `auto`."
 
 [state.interactive]
 attribute = "data-nd-interactive"

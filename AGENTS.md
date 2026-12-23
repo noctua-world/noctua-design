@@ -2162,11 +2162,11 @@ writes `data-nd-layout="fit"` in place of `layout`'s, which a page of HTML write
 sheet and the script read nothing else. `dist/table.js` lays a `fit`
 table out at its least, `inline-size: min-content`, and writes `data-nd-fit`, `table` while that
 fits the box and `stack` while it does not: the least as its computed `inline-size` says it, the box
-as its own `ResizeObserver` last told its content box, less a scrollbar, both in layout pixels, so a
+as its observer last told its content box, less a scrollbar, both in layout pixels, so a
 zoom or a `scale()` around it moves neither. It is judged there and nowhere else: the observer tells
 the box first before the frame is drawn, so a table is not judged as it is enhanced, and a change it
 hears before then is measured where the box is first told. **A stacked table is a table again only
-past a fixed band**: it stays a table while its room, the box less a scrollbar it shows, holds its
+past a band**: it stays a table while its room, the box less a scrollbar it shows, holds its
 least, and once stacked it is a table again only when its box, its own scrollbar in it and any
 padding and borders a page gives it out of it, holds its least and two scrollbars more: the room
 leaves them out, and held to the box with them in it a stacked table was a table, stacked in its
@@ -2185,18 +2185,34 @@ make its box scroll down (under a `height`) or the scroller around it (a page or
 scrolls only while it is a table), and judged on the room alone such a table was a table, was
 stacked in what its scrollbar left, and was a table again once the stack gave the room back, on
 every frame (39 turns in 40, in Chromium 150 and in WebKitGTK 2.52.4 with overlay scrolling off).
-Two is what its drawing can take, the box's own and one around it: with one, a table under a
-`height` in a page that scrolls only for it still turned on every frame in Chromium 150 and in
+Two is what its drawing takes under a `height` in a page that scrolls only for it, the box's own
+and one around it: with one, such a table still turned on every frame in Chromium 150 and in
 WebKitGTK 2.52.4 at a zoom of 1; with two, nothing turns in Chromium 150 with its scrollbars drawn
 or in WebKitGTK 2.52.4 with overlay scrolling off at a zoom of 1 and 1.75, and the band costs
 exactly two scrollbars: 20 pixels where Chromium 150 draws them 10 wide, 42 in WebKitGTK at a zoom
-of 1 and 24 at 1.75. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
+of 1 and 24 at 1.75. **Two is not what every drawing can take**: under a `height` in a panel that
+scrolls only while it is a table, in a page that does too, three scrollbars take the box's room,
+and a table two and a half scrollbars over its least was a table, stacked in what three left and a
+table again on every frame, 29 turns in 30 in Chromium 150 with its scrollbars drawn and in
+WebKitGTK 2.52.4 with overlay scrolling off. Counted off the boxes around the table, the
+scrollbars were a style read of each, and an `overflow` that lets a box scroll down is no sign that
+it does (the site's example frame is `auto` both ways, and every example's band would have taken a
+scrollbar it does not need). So **a turn back to a table that its own drawing undoes widens the
+band by what it showed the drawing brings**: a stacked table turned into a table and stacked again
+where its box is next heard, its room under the box it turned in by more than its band, has shown
+what its drawing takes, its band takes that, kept while it is drawn again as it was, and it
+settles stacked, at most three turns from a wider box or a narrower one. Only as many scrollbars as
+its own box and the boxes around it that may scroll down can show are taken: a test that narrowed a
+box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
+and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
+the frame after such a turn by no more than those widens the band so as well, the limit of it. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
 laid out in the page's body where a stacked table is first judged, and is none under overlay or
 hidden scrollbars, WebKitGTK's default and the runner's, where there is no band. A table not yet
 judged is judged as a table is, so a table that brings a scrollbar from its first draw turns once.
-Nothing is learned from a box that moves: a box a page narrows for a frame and gives back leaves the
-table to that box. `table-fit.spec.js` holds the band's edges and the settling in a browser that
-draws its scrollbars, under a `height`, in a page that scrolls, and both.
+Nothing else is learned from a box that moves: a box a page narrows for a frame and gives back
+leaves the table to that box. `table-fit.spec.js` holds the band's edges and the settling in a
+browser that draws its scrollbars, under a `height`, in a page that scrolls, and both, and the
+settling a scrollbar later under a `height` in a panel in a page.
 **And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
 `clientWidth`, a least of 609.15 was judged to
 fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
@@ -2264,20 +2280,41 @@ box, stayed stacked short of the band, in Chromium 150 with its scrollbars drawn
 2.52.4 with overlay scrolling off; a `Tabs` panel is hidden so. A box of none is judged only where
 the table is drawn in it, which is read there and nowhere else, so a box a page narrows to nothing
 stacks it; `table-fit.spec.js` holds both in a browser that draws its scrollbars. The box's
-width comes with each resize
-of its own `ResizeObserver`, so a drawer that animates is a comparison per frame and a write only
-where the answer changes, and nothing walks the document. Where it writes, the box is not heard
+width comes with each resize, from the one `ResizeObserver` every `fit` table's box is heard by, so
+a drawer that animates is a comparison per frame and a write only where the answer changes, and
+nothing walks the document. **One observer, so a delivery lays the page out once for every table
+in it**: every box is read, every table whose least is not known is laid out at it and read back
+together, every verdict is written, and then every box is measured; and a change that reaches many
+tables in one task, a face that loads or a cell a page writes in each, measures them together in a
+microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out
+at its least after the one before had written its verdict, a layout of the page for each: 200
+tables of the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s
+0.3 to 0.4, and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150
+draws them first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to
+210 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at
+1.75 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to
+0.6 by hand. What is left is the layout at their least and the layout of a stack, which `auto` does
+not draw. `table-fit.spec.js` holds the order of that work: every table set to its least before
+any is taken off it, as it is first drawn and as a cell is written in each, and every verdict
+written before any box is measured. Where it writes, the box is not heard
 again until the next frame, since the verdict changes the box's height inside the delivery that
-heard it, and the window would hear an undelivered notification. **That covers its own box alone**:
+heard it, and the window would hear an undelivered notification; and so it is where the table is
+laid out at its least there, which may resize the box too (a fresh table under a `height` in a
+panel and a page that scroll only for its drawing as a table took a scrollbar into its box, 399
+pixels wide to 389, in Chromium 150 with its scrollbars drawn). **That covers its own box alone**:
 the verdict resizes every box around the table inside that delivery, so a page's own observer on
 one of them is told so (`ResizeObserver loop completed with undelivered notifications` on the
 window) at a turn of the verdict, at most once a turn, in Chromium 150 and WebKitGTK 2.52.4 alike:
 with one on the page's body, five over seven turns in Chromium and seven in WebKitGTK, and on a box
-the page sizes around the table, none in Chromium and seven in WebKitGTK. An `auto` table tells
-none, as in 0.4.2. Written after the delivery, the verdict would be drawn a frame late at every
+the page sizes around the table, none in Chromium and seven in WebKitGTK. **So is any other
+observer whose box the verdict resizes, another table's among them**: where scrollbars take
+room, a turn that brings or takes the page's scrollbar resizes every box across the page, and a
+page of a `fit` table and a second table, `fit` or `auto`, with no observer of its own was told so
+at each of four turns in Chromium 150 with its scrollbars drawn, and at none with them hidden. An
+`auto` table alone tells none, as in 0.4.2. Written after the delivery, the verdict would be drawn a frame late at every
 turn, a table that does not fit scrolling sideways for that frame, so the limit is said rather than
 paid for, and `table-fit.spec.js` holds it to at most one a turn, none while the verdict holds and
-none around `auto`. **A table drawn again as it was keeps
+none around `auto`, with a page's observer and with a second table's. **A table drawn again as it was keeps
 what it measured**: a page that draws a region again releases and enhances every table in it, so
 `releaseTables` keeps a copy of a `fit` table, and `enhanceTables` takes its least back where the
 table is the copy (`isEqualNode`), drawn in the faces and the font that least was measured in, at
