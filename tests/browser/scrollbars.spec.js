@@ -121,8 +121,7 @@ async function scrollers(page, boxes) {
  * edge, near the top.
  */
 async function thumbOf(page, scale, { rect }, token) {
-  await frames(page);
-  const shot = await page.screenshot();
+  const shot = await still(page);
   const ground = await pixelAt(page, shot, (rect.left + token * 2) * scale, (rect.top + token * 2) * scale);
   const thumb = await pixelAt(page, shot, (rect.right - token / 2) * scale, (rect.top + token * 1.5) * scale);
   return { ground, thumb };
@@ -343,6 +342,23 @@ const everyScroller = (page) =>
       }),
   );
 
+/**
+ * A picture of the page once two in a row are the same. Under a loaded
+ * machine an icon or a face can still be arriving after two frames, and a
+ * picture taken then differs from the next for a reason that is not the
+ * scrollbar; the comparison is between two pages each at rest.
+ */
+async function still(page) {
+  let shot = await page.screenshot();
+  for (let tries = 0; tries < 10; tries += 1) {
+    await frames(page);
+    const next = await page.screenshot();
+    if (next.equals(shot)) return next;
+    shot = next;
+  }
+  throw new Error("the page did not come to rest in ten pictures");
+}
+
 for (const scale of [1, 1.75]) {
   test(`a page that asks nothing draws every scrollbar as 0.4.3 did, at a scale of ${scale}`, async ({ playwright, browserName, launchOptions }) => {
     // NOTHING CHANGES FOR A PAGE THAT ASKS NOTHING. The site's `theme.css`
@@ -361,9 +377,9 @@ for (const scale of [1, 1.75]) {
         // The page settled: its faces in, and two frames with nothing left to lay out.
         await page.evaluate(() => document.fonts.ready);
         await frames(page);
-        const now = { facts: await everyScroller(page), shot: await page.screenshot() };
+        const now = { facts: await everyScroller(page), shot: await still(page) };
         await asIn043(page);
-        const then = { facts: await everyScroller(page), shot: await page.screenshot() };
+        const then = { facts: await everyScroller(page), shot: await still(page) };
         expect(now.facts.length, `${scheme}: the page has scrollers`).toBeGreaterThan(4);
         expect(now.facts, `${scheme}: every scroller as 0.4.3 had it`).toEqual(then.facts);
         expect(now.shot.equals(then.shot), `${scheme}: the page as 0.4.3 drew it`).toBe(true);
