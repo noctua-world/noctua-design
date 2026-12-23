@@ -51,8 +51,8 @@ const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
 /**
  * Whether `element`'s `title` is only its name again.
  *
- * Exported so that a script deciding the same thing of a control asks this,
- * and the two cannot disagree about which titles the system wrote.
+ * `tooltip.js` asks the same of the control its bubble draws the name of, on
+ * every page, so the two cannot disagree about which titles the system wrote.
  */
 export function repeatsLabel(element) {
   const title = element.getAttribute("title");

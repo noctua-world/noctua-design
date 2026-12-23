@@ -182,7 +182,8 @@ pub const SEATS_SOURCE: &str = "crates/noctua-design-runtime/src/seats.js";
 pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input.js";
 
 /// `titles.js`, likewise — the platform's hint taken off a control whose name
-/// it repeats, where a page asks, and the rule that says which hint that is.
+/// it repeats, where a page asks, and the rule that says which hint that is,
+/// which `tooltip.js` asks too.
 pub const TITLES_SOURCE: &str = "crates/noctua-design-runtime/src/titles.js";
 
 /// Every file this crate carries, as `(path, contents)`.

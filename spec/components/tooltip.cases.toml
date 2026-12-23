@@ -39,3 +39,13 @@ expect = { present = ["button[aria-describedby=nd-tooltip-close]"], hidden = ["[
 [[case.child]]
 component = "Button"
 props = { label = "Close the page", hide_label = true, icon = "close" }
+
+[[case]]
+name = "the control a bubble draws the name of carries no platform hint while it is drawn"
+note = "`Button { hide_label }` writes its name into `title` too, and the platform draws a `title` as a hint of its own beside the bubble. The script takes it off while the bubble is the hint."
+props = { name = "close", text = "Close the page" }
+expect = { present = ["button[aria-label='Close the page']"], hidden = ["button[title]"] }
+
+[[case.child]]
+component = "Button"
+props = { label = "Close the page", hide_label = true, icon = "close" }

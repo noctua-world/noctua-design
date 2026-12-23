@@ -17,6 +17,9 @@
 // The rest is the three ways in — hover with a wait, focus with none, a held
 // touch — and Escape, which hides the bubble without moving the focus.
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { PAGE, url, showParts } from "./pages.js";
@@ -214,4 +217,142 @@ test("the bubble is anchored to its control and carries no shadow", async ({ pag
   expect(shape.position).toBe("fixed");
   expect(Math.abs(shape.top - shape.bottom)).toBeLessThan(40);
   expect(shape.shadow, "a tooltip is drawing an elevated surface").toBe("none");
+});
+
+/**
+ * 0.4.3's `dist/tooltip.js`, copied byte for byte from the release: the file
+ * `fix/table-fit` carried at 11fa1f24, which is 0.4.2's too. Its sha256 is
+ * below, to be checked against the `v0.4.3` tag.
+ */
+const BYTES_043 = readFileSync(new URL("./tooltip-0.4.3.js", import.meta.url));
+const SHA256_043 = "362b16d363739e431e69a9dfdb342bda15e0e93657a4f56f0cc4027b4cb6d039";
+const SCRIPT_043 = BYTES_043.toString("utf8");
+
+/** What a tooltip is about, as `dist/tooltip.js` finds it. */
+const CONTROL = "a[href], button, input, select, textarea, summary, [tabindex]";
+
+test("a control whose name the bubble draws carries no platform hint, and is not described by its name", async ({
+  page,
+  context,
+}) => {
+  await tooltips(page);
+  const cdp = await context.newCDPSession(page);
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const names = await page.locator("[data-nd-tooltip]").evaluateAll((els) => els.map((el) => el.dataset.ndTooltip));
+  expect(names.length).toBeGreaterThan(3);
+  let repeating = 0;
+  for (const name of names) {
+    const control = named(page, name).locator(CONTROL).first();
+    const facts = await control.evaluate((el) => ({
+      title: el.getAttribute("title"),
+      label: el.getAttribute("aria-label"),
+      hint: el.closest("[data-nd-tooltip]").querySelector(".nd-tooltip-bubble").textContent.replace(/\s+/gu, " ").trim(),
+    }));
+    // THE PLATFORM'S HINT IS NOT BESIDE THE BUBBLE: a title that is the
+    // control's name again is what `Button { hide_label }` writes, and it opened
+    // a second hint, in the platform's face, under the same resting pointer.
+    if (facts.label !== null) expect(facts.title, `${name}: a title beside the bubble`).not.toBe(facts.label);
+    const { nodeId } = await cdp.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector: `[data-nd-tooltip="${name}"] :is(${CONTROL})`,
+    });
+    const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+    const ax = nodes.find((node) => !node.ignored);
+    const description = ax.description?.value ?? null;
+    // AND IT IS NOT READ TWICE. Chromium reads such a title as the control's
+    // description, which is the name said again that the script is careful
+    // never to write.
+    if (facts.label !== null && facts.hint === facts.label) {
+      repeating += 1;
+      expect(description, `${name}: described by its own name`).toBeNull();
+    } else if (facts.label !== null) {
+      expect(description, `${name}: not described by its hint`).toBe(facts.hint);
+    }
+  }
+  expect(repeating, "no tooltip on the page draws its control's name").toBeGreaterThan(0);
+});
+
+test("against 0.4.3's script, only the title its control repeated its name in is different, and release gives it back", async ({
+  browser,
+}) => {
+  // THE SCRIPT TAKES ONE ATTRIBUTE OFF, AND CHANGES NOTHING ELSE. Each tooltip
+  // on the page is driven by this script on one side and by 0.4.3's on the
+  // other, each page in its own context: every attribute either writes, the
+  // bubble's box when focus opens it, and the markup once released.
+  const drive = async (script) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    if (script) await page.route("**/assets/tooltip.js", (route) => route.fulfill({ contentType: "text/javascript", body: script }));
+    await tooltips(page);
+    const seen = await page.evaluate(async (CONTROL) => {
+      const tips = [...document.querySelectorAll("[data-nd-tooltip]")];
+      const out = [];
+      for (const tip of tips) {
+        const control = tip.querySelector(CONTROL);
+        const attributes = (el) => Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]));
+        control.focus();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const box = tip.querySelector(".nd-tooltip-bubble").getBoundingClientRect();
+        out.push({
+          name: tip.dataset.ndTooltip,
+          root: attributes(tip),
+          control: attributes(control),
+          bubble: attributes(tip.querySelector(".nd-tooltip-bubble")),
+          box: [box.x, box.y, box.width, box.height].map((n) => Math.round(n * 100) / 100),
+        });
+        control.blur();
+      }
+      const { releaseTooltips } = await import("/assets/tooltip.js");
+      releaseTooltips();
+      const released = tips.map((tip) => tip.querySelector(CONTROL).getAttribute("title"));
+      return { out, released };
+    }, CONTROL);
+    await context.close();
+    return seen;
+  };
+  expect(createHash("sha256").update(BYTES_043).digest("hex"), "tooltip-0.4.3.js is not 0.4.3's script").toBe(SHA256_043);
+  const now = await drive(null);
+  const then = await drive(SCRIPT_043);
+  expect(now.out.length).toBe(then.out.length);
+  let repeated = 0;
+  for (const [at, one] of now.out.entries()) {
+    const old = then.out[at];
+    expect(one.name).toBe(old.name);
+    const { title, ...control } = old.control;
+    const { title: kept, ...mine } = one.control;
+    // The one difference: 0.4.3 left the title that repeated the name.
+    const repeats = title !== undefined && title === old.control["aria-label"];
+    if (repeats) repeated += 1;
+    expect(kept, `${one.name}: the title`).toBe(repeats ? undefined : title);
+    expect(mine, `${one.name}: the control`).toEqual(control);
+    expect(one.root, `${one.name}: the root`).toEqual(old.root);
+    expect(one.bubble, `${one.name}: the bubble`).toEqual(old.bubble);
+    expect(one.box, `${one.name}: the bubble's box`).toEqual(old.box);
+  }
+  expect(repeated, "no control on the page repeats its name in its title").toBeGreaterThan(1);
+  // RELEASED, the control has the title the page was served with.
+  expect(now.released).toEqual(then.released);
+});
+
+test("with no script the control keeps its title, and where a page asks for none release gives none back", async ({
+  browser,
+  page,
+}) => {
+  // NO SCRIPT, NO BUBBLE: the platform's hint is the only one, as in 0.4.3.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const bare = await context.newPage();
+  await bare.goto(url(PAGE.tooltip));
+  await expect(named(bare, "tooltip-name").locator("button")).toHaveAttribute("title", "Close the page");
+  await context.close();
+
+  // UNDER THE ASK, `titles.js` keeps off what release would give back.
+  await tooltips(page);
+  const titles = await page.evaluate(async () => {
+    document.documentElement.setAttribute("data-nd-page-titles", "none");
+    (await import("/assets/titles.js")).enhanceTitles();
+    (await import("/assets/tooltip.js")).releaseTooltips();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return document.querySelector('[data-nd-tooltip="tooltip-name"] button').getAttribute("title");
+  });
+  expect(titles, "a title given back where the page asked for none").toBeNull();
 });

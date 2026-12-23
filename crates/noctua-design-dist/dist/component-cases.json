@@ -293,6 +293,7 @@
   {"component": "Tooltip", "id": "case-tooltip-1", "name": "the hint is not shown until it is asked for", "steps": [], "expect": {"absent": ["data-nd-shown"], "present": ["[role=tooltip]"], "hidden": ["[role=tooltip]"]}},
   {"component": "Tooltip", "id": "case-tooltip-2", "name": "a hint that repeats the control's name is drawn and not announced", "steps": [], "expect": {"present": ["[role=tooltip][aria-hidden=true]", "button[aria-label='Close the page']"], "hidden": ["button[aria-describedby]"]}},
   {"component": "Tooltip", "id": "case-tooltip-3", "name": "a hint that says more than the name describes the control", "steps": [], "expect": {"present": ["button[aria-describedby=nd-tooltip-close]"], "hidden": ["[role=tooltip][aria-hidden]"]}},
+  {"component": "Tooltip", "id": "case-tooltip-4", "name": "the control a bubble draws the name of carries no platform hint while it is drawn", "steps": [], "expect": {"present": ["button[aria-label='Close the page']"], "hidden": ["button[title]"]}},
   {"component": "Tree", "id": "case-tree-0", "name": "it is a tree, named, and its items are treeitems", "steps": [], "expect": {"attrs": {"role": "tree"}, "present": ["[role=treeitem]"]}},
   {"component": "Tree", "id": "case-tree-1", "name": "a branch says whether it is open, and a leaf says nothing", "steps": [], "expect": {"present": ["[role=treeitem][aria-expanded]"]}}
   ]

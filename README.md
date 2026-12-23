@@ -314,9 +314,18 @@ resting pointer as a hint of its own, in the platform's face, size and theme
 rather than the page's. WebKitGTK draws it as a GTK window in the toolkit's
 face, at the same size whatever the page's zoom. Chromium and WebKitGTK also
 read such a `title` as the control's description, so a screen reader may hear
-the name twice. A page that names its controls elsewhere, as a window whose
-info line names what is under the pointer, asks for none, on an element around
-the components, and runs `dist/titles.js`:
+the name twice.
+
+A `Tooltip` around such a control takes that `title` off while its own bubble
+draws the name, whatever the page asks: under 0.4.3's script the platform's
+hint opened beside the bubble, and the name was the description again.
+`dist/tooltip.js` gives the `title` back when it releases the control, unless
+something wrote one since. With no script the `title` stays, as there is no
+bubble.
+
+A page that names its controls elsewhere, as a window whose info line names
+what is under the pointer, asks for no such `title` at all, on an element
+around the components, and runs `dist/titles.js`:
 
 ```html
 <html data-nd-page-titles="none">
@@ -332,10 +341,10 @@ word, loses the `title`, and loses it again whenever a script or a framework
 writes it back, the page's own elements as much as the components'. The name
 stays where it was, and the description that repeated it goes. Ask before
 `enhanceTitles()` runs: on a page that asks nothing it watches nothing, and
-every `title` stays as 0.4.3 wrote it. A `title` the page is served with is
-drawn until the module runs, and where no script runs it stays; the ask does
-not reach into a shadow root. `releaseTitles()` stops the watching and gives
-no `title` back.
+every `title` but a `Tooltip`'s control's stays as 0.4.3 wrote it. A `title`
+the page is served with is drawn until the module runs, and where no script
+runs it stays; the ask does not reach into a shadow root. `releaseTitles()`
+stops the watching and gives no `title` back.
 
 These are the `title`s the components write, the same in Dioxus and in React,
 and what the ask does with each:

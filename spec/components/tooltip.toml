@@ -56,7 +56,12 @@ summary = "Explain a control with a short hint, shown on hover and on focus."
 #
 # The platform's own tooltip cannot be styled, cannot be selected or copied,
 # never appears from the keyboard, and is announced twice by several screen
-# readers. Nothing here writes one.
+# readers. This component writes none, and `dist/tooltip.js` takes off the one
+# its control carries where that `title` is the control's `aria-label` again,
+# as `Button { hide_label }` writes it, while the bubble draws the name, and
+# gives it back on release. Left on, WebKitGTK drew it under the same resting
+# pointer as a GTK window beside the bubble, in the toolkit's face, and
+# Chromium and WebKitGTK read it as the description the rule above keeps out.
 
 [prop.name]
 type = "text"
@@ -104,7 +109,7 @@ the quicker of the two.
 
 [prop.children]
 type = "children"
-doc = "The control the hint is about. One control, which is what the script attaches `aria-describedby` to."
+doc = "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and takes off a `title` that only repeats its name."
 
 [state.shown]
 attribute = "data-nd-shown"
