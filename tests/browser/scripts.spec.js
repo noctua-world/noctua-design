@@ -126,6 +126,93 @@ test("every script has a face of its own", async ({ page }) => {
   expect(unfaced, "a script on the page has no family in the stack").toEqual([]);
 });
 
+// The rest of group A (`NOCTUA.md §7.2`), in every role and every style a
+// default face is shipped in: each word is drawn by the design system's own
+// face, never by the machine's.
+//
+// The default faces carry `latin` alone, so a Greek, Cyrillic or Vietnamese
+// word used to fall through the stack to whatever the machine's fontconfig
+// picks: another face, x-height and stroke beside the served one, and another
+// again on the next machine. `document.fonts.check` cannot see that — a face
+// whose range does not reach a character has nothing to load, so it answers
+// `true` — and the tofu test above measures a machine face as a real glyph.
+// Chrome names the face that drew a node and whether the page supplied it.
+//
+// The stressed Cyrillic word is the trap inside the fix: a combining mark is
+// drawn with the face of the letter it sits on, so a Cyrillic face without the
+// marks sends the whole cluster to the machine's face (WebKitGTK alike).
+const ALPHABETS = [
+  ["greek", "Ελληνικά ἀρετή"],
+  ["cyrillic", "Русский Ґґ Ӂ №"],
+  ["stressed", "уда́р"],
+  ["vietnamese", "Tiếng Việt ơư"],
+  ["romanian", "Română șț"],
+];
+const ROLES = [
+  ["sans", "var(--noctua-font-sans)", "normal", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["sans italic", "var(--noctua-font-sans)", "italic", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["sans bold", "var(--noctua-font-sans)", "normal", "700", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["serif", "var(--noctua-font-serif)", "normal", "400", "Noto Serif"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["serif italic", "var(--noctua-font-serif)", "italic", "400", "Noto Serif"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["display", "var(--noctua-font-display)", "normal", "400", "Noto Sans Display"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["display italic", "var(--noctua-font-display)", "italic", "400", "Noto Sans Display"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["mono", "var(--noctua-font-mono)", "normal", "400", "Noctua Iosevka"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["mono bold", "var(--noctua-font-mono)", "normal", "700", "Noctua Iosevka"], // allow-literal: the family each role's faces declare — the assertion itself
+  ["mono italic", "var(--noctua-font-mono)", "italic", "400", "Noctua Iosevka"], // allow-literal: the family each role's faces declare — the assertion itself
+];
+
+test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own faces", async ({
+  page,
+  context,
+}) => {
+  await page.goto(url(PAGE.typography));
+  await page.evaluate(
+    ([alphabets, roles]) => {
+      const host = document.createElement("div");
+      host.id = "nd-alphabets";
+      roles.forEach(([, family, style, weight], r) => {
+        const row = document.createElement("div");
+        row.style.fontFamily = family;
+        row.style.fontStyle = style;
+        row.style.fontWeight = weight;
+        alphabets.forEach(([, text], a) => {
+          const span = document.createElement("span");
+          span.id = `nd-alphabet-${r}-${a}`;
+          span.textContent = text;
+          row.append(span, " ");
+        });
+        host.append(row);
+      });
+      document.body.append(host);
+    },
+    [ALPHABETS, ROLES],
+  );
+  // A face fetched on demand is asked for when the text is laid out, so the
+  // set is ready only once that layout has asked.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.evaluate(() => document.fonts.ready);
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const strays = [];
+  for (const [r, [role, , , , family]] of ROLES.entries()) {
+    for (const [a, [alphabet]] of ALPHABETS.entries()) {
+      const { nodeId } = await cdp.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: `#nd-alphabet-${r}-${a}`,
+      });
+      const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+      const drawn = fonts.map((font) => `${font.familyName}${font.isCustomFont ? "" : " (the machine's)"}`);
+      if (drawn.length === 0 || drawn.some((name) => name !== family)) {
+        strays.push(`${alphabet} in ${role}: ${drawn.join(", ")}`);
+      }
+    }
+  }
+  expect(strays, "a word was drawn in a face the page did not supply").toEqual([]);
+});
+
 test("the font files the scripts need are actually present", async ({ page }) => {
   // A silent tofu is the failure mode being guarded, and a missing font file is
   // how one appears. This fails loudly rather than letting the width test above
@@ -209,7 +296,7 @@ test("a Latin page loads no non-Latin face", async ({ page }) => {
   // Including every one of the 134 slices: a slice with a wrong range would
   // be fetched here, and this is what catches it.
   const nonLatin = fonts.filter((f) =>
-    /JP|KR|SC|TC|Arabic|Hebrew|Devanagari|Thai|Ethiopic|Georgian|Armenian|Mongolian/i.test(f),
+    /JP|KR|SC|TC|Arabic|Hebrew|Devanagari|Thai|Ethiopic|Georgian|Armenian|Mongolian|Greek|Cyrillic|LatinExt/i.test(f),
   );
   expect(nonLatin, `a Latin-only page fetched ${nonLatin.join(", ")}`).toEqual([]);
 });

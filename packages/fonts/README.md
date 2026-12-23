@@ -17,9 +17,9 @@ in `assets/fonts/`, beside the directory that holds `dist/`. The two `cp` lines
 above are that arrangement.
 
 `fonts.json` lists every face by set, for a tool that copies some and not all:
-`noctua-design-fonts` is the Latin faces, the code face, the symbols and eight
-other scripts, about 3 MB, and each of `noctua-design-fonts-jp`, `-kr` and `-sc`
-is one CJK family cut into slices. The sets are the crates of the same names on
+`noctua-design-fonts` is the Latin faces and their Greek, Cyrillic and extended
+Latin, the code face, the symbols and eight other scripts, about 6 MB, and each
+of `noctua-design-fonts-jp`, `-kr` and `-sc` is one CJK family cut into slices. The sets are the crates of the same names on
 crates.io, the same files byte for byte. A face that is not served costs nothing
 but itself: the stacks fall back to the system's fonts, and a face is fetched
 only when a page draws a character in its range.

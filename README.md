@@ -440,13 +440,13 @@ lengths, and the scene tokens have no utility.
 ### The typefaces are packages of their own
 
 `fonts.css` asks for every face at `../assets/fonts/<file>`: in `assets/fonts/`, <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
-beside the directory you copied `dist/` to. The faces are 17 MB, more than a
+beside the directory you copied `dist/` to. The faces are 19 MB, more than a
 registry lets one crate hold, so they are not in the package that carries the
 sheets.
 
 | Registry | Package | Faces |
 |---|---|---|
-| crates.io | `noctua-design-fonts` | the Latin faces, the code face, the symbols and eight other scripts, about 3 MB |
+| crates.io | `noctua-design-fonts` | the Latin faces and their Greek, Cyrillic and extended Latin, the code face, the symbols and eight other scripts, about 6 MB |
 | crates.io | `noctua-design-fonts-jp`, `-kr`, `-sc` | one CJK family each, cut into slices |
 | npm | `@noctua-world/design-fonts` | all of them, listed by set in `fonts.json` |
 

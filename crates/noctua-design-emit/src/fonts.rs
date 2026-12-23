@@ -15,6 +15,16 @@
 //!
 //! `NOCTUA.md §7.6`. A test asserts both derivations, because a test is the
 //! only thing that will ever notice.
+//!
+//! **A combining mark is drawn with the face of the letter under it, and the
+//! two engines find that face differently.** `WebKit` takes the base letter's
+//! face and draws the whole cluster in it only where that face's *file* holds
+//! the mark; Chromium shapes inside each face's `unicode-range`, so the mark
+//! has to be in the *range* as well. Measured in `WebKitGTK` 2.52.4 and Chromium
+//! 150 with a stressed Cyrillic vowel: with U+0301 in neither, both drew the
+//! cluster in the machine's face; in the file alone, `WebKitGTK` drew it in
+//! ours and Chromium did not. So the Greek, Cyrillic and extended Latin faces
+//! carry the combining marks in their cut and in their range alike.
 
 use std::fmt::Write as _;
 
@@ -471,6 +481,91 @@ mod tests {
                  generic may, or the symbols face could win a codepoint a text font \
                  should have rendered"
             );
+        }
+    }
+
+    /// The ranges of group A past `latin`: one per alphabet, each a face of
+    /// its own beside every default face (`spec/fonts.toml`).
+    const ALPHABETS: [&str; 3] = ["greek", "cyrillic", "latin-ext"];
+
+    /// A `unicode-range` as its intervals.
+    fn intervals(range: &str) -> Vec<(u32, u32)> {
+        range
+            .split(',')
+            .map(|part| {
+                let part = part.trim().trim_start_matches("U+");
+                let (lo, hi) = part.split_once('-').unwrap_or((part, part));
+                (
+                    u32::from_str_radix(lo, 16).expect("hex"),
+                    u32::from_str_radix(hi, 16).expect("hex"),
+                )
+            })
+            .collect()
+    }
+
+    /// Every default face has a face for each other alphabet of group A.
+    ///
+    /// Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and a default
+    /// face carries `latin` alone. A style with no Greek face of its own draws
+    /// a Greek word in whatever the machine's fontconfig picks, beside the
+    /// served Latin on the same line, and in another face on the next machine.
+    /// Each is fetched on demand: `swap`, and never preloaded.
+    #[test]
+    fn every_default_face_has_a_face_for_each_other_alphabet() {
+        let (_, fonts) = shipped();
+        let defaults: Vec<_> = fonts.face.iter().filter(|f| f.range == "latin").collect();
+        assert!(!defaults.is_empty(), "no face is cut to `latin`");
+        for face in defaults {
+            for alphabet in ALPHABETS {
+                let other = fonts
+                    .face
+                    .iter()
+                    .find(|other| {
+                        other.range == alphabet
+                            && other.family == face.family
+                            && other.style == face.style
+                            && other.axes == face.axes
+                            && other.weight == face.weight
+                    })
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "{} ({} {}) has no `{alphabet}` face: that alphabet is drawn in \
+                             the machine's face",
+                            face.file, face.family, face.style
+                        )
+                    });
+                assert!(
+                    other.display == "swap" && !other.preload,
+                    "{} is fetched on demand, so `swap` and not preloaded",
+                    other.file
+                );
+            }
+        }
+    }
+
+    /// No other alphabet's range meets `latin`.
+    ///
+    /// Two faces of one family and style that both claim a character are
+    /// tried last-declared first, so an overlap would fetch an alphabet's
+    /// face for a Latin page, which `tests/browser/scripts.spec.js` measures
+    /// from the outside.
+    #[test]
+    fn no_other_alphabet_meets_latin() {
+        let (_, fonts) = shipped();
+        let latin = intervals(&fonts.range["latin"]);
+        for alphabet in ALPHABETS {
+            let range = fonts
+                .range
+                .get(alphabet)
+                .unwrap_or_else(|| panic!("`{alphabet}` is not a declared range"));
+            for (lo, hi) in intervals(range) {
+                for (a, b) in &latin {
+                    assert!(
+                        hi < *a || lo > *b,
+                        "`{alphabet}` claims U+{lo:04X}-{hi:04X}, which `latin` holds"
+                    );
+                }
+            }
         }
     }
 

@@ -4,8 +4,9 @@ Typefaces of the [Noctua design system](https://github.com/noctua-world/noctua-d
 embedded, with one call that writes them out.
 
 Every face that ships whole: Noto Sans, Noto Serif and Noto Sans Display, Noctua Iosevka,
-the two Symbols Nerd Font faces, and Noto Sans for Arabic, Hebrew, Devanagari, Thai,
-Ethiopic, Georgian, Armenian and Mongolian. About 3 MB, most of it the symbols.
+each with its Greek, Cyrillic and extended Latin faces beside it, the two Symbols Nerd Font
+faces, and Noto Sans for Arabic, Hebrew, Devanagari, Thai, Ethiopic, Georgian, Armenian and
+Mongolian. About 6 MB, most of it the extended alphabets and the symbols.
 
 ```toml
 [build-dependencies]
@@ -39,11 +40,11 @@ character in its range.
 ## The other faces
 
 The faces are split across crates because a registry refuses a package over
-10 MB and together they are 17 MB.
+10 MB and together they are 19 MB.
 
 | Crate | Faces |
 |---|---|
-| `noctua-design-fonts` | the Latin faces, the code face, the symbols and eight other scripts |
+| `noctua-design-fonts` | the Latin faces and their Greek, Cyrillic and extended Latin, the code face, the symbols and eight other scripts |
 | `noctua-design-fonts-jp` | Noto Sans JP |
 | `noctua-design-fonts-kr` | Noto Sans KR |
 | `noctua-design-fonts-sc` | Noto Sans SC |

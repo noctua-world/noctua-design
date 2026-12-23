@@ -88,9 +88,12 @@ rather than trusted.
 
 ## Why they are subset
 
-The upstream faces carry Greek, Cyrillic, Vietnamese, IPA and several thousand
-glyphs this project does not render. Shipping them unsubset would dominate every
-other performance decision made anywhere in the design system.
+The upstream faces carry all of Latin, Greek and Cyrillic, and symbols, in
+several thousand glyphs a Latin page never draws. Shipping them whole in the
+default payload would dominate every other performance decision made anywhere in
+the design system. So each default face is cut to the `latin` repertoire below,
+and the rest of its alphabets are faces of their own, fetched only when a page
+draws one of their letters ("The rest of group A", below).
 
 | File | Before | After | |
 |---|---|---|---|
@@ -174,10 +177,43 @@ for f in Regular Bold Italic; do
     --output-file="$OUT/NoctuaIosevka-${f}.woff2" $FLAGS
 done
 
+# The rest of group A: three more faces from each of the nine files above, cut
+# to one alphabet each. Every block whole, as an on-demand face is never
+# subset to a repertoire (NOCTUA.md §7.5); `locl` kept for the Serbian,
+# Macedonian and Bulgarian forms. The combining marks go with Greek and
+# Cyrillic too: a mark is drawn with the face of the letter under it, so a
+# stressed Cyrillic vowel needs them in the Cyrillic face.
+GREEK="U+0300-036F,U+0370-03FF,U+1F00-1FFF"
+CYRILLIC="U+0300-036F,U+0400-052F,U+1C80-1C8F,U+2116,U+2DE0-2DFF,U+A640-A69F"
+LATINEXT="U+0180-024F,U+0250-02FF,U+0300-036F,U+1D00-1DFF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F"
+ON_DEMAND="--flavor=woff2 --layout-features=kern,ccmp,mark,mkmk,locl --desubroutinize --no-hinting --drop-tables+=DSIG"
+for f in NotoSans NotoSans-Italic NotoSerif NotoSerif-Italic \
+         NotoSansDisplay NotoSansDisplay-Italic; do
+  fonttools varLib.instancer "$F/noctua-noto/${f}-VariableFont_wdth,wght.woff2" \
+    wdth=100 -o "/tmp/${f}.ttf"
+  for a in Greek:$GREEK Cyrillic:$CYRILLIC LatinExt:$LATINEXT; do
+    pyftsubset "/tmp/${f}.ttf" --output-file="$OUT/${f}-${a%%:*}.woff2" \
+      --unicodes="${a#*:}" $ON_DEMAND
+  done
+  rm -f "/tmp/${f}.ttf"
+done
+for f in Regular Bold Italic; do
+  for a in Greek:$GREEK Cyrillic:$CYRILLIC LatinExt:$LATINEXT; do
+    pyftsubset "$F/noctua-iosevka/WOFF2/NoctuaIosevka-${f}.woff2" \
+      --output-file="$OUT/NoctuaIosevka-${f}-${a%%:*}.woff2" \
+      --unicodes="${a#*:}" $ON_DEMAND
+  done
+done
+
 # The two symbols faces are copied whole — see above.
 cp "$F/symbols-nerd-font/SymbolsNerdFont-Regular.woff2" "$OUT/"
 cp "$F/symbols-nerd-font/SymbolsNerdFontMono-Regular.woff2" "$OUT/"
 ```
+
+Run with fonttools 4.61.1 on the `noctua-fonts` v1.0.0 faces, each checked
+against its `SHA256SUMS`, the recipe writes every Noto and Noctua Iosevka file
+above byte for byte. Another fonttools may write other bytes for the same
+glyphs, so a recut with one is compared to these before it replaces them.
 
 ### The repertoire, and why each part of it
 
@@ -236,6 +272,37 @@ must travel wherever the fonts do. `NOCTUA.md §7.8`.
 - **MIT** — Symbols Nerd Font. Requires the copyright notice and permission
   notice to travel with it. Its icon sets keep their own upstream terms (see
   above); CC BY 4.0, for Codicons and Font Awesome, asks for attribution.
+
+## The rest of group A
+
+Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and Noctua Iosevka
+covers the same three. The default faces carry `latin` alone, so beside each of
+the nine is a face for each other alphabet, cut from the same upstream file by
+the recipe above and declared in `spec/fonts.toml` with the same family, style
+and weight: `-Greek`, `-Cyrillic` and `-LatinExt` after the default face's name.
+Without them a Greek word, a Russian key label or a Vietnamese tone was drawn in
+whatever the machine's fontconfig picks, beside the served Latin on one line.
+
+None is preloaded and every one is `swap`, as for the script faces below: a
+Latin page fetches none of them, and a page fetches only the alphabet and style
+it draws. No range meets `latin`; the three share the combining marks. The
+numero sign, `U+2116` (№), is in the Cyrillic range: Russian and Ukrainian
+number with it, and `latin` does not carry it, so a Latin page that draws one
+fetches the Cyrillic face of its style.
+
+| Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
+|---|---|---|---|
+| `NotoSans` | 43,708 | 96,648 | 193,948 |
+| `NotoSans-Italic` | 47,104 | 113,644 | 218,356 |
+| `NotoSerif` | 47,060 | 116,040 | 213,272 |
+| `NotoSerif-Italic` | 55,032 | 152,256 | 274,044 |
+| `NotoSansDisplay` | 56,636 | 92,104 | 181,536 |
+| `NotoSansDisplay-Italic` | 60,628 | 103,772 | 193,412 |
+| `NoctuaIosevka-Regular` | 15,704 | 31,408 | 56,260 |
+| `NoctuaIosevka-Bold` | 15,676 | 31,224 | 55,744 |
+| `NoctuaIosevka-Italic` | 17,744 | 37,768 | 65,296 |
+
+They are under their family's licence, which is already here.
 
 ## The script faces
 
