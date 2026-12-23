@@ -13,8 +13,9 @@
 import { expect, test } from "@playwright/test";
 
 import { pixelAt } from "./pixels.js";
+import { CONSUMER } from "../servers.js";
 
-const PAGE = "http://127.0.0.1:8732/examples/consumer-web/index.html";
+const PAGE = `${CONSUMER}/examples/consumer-web/index.html`;
 
 /** The colour actually painted at the middle of an element. */
 async function paintedAt(page, locator) {

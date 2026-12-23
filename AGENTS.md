@@ -292,6 +292,17 @@ timeout leaves its one behind, because Node has no lock to tell a running suite'
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
 `main` that redeploys Pages, and a second rerun fails on a duplicate `github-pages` artifact.
 
+**Two suites on one machine need two pairs of ports.** The suite serves the built site on
+`NOCTUA_SITE_PORT` and the repository root, for `examples/consumer-web/`, on
+`NOCTUA_CONSUMER_PORT`: 8731 and 8732 when unset, and `cargo xtask docs --verify` hands both to it
+unchanged. Each server is reused when something already listens on its port, so a second
+checkout's suite on the first one's pair runs against the first one's site and says nothing: give
+every checkout that runs the suite beside another a pair of its own, such as
+`NOCTUA_SITE_PORT=8761 NOCTUA_CONSUMER_PORT=8762 cargo xtask docs --verify`. A value that is not a
+port, or one port for both, stops the run. `tests/servers.js` is the one place the ports are read,
+and `tests/browser/servers.spec.js` fails on an origin or a server anywhere in the suite with its
+port written out.
+
 > ⚠️ **`cargo xtask dev` runs the code it started with.** It is a long-running
 > `target/debug/xtask`, so editing an emitter does not change the emitter it uses. It watches
 > `crates/` and `xtask/src` and **stops rebuilding**, loudly, rather than rebuilding wrongly;

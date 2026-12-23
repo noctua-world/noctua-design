@@ -108,6 +108,12 @@ before Playwright can say why. Run `pnpm install` first, and bundle the React
 example: without it the specs that hold React against Dioxus skip or fail for
 want of one of the two.
 
+It serves the site and the repository root on two ports of its own, which
+`NOCTUA_SITE_PORT` and `NOCTUA_CONSUMER_PORT` move (`tests/servers.js`). A
+server already listening on one of them is used as it is, so a suite run beside
+another on the same machine needs a pair of its own (`AGENTS.md`, under
+Commands).
+
 **The suite's text is the site's own Noto Sans.** The faces of the default payload
 are `font-display: optional`, which draws a face only if it is ready by the first
 paint, and every page preloads them from `dist/preload.html`, so a fresh browser
