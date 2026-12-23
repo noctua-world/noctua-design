@@ -3358,6 +3358,126 @@ for (const scale of [1, 1.75]) {
   });
 }
 
+/**
+ * A page's rows on an expanded line, in a layer of the page's it names before
+ * it links the system's sheets, as a page that links its Tailwind entry first
+ * names Tailwind's four, in a line it makes taller than what it holds.
+ */
+const NAMED_FIRST =
+  "@layer theme, base, components, utilities;\n" +
+  '@layer utilities { .nd-footer-line[data-nd-expanded="true"] ' +
+  "{ grid-auto-rows: max-content; block-size: calc(var(--noctua-shell-line) * 6); } }";
+
+for (const scale of [1, 1.75]) {
+  test(`with no script, a page's layered rows on an expanded notice line are drawn as in 0.4.2, its layers named before the system's sheets, at a scale of ${scale}`, async ({
+    browser,
+  }) => {
+    // 0.4.2 TOLD A PAGE THAT DOES NOT LOAD `footer-line.js` THAT IT MAY LINK
+    // ITS SHEETS IN EITHER ORDER, as nothing of the system's it draws is in a
+    // layer. The least rows of an expanded notice line are in
+    // `noctua-defaults`, which a page that names its layers first ranks over
+    // its own, so they are declared only on a line the script has enhanced,
+    // where 0.4.2 already told the page to link its layers after the sheets.
+    // Declared on every line, a page's `max-content` rows in Tailwind's
+    // `utilities` lost to them with no script, and the content of a line six
+    // lines tall started 84 pixels down it in Chromium 150, where 0.4.2 drew
+    // it right under the notice, at 32. So, the line released, its every box
+    // is 0.4.2's, the content under the notice as 0.4.2 placed it, in each
+    // locale.
+    const context = await browser.newContext({ deviceScaleFactor: scale, viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const { served, released: asIn042 } = servedAndReleased(V042);
+    expect(asIn042, "0.4.2's bands are the sheet the site serves, so this asks nothing").not.toBe(served);
+    let asked = 0;
+    await page.route(
+      (url) => url.searchParams.has(AS_IN_042),
+      (route) => {
+        asked += 1;
+        return route.fulfill({ status: 200, contentType: "text/css", body: asIn042 });
+      },
+    );
+    for (const locale of LOCALES) {
+      await open(page, locale);
+      await page.evaluate(() => document.fonts.ready);
+      const grown = page.locator('.nd-footer-line:has([data-nd-action="example-footer-notice"])');
+      await grown.scrollIntoViewIfNeeded();
+      const seen = await grown.evaluate(
+        async (line, [rule, query]) => {
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (!line.matches('[data-nd-notice="true"][data-nd-expanded="true"]')) {
+            throw new Error("the line is not an expanded notice");
+          }
+          const { enhanceFooterLines, releaseFooterLines } = await import("/assets/footer-line.js");
+          const footer = line.closest(".nd-footer");
+          if (line.getAttribute("data-nd-enhanced") !== "footer-line") throw new Error("the script did not enhance the line");
+          releaseFooterLines(footer);
+          if (line.hasAttribute("data-nd-enhanced")) throw new Error("the line is still enhanced");
+          const parts = {
+            line,
+            notice: line.querySelector(":scope > .nd-footer-line-notice"),
+            content: line.querySelector(":scope > .nd-footer-line-content"),
+            toggle: line.querySelector(":scope > .nd-footer-line-toggle"),
+          };
+          for (const [name, el] of Object.entries(parts)) if (!el) throw new Error(`the line has no ${name}`);
+          // Named before every sheet the page links, so before the layer
+          // `base.css` names.
+          const sheet = document.createElement("style");
+          sheet.textContent = rule;
+          document.head.querySelector('link[rel="stylesheet"]').before(sheet);
+          const read = () => {
+            const corner = line.getBoundingClientRect();
+            return Object.fromEntries(
+              Object.entries(parts).map(([name, el]) => {
+                const at = el.getBoundingClientRect();
+                return [
+                  name,
+                  [at.left - corner.left, at.top - corner.top, at.width, at.height].map(
+                    (length) => Math.round(length * 1000) / 1000,
+                  ),
+                ];
+              }),
+            );
+          };
+          const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((one) =>
+            new URL(one.href).pathname.endsWith("/components.css"),
+          );
+          if (!link) throw new Error("the page links no components.css");
+          const href = link.href;
+          const swap = (to) =>
+            new Promise((done, fail) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", () => fail(new Error(`${to} did not load`)), { once: true });
+              link.href = to;
+            });
+          await frame();
+          const now = read();
+          const url = new URL(href);
+          url.searchParams.set(query, "");
+          await swap(url.href);
+          await frame();
+          const then = read();
+          await swap(href);
+          sheet.remove();
+          enhanceFooterLines(footer);
+          await frame();
+          return { now, then };
+        },
+        [NAMED_FIRST, AS_IN_042],
+      );
+      const where = `${locale}, no script, the page's rows in a layer named before the system's sheets`;
+      // THE PAGE'S ROWS ASK SOMETHING: 0.4.2's line has room under what its
+      // rows hold, which a row whose most is `auto` would take.
+      const { content, line } = seen.then;
+      expect(content[1] + content[3], `${where}: 0.4.2's line is no taller than what its rows hold, so this asks nothing`).toBeLessThan(
+        line[3] - 1,
+      );
+      expect(seen.now, `${where}: the line's parts, as 0.4.2 drew them`).toEqual(seen.then);
+    }
+    expect(asked, "the sheet with 0.4.2's bands was not loaded once a locale").toBe(LOCALES.length);
+    await context.close();
+  });
+}
+
 test("a notice's words a page cuts itself are cut as 0.4.0 cut them with no script, and end in an ellipsis on a cut line", async ({
   page,
 }) => {

@@ -699,15 +699,19 @@ under a rule in a layer of the page's spacing every side, named after the system
 named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
 `UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
 Tailwind's four layers named first.
-**`@layer noctua-defaults` holds two rules**: the cut a `FooterLine` makes across the part of the
-page's that gives way, which only `dist/footer-line.js`, new in 0.4.1, asks for; and, from 0.4.3,
-the least rows of a `FooterLine` with an expanded notice, which no release before declared.
-Written in the layer, the part's own overflow and the page's beat the cut, and a page's own rows
-on the line beat the system's (see "The window's footer"), in a layer the page names after the
-system's sheets or in none. `base.css` names the layer before any rule; a page that names its own
-layers first ranks the layer over them, so where it loads the script its layered overflow on that
-part loses to the cut, and where it says an expanded notice line's rows in one of them they lose
-to the system's, which the three READMEs say where a page imports Tailwind. The corners a control that draws no box of its own rounds its ring with are not in the
+**`@layer noctua-defaults` holds two rules, and both reach only a line `dist/footer-line.js`
+has enhanced**: the cut a `FooterLine` makes across the part of the page's that gives way, which
+only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of a `FooterLine` with
+an expanded notice, which no release before declared. Written in the layer, the part's own
+overflow and the page's beat the cut, and a page's own rows on the line beat the system's (see
+"The window's footer"), in a layer the page names after the system's sheets or in none.
+`base.css` names the layer before any rule; a page that names its own layers first ranks the
+layer over them, so where it loads the script its layered overflow on that part loses to the cut,
+and its layered rows on an expanded notice line to the system's, which the three READMEs say
+where a page imports Tailwind. 0.4.2 told a page that does not load the script that it may link
+its sheets in either order, and it still may: declared on every line, the rows beat such a page's
+`max-content` rows in Tailwind's `utilities`, its layers named first, and stood the content of a
+line six lines tall 84 pixels down it where 0.4.2 drew it at 32. The corners a control that draws no box of its own rounds its ring with are not in the
 layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
 of what it marks"). No check of this repository can see a consumer's page, so a release that
 changes what is in the layer says so in its notes.
@@ -1490,9 +1494,12 @@ a line it made taller, stretched the rows to fill it and stood the content 64 pi
 same to those rows in a layer of the page's, as Tailwind's `auto-rows-max` is. A page that says
 the rows itself keeps them, and with them the overlap where it makes the line shorter than both;
 `footer.spec.js` holds such a page's line to 0.4.2's bands too, its rows in no layer and in a
-layer named after the system's sheets. A page that names its layers before it links them ranks
-`noctua-defaults` over its own, and there its layered rows lose to the system's, the layer's limit
-(see "Styling").
+layer named after the system's sheets. **The rows are declared only on a line the script has
+enhanced**, as the cut is: a page that names its layers before it links the system's sheets ranks
+`noctua-defaults` over its own, so there its layered rows lose to the system's, the layer's limit
+(see "Styling"), and 0.4.2 told only a page that loads the script to link its layers after the
+sheets. A line no script enhanced is laid out as 0.4.2 laid it out, the overlap included, and
+`footer.spec.js` holds it so with the page's rows in a layer named before the sheets.
 
 **A folded footer opens in the flow.** `visibility="auto"` folds it to a strip along its own edge,
 and a pointer on the strip, the focus inside it or `shown` opens it. It stays in the tab order

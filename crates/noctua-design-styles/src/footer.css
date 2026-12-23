@@ -334,11 +334,21 @@
    right under it; at no weight but in no layer, the same rows lost to them
    in a layer of the page's, where every utility of Tailwind's is. A page
    that says the rows itself, in a layer of its own or in none, keeps them,
-   and with them the overlap where it makes the line shorter than both. One
+   and with them the overlap where it makes the line shorter than both.
+
+   AND ONLY ON A LINE `footer-line.js` HAS ENHANCED, as the cut is. A page
    that names its layers before it links this sheet ranks this layer over
-   them, so there its layered rows lose to these, as its layered overflow
-   loses to the cut. `footer.spec.js` holds a page's rows, in no layer and in
-   one named after the system's sheets, to 0.4.2's bands. */
+   them, and 0.4.2 told only a page that loads the script to link its layers
+   after the sheets: one that does not was told it may link them in either
+   order, as nothing of the system's it draws was in a layer. Declared on
+   every line, these rows beat such a page's `max-content` rows in Tailwind's
+   `utilities` with no script, and the content of a line six lines tall
+   started 84 pixels down it, where 0.4.2 drew it at 32. So a line no script
+   enhanced is laid out as 0.4.2 laid it out, the overlap included, and on
+   one it enhanced a page's layered rows lose to these only where its layers
+   are named first, as its layered overflow loses to the cut. `footer.spec.js`
+   holds a page's rows, in no layer and in one named after the system's
+   sheets, and with no script in one named before them, to 0.4.2's bands. */
 .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -346,7 +356,7 @@
 }
 
 @layer noctua-defaults {
-  .nd-footer-line[data-nd-notice="true"][data-nd-expanded="true"] {
+  .nd-footer-line[data-nd-enhanced="footer-line"][data-nd-notice="true"][data-nd-expanded="true"] {
     grid-auto-rows: minmax(min-content, auto);
   }
 }
