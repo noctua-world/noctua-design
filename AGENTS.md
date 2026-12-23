@@ -2230,8 +2230,20 @@ that one a scrollbar down beside it, and the table is not laid out again in what
 docs example in a box of 607.47 at a zoom of 1 (its least 544.34) scrolls 22 pixels sideways and
 21 down, its last column and its last row under the scrollbars until a reader scrolls them, and
 stays a table, since its room still holds its least; at 1.75, the zoom said (540.49), 13 and 12 in
-a box of 598.55. Swept at boxes 45/64 of a pixel apart from the least to 90 past it, up to four
-of the 125 or so widths at which each docs table was judged a table did so at a zoom of 1 and up
+a box of 598.55. **Less than a scrollbar past its least it is stacked instead**, though its box
+holds its least: what the two scrollbars leave of its room does not, so it is stacked where its
+box is next heard, and stays stacked until its box holds the band; drawn fresh there, it is laid
+out as a table first, as any table not yet judged is. The docs example is stacked so in a box of
+544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box at which it already scrolled a
+scrollbar and a pixel**, a box at another such width scrolls only a pixel, with at most the
+scrollbar along its foot, and the table stays one, less than a scrollbar past its least or more
+(the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at 589.48). Swept a
+sixty-fourth of a pixel apart, each width reached from a box of 1280, every width from the least
+to 90 past it at which the docs example scrolled a pixel with overlay scrolling on was stacked
+with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75), and
+scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept at
+boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
+which each docs table was judged a table drew its last column past its box at a zoom of 1 and up
 to seven at 1.75 (none of the one under a `height`, whose box scrolls down already), and `auto`
 at as many or more; none on the device-pixel grid, and none in Chromium 150 with its scrollbars
 drawn. It is said rather than mended: clipping such a box would have to tell the

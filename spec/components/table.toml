@@ -346,8 +346,12 @@ attribute = "data-nd-fit"
 # scrollbars take no room, its default, the box scrolls a pixel sideways. With
 # overlay scrolling off it scrolls a scrollbar and a pixel and shows a
 # scrollbar down beside it, the table's last column and row under them, while
-# it stays a table: 22 pixels at a zoom of 1 and 13 at 1.75 for the docs
-# example. AGENTS.md, Tables, has the measurements.
+# it stays a table, a scrollbar or more past its least: 22 pixels at a zoom of
+# 1 and 13 at 1.75 for the docs example. Less than a scrollbar past, what those
+# scrollbars leave of its room does not hold its least, so it is stacked, and
+# stays stacked until its box holds the band. Reached from a box that already
+# scrolled so, the box scrolls only a pixel at either, and it stays a table.
+# AGENTS.md, Tables, has the measurements.
 doc = "Under `fit`, what `dist/table.js` judged: `table` while the columns at their least fit the box, `stack` while they do not. Stacked, it needs two scrollbars more, or what its drawing takes, where they take room. Absent with no script."
 
 [state.interactive]

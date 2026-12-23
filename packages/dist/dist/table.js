@@ -1536,9 +1536,12 @@ function look(state) {
   // At a few widths WebKitGTK 2.52.4 draws its last column a layout unit past
   // its box, as it draws `auto`'s: a pixel sideways where scrollbars take no
   // room, and with overlay scrolling off a scrollbar and a pixel, with a
-  // scrollbar down beside it, as its room still holds its least (AGENTS.md,
-  // Tables). It is a stop then, as any box that scrolls is. Clipped, a column
-  // a reader widened past the box could not be scrolled to.
+  // scrollbar down beside it, or a pixel from a box that already scrolled so,
+  // while its room still holds its least. It is a stop then, as any box that
+  // scrolls is. Clipped, a column a reader widened past the box could not be
+  // scrolled to. Where what those scrollbars leave does not hold the least,
+  // less than a scrollbar past it, `judge` stacks the table where its box is
+  // next heard (AGENTS.md, Tables).
   const wide = scroll.scrollWidth > scroll.clientWidth + 1;
   // A `fit` box that scrolls down, under a `height`, is a way in as well: it
   // is a stop while it scrolls either way, and only then.
