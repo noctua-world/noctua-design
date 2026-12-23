@@ -336,11 +336,12 @@ function enhance(table, binding, kept = null) {
       // THE BOX LESS ITS OWN PADDING AND BORDERS, which a page may give it.
       // The room leaves them out, and held to the box with them in it a
       // stacked table was a table, stacked in its room and a table again on
-      // every frame, 60 turns in 60 in Chromium 150 at a pixel of border or 8
-      // pixels of padding past its least where scrollbars take no room. Read
-      // off the box's own style, which is clean where the box is heard, and
-      // only off a box of some width: `judge` takes a box of none for one that
-      // may not be drawn, and a box not drawn keeps its padding in its style.
+      // every frame, in Chromium 150 at a pixel of border and 16 of padding a
+      // side with its scrollbars drawn. `judge` holds a stacked table to this
+      // box only where scrollbars take room, and says why. Read off the box's
+      // own style, which is clean where the box is heard, and only off a box
+      // of some width: `judge` takes a box of none for one that may not be
+      // drawn, and a box not drawn keeps its padding in its style.
       const heard = entries[entries.length - 1];
       fit.room = heard.contentBoxSize[0].inlineSize;
       fit.box = heard.borderBoxSize[0].inlineSize;
@@ -1809,9 +1810,21 @@ function judge(state) {
   // (`band`), which is as much as drawing it can take: then it still holds
   // its least drawn as a table, and stacked again it is stacked in a box
   // narrower than that. A table that has not been judged is judged as a
-  // table is. No band where scrollbars take no room, overlay or hidden.
+  // table is.
+  //
+  // WHERE SCROLLBARS TAKE NO ROOM, overlay or hidden, there is no band, and a
+  // stacked table is held to its room, as a table is. The box less the
+  // padding and borders its style says is not that room: WebKitGTK 2.52.4
+  // lays a fractional border or padding out up to a layout unit wider than
+  // its style says (a 1px border at a zoom of 1.25 says 0.8px a side and is
+  // laid out at 0.8047), so in a box that close over its least a stacked
+  // table held to it was a table, stacked in its room, and a table again, on
+  // every frame, with overlay scrolling on: at a zoom of 0.75 under a border
+  // of 1px or 2px, at 1.25 under one of 1px or 0.3px of padding, and at 1.75
+  // under one of 3px. The band is two scrollbars wide, far over that.
   const stacked = table.getAttribute("data-nd-fit") === "stack";
-  const now = (stacked ? fit.least + band() <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
+  const over = stacked ? band() : 0;
+  const now = (over > 0 ? fit.least + over <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
   // Only when it changes: a write is a style change, and the observer above
   // would see the table it lays out again.
   if (table.getAttribute("data-nd-fit") === now) return false;

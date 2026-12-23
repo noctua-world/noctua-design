@@ -26,7 +26,9 @@
 // `height`, in a page, or both, settles and never turns frame after frame; and
 // one hidden once judged and shown again in the same box is what it was. A
 // box a page pads or borders is judged on what they leave, and settles, with
-// its scrollbars hidden and drawn. A page's own observer around it is told of
+// its scrollbars hidden and drawn; and where scrollbars take no room, a
+// stacked table is held to its room, and settles, where its borders are laid
+// out wider than its style says. A page's own observer around it is told of
 // a turn of its verdict at most once a turn, and of nothing while the verdict
 // holds or around `auto`.
 //
@@ -1789,9 +1791,11 @@ test("a box a page pads or borders is judged on what its padding and borders lea
   // scrollbars, stacked in its room, and a table again, on every frame: 60
   // turns in 60 in Chromium 150 at a pixel of border or 8 pixels of padding
   // past its least with its scrollbars hidden, and at 16 of padding a side
-  // with them drawn. Asked with its scrollbars hidden, as overlay scrollbars
-  // take no room, and drawn: from a narrower box, stacked a pixel short of
-  // its least in what its padding and borders leave, and a table two
+  // with them drawn. Where scrollbars take no room a stacked table is now
+  // held to its room, as a table is (the next test says why), and where they
+  // take room to this box. Asked with its scrollbars hidden, as overlay
+  // scrollbars take no room, and drawn: from a narrower box, stacked a pixel
+  // short of its least in what its padding and borders leave, and a table two
   // scrollbars and a pixel past it; from a wider box, a table a pixel past it
   // and stacked a pixel short. It settles and turns at most once, a table
   // scrolls nothing sideways, and with its scrollbars drawn, hidden and
@@ -1890,6 +1894,110 @@ test("a box a page pads or borders is judged on what its padding and borders lea
       await browser.close();
     }
   }
+});
+
+/**
+ * What the box's style says of each of its borders, against the pixel each is
+ * laid out at: half a layout unit under it, as WebKitGTK 2.52.4 says a border
+ * it lays out wider than its style (a 1px border at a zoom of 1.25 says 0.8px
+ * a side and is laid out at 0.8047).
+ */
+const SAID = 1 - UNIT / 2;
+
+test("where scrollbars take no room, a stacked table is held to its room, though its borders are laid out wider than its style says, and settles", async ({
+  page,
+}) => {
+  // A STACKED TABLE WAS HELD TO ITS BOX LESS THE BORDERS ITS STYLE SAYS, and
+  // a table to its room, which leaves out the borders as they are laid out.
+  // WebKitGTK 2.52.4 lays a fractional border or padding out up to a layout
+  // unit wider than its style says, so where scrollbars take no room, its
+  // overlay ones and with no band to take the difference, a box that much
+  // over its room held a stacked table that its room did not: a table, then
+  // stacked in its room, then a table again, on every frame, at a zoom of
+  // 0.75, 1.25 and 1.75. Chromium 150 lays a border out no wider than its
+  // style says, so here the box's style is told to say each of its 1px
+  // borders half a layout unit under it, as WebKitGTK says one. With its
+  // scrollbars hidden, as overlay scrollbars take no room: from a narrower
+  // box and from a wider one, a layout unit short of its least in its room
+  // it is stacked and stays so, and at its least it is a table, settling
+  // with at most one turn and scrolling nothing sideways.
+  await open(page);
+  await helpers(page);
+  const out = await page.evaluate(
+    async ([unit, said]) => {
+      const { table, frame, scroll, frames, width, least } = window.ndFit;
+      // The scrollbar a box draws, read off a box of its own.
+      const probe = document.createElement("div");
+      probe.style.setProperty("overflow-y", "scroll");
+      document.body.append(probe);
+      const bar = probe.offsetWidth - probe.clientWidth;
+      probe.remove();
+      const style = scroll.getAttribute("style");
+      scroll.style.setProperty("border", "1px solid"); // allow-literal: a border of the page's own, a pixel as it is laid out
+      const laid = scroll.offsetWidth - scroll.clientWidth;
+      // WHAT THE BOX'S STYLE SAYS OF ITS BORDERS, half a layout unit a side
+      // under what they are laid out at, for the box alone.
+      const real = window.getComputedStyle;
+      const SIDES = ["border-inline-start-width", "border-inline-end-width"];
+      window.getComputedStyle = (element, pseudo) => {
+        const computed = real.call(window, element, pseudo);
+        if (element !== scroll) return computed;
+        return new Proxy(computed, {
+          get(target, key) {
+            if (key === "getPropertyValue") {
+              return (name) => (SIDES.includes(name) ? `${said}px` : target.getPropertyValue(name));
+            }
+            const value = Reflect.get(target, key, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+      };
+      const told = SIDES.map((name) => getComputedStyle(scroll).getPropertyValue(name));
+      try {
+        await width(1280);
+        const at = least();
+        const steps = [];
+        // The frame's width is the box's, its borders in it.
+        for (const [from, over, wanted] of [
+          [320, -unit, "stack"],
+          [1280, -unit, "stack"],
+          [320, 0, "table"],
+          [1280, 0, "table"],
+        ]) {
+          await width(from);
+          await frames();
+          frame.style.setProperty("inline-size", `${at + laid + over}px`);
+          const seen = [];
+          for (let index = 0; index < 30; index += 1) {
+            await new Promise((done) => requestAnimationFrame(done));
+            seen.push(table.getAttribute("data-nd-fit"));
+          }
+          steps.push({ from, over, wanted, seen, wide: scroll.scrollWidth > scroll.clientWidth + 1 });
+        }
+        return { bar, laid, told, least: at, steps };
+      } finally {
+        window.getComputedStyle = real;
+        if (style === null) scroll.removeAttribute("style");
+        else scroll.setAttribute("style", style);
+        await width(1280);
+      }
+    },
+    [UNIT, SAID],
+  );
+  const { bar, laid, told, steps } = out;
+  const how = `a border of a pixel a side said as ${told.join(" and ")}, a least of ${out.least}`;
+  expect(bar, `${how}: the browser drew its scrollbars, so this asks nothing`).toBe(0);
+  expect(laid, `${how}: the borders are not laid out at a pixel each, so this asks nothing`).toBe(2);
+  expect(told, `${how}: the box's style says its borders as laid out, so this asks nothing`).toEqual([`${SAID}px`, `${SAID}px`]);
+  for (const { from, over, wanted, seen, wide } of steps) {
+    const where = `${how}, from ${from} to ${over} over its least in its room`;
+    const turns = seen.filter((fit, index) => index > 0 && fit !== seen[index - 1]).length;
+    expect(turns, `${where}: it turned more than once, ${seen.join(" ")}`).toBeLessThanOrEqual(1);
+    expect(new Set(seen.slice(10)).size, `${where}: it did not settle, ${seen.join(" ")}`).toBe(1);
+    expect(seen.at(-1), where).toBe(wanted);
+    expect(wide, `${where}: it scrolls sideways`).toBe(false);
+  }
+  expect(await page.evaluate(() => window.ndFit.errors), "what the window heard").toEqual([]);
 });
 
 test("a Disclosure in a cell that opens or closes is measured again, and a change it does not hear is made while it is released", async ({

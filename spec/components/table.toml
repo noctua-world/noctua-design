@@ -321,7 +321,11 @@ attribute = "data-nd-fit"
 # scrollbar is read once at each zoom and is none under overlay or hidden
 # scrollbars, so there is no band there. The box is the box less any padding
 # and borders a page gives it, which its room leaves out as well: held to the
-# box with them in it, a stacked table turned on every frame.
+# box with them in it, a stacked table turned on every frame. Where there is
+# no band a stacked table is held to its room, as a table is: WebKitGTK
+# 2.52.4 lays a fractional border or padding out up to a layout unit wider
+# than its style says, and held to the box less what its style says, a
+# stacked table a layout unit short of its least turned on every frame there.
 #
 # WHAT IT CANNOT SEE IS THE ENGINE'S. At a few box widths off the device-pixel
 # grid WebKitGTK 2.52.4 draws a table judged to fit, as one under `auto` at the

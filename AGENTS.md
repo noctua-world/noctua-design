@@ -2163,9 +2163,17 @@ past a fixed band**: it stays a table while its room, the box less a scrollbar i
 least, and once stacked it is a table again only when its box, its own scrollbar in it and any
 padding and borders a page gives it out of it, holds its least and two scrollbars more: the room
 leaves them out, and held to the box with them in it a stacked table was a table, stacked in its
-room and a table again on every frame (60 turns in 60 in Chromium 150, at a pixel of border or 8
-pixels of padding past its least with no scrollbar taking room), so they are read off the box's
-style where it is heard. Where scrollbars take room a table drawn in place of its stack may
+room and a table again on every frame (in Chromium 150 at a pixel of border and 16 of padding a
+side with its scrollbars drawn), so they are read off the box's style where it is heard. **Where no
+scrollbar takes room, a stacked table is held to its room**, as a table is, since there is no band
+there to take what the box's style says from what it lays out: WebKitGTK 2.52.4 lays a fractional
+border or padding out up to a layout unit wider than its style says (a 1px border at a zoom of 1.25
+says 0.8px a side and is laid out at 0.8047), and held to the box less what its style says, a
+stacked table in a box that close over its least in its room was a table, stacked in its room and a
+table again on every frame, with overlay scrolling on: at a zoom of 0.75 under a border of 1px or
+2px, at 1.25 under one of 1px or 0.3px of padding, and at 1.75 under one of 3px.
+`table-fit.spec.js` asks it in Chromium 150, which lays a border out no wider than its style says,
+with the box's style told to say each border half a layout unit under it. Where scrollbars take room a table drawn in place of its stack may
 make its box scroll down (under a `height`) or the scroller around it (a page or a panel that
 scrolls only while it is a table), and judged on the room alone such a table was a table, was
 stacked in what its scrollbar left, and was a table again once the stack gave the room back, on
