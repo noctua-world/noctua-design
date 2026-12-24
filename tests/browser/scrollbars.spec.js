@@ -1585,7 +1585,10 @@ test("a box that stops being a block across after its bars are drawn has the eng
   // that the box turned. A box whose lines turn to run down changes no size an
   // observer is told, in its own writing mode, and lets them go as it next
   // scrolls. A box hidden by `display: none` and shown again keeps its bars
-  // and still shows them as it scrolls.
+  // and still shows them as it scrolls; and hidden, it stands nowhere, so
+  // nothing is read of where its bars stand: a padded box read so had its
+  // bars moved by its padding, and stood that far past its edge for the
+  // frame it was shown again in.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     const turn = (style, child = {}, scroll = false) =>
@@ -1652,16 +1655,26 @@ test("a box that stops being a block across after its bars are drawn has the eng
     expect(editable, "made editable, its bars are still there").toBe(0);
 
     // HIDDEN AND SHOWN AGAIN, the bars stay and still follow the box.
-    await overlay(page);
-    await page.evaluate(async () => {
+    await overlay(page, { padded: true });
+    const hidden = await page.evaluate(async () => {
       const box = document.querySelector("#sb-overlay");
+      const bars = box.querySelector(".nd-scrollbars");
       const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       box.style.display = "none";
+      // The frame its hiding asks for is the one after the frame that hides it.
       await frames();
+      await frames();
+      const moved = bars.style.translate;
       box.style.display = "";
+      // Where the bar down the box stands as the box is shown, before a frame.
+      const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]').getBoundingClientRect();
+      const edge = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth - track.right;
       await frames();
       box.scrollBy({ top: 40 });
+      return { moved, edge };
     });
+    expect(hidden.moved, "hidden, its bars were moved by where it stood").toBe("");
+    expect(hidden.edge, "shown again, the bar down it stood off its edge").toBeCloseTo(0, 1);
     await frames(page);
     const shown = await overlayFacts(page);
     expect(shown.first, "hidden and shown again, its bars are gone").toBe("nd-scrollbars");

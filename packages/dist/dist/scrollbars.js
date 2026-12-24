@@ -373,9 +373,11 @@ function enhance(area) {
 
   for (const one of [y, x]) {
     const vertical = one.axis === "y";
+    // A TRACK THAT IS NOT SHOWN TAKES NO POINTER (`scrollbars.css`), so a
+    // press reaches one only once a frame has read the box and shown it.
     one.track.addEventListener("pointerdown", (event) => {
       const read = state.read;
-      if (event.button !== 0 || !one.shown || !read) return;
+      if (event.button !== 0) return;
       event.preventDefault();
       if (event.target === one.thumb) {
         // THE THUMB FOLLOWS THE POINTER: as far along the box as the pointer
@@ -419,7 +421,7 @@ function enhance(area) {
       if (!drag || drag.id !== event.pointerId) return;
       state.drag = null;
       one.track.removeAttribute("data-nd-dragging");
-      if (one.track.hasPointerCapture(event.pointerId)) one.track.releasePointerCapture(event.pointerId);
+      // The engine lets the capture go after a pointer's last event.
       ask();
     };
     one.track.addEventListener("pointerup", drop, { signal });
