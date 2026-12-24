@@ -3041,6 +3041,54 @@ test("in columns a list with an option filtered out, its box scrolled above the 
   }
 });
 
+test("in columns a list the page scrolls, on a root with a margin and a border of its own, is drawn in the columns its room holds", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE ROOT'S OWN MARGIN AND BORDER ARE NOT ROOM. What the root says is
+  // inside it is the window's width less its scrollbar, whatever margin or
+  // border a page gives the root itself: counted as room, they kept the room
+  // the scrollbar gives back from reaching the list by twice their width, and
+  // the menu stayed in one column beside the page's scrollbar where two fit
+  // with none, as the walk the page scrolls asks.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, PAGE_SCROLLED);
+      // A pixel of each on either side, within the half scrollbar the walk's
+      // window leaves past two columns.
+      const sides = await page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.marginInline = "1px";
+        root.style.borderInline = "1px solid transparent";
+        const style = getComputedStyle(root);
+        return [style.marginLeft, style.marginRight, style.borderLeftWidth, style.borderRightWidth];
+      });
+      expect(sides, "the root has no margin or border of its own, so this asks nothing").toEqual(["1px", "1px", "1px", "1px"]);
+      const { bar, out, errors } = await walkPage(page, "facts");
+      expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(4);
+      for (const one of out) {
+        const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
+        expect(one.measured, `${one.name}: read again and again once nothing changes`).toBe(0);
+        if (one.name === "a narrower window") {
+          expect({ columns: seen.columns, scrolls: seen.scrolls }, `${one.name}: one column, and it scrolls`).toEqual({ columns: 1, scrolls: true });
+        } else {
+          expect(seen, `${one.name}: two columns, no scrollbar and nothing to scroll`).toEqual({ columns: 2, bar: 0, scrolls: false });
+        }
+      }
+      expect([...thrown, ...errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and under bars a box asks for over it", async ({
   playwright,
   browserName,

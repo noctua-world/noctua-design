@@ -510,6 +510,17 @@ function freeOfBar(state, style) {
  * page's are the root's. A box that centres itself with `auto` margins at a
  * width of its own is laid out across the whole of what holds it, since an
  * engine says what those margins come to, and is freed and put back that way.
+ *
+ * THE ROOT'S OWN MARGIN AND BORDER ARE NOT ROOM. The room the root says is
+ * inside it is the window's, less the page's scrollbar, whatever margin or
+ * border a page gives the root itself, so those are taken out of it: left
+ * in, as they were where the page scrolls the list, a root with a pixel of
+ * each on either side was read as a room four pixels from reaching the list,
+ * and the menu stayed in one column beside the page's scrollbar where two fit
+ * with none. That is so of a page in standards mode, which `<!doctype html>`
+ * asks for. In quirks mode the root says its own room, so there a root with a
+ * margin or a border reads as a room that does not reach the list, and the
+ * list is left alone.
  */
 function reaches(root_, scroller) {
   const top = scroller === document.scrollingElement ? document.documentElement : scroller;
@@ -523,7 +534,7 @@ function reaches(root_, scroller) {
     taken += sides(style, "margin") + (box === root_ ? laidOut(style) : sides(style, "border") + sides(style, "padding"));
   }
   const style = getComputedStyle(top);
-  const outside = top === scroller ? 0 : sides(style, "margin") + sides(style, "border");
+  const outside = top === document.documentElement ? sides(style, "margin") + sides(style, "border") : 0;
   return Math.abs(top.clientWidth - outside - sides(style, "padding") - taken) < 1;
 }
 

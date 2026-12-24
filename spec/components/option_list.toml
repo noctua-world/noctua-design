@@ -97,7 +97,9 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # `max-inline-size` or in a fixed box over a page that scrolls is read as 0.4.3
 # read it; one the room reaches short of a column, a cap the scrollbar's width
 # reaches or a box centred at a width of its own, is laid out in them for one
-# layout at each read and put back, its reader where they were. A box whose
+# layout at each read and put back, its reader where they were. A page in
+# quirks mode whose root has a margin or a border keeps the list beside the
+# page's scrollbar too, since the root says its own room there. A box whose
 # `overflow` alone changes and a page whose height alone changes are not
 # heard: the list is drawn in the columns its room holds at its next read. And
 # the room a scrollbar takes is read in the whole pixels a box says the room
