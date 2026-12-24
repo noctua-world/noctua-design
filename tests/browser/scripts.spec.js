@@ -393,7 +393,8 @@ test("a Latin page loads no non-Latin face", async ({ page }) => {
   // faces: a default face tried after them fetched all three for it, and one
   // whose range did not declare the marks fetched the extended Latin face
   // while it loaded, as the serif and display faces still are here
-  // (`spec/fonts.toml`).
+  // (`spec/fonts.toml`). A mark the default face composes into none of its
+  // letters still fetches all three, which a test below holds.
   await page.evaluate((roles) => {
     const host = document.createElement("div");
     for (const [, family, style, weight] of roles) {
@@ -516,19 +517,27 @@ const LATE = 2000;
 const LATIN = `The quick brown fox jumps over the lazy dog 0123456789 — “quotes” … Ação Größe Øre ${"Café naïve ação".normalize("NFD")}`;
 
 /**
- * The page `ANY` is, its head as the site serves it and a line of Latin in
- * every role and style for its body, with `sheet` in place of `fonts.css`
- * where one is given, and every face missing or every default face late. What
- * each line is drawn in, as Chrome names it, its box, and every face fetched.
+ * Latin whose marks the default faces compose into none of their letters: a
+ * word struck through and one underlined, a mark after each letter, and four
+ * letters no alphabet has whole.
  */
-async function drawnAs(browser, sheet, fate) {
+const UNCOMPOSED = "s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336 u\u0332n\u0332d\u0332e\u0332r\u0332 x\u0303 n\u0308 q\u0301 v\u0300";
+
+/**
+ * The page `ANY` is, its head as the site serves it and a line of `text` in
+ * every role and style for its body, with `sheet` in place of `fonts.css`
+ * where one is given, and every face missing, every default face late, or
+ * every face served. What each line is drawn in, as Chrome names it, its box,
+ * and every face fetched once the fetching has stopped.
+ */
+async function drawnAs(browser, sheet, fate, text = LATIN) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const served = readFileSync(new URL(`../../docs-site/dist/en/${ANY}index.html`, import.meta.url), "utf8");
   const head = served.slice(0, served.indexOf("</head>") + "</head>".length);
   const lines = ROLES.map(
     ([, family, style, weight], at) =>
-      `<p><span id="nd-latin-${at}" style="font-family: ${family}; font-style: ${style}; font-weight: ${weight}; white-space: pre">${LATIN}</span></p>`, // allow-literal: the family is the role's own variable, `ROLES`
+      `<p><span id="nd-latin-${at}" style="font-family: ${family}; font-style: ${style}; font-weight: ${weight}; white-space: pre">${text}</span></p>`, // allow-literal: the family is the role's own variable, `ROLES`
   ).join("\n");
   await page.route(
     (address) => address.pathname === url(ANY),
@@ -545,12 +554,18 @@ async function drawnAs(browser, sheet, fate) {
     const name = new URL(route.request().url()).pathname.split("/").pop();
     fetched.add(name);
     if (fate === "missing") return route.fulfill({ status: 404, body: "" });
-    if (DEFAULT_FACE.test(name)) await new Promise((resolve) => setTimeout(resolve, LATE));
+    if (fate === "late" && DEFAULT_FACE.test(name)) await new Promise((resolve) => setTimeout(resolve, LATE));
     return route.fallback();
   });
   await page.goto(url(ANY));
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // A face drawn nothing with asks for the next one as it is laid out again,
+  // so the fetching has stopped once a settled layout asks for no more.
+  for (let seen = -1, tries = 0; seen !== fetched.size; tries += 1) {
+    if (tries === 20) throw new Error("the page kept fetching faces");
+    seen = fetched.size;
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
   const cdp = await context.newCDPSession(page);
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
@@ -606,3 +621,30 @@ for (const [fate, said] of [
     expect(then.fetched.filter((name) => !now.fetched.includes(name)), "0.4.3's sheet fetched more").toEqual([]);
   });
 }
+
+test("a Latin line with a mark its default face composes into none of its letters is drawn as 0.4.3's sheet drew it, with its role's alphabets fetched", async ({
+  browser,
+}) => {
+  // THE COST OF THE ALPHABETS' MARKS. Each holds the combining marks in its
+  // range, so a stressed Cyrillic vowel and a Vietnamese letter typed
+  // decomposed are drawn in ours, and Chromium, which draws a mark with the
+  // face of its letter and shapes inside each face's range, looks for such a
+  // mark in every face whose range holds it: the role's extended Latin,
+  // Cyrillic and Greek faces for each style the line is drawn in, all of
+  // them with every role and style on the page, none of which draws it. What
+  // the line looks like is 0.4.3's (`spec/fonts.toml`, under `latin`).
+  test.setTimeout(90_000);
+  await drawnAs(browser, null, "served", UNCOMPOSED);
+  const then = await drawnAs(browser, FONTS_043, "served", UNCOMPOSED);
+  const now = await drawnAs(browser, null, "served", UNCOMPOSED);
+  expect(now.drawn, "the faces each line is drawn in, and its box").toEqual(then.drawn);
+  const alphabets = readFileSync(new URL("../../dist/fonts.css", import.meta.url), "utf8").match(
+    /[A-Za-z]+(-[A-Za-z]+)*-(Greek|Cyrillic|LatinExt)\.woff2/g,
+  );
+  expect(alphabets.length, "the sheet declares the alphabets of nine default faces").toBe(27);
+  expect(
+    now.fetched.filter((name) => !then.fetched.includes(name)),
+    "fetched beyond 0.4.3's sheet",
+  ).toEqual([...new Set(alphabets)].sort());
+  expect(then.fetched.filter((name) => !now.fetched.includes(name)), "0.4.3's sheet fetched more").toEqual([]);
+});

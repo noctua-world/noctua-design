@@ -244,11 +244,13 @@ off that letter (a Vietnamese tone typed after its vowel inside the
 circumflex). In the range, the default face, whose family every stack names
 before the family of the three below, holds the marks while it loads, so
 Chromium fetches none of the three for a Latin letter typed decomposed that composes into one it holds, Café
-as C, a, f, e and U+0301. A Vietnamese vowel typed decomposed with a tone over
-its circumflex or breve, ế as e, U+0302 and U+0301, still fetches all three in
-Chromium, which draws it in a face of the machine's, as 0.4.3 did. A mark the
-file lacks is drawn from the next face in both engines; `spec/fonts.toml` says
-it in full.
+as C, a, f, e and U+0301. A mark the default face composes into none of its
+letters still fetches all three of its style in Chromium, which draws it in a
+face of the machine's, as 0.4.3 did: a word struck through or underlined with
+U+0336 or U+0332, x̃ or n̈, or a Vietnamese vowel typed decomposed with a tone
+over its circumflex or breve, ế as e, U+0302 and U+0301. A mark the file lacks
+is drawn from the next face in both engines; `spec/fonts.toml` says it in
+full.
 
 ---
 
@@ -308,7 +310,9 @@ line with a mark typed after its letter fetches them, and is drawn with none.
 
 None is preloaded and every one is `swap`, as for the script faces below: a
 Latin page fetches none of them, and a page fetches only the alphabet and style
-it draws. No range meets `latin` but in the combining marks, which all four
+it draws, but for a Latin line with a mark the default face composes into none
+of its letters, which fetches all three of its role and style, above. On a page
+that draws one in every role and style, that is all 27, 2,586,024 bytes. No range meets `latin` but in the combining marks, which all four
 share. The numero sign, `U+2116` (№), is in the Cyrillic range: Russian and
 Ukrainian number with it, and `latin` does not carry it, so a Latin page that
 draws one fetches the Cyrillic face of its style.

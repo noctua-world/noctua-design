@@ -60,6 +60,14 @@
 //! loaded, each of 134 Vietnamese letters typed decomposed: 32, those and
 //! their capitals, in the machine's face, where 0.4.3 drew 94 there. Typed
 //! composed, as a Vietnamese keyboard types them, all 134 are drawn in ours.
+//!
+//! The same holds for every mark the default face composes into none of its
+//! letters, Vietnamese or not: a word struck through or underlined with
+//! U+0336 or U+0332, x̃, n̈, q́. Chromium draws it as 0.4.3 did, the mark in a
+//! face of the machine's, and a Latin line holding one fetches the role's
+//! extended Latin, Cyrillic and Greek faces of the line's style, none of which
+//! draws it: on a page with every role and style, all 27 of them, 2.6 MB
+//! (`tests/browser/scripts.spec.js`).
 
 use std::fmt::Write as _;
 
