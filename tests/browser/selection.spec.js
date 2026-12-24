@@ -1199,66 +1199,153 @@ for (const [where, sheet, first, wins] of [
   });
 }
 
-test("a page's own selection on a box reaches everything the box holds, as in 0.4.3", async ({ page }) => {
-  // CHROMIUM CARRIES A BOX'S SELECTION TO WHAT IT HOLDS. A box's `::selection`
-  // is inherited by every element inside it that no rule of its own matches,
-  // so a page of 0.4.3 that wrote its selection once, on a box, had it drawn
-  // over the box's own words and over every paragraph and bold word it held.
-  // A rule of this system's that matched every element was one of their own:
-  // inside the box they were drawn in the system's wash, and only the box's
-  // own words in the page's colours. So in an engine that carries a selection
-  // down, the system writes its wash where a page's colours change and tells
-  // every other element to take its parent's, and the page's box keeps
-  // reaching what it holds.
-  await page.goto(url(PAGE.button));
-  await showParts(page);
-  const boxes = await page.evaluate(() => {
-    const own = document.createElement("style");
-    own.textContent =
-      ".nd-probe-own::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-fg); }";
-    document.head.append(own);
-    const board = document.createElement("div");
-    board.className = "nd-probe-board";
-    board.style.setProperty("padding", "var(--noctua-space-8)");
-    const mark = document.createElement("i");
-    mark.style.setProperty("display", "inline-block");
-    mark.style.setProperty("inline-size", "var(--noctua-space-8)");
-    mark.style.setProperty("block-size", "var(--noctua-space-8)");
-    mark.style.setProperty("background-color", "var(--nc-color-danger)");
-    const box = document.createElement("div");
-    box.className = "nd-probe-own";
-    box.style.setProperty("font-size", "var(--noctua-size-h3)");
-    box.append("Words the box holds itself, written straight in it.");
-    const paragraph = document.createElement("p");
-    paragraph.className = "nd-paragraph";
-    paragraph.append("Words of a paragraph inside the box, ");
-    const bold = document.createElement("b");
-    bold.textContent = "and bold words in it";
-    paragraph.append(bold, ".");
-    box.append(paragraph);
-    board.append(mark, box);
-    document.body.replaceChildren(board);
-    const run = (node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const widest = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
-      return [widest.left + 1, widest.top + 1, widest.right - 1, widest.bottom - 1];
-    };
-    const swatch = mark.getBoundingClientRect();
-    return [run(box.firstChild), run(paragraph.firstChild), run(bold), [swatch.left + 2, swatch.top + 2, swatch.right - 2, swatch.bottom - 2]];
-  });
-  await page.evaluate(() => document.fonts.ready);
-  const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
-  await select(page, page.locator(".nd-probe-own"));
-  const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
-  const danger = rest[3].ground;
-  for (const [at, name] of ["the box's own words", "the words of a paragraph it holds", "the bold words in that paragraph"].entries()) {
-    const expected = laid(danger, rest[at].ground, 0.4).map(Math.round);
-    expect(apart(chosen[at].ground, expected), `${name} are selected in ${chosen[at].ground}, not the page's ${expected}`).toBeLessThanOrEqual(
-      ROUNDING,
+/**
+ * A page's own selection, a translucent danger, written on a box alone, or on
+ * the box and on what it holds, which is the rule the READMEs give a page.
+ */
+const ON_A_BOX = "background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-fg);";
+
+for (const [rule, holds] of [
+  [".nd-probe-own::selection", false],
+  [".nd-probe-own::selection, .nd-probe-own ::selection", true],
+]) {
+  const name = holds
+    ? "a page's own selection on a box and on what it holds reaches every part the box holds, a solid fill's words too"
+    : "a page's own selection on a box reaches everything the box holds, as in 0.4.3, but for a solid fill and a note, which draw their own";
+  test(name, async ({ page }) => {
+    // CHROMIUM CARRIES A BOX'S SELECTION TO WHAT IT HOLDS. A box's
+    // `::selection` is inherited by every element inside it that no rule of
+    // its own matches, so a page of 0.4.3 that wrote its selection once, on a
+    // box, had it drawn over the box's own words and over every paragraph and
+    // bold word it held. A rule of this system's that matched every element
+    // was one of their own: inside the box they were drawn in the system's
+    // wash, and only the box's own words in the page's colours. So in an
+    // engine that carries a selection down, the system writes its wash where
+    // a page's colours change and tells every other element to take its
+    // parent's, and the page's box keeps reaching what it holds.
+    //
+    // BUT FOR WHAT DRAWS ITS OWN. The words of a solid fill are drawn in the
+    // fill's own ink, and a rule that matches the fill beats what it would
+    // inherit, so there the page's box is not carried down: the fill keeps the
+    // system's selection, and so does a note, a box of the page's the system
+    // gives the wash again. A page of 0.4.3 had its own drawn there too, and
+    // has it again by naming what the box holds, `.x ::selection`, as the
+    // READMEs say; outside a layer it beats every rule of the system's.
+    await page.goto(url(PAGE.button));
+    await showParts(page);
+    const tag = await borrowed(page, PAGE.tag, '.nd-tag[data-nd-variant="solid"][data-nd-tone="accent"]:not(:has(.nd-tag-ai, .nd-tag-remove))');
+    const boxes = await page.evaluate(
+      ([selector, markup]) => {
+        const own = document.createElement("style");
+        own.textContent = selector;
+        document.head.append(own);
+        const board = document.createElement("div");
+        board.className = "nd-probe-board";
+        board.style.setProperty("padding", "var(--noctua-space-8)");
+        const marks = [];
+        for (const colour of ["danger", "fg", "accent"]) {
+          const mark = document.createElement("i");
+          mark.style.setProperty("display", "inline-block");
+          mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+          mark.style.setProperty("block-size", "var(--noctua-space-8)");
+          mark.style.setProperty("background-color", `var(--nc-color-${colour})`);
+          marks.push(mark);
+        }
+        const box = document.createElement("div");
+        box.className = "nd-probe-own";
+        box.style.setProperty("font-size", "var(--noctua-size-h3)");
+        box.append("Words the box holds itself, written straight in it.");
+        const paragraph = document.createElement("p");
+        paragraph.className = "nd-paragraph";
+        paragraph.append("Words of a paragraph inside the box, ");
+        const bold = document.createElement("b");
+        bold.textContent = "and bold words in it";
+        paragraph.append(bold, ".");
+        const button = document
+          .querySelector('main .nd-button[data-nd-variant="solid"][data-nd-tone="accent"]:not(:has(.nd-ai-slot))')
+          .cloneNode(true);
+        const parts = document.createElement("p");
+        parts.append(button, " ");
+        parts.insertAdjacentHTML("beforeend", markup);
+        // A note of the page's, an Info's, standing in the flow.
+        const note = document.createElement("span");
+        note.className = "nd-note nd-info-note";
+        note.style.setProperty("position", "static");
+        const body = document.createElement("span");
+        body.className = "nd-note-body";
+        body.textContent = "Words of a note inside the box.";
+        note.append(body);
+        box.append(paragraph, parts, note);
+        board.append(...marks, box);
+        document.body.replaceChildren(board);
+        const run = (node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const widest = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
+          return [widest.left + 1, widest.top + 1, widest.right - 1, widest.bottom - 1];
+        };
+        const swatch = (mark) => {
+          const edge = mark.getBoundingClientRect();
+          return [edge.left + 2, edge.top + 2, edge.right - 2, edge.bottom - 2];
+        };
+        return [
+          run(box.firstChild),
+          run(paragraph.firstChild),
+          run(bold),
+          run(button.querySelector(".nd-button-label")),
+          run(parts.querySelector(".nd-tag-label")),
+          run(body),
+          ...marks.map(swatch),
+        ];
+      },
+      [`${rule} { ${ON_A_BOX} }`, tag],
     );
-  }
-});
+    await page.evaluate(() => document.fonts.ready);
+    const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+    await select(page, page.locator(".nd-probe-own"));
+    const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+    const [danger, fg, accent] = [rest[6].ground, rest[7].ground, rest[8].ground];
+    const words = [
+      "the box's own words",
+      "the words of a paragraph it holds",
+      "the bold words in that paragraph",
+      ...(holds ? ["the solid button's words", "the solid tag's words", "the note's words"] : []),
+    ];
+    for (const [at, name] of words.entries()) {
+      const expected = laid(danger, rest[at].ground, 0.4).map(Math.round);
+      expect(apart(chosen[at].ground, expected), `${name} are selected in ${chosen[at].ground}, not the page's ${expected}`).toBeLessThanOrEqual(
+        ROUNDING,
+      );
+    }
+    for (const [at, name] of [
+      [3, "the solid button's words"],
+      [4, "the solid tag's words"],
+    ]) {
+      if (holds) {
+        // The page's rule names the page's ink, and on the fill that is its ink.
+        expect(apart(chosen[at].ink, fg), `${name} are ${chosen[at].ink}, not the page's ink ${fg}`).toBeLessThanOrEqual(2);
+      } else {
+        const expected = laid(fg, rest[at].ground, SHARE.rest).map(Math.round);
+        expect(
+          apart(chosen[at].ground, expected),
+          `${name} are selected in ${chosen[at].ground}, not the fill's own selection ${expected}`,
+        ).toBeLessThanOrEqual(ROUNDING);
+        expect(apart(chosen[at].ink, rest[at].ink), `${name} are ${chosen[at].ink}, not the fill's ink ${rest[at].ink}`).toBeLessThanOrEqual(2);
+      }
+    }
+    if (!holds) {
+      // The note's words are the page's words on the system's wash.
+      const expected = laid(accent, rest[5].ground, SHARE.rest).map(Math.round);
+      expect(
+        apart(chosen[5].ground, expected),
+        `the note's words are selected in ${chosen[5].ground}, not the system's wash ${expected}`,
+      ).toBeLessThanOrEqual(ROUNDING);
+      expect(apart(chosen[5].ink, fg), `the note's words are ${chosen[5].ink}, not the page's ink ${fg}`).toBeLessThanOrEqual(
+        2 * ROUNDING,
+      );
+    }
+  });
+}
 
 test("a page's own selection that names its background alone draws a link and muted words in the page's ink", async ({
   page,

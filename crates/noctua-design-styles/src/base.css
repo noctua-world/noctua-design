@@ -149,7 +149,13 @@
    `inherit`, which is what it would take with no rule at all and still a
    rule of this layer's: a page's selection in a layer named before the
    system's sheets loses to it there as everywhere, and one on a box, outside
-   a layer or in one named after them, reaches what the box holds. WebKit
+   a layer or in one named after them, reaches what the box holds, but for
+   what a rule of the system's matches itself: a scope, an AI slot, a note
+   and the words of a solid fill. A rule that matches an element beats what
+   it would inherit, so there the page's box is not carried down, where 0.4.3
+   carried it to the fill's words too; CSS cannot give a fill its own ink
+   and the page's box both, so the READMEs tell a page to name what its box
+   holds, `.x ::selection`, which beats every rule here. WebKit
    carries nothing down: an element is drawn in its own rule's colours or the
    platform's, the GTK theme's in WebKitGTK, and `inherit` there is the
    element's own ground, so there the wash is written on every element, and a

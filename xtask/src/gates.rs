@@ -3812,7 +3812,11 @@ mod tests {
     /// links drawn in the page's ink. And none told a page that a part it
     /// draws on a ground of its own has its selected words in the page's ink
     /// on the wash over that ground, which read 1.6:1 on a dark block of a
-    /// light page, until it names a selection of its own there.
+    /// light page, until it names a selection of its own there. Nor that a
+    /// page's selection on a box, which reached every part the box held in
+    /// 0.4.3, stops in Chromium 135 and later at a solid fill, whose rule
+    /// matches the fill and beats what it would inherit, until the page names
+    /// what the box holds, `.x ::selection`, as well.
     #[test]
     fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
         const OPENS: &str = "**A selection is drawn in the palette**";
@@ -3832,7 +3836,9 @@ mod tests {
             "Chromium before 135",
             "names its background alone",
             "in the page's ink",
-            "Three things a page written for 0.4.3 may see change",
+            "Four things a page written for 0.4.3 may see change",
+            "no longer reaches a solid fill",
+            "name `.x ::selection` as well as `.x::selection`",
             "a ground of its own",
             "`.part::selection` and `.part ::selection`",
         ] {

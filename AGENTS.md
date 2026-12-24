@@ -753,7 +753,15 @@ selection where no rule of the element's gives a colour, so a page's rule on a b
 everything in it under 0.4.3, and a wash on every element was each element's own, which took the
 box's paragraphs and bold words from the page's colours. There the wash is on the root, every scope
 and what a fill's rule leaves out, and every other element is told `inherit`, a rule of the layer
-that takes what no rule would, so a page's selection in a layer named first still loses. WebKit
+that takes what no rule would, so a page's selection in a layer named first still loses. **A page's
+box still stops at what a rule here matches itself**, a scope, an AI slot, a note and the words of
+a solid fill: a rule that matches an element beats what it would inherit, so a page's
+`.x::selection` that reached a solid `Button`'s and `Tag`'s words under 0.4.3 leaves them in the
+fill's own selection (measured in Chromium 150: the page's red on the box's words, the fill's own on
+the button, the tag, a badge's mark, an AI slot and a note). No rule can give a fill its own ink
+and yield to a page's box, so the READMEs name it as the first of four things a page written for
+0.4.3 may see change, with the cure, `.x ::selection` beside `.x::selection`, which outside a layer
+beats every rule here. WebKit
 carries nothing down and draws an element no rule matches in the platform's colours, so there every
 element has the wash. Which engine carries it down is asked of `:host-context()`, which only
 Chromium has, together with `::scroll-marker`, which Chromium parses from 135: Chromium from 83 to
@@ -763,7 +771,8 @@ ground, which it draws as no selection at all (`base.css` says why, and what Chr
 `::selection` rule of its own. `tests/browser/selection.spec.js` holds the wash, its ink and how far
 it stands in every palette, mode and surface; every fill site in every palette, every tone and the
 neutral tone in every palette, at rest and under `more`; the cascade on either side of the layer; a
-page's rule on a box reaching what it holds; forced colours; and 0.4.3's pixels until something is
+page's rule on a box reaching what it holds but a solid fill and a note, and reaching them too once
+it names what the box holds; forced colours; and 0.4.3's pixels until something is
 selected. **The suite runs Chromium alone, so WebKitGTK is measured by hand**, off the X window,
 since a WebKit snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and
 HighContrastInverse, at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium. A
