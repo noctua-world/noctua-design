@@ -389,6 +389,78 @@ async function sweepWords(page, share) {
   expect(out.slice(0, 12), `${out.length} of ${cells.length}`).toEqual([]);
 }
 
+test("a subtree that names its palette alone draws a selection in that palette's wash", async ({ page }) => {
+  // THE ROUTE THE COLOUR SYSTEM DOCUMENTS FOR A SUBTREE: `data-palette` and
+  // nothing else on it, where every scope the board above builds names
+  // `data-noctua-scope` and its mode as well. Its accent is its own, and so
+  // is the wash on its words: the root's would be another hue.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url(PAGE.intro));
+  await linkPalettes(page);
+  const { cells, palette } = await page.evaluate((palettes) => {
+    const root = document.documentElement.dataset.palette;
+    const palette = ["rose-vivid", "jade-vivid"].find((name) => name !== root && palettes.includes(name));
+    const board = document.createElement("div");
+    board.className = "nd-probe-board";
+    const blocks = [
+      ["the page", null],
+      [`a subtree in ${palette}`, palette],
+    ];
+    for (const [, name] of blocks) {
+      const block = document.createElement("div");
+      if (name) block.setAttribute("data-palette", name);
+      for (const surface of ["surface", "accent", "fg"]) {
+        const row = document.createElement("p");
+        row.style.setProperty("margin", "0");
+        row.style.setProperty("padding", "var(--noctua-space-1) var(--noctua-space-2)");
+        row.style.setProperty("color", "var(--nc-color-fg)");
+        row.style.setProperty("background-color", `var(--nc-color-${surface})`);
+        row.style.setProperty("min-block-size", "var(--noctua-space-4)");
+        row.setAttribute("data-surface", surface);
+        row.textContent = surface === "surface" ? "Selected" : "";
+        block.append(row);
+      }
+      board.append(block);
+    }
+    document.body.replaceChildren(board);
+    const cells = [...board.children].map((block, at) => {
+      const swatch = (name) => {
+        const box = block.querySelector(`[data-surface="${name}"]`).getBoundingClientRect();
+        return [box.left + 2, box.top + 2, box.right - 2, box.bottom - 2];
+      };
+      const range = document.createRange();
+      range.selectNodeContents(block.querySelector('[data-surface="surface"]'));
+      const [run] = range.getClientRects();
+      return {
+        name: blocks[at][0],
+        run: [run.left + 1, run.top + 1, run.right - 1, run.bottom - 1],
+        accent: swatch("accent"),
+        fg: swatch("fg"),
+      };
+    });
+    return { cells, palette };
+  }, PALETTES);
+  expect(palette, "no palette to set a subtree in").toBeTruthy();
+  await page.evaluate(() => document.fonts.ready);
+  const mode = await page.evaluate(() => document.documentElement.dataset.theme);
+  const boxes = cells.flatMap((cell) => [cell.run, cell.accent, cell.fg]);
+  const rest = await decoded(page, await page.screenshot(), boxes, 1);
+  await select(page, page.locator(".nd-probe-board"));
+  const chosen = await decoded(page, await page.screenshot(), boxes, 1);
+  const seen = cells.map((cell, at) => ({
+    rest: rest[at * 3],
+    chosen: chosen[at * 3],
+    accent: rest[at * 3 + 1].ground,
+    fg: rest[at * 3 + 2].ground,
+  }));
+  // The two accents are far apart, so the page's wash on the subtree's words
+  // is not the subtree's.
+  expect(apart(seen[0].accent, seen[1].accent), `${palette}'s accent and the page's`).toBeGreaterThan(40);
+  for (const [at, cell] of cells.entries()) {
+    expect(judgeWords(cell.name, seen[at], SHARE.rest, mode)).toEqual([]);
+  }
+});
+
 // --- A solid fill -------------------------------------------------------------
 
 /**
