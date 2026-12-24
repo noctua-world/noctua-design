@@ -493,10 +493,10 @@ test("a first visit is drawn in the site's own faces", async ({ page, context })
 // laid it out 34, measured by hand in WebKitGTK 2.52.4.
 //
 // WHAT IS HELD IS WHERE THE MACHINE HAS A FACE OF THE FAMILY'S NAME: with
-// none, the stack's next face draws both sheets' lines alike, and the next
-// family is the default family's other alphabets, which a line with a mark
-// typed after its letter fetches as it looks for the mark, and draws nothing
-// with. So a face fetched that 0.4.3's sheet did not fetch is one of those,
+// none, the stack's next face draws both sheets' lines alike, and the first
+// family whose range holds a mark is the default family's other alphabets,
+// which a line with a mark typed after its letter fetches as it looks for the
+// mark, and draws nothing with. So a face fetched that 0.4.3's sheet did not fetch is one of those,
 // of a family the machine has no face of; with the faces declared as more of
 // the default family, it was one of a family 0.4.3 drew in the machine's.
 
