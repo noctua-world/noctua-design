@@ -255,6 +255,32 @@ test("a control whose title is emptied under the ask is given no hint of an elem
   expect(seen, "the hint the platform draws on the control").toEqual({ title: "", applies: "" });
 });
 
+test("a control renamed by its title first and its name after has its title emptied once the name catches up", async ({ page }) => {
+  // THE NAME IS HEARD AS WELL AS THE TITLE. A framework that writes `title`
+  // before `aria-label`, or a script that sets the hint and then the name,
+  // writes a title that is not yet the name: kept, as it says something
+  // else. Once the name is written it repeats it, and is emptied.
+  await served(page, "button/");
+  await enhance(page, true);
+  const seen = await page.evaluate(async () => {
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", "Open");
+    button.setAttribute("title", "Open");
+    document.querySelector("main").append(button);
+    await tick();
+    const first = button.getAttribute("title");
+    button.setAttribute("title", "Close");
+    await tick();
+    const between = button.getAttribute("title");
+    button.setAttribute("aria-label", "Close");
+    await tick();
+    return { first, between, after: button.getAttribute("title"), label: button.getAttribute("aria-label") };
+  });
+  expect(seen).toEqual({ first: "", between: "Close", after: "", label: "Close" });
+});
+
 /** The controls a screen reader is asked about, one of each kind the ask takes a title off. */
 const READ = [
   ["button/", '.nd-example-stage button.nd-button[data-nd-hide-label="true"]'],
