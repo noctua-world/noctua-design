@@ -3860,10 +3860,14 @@ mod tests {
     }
 
     /// The READMEs of the faces a Latin page draws tell a page written for
-    /// 0.4.3 what a mark typed after its letter now fetches: the role's
-    /// alphabet faces of the line's style, which 0.4.3 never asked for, and
-    /// nothing drawn with them. They said only that a face is fetched where a
-    /// page draws a character in its range.
+    /// 0.4.3 what a mark typed after its letter now fetches: in Chromium the
+    /// role's alphabet faces of the line's style, where the default face
+    /// composes the mark into none of its letters, and in `WebKitGTK` the role's
+    /// extended Latin face for any letter typed decomposed; neither drawn
+    /// with, and neither asked for by 0.4.3. They said only that a face is
+    /// fetched where a page draws a character in its range, and then only
+    /// Chromium's case, where `WebKitGTK` 2.52.4 fetched 645,016 bytes for a
+    /// line of Café typed decomposed in four roles, and Chromium none.
     #[test]
     fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3874,10 +3878,13 @@ mod tests {
         ] {
             let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
             for said in [
-                "One thing a page written for 0.4.3 may see change",
+                "Two things a page written for 0.4.3 may see change",
                 "a mark typed after its letter",
                 "Greek, Cyrillic and extended Latin faces of the line's style",
                 "2,586,024 bytes, which 0.4.3 never asked for",
+                "any letter typed decomposed",
+                "makes WebKitGTK fetch the extended Latin face of the line's role and style",
+                "1,451,868 bytes",
             ] {
                 assert!(
                     told.contains(said),

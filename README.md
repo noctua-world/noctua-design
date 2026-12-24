@@ -613,14 +613,18 @@ stylesheet uses, with the licence of each family beside it. A host that serves
 from memory serves each entry of `FILES` at `assets/fonts/<name>` instead. A
 face that is not served costs nothing but itself: the stacks fall back to the
 system's fonts, and a face is fetched only when a page draws a character in its
-range. One thing a page written for 0.4.3 may see change: a line with a mark
+range. Two things a page written for 0.4.3 may see change. A line with a mark
 typed after its letter that the default face composes into none of its letters,
 as Vietnamese typed decomposed, the way a Mac writes a file name, or x̃, makes
 Chromium fetch the role's Greek, Cyrillic and extended Latin faces of the line's
 style, 334,304 bytes for Noto Sans, and draw nothing on the line with them. With
 every role and style on a page that is all 27, 2,586,024 bytes, which 0.4.3
-never asked for. The line is drawn as 0.4.3 drew it. The archive every release
-attaches carries `dist/`, the faces and their licences together:
+never asked for. And a line with any letter typed decomposed, as Café with its
+accent typed after the e, makes WebKitGTK fetch the extended Latin face of the
+line's role and style, 193,948 bytes for Noto Sans, and draw nothing with it:
+with every role and style on a page that is all nine, 1,451,868 bytes. Either
+line is drawn as 0.4.3 drew it. The archive every release attaches carries
+`dist/`, the faces and their licences together:
 <https://github.com/noctua-world/noctua-design/releases/latest>.
 
 ### Working from a clone instead

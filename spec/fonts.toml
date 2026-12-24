@@ -301,12 +301,14 @@ preload = true
 #
 # `swap`, never preloaded, for the reason the script faces below give. None of
 # the three ranges meets `latin` but in the combining marks, which `latin`
-# declares too (above), so a Latin line fetches none of them, a letter typed
-# decomposed included, unless it holds a mark the default face composes into
-# none of its letters: that line fetches all three of its role (above, under
-# `latin`). Declared Greek, Cyrillic, then extended Latin: faces of one family
-# that hold a character are tried last-declared first, so a mark is asked of
-# the extended Latin one first.
+# declares too (above). So in Chromium a Latin line fetches none of them, a
+# letter typed decomposed included, unless it holds a mark the default face
+# composes into none of its letters: that line fetches all three of its role
+# (above, under `latin`). WebKitGTK fetches the extended Latin face of the
+# role and style for a line with any letter typed decomposed, and draws
+# nothing with it (above, under `latin`). Declared Greek, Cyrillic, then
+# extended Latin: faces of one family that hold a character are tried
+# last-declared first, so a mark is asked of the extended Latin one first.
 
 [[face]]
 family = "Noto Sans Alphabets"

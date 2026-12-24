@@ -312,14 +312,17 @@ tall where 0.4.3 laid it out 34, on Noto Sans Arabic's face. Where the machine
 has no face of the name, a line with a mark typed after its letter fetches
 them as it looks for the mark, and is drawn with none.
 
-None is preloaded and every one is `swap`, as for the script faces below: a
-Latin page fetches none of them, and a page fetches only the alphabet and style
-it draws, but for a Latin line with a mark the default face composes into none
-of its letters, which fetches all three of its role and style, above. On a page
-that draws one in every role and style, that is all 27, 2,586,024 bytes. No range meets `latin` but in the combining marks, which all four
-share. The numero sign, `U+2116` (№), is in the Cyrillic range: Russian and
-Ukrainian number with it, and `latin` does not carry it, so a Latin page that
-draws one fetches the Cyrillic face of its style.
+None is preloaded and every one is `swap`, as for the script faces below: in
+Chromium a Latin page fetches none of them, and a page fetches only the alphabet
+and style it draws, but for a Latin line with a mark the default face composes
+into none of its letters, which fetches all three of its role and style, above.
+On a page that draws one in every role and style, that is all 27, 2,586,024
+bytes. WebKitGTK fetches the extended Latin face of the role and style for a
+line with any letter typed decomposed, and draws nothing with it: all nine on
+such a page, 1,451,868 bytes. No range meets `latin` but in the combining marks,
+which all four share. The numero sign, `U+2116` (№), is in the Cyrillic range:
+Russian and Ukrainian number with it, and `latin` does not carry it, so a Latin
+page that draws one fetches the Cyrillic face of its style.
 
 | Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
 |---|---|---|---|
