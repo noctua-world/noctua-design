@@ -2958,3 +2958,170 @@ test("in columns a list keeps the columns its room holds beside the bar a page a
     await browser.close();
   }
 });
+
+/** The menu in a box that scrolls it, drawn under `wrap`, as wide as the window lets it be. */
+const UNDER = (wrap) =>
+  `<div id="nd-probe-wrap" style="transform-origin: 0 0; ${wrap}"><div id="nd-probe-box" style="overflow-y: auto; block-size: 400px; inline-size: 1200px">${LEADER}</div></div>`;
+
+test("in columns a list in a box drawn under a zoom or a transform is drawn and read as 0.4.3 drew and read it, where scrollbars take no room", async ({
+  browser,
+}) => {
+  // A RECTANGLE IS WHERE A BOX IS DRAWN, scaled by every zoom and transform
+  // around it, and the room a box says it holds is in its own pixels. Read as
+  // the one less the other, the scrollbar of a box drawn under a zoom of 1.25
+  // or a transform of scale(1.05) was a quarter or a twentieth of its width,
+  // where scrollbars take no room: in a box as wide as two columns and nearly
+  // a third, the menu was counted in three, laid out in them at every frame,
+  // and where two scrolled by less than three would save, a reader who
+  // scrolled to the end was back at the top within two frames. As 0.4.3 drew
+  // it: two columns, the reader where they scrolled to, nothing read once it
+  // stands, with this release's sheet and script on one side and 0.4.3's band
+  // and script on the other, each in its own context.
+  for (const wrap of ["zoom: 1.25", "transform: scale(1.05)"]) {
+    const drive = async (as043) => {
+      const context = await browser.newContext({ viewport: { width: 1400, height: 800 } });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, UNDER(wrap), as043);
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const items = box.querySelector(".nd-option-list-items");
+          await frames(4);
+          const style = getComputedStyle(items);
+          const column = Number.parseFloat(style.columnWidth);
+          const gap = Number.parseFloat(style.columnGap) || 0;
+          // Two columns fit, and a third does not.
+          box.style.inlineSize = `${3 * column + 2 * gap - 8}px`;
+          await frames(6);
+          // Two columns as tall as they are laid out, in the box's own
+          // pixels, and the box a little shorter: it scrolls by less than a
+          // third column would save.
+          const scale = box.getBoundingClientRect().height / box.offsetHeight;
+          const two = items.getBoundingClientRect().height / scale;
+          box.style.blockSize = `${Math.round(two - 12)}px`;
+          await frames(6);
+          box.scrollTop = box.scrollHeight;
+          await frames(2);
+          const scrolledTo = box.scrollTop;
+          // Every read the script makes lays the list out on one line.
+          let measured = 0;
+          new MutationObserver((records) => {
+            measured += records.filter((record) => record.oldValue === null).length;
+          }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+          await frames(30);
+          return {
+            bar: box.offsetWidth - box.clientWidth,
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            scrolls: box.scrollHeight - box.clientHeight,
+            scrolledTo,
+            top: box.scrollTop,
+            measured,
+            errors: window.ndErrors,
+          };
+        });
+        return { ...read, errors: [...thrown, ...read.errors] };
+      } finally {
+        await context.close();
+      }
+    };
+    const now = await drive(false);
+    const then = await drive(true);
+    expect([now.bar, then.bar], `${wrap}: a scrollbar takes room`).toEqual([0, 0]);
+    expect(then.scrolledTo, `${wrap}: the box had nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
+    expect(
+      { columns: now.columns, scrolledTo: now.scrolledTo, top: now.top, measured: now.measured, errors: now.errors },
+      `${wrap}: two columns, the reader where they scrolled to, and nothing read once it stands`,
+    ).toEqual({ columns: 2, scrolledTo: then.scrolledTo, top: then.scrolledTo, measured: 0, errors: [] });
+    expect(now, `${wrap}: as 0.4.3 drew and read it`).toEqual(then);
+  }
+});
+
+test("in columns a list in a box drawn under a zoom or a transform is drawn in the columns its room holds, and not kept in fewer by a scrollbar they bring", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // AND WHERE A SCROLLBAR TAKES ROOM, both are read in the box's own pixels:
+  // its scrollbar, and how far down the options reach in the columns its
+  // room holds without it, which is what that saves the box. A box made
+  // narrower and wide again, as wide as two columns, a gap and half its
+  // scrollbar, as tall as two columns and a tenth: in one it scrolls, and in
+  // two it has nothing to scroll, which a reach read where the options are
+  // drawn, a quarter longer, missed. The runner hides every scrollbar, so
+  // this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const wrap of ["zoom: 1.25", "transform: scale(1.25)"]) {
+      const context = await browser.newContext({ viewport: { width: 1400, height: 800 } });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, UNDER(wrap));
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const items = box.querySelector(".nd-option-list-items");
+          // The scrollbar this browser draws there, read off a box of its own.
+          const probe = document.createElement("div");
+          probe.style.overflowY = "scroll";
+          box.before(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          await frames(4);
+          const style = getComputedStyle(items);
+          const column = Number.parseFloat(style.columnWidth);
+          const gap = Number.parseFloat(style.columnGap) || 0;
+          // IN THE BAND: two columns with no scrollbar, one beside it.
+          const wide = 2 * column + gap + bar / 2;
+          box.style.inlineSize = `${wide}px`;
+          box.style.blockSize = "auto";
+          await frames(6);
+          const two = box.clientHeight;
+          box.style.blockSize = `${Math.ceil(two * 1.1)}px`;
+          box.style.inlineSize = `${column + gap}px`;
+          await frames(6);
+          const narrow = { bar: box.offsetWidth - box.clientWidth, scrolls: box.scrollHeight > box.clientHeight };
+          box.style.inlineSize = `${wide}px`;
+          await frames(6);
+          let measured = 0;
+          new MutationObserver((records) => {
+            measured += records.filter((record) => record.oldValue === null).length;
+          }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+          await frames(10);
+          return {
+            drawn: bar,
+            narrow,
+            wide: {
+              columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+              bar: box.offsetWidth - box.clientWidth,
+              scrolls: box.scrollHeight > box.clientHeight,
+              measured,
+            },
+            errors: window.ndErrors,
+          };
+        });
+        expect(read.drawn, `${wrap}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect(read.narrow, `${wrap}: narrower, one column scrolls beside the scrollbar`).toEqual({ bar: read.drawn, scrolls: true });
+        expect(read.wide, `${wrap}: wide again, two columns, no scrollbar and nothing to scroll, and nothing read once it stands`).toEqual({
+          columns: 2,
+          bar: 0,
+          scrolls: false,
+          measured: 0,
+        });
+        expect([...thrown, ...read.errors], `${wrap}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});

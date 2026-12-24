@@ -518,12 +518,22 @@ function scrollerOf(element) {
  * pixel short: read in full, a box a fraction too narrow for a column more
  * without its scrollbar counted one, and its list was laid out in it again at
  * every frame.
+ *
+ * IN ITS OWN PIXELS. A rectangle is where a box is drawn, scaled by every zoom
+ * and transform around it, and the room inside it is in its own pixels: read
+ * as the one less the other, the box of a list under a zoom of 1.25 or a
+ * transform of scale(1.05) had a scrollbar a quarter or a twentieth of its
+ * width where scrollbars take none, and its list was laid out in a column
+ * more at every frame. So a box drawn at another size than its whole pixels
+ * say it is is read in those.
  */
 function barOf(box) {
   if (box === document.scrollingElement) return innerWidth - document.documentElement.clientWidth;
   const style = getComputedStyle(box);
   const borders = (Number.parseFloat(style.borderLeftWidth) || 0) + (Number.parseFloat(style.borderRightWidth) || 0);
-  return box.getBoundingClientRect().width - borders - box.clientWidth - 0.5;
+  const { width } = box.getBoundingClientRect();
+  const own = Math.abs(width - box.offsetWidth) < 1 ? width : box.offsetWidth;
+  return own - borders - box.clientWidth - 0.5;
 }
 
 /**
