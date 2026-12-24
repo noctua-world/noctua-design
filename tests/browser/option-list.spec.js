@@ -2902,6 +2902,145 @@ test("in columns a list is drawn in the columns its room holds, and not kept in 
   }
 });
 
+test("in columns a list the page scrolls under a body that hides what runs past its width is drawn in the columns its room holds", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE PAGE SCROLLS IT, NOT THE BODY. A host that writes
+  // `body { overflow-x: hidden }`, as many do, has a body whose `overflow-y`
+  // computes to `auto`, and that overflow goes to the window: the body never
+  // scrolls and has no scrollbar of its own. Taken for the box that scrolls
+  // the list, it was read as one with no scrollbar, the page's was never
+  // counted, and the menu stayed in one column beside the page's scrollbar
+  // where two fit with none, as the walk the page scrolls asks.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, PAGE_SCROLLED);
+      const body = await page.evaluate(() => {
+        document.body.style.overflowX = "hidden";
+        return getComputedStyle(document.body).overflowY;
+      });
+      expect(body, "the body's overflow-y is not auto, so this asks nothing").toBe("auto");
+      const { bar, out, errors } = await walkPage(page, "facts");
+      expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      for (const one of out) {
+        const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
+        expect(one.measured, `${one.name}: read again and again once nothing changes`).toBe(0);
+        if (one.name === "a narrower window") {
+          expect({ columns: seen.columns, scrolls: seen.scrolls }, `${one.name}: one column, and it scrolls`).toEqual({ columns: 1, scrolls: true });
+        } else {
+          expect(seen, `${one.name}: two columns, no scrollbar and nothing to scroll`).toEqual({ columns: 2, bar: 0, scrolls: false });
+        }
+      }
+      expect([...thrown, ...errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list with an option filtered out, its box scrolled above the window, is drawn in the columns its room holds", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A HIDDEN OPTION IS NOWHERE, NOT AT THE WINDOW'S CORNER. An option
+  // filtered out by `hidden` has an empty rectangle at the window's origin,
+  // so where the list's top is far above the window, as in a box the page
+  // has scrolled past, that option read as reaching far below the list: the
+  // read with more columns looked as if it still scrolled, and the menu
+  // stayed in one column beside its box's scrollbar where two fit with none,
+  // and stayed so once the page was scrolled back.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(
+        page,
+        `<div style="block-size: calc(8 * var(--noctua-space-48))"></div><div id="nd-probe-box" style="overflow-y: auto">${LEADER}</div><div style="block-size: calc(12 * var(--noctua-space-48))"></div>`,
+      );
+      const seen = await page.evaluate(async () => {
+        const frames = (count = 2) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const settle = async () => {
+          await frames();
+          await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+          await frames(4);
+        };
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        document.body.append(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        const style = getComputedStyle(items);
+        const column = Number.parseFloat(style.columnWidth);
+        const gap = Number.parseFloat(style.columnGap) || 0;
+        // IN THE BAND: room for two columns with no scrollbar, and for one beside it.
+        const wide = 2 * column + gap + bar / 2;
+        box.style.inlineSize = `${wide}px`;
+        // Filtered: the last option is hidden, as a filter hides one.
+        items.lastElementChild.hidden = true;
+        await settle();
+        // As tall as what it holds in two columns, and a little more.
+        box.style.blockSize = `${box.scrollHeight + 4}px`;
+        await settle();
+        const read = (name) => ({
+          name,
+          top: Math.round(box.getBoundingClientRect().top),
+          columns: new Set([...items.children].filter((item) => !item.hidden).map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          bar: box.offsetWidth - box.clientWidth,
+          scrolls: box.scrollHeight > box.clientHeight,
+        });
+        const out = [read("at rest")];
+        // The page scrolled past the box, its top far above the window.
+        scrollTo(0, box.getBoundingClientRect().top + scrollY + 1200);
+        await settle();
+        box.style.inlineSize = `${column}px`;
+        await settle();
+        out.push(read("made narrow, above the window"));
+        box.style.inlineSize = `${wide}px`;
+        await settle();
+        out.push(read("wide again, above the window"));
+        scrollTo(0, 0);
+        await settle();
+        out.push(read("the page scrolled back"));
+        return { bar, out, errors: window.ndErrors };
+      });
+      expect(seen.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      const [rest, narrow, wide, back] = seen.out;
+      expect({ columns: rest.columns, bar: rest.bar, scrolls: rest.scrolls }, "at rest: two columns, no scrollbar").toEqual({ columns: 2, bar: 0, scrolls: false });
+      expect(narrow.top, "the box's top is not above the window, so this asks nothing").toBeLessThan(-1000);
+      expect({ columns: narrow.columns, scrolls: narrow.scrolls }, "made narrow: one column, and it scrolls").toEqual({ columns: 1, scrolls: true });
+      for (const one of [wide, back]) {
+        expect({ columns: one.columns, bar: one.bar, scrolls: one.scrolls }, `${one.name}: two columns, no scrollbar and nothing to scroll`).toEqual({
+          columns: 2,
+          bar: 0,
+          scrolls: false,
+        });
+      }
+      expect([...thrown, ...seen.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and under bars a box asks for over it", async ({
   playwright,
   browserName,
