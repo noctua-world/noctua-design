@@ -53,22 +53,24 @@ ui = "var(--noctua-font-sans)"
 # the file does not have, and the browser renders tofu rather than falling
 # through to the next family.
 #
-# It carries the seventeen combining marks a decomposed letter of Latin-1,
-# Latin Extended-A, Vietnamese or Romanian is written with. A mark is drawn
-# with the face of the letter under it (`crates/noctua-design-emit/src/fonts.rs`),
-# and that letter is Latin, so text typed or stored decomposed — a Vietnamese
-# tone typed after its vowel, a file name a Mac wrote — needs the mark here,
-# or the whole letter is drawn in the machine's face. The Latin a default face
-# sets is 0.4.3's to the unit (`tests/browser/latin-metrics.spec.js`).
+# It holds no combining mark, and nor do the files. WebKitGTK draws a cluster in
+# the face of its letter wherever that face's file holds every character of
+# it, and draws a mark the face does not compose into one of its letters where
+# the mark's glyph stands, not where the face places it on the letter. With the
+# marks a decomposed letter takes cut into these faces, WebKitGTK 2.52.4 drew
+# Vietnamese typed decomposed with its tone inside the circumflex or the horn,
+# or as another tone — ế as ê, ờ as ở, so another word — where without them it
+# draws the whole letter in a face that holds it, as 0.4.3 did. A test holds
+# the files to it (`tests/browser/scripts.spec.js`).
 
 [range]
-latin = "U+0020-007E, U+00A0-00FF, U+0100-017F, U+0300-0304, U+0306-030C, U+031B, U+0323, U+0326-0328, U+2010-2027, U+2030-205E, U+2070-209F, U+20A0-20BF, U+2122, U+2190-2199, U+21D0-21D2, U+2206, U+2212, U+2248, U+2260, U+2264-2265, U+25A0, U+25CF, U+2713, U+2717, U+FEFF, U+FFFD"
+latin = "U+0020-007E, U+00A0-00FF, U+0100-017F, U+2010-2027, U+2030-205E, U+2070-209F, U+20A0-20BF, U+2122, U+2190-2199, U+21D0-21D2, U+2206, U+2212, U+2248, U+2260, U+2264-2265, U+25A0, U+25CF, U+2713, U+2717, U+FEFF, U+FFFD"
 
-# The rest of group A, one range per alphabet, none meeting `latin` but in the
-# combining marks: what each default face's on-demand faces below were cut to
-# (ATTRIBUTION.md). Every block is whole, as `NOCTUA.md §7.5` asks of a face
-# fetched on demand, and all three carry the combining marks, which are drawn
-# with the face of the letter under them (`crates/noctua-design-emit/src/fonts.rs`).
+# The rest of group A, one range per alphabet, none meeting `latin`: what each
+# default face's on-demand faces below were cut to (ATTRIBUTION.md). Every
+# block is whole, as `NOCTUA.md §7.5` asks of a face fetched on demand, and all
+# three carry the combining marks, which are drawn with the face of the letter
+# under them (`crates/noctua-design-emit/src/fonts.rs`).
 greek = "U+0300-036F, U+0370-03FF, U+1F00-1FFF"
 cyrillic = "U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F"
 latin-ext = "U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F"
@@ -124,10 +126,10 @@ icons = "U+2300-23FF, U+E000-F8FF, U+F0000-FFFFD"
 # `optional` face that is not preloaded is a face that will essentially never
 # render. So the two fields move together, and a test asserts it.
 #
-# The preloaded set is 183.1 KB, against a budget of 200 KB. Serif and Display
+# The preloaded set is 162.8 KB, against a budget of 200 KB. Serif and Display
 # are deliberately outside it: both fall back to a preloaded family with close
 # metrics, so their `swap` costs a small reflow rather than a page-wide one,
-# and including them would put the budget at 434.6 KB.
+# and including them would put the budget at 393.6 KB.
 
 [[face]]
 family = "Noto Sans"
@@ -217,16 +219,15 @@ preload = true
 #
 # Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and the default
 # faces above carry the `latin` repertoire alone, so Greek, Cyrillic and every
-# Latin letter past Latin Extended-A — Vietnamese, Romanian's ș and ț — fell
-# through the stack to whatever the machine's fontconfig picks: one face
-# beside the served one on one line, and another on the next machine. Each
-# default face has these three beside it, cut from the same
+# Latin letter past Latin Extended-A — Vietnamese, Romanian's ș and ț, the
+# combining marks — fell through the stack to whatever the machine's fontconfig
+# picks: one face beside the served one on one line, and another on the next
+# machine. Each default face has these three beside it, cut from the same
 # upstream file by the same recipe (`assets/fonts/ATTRIBUTION.md`), and each is
 # fetched only when a character in its range is drawn.
 #
 # `swap`, never preloaded, for the reason the script faces below give. None of
-# the three ranges meets `latin` but in the combining marks, which a Latin
-# letter draws in its own face, so a Latin page fetches none of them, and a
+# the three ranges meets `latin`, so a Latin page fetches none of them, and a
 # test asserts it (`tests/browser/scripts.spec.js`).
 
 [[face]]

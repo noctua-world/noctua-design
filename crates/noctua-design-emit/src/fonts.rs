@@ -24,11 +24,17 @@
 //! 150 with a stressed Cyrillic vowel: with U+0301 in neither, both drew the
 //! cluster in the machine's face; in the file alone, `WebKitGTK` drew it in
 //! ours and Chromium did not. So the Greek, Cyrillic and extended Latin faces
-//! carry the combining marks in their cut and in their range alike, and the
-//! default faces, under whose letters a decomposed Latin, Vietnamese or
-//! Romanian letter puts its marks, carry the seventeen marks those take in
-//! `latin`: without them both engines drew such a letter, with its mark, in
-//! the machine's face.
+//! carry the combining marks in their cut and in their range alike.
+//!
+//! **And the default faces carry none, in their cut or in `latin`.** `WebKit`
+//! draws a mark its face does not compose into one of its letters where the
+//! mark's glyph stands, not where the face's anchors place it on the letter.
+//! Measured in `WebKitGTK` 2.52.4 with the marks a decomposed Latin letter
+//! takes cut into the default faces: a Vietnamese letter typed decomposed, ế as
+//! e with U+0302 and U+0301, was drawn in our face with its tone inside the
+//! circumflex, and ờ as ở, another word, where without them the whole letter is
+//! drawn in a face that holds it, as 0.4.3 drew it. Chromium places the marks
+//! either way.
 
 use std::fmt::Write as _;
 
@@ -547,24 +553,16 @@ mod tests {
         }
     }
 
-    /// The one block `latin` shares with the other alphabets of group A, the
-    /// Combining Diacritical Marks. A mark is drawn with the face of the
-    /// letter under it, so `latin` carries the marks a decomposed Latin letter
-    /// takes and each other alphabet the block, for its own letters.
-    const COMBINING_MARKS: (u32, u32) = (0x0300, 0x036F);
-
-    /// No other alphabet's range meets `latin`, but in the combining marks.
+    /// No other alphabet's range meets `latin`.
     ///
     /// Two faces of one family and style that both claim a character are
     /// tried last-declared first, so an overlap would fetch an alphabet's
     /// face for a Latin page, which `tests/browser/scripts.spec.js` measures
-    /// from the outside. What two ranges share must lie inside
-    /// [`COMBINING_MARKS`], and nothing else is shared.
+    /// from the outside.
     #[test]
     fn no_other_alphabet_meets_latin() {
         let (_, fonts) = shipped();
         let latin = intervals(&fonts.range["latin"]);
-        let (marks_lo, marks_hi) = COMBINING_MARKS;
         for alphabet in ALPHABETS {
             let range = fonts
                 .range
@@ -572,71 +570,12 @@ mod tests {
                 .unwrap_or_else(|| panic!("`{alphabet}` is not a declared range"));
             for (lo, hi) in intervals(range) {
                 for (a, b) in &latin {
-                    let (from, to) = (lo.max(*a), hi.min(*b));
                     assert!(
-                        from > to || (from >= marks_lo && to <= marks_hi),
-                        "`{alphabet}` claims U+{from:04X}-{to:04X}, which `latin` holds"
+                        hi < *a || lo > *b,
+                        "`{alphabet}` claims U+{lo:04X}-{hi:04X}, which `latin` holds"
                     );
                 }
             }
-        }
-    }
-
-    /// The combining marks `latin` carries: each mark a decomposed letter of
-    /// `latin`, of Vietnamese or of Romanian is written with, beside one
-    /// letter Unicode decomposes to it (the standard library carries no
-    /// decomposition table, so they are listed).
-    ///
-    /// The letter under such a mark is a default face's, and an engine draws
-    /// the mark, and the letter with it, in that face only where it holds the
-    /// mark. Measured in `WebKitGTK` 2.52.4: with all but U+031B and U+0326, a
-    /// decomposed ơ and ș were still drawn in the machine's face.
-    const DECOMPOSED: [(u32, &str); 17] = [
-        (0x0300, "à"),
-        (0x0301, "á"),
-        (0x0302, "â"),
-        (0x0303, "ã"),
-        (0x0304, "ā"),
-        (0x0306, "ă"),
-        (0x0307, "ċ"),
-        (0x0308, "ä"),
-        (0x0309, "ả"),
-        (0x030A, "å"),
-        (0x030B, "ő"),
-        (0x030C, "č"),
-        (0x031B, "ơ"),
-        (0x0323, "ạ"),
-        (0x0326, "ș"),
-        (0x0327, "ç"),
-        (0x0328, "ą"),
-    ];
-
-    /// `latin` carries every mark a decomposed letter takes, and no other.
-    ///
-    /// One missing draws that letter in the machine's face wherever it is
-    /// typed or stored decomposed. One more is a glyph and its anchors in
-    /// every preloaded face for a letter nothing here decomposes to: the whole
-    /// block would put the default payload over its budget
-    /// (`assets/fonts/ATTRIBUTION.md`).
-    #[test]
-    fn latin_carries_the_marks_a_decomposed_letter_takes() {
-        let (_, fonts) = shipped();
-        let latin = intervals(&fonts.range["latin"]);
-        let carries = |point: u32| latin.iter().any(|(lo, hi)| (*lo..=*hi).contains(&point));
-        for (mark, letter) in DECOMPOSED {
-            assert!(
-                carries(mark),
-                "`latin` does not carry U+{mark:04X}, so a decomposed {letter} is drawn in the \
-                 machine's face"
-            );
-        }
-        let (marks_lo, marks_hi) = COMBINING_MARKS;
-        for mark in (marks_lo..=marks_hi).filter(|mark| carries(*mark)) {
-            assert!(
-                DECOMPOSED.iter().any(|(listed, _)| *listed == mark),
-                "`latin` carries U+{mark:04X}, which no letter it is drawn under decomposes to, \
-                 in every preloaded face"
-            );
         }
     }
 

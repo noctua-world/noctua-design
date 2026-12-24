@@ -141,21 +141,12 @@ test("every script has a face of its own", async ({ page }) => {
 // The stressed Cyrillic word is the trap inside the fix: a combining mark is
 // drawn with the face of the letter it sits on, so a Cyrillic face without the
 // marks sends the whole cluster to the machine's face (WebKitGTK alike).
-//
-// So is decomposed Latin, the same trap in the default faces: a Mac stores a
-// file name decomposed, and a Vietnamese keyboard on Windows types each tone
-// as a mark after its vowel. The letter under the mark is a default face's,
-// so `latin` carries the marks those letters take (`spec/fonts.toml`).
 const ALPHABETS = [
   ["greek", "Ελληνικά ἀρετή"],
   ["cyrillic", "Русский Ґґ Ӂ №"],
   ["stressed", "уда́р"],
   ["vietnamese", "Tiếng Việt ơư"],
   ["romanian", "Română șț"],
-  ["decomposed", "ac\u0327a\u0303o Bjo\u0308rn"],
-  ["vietnamese decomposed", "Tie\u0302\u0301ng Vie\u0323\u0302t ngu\u031Bo\u031B\u0300i"],
-  ["vietnamese as Windows types it", "Ti\u00EA\u0301ng Vi\u00EA\u0323t ng\u01B0\u01A1\u0300i"],
-  ["romanian decomposed", "Roma\u0302na\u0306 s\u0326t\u0326"],
 ];
 const ROLES = [
   ["sans", "var(--noctua-font-sans)", "normal", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
@@ -220,6 +211,95 @@ test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own
     }
   }
   expect(strays, "a word was drawn in a face the page did not supply").toEqual([]);
+});
+
+// No default face's file holds a combining mark, as `latin` holds none
+// (`spec/fonts.toml`).
+//
+// WebKitGTK draws a cluster in the face of its letter wherever that face's
+// file holds every character of it, and draws a mark the face does not compose
+// into one of its letters where the mark's own glyph stands, not where the face
+// would place it on the letter. With the marks a decomposed letter takes cut
+// into the default faces, WebKitGTK 2.52.4 drew a Vietnamese letter typed
+// decomposed with its tone inside the circumflex or the horn, or as another
+// tone: ế as ê, ờ as ở, ẫ as ã, each another word, at a zoom of 1 and of 1.75.
+// 0.4.3's files hold no mark, and the cluster goes to a face that holds the
+// whole letter. Chromium places the marks, so it cannot show the defect; what
+// it can show is whether a file holds one. Each default face is loaded alone,
+// with no range, and each mark is drawn on a letter of its own: a cluster the
+// face cannot draw whole is drawn in another, as every one of them must be.
+test("no default face's file holds a combining mark", async ({ page, context }) => {
+  await page.goto(url(ANY));
+  const count = await page.evaluate(async () => {
+    const files = [];
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of rules) {
+        if (!(rule instanceof CSSFontFaceRule)) continue;
+        const range = rule.style.getPropertyValue("unicode-range").toUpperCase();
+        const src = /url\("?([^")]+)"?\)/.exec(rule.style.getPropertyValue("src"));
+        // The default faces are the ones cut to `latin`, the only range that
+        // starts at the space.
+        if (src && /^U\+0*20-0*7E\b/.test(range)) files.push(new URL(src[1], sheet.href).href);
+      }
+    }
+    // The bare letter first: a face draws what it holds. The combining
+    // grapheme joiner, U+034F, is the one that draws nothing, in any face.
+    const marks = [""];
+    for (let code = 0x300; code <= 0x36f; code += 1) {
+      if (code !== 0x34f) marks.push(String.fromCodePoint(code));
+    }
+    const host = document.createElement("div");
+    host.id = "nd-marks";
+    for (const [at, file] of files.entries()) {
+      const face = new FontFace(`nd-marks-${at}`, `url("${file}")`);
+      await face.load();
+      document.fonts.add(face);
+      for (const [index, mark] of marks.entries()) {
+        const span = document.createElement("span");
+        span.id = `nd-marks-${at}-${index}`;
+        span.dataset.file = file.split("/").pop();
+        span.style.fontFamily = `"nd-marks-${at}", "__nothing_at_all__"`;
+        span.textContent = `x${mark}`;
+        host.append(span, " ");
+      }
+    }
+    document.body.append(host);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return files.length;
+  });
+  // Six Noto faces and three of Noctua Iosevka.
+  expect(count, "the default faces are not on the page").toBe(9);
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const drawnBy = async (selector) => {
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts;
+  };
+  const holding = [];
+  for (let at = 0; at < count; at += 1) {
+    const file = await page.locator(`#nd-marks-${at}-0`).getAttribute("data-file");
+    const letter = await drawnBy(`#nd-marks-${at}-0`);
+    expect(letter.length > 0 && letter.every((font) => font.isCustomFont), `${file} drew no letter`).toBe(true);
+    for (let index = 1; index < 0x70; index += 1) {
+      const span = `#nd-marks-${at}-${index}`;
+      const fonts = await drawnBy(span);
+      if (fonts.some((font) => font.isCustomFont)) {
+        const mark = await page.locator(span).evaluate((one) => one.textContent.codePointAt(1));
+        holding.push(`${file} U+${mark.toString(16).toUpperCase()}`);
+      }
+    }
+  }
+  expect(holding, "a default face's file holds a combining mark, which WebKitGTK draws off its letter").toEqual([]);
 });
 
 test("the font files the scripts need are actually present", async ({ page }) => {
