@@ -231,6 +231,26 @@ test("released, the titles watch no more, and what was emptied stays empty", asy
   expect(seen).toEqual({ off: "", after: "", again: true });
 });
 
+test("enhanced twice, the titles are watched once, and released once they watch no more", async ({ page }) => {
+  // A ROUTER RUNS ITS ENHANCERS AGAIN over a root already watched. The second
+  // call makes no second watcher: one made would take the first's place in
+  // the map that release reads, and the first, never stopped, would go on
+  // emptying a title written again after release, which the README says
+  // release stops.
+  await served(page, "button/");
+  const made = [await enhance(page, true), await enhance(page, true)];
+  expect(made, "the second call makes no watcher").toEqual([1, 0]);
+  const again = await page.evaluate(async () => {
+    const { releaseTitles } = await import("/assets/titles.js");
+    const button = document.querySelector('.nd-example-stage button.nd-button[data-nd-hide-label="true"]');
+    releaseTitles();
+    button.setAttribute("title", button.getAttribute("aria-label"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return button.getAttribute("title") === button.getAttribute("aria-label");
+  });
+  expect(again, "released once, a title written again stays").toBe(true);
+});
+
 test("a control whose title is emptied under the ask is given no hint of an element around it", async ({ page }) => {
   // EMPTIED, NOT TAKEN OFF. An element with no `title` is given the hint of
   // the nearest element around it that has one: an icon-only button in a row
