@@ -186,6 +186,30 @@ test("an ask written later, on an element under a root that is watched, takes th
   expect(seen.after, "the ask said later took the titles under it off, and only those").toEqual({ first: 0, second: 0, elsewhere: seen.before.elsewhere });
 });
 
+test("a title that says the name with other spaces and line breaks is the name again, and one more word is not", async ({ page }) => {
+  // A PAGE'S OWN MARKUP, A TEMPLATE STRING BROKEN ACROSS LINES: the title is
+  // the name a reader hears, word for word, spaced otherwise, and the
+  // platform drew it beside the name all the same. A title with a word the
+  // name does not have says something, and stays.
+  await served(page, "button/");
+  await enhance(page, true);
+  const seen = await page.evaluate(async () => {
+    const make = (title) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", "Close panel");
+      button.setAttribute("title", title);
+      document.body.append(button);
+      return button;
+    };
+    const spaced = make("Close\n    panel ");
+    const more = make("Close the panel");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { spaced: spaced.getAttribute("title"), more: more.getAttribute("title") };
+  });
+  expect(seen).toEqual({ spaced: null, more: "Close the panel" });
+});
+
 test("released, the titles watch no more, and what was taken off stays off", async ({ page }) => {
   await served(page, "button/");
   await enhance(page, true);

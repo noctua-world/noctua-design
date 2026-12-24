@@ -393,6 +393,30 @@ test("with no script the control keeps its title, and where a page asks for none
   expect(titles, "a title given back where the page asked for none").toBeNull();
 });
 
+test("a title that says the control's name with other spaces and line breaks is taken off, and given back as it was", async ({ page }) => {
+  // A PAGE'S OWN CONTROL IN A TOOLTIP, its title a template string broken
+  // across lines: the same words as its name, spaced otherwise, are the name
+  // again, and the platform's hint opened beside the bubble. Release gives
+  // back the title the page wrote, spaces and all.
+  await tooltips(page);
+  const seen = await page.evaluate(async () => {
+    const { enhanceTooltips, releaseTooltips } = await import("/assets/tooltip.js");
+    // Asked of what holds it, as both ask of the tooltips under a root.
+    const root = document.querySelector('[data-nd-tooltip="tooltip-name"]').parentElement;
+    releaseTooltips(root);
+    const control = root.querySelector('[data-nd-tooltip="tooltip-name"] button');
+    const spaced = `${control.getAttribute("aria-label").split(" ").join("\n   ")} `;
+    control.setAttribute("title", spaced);
+    enhanceTooltips(root);
+    const taken = control.getAttribute("title");
+    releaseTooltips(root);
+    return { spaced, taken, released: control.getAttribute("title") };
+  });
+  expect(seen.spaced, "a name of one word proves nothing").toContain("\n");
+  expect(seen.taken, "the title that says the name otherwise spaced stayed beside the bubble").toBeNull();
+  expect(seen.released, "release gave back another title").toBe(seen.spaced);
+});
+
 test("a title written on the control after it is enhanced stays through release", async ({ page }) => {
   // RELEASE GIVES BACK WHAT IT TOOK ONLY WHERE NOTHING WROTE A TITLE SINCE. A
   // page that renames a control as it runs, and writes the new name's title,
