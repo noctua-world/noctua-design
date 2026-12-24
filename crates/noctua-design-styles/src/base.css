@@ -134,11 +134,56 @@
 
    UNDER FORCED COLOURS nothing is written: both engines draw the system's
    highlight whatever a sheet says, and `tests/browser/selection.spec.js`
-   holds that no sheet takes a box out of it. */
+   holds that no sheet takes a box out of it.
+
+   WRITTEN WHERE THE PAGE'S COLOURS CHANGE, AND CARRIED DOWN FROM THERE,
+   WHERE AN ENGINE CARRIES A SELECTION DOWN. Chromium 134 and later draw an
+   element in its parent's selection where no `::selection` rule of the
+   element's gives a colour, so a page of 0.4.3 that wrote its selection once,
+   on a box, had it drawn over everything the box held. A wash this system
+   wrote on every element was each element's own there: the box's own words
+   kept the page's colours, and every paragraph and bold word inside it took
+   the wash. So that engine is given the wash on the root, on every scope,
+   whose colours are its own, and on what a fill's rule leaves out (an AI
+   slot, a tag's note), and every other element is told to take its parent's,
+   `inherit`, which is what it would take with no rule at all and still a
+   rule of this layer's: a page's selection in a layer named before the
+   system's sheets loses to it there as everywhere, and one on a box, outside
+   a layer or in one named after them, reaches what the box holds. WebKit
+   carries nothing down: an element is drawn in its own rule's colours or the
+   platform's, the GTK theme's in WebKitGTK, and `inherit` there is the
+   element's own ground, so there the wash is written on every element, and a
+   page's box reaches its own words alone, as it did in 0.4.3. Which engine
+   carries it down is not something a sheet can ask, so it is asked of
+   `:host-context()`, which Chromium has and WebKit and Gecko have both
+   declined: an engine that carries it down and lacks `:host-context()` is
+   given the wash on every element, drawn right and taking a page's box from
+   what it holds; one that carries nothing down and has it draws the wash
+   where it is written and the platform's colours elsewhere, as 0.4.3 drew
+   them. */
 @layer noctua-defaults {
-  ::selection {
+  :root::selection,
+  [data-noctua-scope]::selection,
+  [data-palette]::selection,
+  [data-theme]::selection,
+  .nd-ai-slot::selection,
+  .nd-note::selection {
     background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
     color: var(--nc-color-fg);
+  }
+
+  @supports selector(:host-context(*)) {
+    ::selection {
+      background-color: inherit;
+      color: inherit;
+    }
+  }
+
+  @supports not selector(:host-context(*)) {
+    ::selection {
+      background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-fg);
+    }
   }
 }
 

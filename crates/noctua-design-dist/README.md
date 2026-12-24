@@ -53,14 +53,18 @@ theme switcher can write `<body data-palette="blue-balanced" data-theme="dark">`
 instead.)
 
 **A selection is drawn in the palette**, from 0.4.4, in every engine and on
-every desktop: a wash of the accent under the page's ink, heavier where a
-reader asks for more contrast, and on a solid fill the fill's own ink on the
-fill made darker in light mode and lighter in dark. In light mode the wash
-stands only 1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG
-1.4.11 asks of a mark, and that is a deliberate trade: the words on it read
-8.5:1 or better. A `::selection` rule of yours beats it, outside any layer or
-in one named after these links; name its `color` as well as its background,
-because the system names both and the cascade takes each on its own.
+every desktop: a wash of the accent under the page's ink, heavier where a reader
+asks for more contrast, and on a solid fill the fill's own ink on the fill made
+darker in light mode and lighter in dark. In light mode the wash stands only
+1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a
+mark, and that is a deliberate trade: the words on it read 8.5:1 or better. A
+`::selection` rule of yours beats it, outside any layer or in one named after
+these links; name its `color` as well as its background, because the system
+names both and the cascade takes each on its own. One written on a box reaches
+everything the box holds in Chromium, which carries a selection down, as it did
+in 0.4.3, but for a scope inside it (`data-palette`, `data-theme`), which draws
+its own; WebKit draws it on the box's own words alone, as it always has, so name
+`.x ::selection` there as well as `.x::selection`.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in

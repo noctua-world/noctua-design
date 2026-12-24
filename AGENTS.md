@@ -738,24 +738,34 @@ everything, and a component declares it only where it measured a need.
 **A selection is drawn in the palette, in every engine and on every desktop.** Until 0.4.4 no sheet
 named a `::selection`, so each engine drew its own: Chromium a saturated blue with every word on it
 turned white, and WebKitGTK the GTK theme's, which stood 1.05:1 from a solid accent button under
-Adwaita and left the muted line at 3.49:1 under Adwaita's dark theme. `base.css` draws a wash of
-the accent, a `color-mix()` with `transparent` at `--nd-veil-selection` (32%, and 40% under
+Adwaita and left the muted line at 3.49:1 under Adwaita's dark theme. `base.css` draws a wash of the
+accent, a `color-mix()` with `transparent` at `--nd-veil-selection` (32%, and 40% under
 `prefers-contrast: more`), under the page's ink. The nine sheets that draw words on a solid fill
 keep the fill's own ink there, and darken the fill in light mode and lighten it in dark with the
 page's ink at the same share; the neutral tone, whose fill is the page's ink, with the surface at
 half of it, which moves that fill toward its ink. **Name the ink in every `::selection` rule**: one
-that names only a background leaves each word in the ink it had, and the muted line read 4.04:1 on
-a wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
-slot in a button or a line and the note a tag's AI mark opens are, or it is drawn in an ink that
-was never solved against it. **`--nd-veil-selection` is internal**, no API: a page draws a
-selection of its own with a `::selection` rule of its own. `tests/browser/selection.spec.js`
-holds the wash, its ink and how far it stands in every palette, mode and surface; every fill site
-in every palette, every tone and the neutral tone in every palette, at rest and under `more`; the
-cascade on either side of the layer; forced colours; and 0.4.3's pixels until something is
+that names only a background leaves each word in the ink it had, and the muted line read 4.04:1 on a
+wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
+slot in a button or a line and the note a tag's AI mark opens are, or it is drawn in an ink that was
+never solved against it. **Where an engine carries a selection down, the wash is written where
+colours change and carried from there**: Chromium 134 and later draw an element in its parent's
+selection where no rule of the element's gives a colour, so a page's rule on a box reached
+everything in it under 0.4.3, and a wash on every element was each element's own, which took the
+box's paragraphs and bold words from the page's colours. There the wash is on the root, every scope
+and what a fill's rule leaves out, and every other element is told `inherit`, a rule of the layer
+that takes what no rule would, so a page's selection in a layer named first still loses. WebKit
+carries nothing down and draws an element no rule matches in the platform's colours, so there every
+element has the wash. Which engine carries it down is asked of `:host-context()`, which only
+Chromium has (`base.css` says what an engine that broke that pairing would draw).
+**`--nd-veil-selection` is internal**, no API: a page draws a selection of its own with a
+`::selection` rule of its own. `tests/browser/selection.spec.js` holds the wash, its ink and how far
+it stands in every palette, mode and surface; every fill site in every palette, every tone and the
+neutral tone in every palette, at rest and under `more`; the cascade on either side of the layer; a
+page's rule on a box reaching what it holds; forced colours; and 0.4.3's pixels until something is
 selected. **The suite runs Chromium alone, so WebKitGTK is measured by hand**, off the X window,
 since a WebKit snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and
-HighContrastInverse, at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium.
-A change to them is measured there again.
+HighContrastInverse, at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium. A
+change to them is measured there again.
 
 **Every duration is a pair.** `spec/tokens.toml` declares each duration with its reduced-motion
 collapse, and the emitter writes the value at `:root` and the collapse inside
@@ -3116,6 +3126,13 @@ anything.
   from 11 seconds to 21, against a budget of 30; as a list of selectors, `BOX::selection` and
   `BOX *::selection`, to 12 to 16. `selection.spec.js` holds the form, since a clock on a loaded
   machine is too loud a test.
+- **A `::selection` rule that matches every element takes a box's selection from what it holds
+  in Chromium**, which since 134 draws an element in its parent's selection where no rule of the
+  element's gives a colour: a page's `.x::selection` reached x's paragraphs and bold words under
+  0.4.3 and stopped at x's own words once a sheet wrote a wash on every element. WebKit carries
+  nothing down, and there an element no rule matches is drawn in the platform's colours. The two
+  are told apart by `@supports selector(:host-context(*))`, Chromium's alone; `inherit` in a
+  Chromium `::selection` is the parent's selection, and in WebKit the element's own ground.
 - **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
   element's own ink, and Chromium the ink of the parent's highlight, which is black where no
   ancestor names one. In a `::selection`'s background, it is the selection's own `color` in
