@@ -402,9 +402,9 @@ for (const scale of [1, 1.75]) {
  * bars. Its first child is a paragraph with margins, four times as tall as
  * the box and, where `wide`, four times as wide.
  */
-async function overlay(page, { wide = false, padded = false, dir = "", layout = "" } = {}) {
+async function overlay(page, { wide = false, padded = false, dir = "", layout = "", style = {} } = {}) {
   await page.evaluate(
-    async ({ wide, padded, dir, layout }) => {
+    async ({ wide, padded, dir, layout, style }) => {
       document.querySelector("#sb-overlay")?.remove();
       const box = document.createElement("div");
       box.id = "sb-overlay";
@@ -422,6 +422,7 @@ async function overlay(page, { wide = false, padded = false, dir = "", layout = 
         zIndex: "var(--noctua-layer-tooltip)",
       });
       if (layout) box.style.display = layout;
+      Object.assign(box.style, style);
       if (padded) {
         box.style.padding =
           "var(--noctua-space-4) var(--noctua-space-6) var(--noctua-space-3) var(--noctua-space-2)";
@@ -437,7 +438,7 @@ async function overlay(page, { wide = false, padded = false, dir = "", layout = 
       const { enhanceScrollbars } = await import("/assets/scrollbars.js");
       enhanceScrollbars(box);
     },
-    { wide, padded, dir, layout },
+    { wide, padded, dir, layout, style },
   );
   await frames(page);
 }
@@ -973,7 +974,8 @@ test("a box's bars go with its ask, with release, and stay first among its child
   // WHAT A FRAMEWORK AND A ROUTER DO TO A BOX. A child put before the bars
   // finds them first again; released, or with its ask taken away, the box has
   // the engine's bar back and no bars of its own; a box laid out as flex,
-  // grid or columns keeps the engine's bar and is given none.
+  // grid or columns, by a count or by a width, keeps the engine's bar and is
+  // given none, and so do the root and the body, whose bar is the window's.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     await overlay(page);
@@ -1018,6 +1020,45 @@ test("a box's bars go with its ask, with release, and stay first among its child
       });
       expect(facts, `${layout}: the engine's bar`).toEqual({ bars: 0, room: engine });
     }
+    for (const [columns, style] of [
+      ["a column count", { columnCount: "2" }],
+      ["a column width", { columnWidth: "var(--noctua-space-16)" }],
+    ]) {
+      // What a box in columns holds past its height runs into more columns
+      // along the line, so its bar is the one across.
+      await overlay(page, { style });
+      facts = await page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetHeight - box.clientHeight };
+      });
+      expect(facts, `${columns}: the engine's bar`).toEqual({ bars: 0, room: engine });
+    }
+
+    const window_ = await page.evaluate(async () => {
+      document.querySelector("#sb-overlay")?.remove();
+      const tall = document.createElement("div");
+      tall.style.blockSize = "300vh";
+      document.body.append(tall);
+      const room = () => innerWidth - document.documentElement.clientWidth;
+      const before = room();
+      for (const box of [document.documentElement, document.body]) box.setAttribute("data-nd-scrollbars", "overlay");
+      const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+      enhanceScrollbars();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        before,
+        root: document.documentElement.querySelectorAll(":scope > .nd-scrollbars").length,
+        body: document.body.querySelectorAll(":scope > .nd-scrollbars").length,
+        room: room(),
+      };
+    });
+    expect(window_.before, "the page scrolls beside the engine's bar, so this asks nothing").toBeGreaterThan(0);
+    expect(window_, "the root and the body: the window's bar, and no bars of their own").toEqual({
+      before: window_.before,
+      root: 0,
+      body: 0,
+      room: window_.before,
+    });
     await context.close();
   });
 });
