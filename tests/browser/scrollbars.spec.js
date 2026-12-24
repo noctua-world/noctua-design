@@ -721,6 +721,70 @@ test("an overlay bar shows while its box scrolls, however it is scrolled, and go
   });
 });
 
+test("an overlay bar shows for a scroll a page makes in the frame its bars are drawn in", async ({ playwright, browserName, launchOptions }) => {
+  // A SCROLL IS TOLD BY ITS EVENT, NOT BY WHAT A FRAME LAST READ. A page that
+  // scrolls its box in a frame of its own, as a chat does to the end once a
+  // row is put in, asks for that frame before anything of the bars' does, so
+  // a frame the bars asked for in between, for the row or for a pointer
+  // moving over the box, is drawn after the scroll and reads where it went.
+  // The scroll's event comes a frame later; told against that read, it moved
+  // nothing, and the bar never showed for it.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page);
+    const ways = {
+      "a row put in": () => {
+        const box = document.querySelector("#sb-overlay");
+        requestAnimationFrame(() => {
+          box.scrollTop = box.scrollHeight;
+        });
+        const row = document.createElement("p");
+        row.textContent = "A row put in.";
+        box.append(row);
+      },
+      "a pointer moving over the box": () => {
+        const box = document.querySelector("#sb-overlay");
+        requestAnimationFrame(() => {
+          box.scrollTop += 40;
+        });
+        const { left, top, width, height } = box.getBoundingClientRect();
+        box.dispatchEvent(
+          new PointerEvent("pointermove", { bubbles: true, clientX: left + width / 2, clientY: top + height / 2 }),
+        );
+      },
+    };
+    for (const [way, scroll] of Object.entries(ways)) {
+      await page.evaluate(() => {
+        document.querySelector("#sb-overlay").scrollTop = 0;
+      });
+      // The bar that scroll shows, and its going.
+      await frames(page);
+      await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+      await page.mouse.move(0, 0);
+      const before = (await overlayFacts(page)).scroll[1];
+      await page.evaluate(scroll);
+      // Whether the bar down the box shows in any of the ten frames after.
+      const seen = await page.evaluate(
+        () =>
+          new Promise((done) => {
+            const track = document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]');
+            let shown = false;
+            const next = (left) => {
+              shown ||= track.hasAttribute("data-nd-shown");
+              if (left) requestAnimationFrame(() => next(left - 1));
+              else done(shown);
+            };
+            next(10);
+          }),
+      );
+      const after = (await overlayFacts(page)).scroll[1];
+      expect(after, `${way}: the page scrolled the box`).toBeGreaterThan(before);
+      expect.soft(seen, `${way}: the bar down the box shows for the scroll`).toBe(true);
+    }
+    await context.close();
+  });
+});
+
 test("an overlay bar goes without a fade for a reader who asks for less motion", async ({ playwright, browserName, launchOptions }) => {
   // NO TRANSITION UNDER REDUCED MOTION. The bar fades over the slow duration,
   // which is none for a reader who asks for less motion: there it is gone in

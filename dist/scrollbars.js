@@ -192,6 +192,8 @@ function enhance(area) {
     drag: null,
     /** Which axes moved since the last frame drew. */
     moved: { x: false, y: false },
+    /** Where the box was scrolled to at its last scroll event, or when it was given its bars. */
+    seen: { top: area.scrollTop, left: area.scrollLeft },
     /** How far the element is moved back to where the engine should hold it. */
     shift: { x: 0, y: 0 },
   };
@@ -343,10 +345,15 @@ function enhance(area) {
     if (!state.frame) state.frame = requestAnimationFrame(draw);
   }
 
+  // AN AXIS MOVED IF THE BOX STANDS ELSEWHERE ALONG IT THAN AT ITS LAST SCROLL
+  // EVENT, not than where a frame last read it: a page that scrolls the box in
+  // a frame of its own, asked for before one of the bars' in it, is drawn
+  // before its scroll's event comes, and that frame read where it went.
   area.addEventListener("scroll", () => {
-    const read = state.read;
-    if (!read || area.scrollTop !== read.top) state.moved.y = true;
-    if (!read || area.scrollLeft !== read.left) state.moved.x = true;
+    const { seen } = state;
+    if (area.scrollTop !== seen.top) state.moved.y = true;
+    if (area.scrollLeft !== seen.left) state.moved.x = true;
+    state.seen = { top: area.scrollTop, left: area.scrollLeft };
     ask();
   }, { signal, passive: true });
 
