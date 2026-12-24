@@ -1607,6 +1607,62 @@ test("a box that stops being a block across after its bars are drawn has the eng
   });
 });
 
+test("under a page that asks for the drawn bar, a box's overlay bars take its bar away by its own rule, and it has the drawn bar back once they go", async ({ playwright, browserName, launchOptions }) => {
+  // `scrollbar-width` STAYS `auto` THERE, AND THE BOX'S OWN STYLE CHANGES.
+  // WebKitGTK makes a scroller's bar as the box is laid out, the drawn one
+  // only where both standard properties are `auto` then: a box laid out again
+  // under `none`, shown after `display: none` or turned into a grid, and then
+  // let go had GTK's own bar back, 21 of the page's pixels at 96 dots an inch,
+  // beside the drawn 8 of every other scroller. And it reads the drawn bar's
+  // rules again only when the box's own style changes. This suite has no
+  // WebKitGTK, so what it was measured to need is held here: the box drawing
+  // its bars keeps `auto` and takes no room, its own style says it holds them,
+  // and once they go, released after it was hidden and shown or let go as it
+  // turns into a grid, it has the drawn bar's room and says so no more.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+    const read = () =>
+      page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        const style = getComputedStyle(box);
+        return {
+          bars: box.querySelectorAll(":scope > .nd-scrollbars").length,
+          room: box.offsetWidth - box.clientWidth,
+          width: style.scrollbarWidth,
+          held: style.getPropertyValue("--nd-scrollbars-held").trim(),
+        };
+      });
+    for (const [how, letGo] of [
+      ["hidden, shown and released", async () => {
+        await page.evaluate(async () => {
+          const box = document.querySelector("#sb-overlay");
+          const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          box.style.display = "none";
+          await frames();
+          box.style.display = "";
+          await frames();
+          const { releaseScrollbars } = await import("/assets/scrollbars.js");
+          releaseScrollbars(box);
+        });
+      }],
+      ["turned into a grid of three columns", async () => {
+        await page.evaluate(() => {
+          Object.assign(document.querySelector("#sb-overlay").style, { display: "grid", gridTemplateColumns: "repeat(3, 1fr)" });
+        });
+      }],
+    ]) {
+      await overlay(page);
+      expect(await read(), `${how}: given its bars`).toEqual({ bars: 1, room: 0, width: "auto", held: "1" });
+      await letGo();
+      await frames(page, 3);
+      expect(await read(), `${how}: its bars gone`).toEqual({ bars: 0, room: Math.round(sizes.bar), width: "auto", held: "" });
+    }
+    await context.close();
+  });
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`an overlay bar is drawn in the page's own colours, a red page's red and a green page's green, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
     // THE THUMB IS THE PAGE'S INK, mixed at the point of use, over the box's

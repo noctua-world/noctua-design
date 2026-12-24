@@ -15283,6 +15283,32 @@ because a specimen of a `needs_name` component must not render a
   scrollbar-width: none;
 }
 
+/* UNDER A PAGE THAT ASKS FOR THE DRAWN BAR the engine's bar is taken away by
+   the rule below alone, and `scrollbar-width` stays `auto`. WebKitGTK makes a
+   scroller's bar as the box is laid out, the drawn one only where both
+   standard properties are `auto` then, and its own otherwise: a box laid out
+   again under `none`, shown after `display: none` or turned into a grid, and
+   then let go had GTK's bar back, 21 of the page's pixels at 96 dots an inch
+   with overlay scrolling off, 12 at 168 and none with it on, beside the drawn
+   8 of every other scroller. And it reads the drawn bar's own rules again
+   only when the box's own style changes, which the rule below alone does
+   not: given its bars, the box kept the drawn bar's room, and let go after
+   it was laid out again, it kept none. So the box's style changes with its
+   bars, by `--nd-scrollbars-held`, which nothing reads. Measured in
+   WebKitGTK 2.52.4 at 96 and 168 dots an inch, with GTK's overlay scrolling
+   on and off: no room taken while the bars are drawn, and the drawn 8 back
+   once they go, released, with the ask taken off or turned into a grid,
+   after `display: none` or not. Under forced colours the page's ask draws
+   the thin bar, which only `none` takes away. */
+@media (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    :where([data-nd-page-scrollbars="drawn"] [data-nd-scrollbars="overlay"]:has(> .nd-scrollbars)) {
+      --nd-scrollbars-held: 1;
+      scrollbar-width: auto;
+    }
+  }
+}
+
 /* An engine that reads no `scrollbar-width` takes the bar away here. One that
    does reads this only where both standard properties are `auto`. */
 :where([data-nd-scrollbars="overlay"]:has(> .nd-scrollbars))::-webkit-scrollbar {
