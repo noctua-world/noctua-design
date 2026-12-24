@@ -2538,6 +2538,10 @@ function walkWindow(page, kind) {
     frame.style.inlineSize = `${wide}px`;
     let scrolledTo = null;
     let idle = 0;
+    // What a name written again costs: the reads from the write to the end
+    // of the step, or none where the step writes none.
+    let rewrittenAt = null;
+    let written = null;
     const read = (name) => {
       if (kind === "boxes") {
         const corner = frame.getBoundingClientRect();
@@ -2564,26 +2568,34 @@ function walkWindow(page, kind) {
         scrolledTo,
         top: content.scrollTop,
         measured: idle,
+        written,
       };
     };
     const out = [];
     const step = async (name, change) => {
       scrolledTo = null;
+      rewrittenAt = null;
       await change();
       await settle();
+      written = rewrittenAt === null ? null : measured - rewrittenAt;
       // And what it reads once nothing changes: ten frames more.
       const from = measured;
       await frames(10);
       idle = measured - from;
       out.push(read(name));
     };
-    // To the end of what the box scrolls, and a name written again as it
-    // was, as a framework writes it, which is heard and measured.
+    // A name written again as it was, as a framework writes it, which is
+    // heard and measured.
+    const rewrite = () => {
+      rewrittenAt = measured;
+      label.textContent = `${label.textContent}`;
+    };
+    // To the end of what the box scrolls, and a name written again.
     const atTheEnd = async () => {
       content.scrollTop = content.scrollHeight;
       await frames();
       scrolledTo = content.scrollTop;
-      label.textContent = `${label.textContent}`;
+      rewrite();
     };
     await step("as first drawn", () => {});
     await step("a smaller share, where it scrolls", () => {
@@ -2619,8 +2631,10 @@ function walkWindow(page, kind) {
     const two = 2 * column + gap;
     const fraction = two - Math.floor(two);
     const short = (Math.max(0, fraction - 0.5) + fraction / 2) / 2;
-    await step("a box a fraction too narrow for two columns, with no scrollbar or one", () => {
+    await step("a box a fraction too narrow for two columns, with no scrollbar or one", async () => {
       frame.style.inlineSize = `${two - short}px`;
+      await settle();
+      rewrite();
     });
     // And a box whose borders are no scrollbar's.
     await step("a box with borders, too narrow inside them for two columns, with no scrollbar or one", () => {
@@ -2814,6 +2828,19 @@ function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
     const what = `${where}, ${one.name}`;
     const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
     expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
+    // A NAME WRITTEN AGAIN IS READ ONCE, as 0.4.3 read it, where the list
+    // stands in the columns its room holds with the scrollbar read as it is:
+    // in a box that keeps its scrollbar's room whatever it holds, which
+    // frees nothing, and in a box a fraction too narrow for a column more,
+    // whose scrollbar read past its width would count one. Freed there, the
+    // list was put back at once, two layouts more at every change.
+    if (
+      one.name === "a box a fraction too narrow for two columns, with no scrollbar or one" ||
+      one.name === "a box that always shows its scrollbar, scrolled to the end, a name written again" ||
+      one.name === "a box whose gutter stays, scrolled to the end, a name written again"
+    ) {
+      expect(one.written, `${what}: a name written again was read more than once`).toBe(1);
+    }
     if (
       one.name === "a smaller share, where it scrolls" ||
       one.name === "a narrower window" ||
@@ -2975,8 +3002,9 @@ test("in columns a list in a box drawn under a zoom or a transform is drawn and 
   // and where two scrolled by less than three would save, a reader who
   // scrolled to the end was back at the top within two frames. As 0.4.3 drew
   // it: two columns, the reader where they scrolled to, nothing read once it
-  // stands, with this release's sheet and script on one side and 0.4.3's band
-  // and script on the other, each in its own context.
+  // stands and a name written again read once, with this release's sheet and
+  // script on one side and 0.4.3's band and script on the other, each in its
+  // own context.
   for (const wrap of ["zoom: 1.25", "transform: scale(1.05)"]) {
     const drive = async (as043) => {
       const context = await browser.newContext({ viewport: { width: 1400, height: 800 } });
@@ -3014,13 +3042,22 @@ test("in columns a list in a box drawn under a zoom or a transform is drawn and 
             measured += records.filter((record) => record.oldValue === null).length;
           }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
           await frames(30);
+          const idle = measured;
+          // And a name written again as it was, five times, as a framework
+          // writes it: each is heard and read.
+          const label = items.querySelector(".nd-option-item-label");
+          for (let times = 0; times < 5; times += 1) {
+            label.textContent = `${label.textContent}`;
+            await frames(4);
+          }
           return {
             bar: box.offsetWidth - box.clientWidth,
             columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
             scrolls: box.scrollHeight - box.clientHeight,
             scrolledTo,
             top: box.scrollTop,
-            measured,
+            measured: idle,
+            written: measured - idle,
             errors: window.ndErrors,
           };
         });
@@ -3037,6 +3074,9 @@ test("in columns a list in a box drawn under a zoom or a transform is drawn and 
       { columns: now.columns, scrolledTo: now.scrolledTo, top: now.top, measured: now.measured, errors: now.errors },
       `${wrap}: two columns, the reader where they scrolled to, and nothing read once it stands`,
     ).toEqual({ columns: 2, scrolledTo: then.scrolledTo, top: then.scrolledTo, measured: 0, errors: [] });
+    // A box read as wider than it is would free the list at every change and
+    // put it back: two layouts more each time.
+    expect([now.written, then.written], `${wrap}: a name written again five times, read more than five times`).toEqual([5, 5]);
     expect(now, `${wrap}: as 0.4.3 drew and read it`).toEqual(then);
   }
 });

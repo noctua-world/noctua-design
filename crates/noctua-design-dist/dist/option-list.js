@@ -446,11 +446,11 @@ function measureColumns(state) {
  * laid out; where it would scroll in more columns too, it is read held at its
  * size and no more; and the list is drawn as 0.4.3 drew it. A box that keeps
  * its scrollbar's room whatever it holds, `overflow: scroll` or a
- * `scrollbar-gutter` that stays, is left alone too: laid out in more columns,
- * a list there scrolled nothing for the layout, and the box took back the
- * place a reader had scrolled to. And so is a list the room the scrollbar
- * gives back does not reach (`reaches`), which is counted against a room it
- * would never get.
+ * `scrollbar-gutter` that stays, is read as having no scrollbar to give back:
+ * nothing a list there does takes it away, so a list freed there was always
+ * put back, its reader where they were, two layouts more at every change.
+ * And a list the room the scrollbar gives back does not reach (`reaches`) is
+ * left alone, which is counted against a room it would never get.
  */
 function freeOfBar(state, style) {
   const { root: root_, list } = state;
@@ -566,7 +566,10 @@ function scrollerOf(element) {
  * where scrollbars take none. A box says the room inside it in whole pixels,
  * rounded, so its scrollbar is read half a pixel short: read in full, a box a
  * fraction too narrow for a column more without its scrollbar counted one, and
- * its list was laid out in it again at every frame.
+ * its list was freed and put back at every change, two layouts more each
+ * time. Read short, a list whose room holds a column more without the
+ * scrollbar by less than half a pixel stays beside it, which
+ * `spec/components/option_list.toml` says it may.
  *
  * The page's is read in the whole pixels `innerWidth` and the root's
  * `clientWidth` say, up to a pixel short where it is drawn a fraction wide: in
@@ -579,9 +582,9 @@ function scrollerOf(element) {
  * and transform around it, and the room inside it is in its own pixels: read
  * as the one less the other, the box of a list under a zoom of 1.25 or a
  * transform of scale(1.05) had a scrollbar a quarter or a twentieth of its
- * width where scrollbars take none, and its list was laid out in a column
- * more at every frame. So a box drawn at another size than its whole pixels
- * say it is is read in those.
+ * width where scrollbars take none, and its list was freed and put back at
+ * every change, two layouts more each time. So a box drawn at another size
+ * than its whole pixels say it is is read in those.
  */
 function barOf(box) {
   if (box === document.scrollingElement) return innerWidth - document.documentElement.clientWidth;
