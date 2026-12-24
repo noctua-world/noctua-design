@@ -421,9 +421,17 @@ function enhance(area) {
       if (!drag || drag.id !== event.pointerId) return;
       state.drag = null;
       one.track.removeAttribute("data-nd-dragging");
-      // The engine lets the capture go after a pointer's last event.
       ask();
     };
+    // A DRAG ENDS AT ITS POINTER'S LAST EVENT, OR WHERE ITS CAPTURE IS TAKEN.
+    // The engine lets the capture go right after `pointerup` or
+    // `pointercancel` and says so with `lostpointercapture`, which alone also
+    // ends a drag whose capture a page took away: Chromium 150 and WebKitGTK
+    // 2.52.4 fire it at once after a mouse's `pointerup`, measured, WebKitGTK
+    // with the button let go outside the window too. The two are heard as
+    // well, so a drag ends at its pointer's last event in an engine slower to
+    // say the capture went; a touch's cancel in WebKit was not measured.
+    // Whichever comes second finds no drag.
     one.track.addEventListener("pointerup", drop, { signal });
     one.track.addEventListener("pointercancel", drop, { signal });
     one.track.addEventListener("lostpointercapture", drop, { signal });
