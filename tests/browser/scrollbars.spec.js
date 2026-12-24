@@ -818,6 +818,55 @@ test("an overlay bar shows while its box scrolls, however it is scrolled, and go
   });
 });
 
+test("an overlay bar stays shown through a scroll that lasts longer than its wait", async ({ playwright, browserName, launchOptions }) => {
+  // THE WAIT STARTS AGAIN AT EVERY MOVE. A reader who holds a wheel, or drags
+  // what the box holds, scrolls it without a break for longer than the second
+  // a bar waits: the bar stays shown in every frame of that scroll, and goes a
+  // second after it ends. A wait left from the scroll's first frame would take
+  // it away in the middle, and every frame after would bring it back.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page);
+    await page.mouse.move(0, 0);
+    const seen = await page.evaluate(
+      (lasts) =>
+        new Promise((done) => {
+          const box = document.querySelector("#sb-overlay");
+          const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+          const started = performance.now();
+          let frames = 0;
+          let first = null;
+          let shownAt = 0;
+          let hidden = 0;
+          const next = () => {
+            const now = performance.now();
+            const shown = track.hasAttribute("data-nd-shown");
+            if (shown && first === null) {
+              first = frames;
+              shownAt = now;
+            } else if (!shown && first !== null) hidden += 1;
+            if (now - started >= lasts) {
+              done({ frames, first, shownFor: now - shownAt, hidden, scrolled: box.scrollTop, range: box.scrollHeight - box.clientHeight });
+              return;
+            }
+            box.scrollTop += 1;
+            frames += 1;
+            requestAnimationFrame(next);
+          };
+          requestAnimationFrame(next);
+        }),
+      IDLE * 1.6,
+    );
+    expect(seen.scrolled, "the box scrolled to its end before the scroll was over, so this asks nothing").toBeLessThan(seen.range);
+    expect(seen.first, "the bar never showed").not.toBeNull();
+    expect(seen.first, "the bar showed late").toBeLessThanOrEqual(3);
+    expect(seen.shownFor, "the scroll went on for less than the wait after the bar showed, so this asks nothing").toBeGreaterThan(IDLE * 1.25);
+    expect(seen.hidden, `frames the bar was gone in, of ${seen.frames}`).toBe(0);
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+    await context.close();
+  });
+});
+
 test("an overlay bar shows for a scroll a page makes in the frame its bars are drawn in", async ({ playwright, browserName, launchOptions }) => {
   // A SCROLL IS TOLD BY ITS EVENT, NOT BY WHAT A FRAME LAST READ. A page that
   // scrolls its box in a frame of its own, as a chat does to the end once a
