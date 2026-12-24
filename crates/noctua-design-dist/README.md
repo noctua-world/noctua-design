@@ -179,7 +179,9 @@ where a scrollbar takes room, whatever brought the scrollbar, in a box that
 scrolls it with `overflow: auto`. A box given `overflow: scroll` or a
 `scrollbar-gutter` that stays keeps it in the columns beside its scrollbar,
 and a box whose `overflow` alone you change, or a page whose height alone
-changes, is followed at the list's next change.
+changes, is followed at the list's next change. The room a scrollbar takes is
+read in whole pixels, so a list whose room holds a column more without the
+scrollbar by less than a pixel may stay beside it.
 
 ## With Tailwind
 

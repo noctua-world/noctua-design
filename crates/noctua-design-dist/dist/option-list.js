@@ -513,11 +513,17 @@ function scrollerOf(element) {
 
 /**
  * The room a scrollbar beside what a box scrolls takes from it, none or less
- * where scrollbars take none. The page's is in its whole pixels. A box says
- * the room inside it in whole pixels, rounded, so its scrollbar is read half a
- * pixel short: read in full, a box a fraction too narrow for a column more
- * without its scrollbar counted one, and its list was laid out in it again at
- * every frame.
+ * where scrollbars take none. A box says the room inside it in whole pixels,
+ * rounded, so its scrollbar is read half a pixel short: read in full, a box a
+ * fraction too narrow for a column more without its scrollbar counted one, and
+ * its list was laid out in it again at every frame.
+ *
+ * The page's is read in the whole pixels `innerWidth` and the root's
+ * `clientWidth` say, up to a pixel short where it is drawn a fraction wide: in
+ * WebKitGTK 2.52.4 at 168 dots an inch, a page scrollbar of nearly 12 pixels
+ * was read as 11 at a window 1292 device pixels wide, and a list there, whose
+ * room held two columns without it by less than a pixel, stayed in one beside
+ * it, as `spec/components/option_list.toml` says it may.
  *
  * IN ITS OWN PIXELS. A rectangle is where a box is drawn, scaled by every zoom
  * and transform around it, and the room inside it is in its own pixels: read
