@@ -34,9 +34,21 @@
 //! decomposed, ế as e with U+0302 and U+0301, was drawn in our face with its
 //! tone inside the circumflex, and ờ as ở, another word, where without them the
 //! whole letter is drawn in a face that holds it, as 0.4.3 drew it. Chromium
-//! places the marks either way, and fetches the next face whose range holds a
-//! mark no face loading holds, so the default face declares them, and is
-//! declared after the faces that hold them (`spec/fonts.toml`).
+//! fetches the next face whose range holds a mark no face loading holds, so
+//! the default face declares them, and is declared after the faces that hold
+//! them (`spec/fonts.toml`).
+//!
+//! **Chromium does not draw every letter typed decomposed in ours.** It draws
+//! one whole in the face that holds the letter it composes into: Café's é in
+//! the default face, ạ and ờ in the extended Latin one. A vowel with a
+//! circumflex or a breve and a tone over it, ấ ầ ẩ ẫ, ắ ằ ẳ ẵ, ế ề ể ễ and
+//! ố ồ ổ ỗ, it draws in a face of the machine's, as 0.4.3 did, and a line
+//! holding one fetches the role's extended Latin, Cyrillic and Greek faces,
+//! none of which draws it; a stressed Cyrillic vowel fetches the extended
+//! Latin one. Measured in Chromium 150 on a page whose default faces had
+//! loaded, each of 134 Vietnamese letters typed decomposed: 32, those and
+//! their capitals, in the machine's face, where 0.4.3 drew 94 there. Typed
+//! composed, as a Vietnamese keyboard types them, all 134 are drawn in ours.
 
 use std::fmt::Write as _;
 

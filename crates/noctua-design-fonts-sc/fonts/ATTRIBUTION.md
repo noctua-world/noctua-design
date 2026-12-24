@@ -243,8 +243,12 @@ files, WebKitGTK draws a mark the face cannot compose into one of its letters
 off that letter (a Vietnamese tone typed after its vowel inside the
 circumflex). In the range, the default face, declared after the three below and
 tried first, holds the marks while it loads, so Chromium fetches none of the
-three for a Latin letter typed decomposed. A mark the file lacks is drawn from
-the next face in both engines; `spec/fonts.toml` says it in full.
+three for a Latin letter typed decomposed that composes into one it holds, Café
+as C, a, f, e and U+0301. A Vietnamese vowel typed decomposed with a tone over
+its circumflex or breve, ế as e, U+0302 and U+0301, still fetches all three in
+Chromium, which draws it in a face of the machine's, as 0.4.3 did. A mark the
+file lacks is drawn from the next face in both engines; `spec/fonts.toml` says
+it in full.
 
 ---
 
