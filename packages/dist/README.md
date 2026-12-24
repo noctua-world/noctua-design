@@ -133,7 +133,9 @@ the zoom: 12 of the page's pixels at 168 dots an inch where it is 21 at 96.
 With `data-nd-page-scrollbars="drawn"` on the root every scroller draws the
 theme's bar, `--noctua-space-2` wide in the page's pixels, in the page's ink,
 in Chromium and in WebKit; it takes its room where an overlay bar took none, so
-ask only where that is wanted. Firefox draws the thin bar. One scroller asks
+ask only where that is wanted. Firefox draws the thin bar, and so does a
+`Prompt`'s field under every ask, as in 0.4.3, so its lines break where the
+copy that draws its caret breaks them. One scroller asks
 for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `scrollbars.js` draws over what it

@@ -427,7 +427,11 @@ bars; under more contrast it is the muted ink, and under forced colours the
 engine draws its own bar again, in the system's colours. A component that
 draws no bar, a drawer's rail, draws none under the ask, and a page's own rule
 for a scroller still wins over it. An engine with no `::-webkit-scrollbar`,
-Firefox, draws the thin bar as a page that asks nothing.
+Firefox, draws the thin bar as a page that asks nothing. A `Prompt`'s field
+keeps the thin bar under every ask, as in 0.4.3: WebKitGTK gives a box that
+scrolls nothing its own bar's room and one that scrolls the drawn bar's, so the
+field and the copy of its text that draws the caret would break their lines
+apart once the text ran past the field's height.
 
 One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,

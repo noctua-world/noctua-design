@@ -95,8 +95,10 @@
    own ask wins over the page's: `engine` gives it the thin bar back, and
    `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A
    rule of the page's own for a scroller, and a component's that draws no
-   bar, a drawer's rail, weigh more and win. An engine that draws no such
-   bar keeps the thin one, as a page that asks nothing does. */
+   bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes
+   keep the thin bar, which `components.css` gives them after this. An
+   engine that draws no such bar keeps the thin one, as a page that asks
+   nothing does. */
 @supports selector(::-webkit-scrollbar) {
   :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
     scrollbar-width: auto;

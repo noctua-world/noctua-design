@@ -563,6 +563,51 @@ test("the two boxes are one box, at every width and in every locale", async ({ p
   }
 });
 
+test("the two boxes keep one bar's room under an ask for the drawn bar, the page's or a box's", async ({ page }) => {
+  // THE DRAWN BAR IS NOT THE PROMPT'S. Under `data-nd-page-scrollbars="drawn"`
+  // WebKitGTK kept the mirror's gutter, a box that scrolls nothing, at its own
+  // bar's width, and gave the textarea the drawn bar's once it scrolled: the
+  // two broke their lines in different places and the block stood a line off
+  // its caret. The suite runs Chromium, which keeps both at the drawn bar's
+  // width, so what is held here is what WebKitGTK was measured to need: the
+  // two boxes keep the thin bar a page has without an ask, in the page's
+  // colours, under the page's ask and under a box's own, and their text is
+  // given one width once the textarea scrolls.
+  await open(page);
+  const read = () =>
+    prompt(page).evaluate((root) => {
+      const text = root.querySelector(".nd-prompt-input");
+      const mirror = root.querySelector(".nd-prompt-mirror");
+      return {
+        bars: [getComputedStyle(text).scrollbarWidth, getComputedStyle(mirror).scrollbarWidth],
+        colours: getComputedStyle(text).scrollbarColor === getComputedStyle(mirror).scrollbarColor,
+        inner: text.clientWidth - mirror.clientWidth,
+        scrolls: text.scrollHeight > text.clientHeight,
+      };
+    });
+  const before = await read();
+  await put(page, "word ".repeat(400).trimEnd(), 1995);
+  for (const [ask, set] of [
+    ["the page's", () => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn")],
+    [
+      "a box's",
+      () => {
+        document.documentElement.removeAttribute("data-nd-page-scrollbars");
+        for (const box of document.querySelectorAll(".nd-prompt-input, .nd-prompt-mirror")) box.setAttribute("data-nd-scrollbars", "drawn");
+      },
+    ],
+  ]) {
+    await page.evaluate(set);
+    await settle(page);
+    const now = await read();
+    expect(now.scrolls, `${ask}: the textarea does not scroll, so this asks nothing`).toBe(true);
+    expect(now.bars, `${ask}: the two boxes are not given the thin bar a page has without an ask`).toEqual(before.bars);
+    expect(now.bars, `${ask}: a page without an ask gives the prompt no thin bar, so this asks nothing`).toEqual(["thin", "thin"]);
+    expect(now.colours, `${ask}: the two boxes draw their bars in different colours`).toBe(true);
+    expect(now.inner, `${ask}: the two boxes give their text different widths`).toBe(0);
+  }
+});
+
 test("a selection is the engine's, and the block gives way to it", async ({ page }) => {
   await open(page);
   const box = input(page);

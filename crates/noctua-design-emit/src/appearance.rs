@@ -244,8 +244,10 @@ fn drawn(out: &mut String) {
         \x20  own ask wins over the page's: `engine` gives it the thin bar back, and\n\
         \x20  `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A\n\
         \x20  rule of the page's own for a scroller, and a component's that draws no\n\
-        \x20  bar, a drawer's rail, weigh more and win. An engine that draws no such\n\
-        \x20  bar keeps the thin one, as a page that asks nothing does. */\n\
+        \x20  bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes\n\
+        \x20  keep the thin bar, which `components.css` gives them after this. An\n\
+        \x20  engine that draws no such bar keeps the thin one, as a page that asks\n\
+        \x20  nothing does. */\n\
         @supports selector(::-webkit-scrollbar) {{\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   scrollbar-width: auto;\n\

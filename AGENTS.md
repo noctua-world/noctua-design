@@ -2649,7 +2649,14 @@ at all four. An engine draws `::-webkit-scrollbar` only where both standard prop
 scroller, sets exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar
 is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
 WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
-`data-nd-scrollbars="engine"` gives one box the thin bar back. Under forced colours the drawn
+`data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
+thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
+reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
+so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its
+text ran past its height, the mirror's did not, and at 168 the two broke a line apart at 163 words
+and drew the caret a line off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0
+with overlay scrolling on, and no line broke apart; `prompt.spec.js` holds both boxes at the thin
+bar under the page's ask and a box's. Under forced colours the drawn
 thumb was the window's white on the window's white, a fill the system forces, so there the asks
 set `scrollbar-width: thin` and the engine draws its own bar. `data-nd-scrollbars="overlay"` is
 the third ask of a box, and the only one a script answers: `dist/scrollbars.js` puts one sticky,
