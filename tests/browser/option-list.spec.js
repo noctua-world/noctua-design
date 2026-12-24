@@ -2961,7 +2961,7 @@ test("in columns a list keeps the columns its room holds beside the bar a page a
 
 /** The menu in a box that scrolls it, drawn under `wrap`, as wide as the window lets it be. */
 const UNDER = (wrap) =>
-  `<div id="nd-probe-wrap" style="transform-origin: 0 0; ${wrap}"><div id="nd-probe-box" style="overflow-y: auto; block-size: 400px; inline-size: 1200px">${LEADER}</div></div>`;
+  `<div id="nd-probe-wrap" style="transform-origin: 0 0; ${wrap}"><div id="nd-probe-box" style="overflow-y: auto; block-size: 50vh; inline-size: 100%">${LEADER}</div></div>`;
 
 test("in columns a list in a box drawn under a zoom or a transform is drawn and read as 0.4.3 drew and read it, where scrollbars take no room", async ({
   browser,
