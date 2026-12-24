@@ -736,6 +736,13 @@ async function board(page, site, cells) {
       }
       document.body.replaceChildren(root);
       return copies.map((copy) => {
+        // A FILL WHOSE WORDS ARE ITS OWN holds no element: its rule names the
+        // box alone, and a part put in it would be drawn in the page's wash
+        // wherever an engine does not carry the box's selection down, which
+        // this engine does, so its pixels alone would not say so.
+        if (!words && copy.firstElementChild) {
+          throw new Error(`${find} holds ${copy.firstElementChild.localName}, which its selection rule does not name`);
+        }
         const run = words ? copy.querySelector(words) : copy;
         const box = fill ? copy.querySelector(fill) : copy;
         const range = document.createRange();
