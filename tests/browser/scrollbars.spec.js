@@ -347,6 +347,97 @@ const everyScroller = (page) =>
   );
 
 /**
+ * The strips every scrollbar of the page is drawn in, the window's and each
+ * scroller's, in the window's pixels as `[left, top, right, bottom]`: what of
+ * its padding box its client box leaves, which is the bars and their corner
+ * and nothing the box holds, as far as the window and every box around it
+ * that clips show it.
+ */
+const barStrips = (page) =>
+  page.evaluate(() => {
+    const strips = [];
+    const clipBy = (area, element) => {
+      for (let around = element.parentElement; around && around !== document.documentElement; around = around.parentElement) {
+        const style = getComputedStyle(around);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const box = around.getBoundingClientRect();
+        area = [
+          Math.max(area[0], box.left + around.clientLeft),
+          Math.max(area[1], box.top + around.clientTop),
+          Math.min(area[2], box.left + around.clientLeft + around.clientWidth),
+          Math.min(area[3], box.top + around.clientTop + around.clientHeight),
+        ];
+      }
+      return area;
+    };
+    const add = (outer, inner, element) => {
+      for (let area of [
+        [outer[0], outer[1], inner[0], outer[3]],
+        [inner[2], outer[1], outer[2], outer[3]],
+        [outer[0], outer[1], outer[2], inner[1]],
+        [outer[0], inner[3], outer[2], outer[3]],
+      ]) {
+        area = [Math.max(area[0], 0), Math.max(area[1], 0), Math.min(area[2], innerWidth), Math.min(area[3], innerHeight)];
+        if (element) area = clipBy(area, element);
+        if (area[2] - area[0] >= 1 && area[3] - area[1] >= 1) strips.push(area);
+      }
+    };
+    const root = document.documentElement;
+    add([0, 0, innerWidth, innerHeight], [0, 0, root.clientWidth, root.clientHeight], null);
+    for (const element of document.querySelectorAll("body *")) {
+      const style = getComputedStyle(element);
+      if (!/auto|scroll/.test(style.overflowX + style.overflowY) || element.offsetWidth === 0) continue;
+      const box = element.getBoundingClientRect();
+      const outer = [
+        box.left + parseFloat(style.borderLeftWidth),
+        box.top + parseFloat(style.borderTopWidth),
+        box.right - parseFloat(style.borderRightWidth),
+        box.bottom - parseFloat(style.borderBottomWidth),
+      ];
+      const inner = [box.left + element.clientLeft, box.top + element.clientTop];
+      inner.push(inner[0] + element.clientWidth, inner[1] + element.clientHeight);
+      add(outer, inner, element);
+    }
+    return strips;
+  });
+
+/**
+ * The pixels two pictures of the page differ in inside `strips`, and how many
+ * were compared: every pixel wholly inside a strip, at `ratio` pixels to the
+ * CSS pixel, so none is shared with what stands beside it.
+ */
+const differIn = (page, one, two, strips, ratio) =>
+  page.evaluate(
+    async ([one, two, strips, ratio]) => {
+      const dots = async (data) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d");
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height);
+      };
+      const [a, b] = [await dots(one), await dots(two)];
+      if (a.width !== b.width || a.height !== b.height) return { compared: 0, differ: [["the pictures' sizes differ"]] };
+      const counted = new Set();
+      const differ = [];
+      for (const [left, top, right, bottom] of strips) {
+        for (let y = Math.ceil(top * ratio); y < Math.min(a.height, Math.floor(bottom * ratio)); y += 1) {
+          for (let x = Math.ceil(left * ratio); x < Math.min(a.width, Math.floor(right * ratio)); x += 1) {
+            const at = (y * a.width + x) * 4;
+            if (counted.has(at)) continue;
+            counted.add(at);
+            if (a.data[at] !== b.data[at] || a.data[at + 1] !== b.data[at + 1] || a.data[at + 2] !== b.data[at + 2]) {
+              differ.push([x, y]);
+            }
+          }
+        }
+      }
+      return { compared: counted.size, differ: differ.slice(0, 5), count: differ.length };
+    },
+    [one.toString("base64"), two.toString("base64"), strips, ratio],
+  );
+
+/**
  * A picture of the page once two in a row are the same. Under a loaded
  * machine an icon or a face can still be arriving after two frames, and a
  * picture taken then differs from the next for a reason that is not the
@@ -391,9 +482,12 @@ for (const scale of [1, 1.75]) {
       // theirs that draws a scrollbar taken out and 0.4.3's put back, as
       // 0.4.3's sheets drew it. Every scroller of the page and three of the
       // test's own take the same room and compute the same standard
-      // properties, and the two pictures are the same, light and dark. On the
-      // prompt's page each field holds more than it shows, so the bar the
-      // prompt gives its field again is drawn and held to 0.4.3's too.
+      // properties, and the two pictures are the same, light and dark, in
+      // every strip a bar of the page is drawn in, the window's and each
+      // scroller's, to the pixel: not elsewhere, where a loaded machine drew
+      // an icon of the page a level apart in two pictures of the same page.
+      // On the prompt's page each field holds more than it shows, so the bar
+      // the prompt gives its field again is drawn and held to 0.4.3's too.
       const theme = readFileSync(new URL("../../docs-site/dist/theme.css", import.meta.url), "utf8");
       expect(theme, "the site's theme.css holds 0.4.3's scrollbar rules").toContain(RULES_043);
       await drawing({ playwright, browserName, launchOptions }, async (browser) => {
@@ -404,12 +498,15 @@ for (const scale of [1, 1.75]) {
           // The page settled: its faces in, and two frames with nothing left to lay out.
           await page.evaluate(() => document.fonts.ready);
           await frames(page);
-          const now = { facts: await everyScroller(page), shot: await still(page) };
+          const now = { facts: await everyScroller(page), strips: await barStrips(page), shot: await still(page) };
           await asIn043(page);
-          const then = { facts: await everyScroller(page), shot: await still(page) };
+          const then = { facts: await everyScroller(page), strips: await barStrips(page), shot: await still(page) };
           expect(now.facts.length, `${scheme}: the page has scrollers`).toBeGreaterThan(4);
           expect(now.facts, `${scheme}: every scroller as 0.4.3 had it`).toEqual(then.facts);
-          expect(now.shot.equals(then.shot), `${scheme}: the page as 0.4.3 drew it`).toBe(true);
+          expect(now.strips, `${scheme}: every bar where 0.4.3 had it`).toEqual(then.strips);
+          const apart = await differIn(page, now.shot, then.shot, now.strips, scale);
+          expect(apart.compared, `${scheme}: the page's bars are drawn in no pixel`).toBeGreaterThan(1000);
+          expect(apart.differ, `${scheme}: the page's bars as 0.4.3 drew them, ${apart.count} pixels apart`).toEqual([]);
           await context.close();
         }
       });
