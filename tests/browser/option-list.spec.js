@@ -2841,6 +2841,15 @@ function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
     ) {
       expect(one.written, `${what}: a name written again was read more than once`).toBe(1);
     }
+    // WHERE MORE COLUMNS WOULD SCROLL TOO, A NAME WRITTEN AGAIN IS READ TWICE:
+    // measured, and read held at its size in the columns its room holds,
+    // which still scroll, so it is not laid out in them. Laid out there as
+    // well, it was one layout more at every change, the reader put back after
+    // it, and in WebKitGTK the box took back the place a reader had scrolled
+    // to and laid the list out again at every frame (`freeOfBar`).
+    if (one.name === "there, scrolled to the end, a name written again") {
+      expect(one.written, `${what}: a name written again was laid out in more columns that would scroll too`).toBe(2);
+    }
     if (
       one.name === "a smaller share, where it scrolls" ||
       one.name === "a narrower window" ||
