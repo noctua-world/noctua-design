@@ -141,12 +141,18 @@ test("every script has a face of its own", async ({ page }) => {
 // The stressed Cyrillic word is the trap inside the fix: a combining mark is
 // drawn with the face of the letter it sits on, so a Cyrillic face without the
 // marks sends the whole cluster to the machine's face (WebKitGTK alike).
+//
+// And a Latin letter typed decomposed, as a Mac writes a file name, is drawn
+// in the default face, which composes it into a letter it holds: `latin`
+// declares the marks its files do not hold (`spec/fonts.toml`), and a mark the
+// file lacks is drawn from the next face, never as tofu in the face declaring it.
 const ALPHABETS = [
   ["greek", "Ελληνικά ἀρετή"],
   ["cyrillic", "Русский Ґґ Ӂ №"],
   ["stressed", "уда́р"],
   ["vietnamese", "Tiếng Việt ơư"],
   ["romanian", "Română șț"],
+  ["decomposed", "ac\u0327a\u0303o Bjo\u0308rn A\u030Angstro\u0308m"],
 ];
 const ROLES = [
   ["sans", "var(--noctua-font-sans)", "normal", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
@@ -377,6 +383,28 @@ test("a Latin page loads no non-Latin face", async ({ page }) => {
   // megabytes nobody on that page needs.
   await page.goto(url(ANY));
   await page.waitForLoadState("networkidle");
+
+  // AND A LETTER TYPED DECOMPOSED, in every role and style, as a Mac writes a
+  // file name: the letter and its mark compose into one the default face
+  // holds. The mark is in the range of the Greek, Cyrillic and extended Latin
+  // faces: a default face declared before them fetched all three for it, tried
+  // first, and one whose range did not declare the marks fetched the extended
+  // Latin face while it loaded, as the serif and display faces still are here
+  // (`spec/fonts.toml`).
+  await page.evaluate((roles) => {
+    const host = document.createElement("div");
+    for (const [, family, style, weight] of roles) {
+      const row = document.createElement("p");
+      row.style.fontFamily = family;
+      row.style.fontStyle = style;
+      row.style.fontWeight = weight;
+      row.textContent = "Café São Paulo Björn Ångström".normalize("NFD");
+      host.append(row);
+    }
+    document.body.append(host);
+  }, ROLES);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.evaluate(() => document.fonts.ready);
 
   // Eleven script faces are declared and 14.5 MB sit in assets/fonts/. A Latin
   // page must fetch none of them — which is the whole point of pairing

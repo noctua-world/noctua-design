@@ -237,6 +237,15 @@ wider than the subset promises glyphs the file does not have, and the browser
 renders tofu rather than falling through to the next family — which is silent,
 and looks like a missing font rather than a wrong declaration.
 
+The one exception is the block of combining marks, `U+0300-036F`, which
+`range.latin` declares and these files do not hold, both on purpose. In the
+files, WebKitGTK draws a mark the face cannot compose into one of its letters
+off that letter (a Vietnamese tone typed after its vowel inside the
+circumflex). In the range, the default face, declared after the three below and
+tried first, holds the marks while it loads, so Chromium fetches none of the
+three for a Latin letter typed decomposed. A mark the file lacks is drawn from
+the next face in both engines; `spec/fonts.toml` says it in full.
+
 ---
 
 ## Why the declarations are generated
@@ -285,10 +294,10 @@ whatever the machine's fontconfig picks, beside the served Latin on one line.
 
 None is preloaded and every one is `swap`, as for the script faces below: a
 Latin page fetches none of them, and a page fetches only the alphabet and style
-it draws. No range meets `latin`; the three share the combining marks. The
-numero sign, `U+2116` (№), is in the Cyrillic range: Russian and Ukrainian
-number with it, and `latin` does not carry it, so a Latin page that draws one
-fetches the Cyrillic face of its style.
+it draws. No range meets `latin` but in the combining marks, which all four
+share. The numero sign, `U+2116` (№), is in the Cyrillic range: Russian and
+Ukrainian number with it, and `latin` does not carry it, so a Latin page that
+draws one fetches the Cyrillic face of its style.
 
 | Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
 |---|---|---|---|

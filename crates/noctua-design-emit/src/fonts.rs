@@ -26,15 +26,17 @@
 //! ours and Chromium did not. So the Greek, Cyrillic and extended Latin faces
 //! carry the combining marks in their cut and in their range alike.
 //!
-//! **And the default faces carry none, in their cut or in `latin`.** `WebKit`
-//! draws a mark its face does not compose into one of its letters where the
-//! mark's glyph stands, not where the face's anchors place it on the letter.
-//! Measured in `WebKitGTK` 2.52.4 with the marks a decomposed Latin letter
-//! takes cut into the default faces: a Vietnamese letter typed decomposed, ế as
-//! e with U+0302 and U+0301, was drawn in our face with its tone inside the
-//! circumflex, and ờ as ở, another word, where without them the whole letter is
-//! drawn in a face that holds it, as 0.4.3 drew it. Chromium places the marks
-//! either way.
+//! **And the default faces carry none in their cut, and declare them all in
+//! `latin`.** `WebKit` draws a mark its face does not compose into one of its
+//! letters where the mark's glyph stands, not where the face's anchors place it
+//! on the letter. Measured in `WebKitGTK` 2.52.4 with the marks a decomposed
+//! Latin letter takes cut into the default faces: a Vietnamese letter typed
+//! decomposed, ế as e with U+0302 and U+0301, was drawn in our face with its
+//! tone inside the circumflex, and ờ as ở, another word, where without them the
+//! whole letter is drawn in a face that holds it, as 0.4.3 drew it. Chromium
+//! places the marks either way, and fetches the next face whose range holds a
+//! mark no face loading holds, so the default face declares them, and is
+//! declared after the faces that hold them (`spec/fonts.toml`).
 
 use std::fmt::Write as _;
 
@@ -553,12 +555,51 @@ mod tests {
         }
     }
 
-    /// No other alphabet's range meets `latin`.
+    /// Every default face is declared after its faces for the other alphabets.
+    ///
+    /// Faces of one family and style are tried last-declared first, and
+    /// Chromium starts fetching every face it tries whose range holds a
+    /// character of the text that nothing loading holds. All four share the
+    /// combining marks, so a default face declared before the other three
+    /// fetched all three for a Latin line with one mark typed after its
+    /// letter, which the default face draws whole (`spec/fonts.toml`, and
+    /// `tests/browser/scripts.spec.js` from the outside).
+    #[test]
+    fn every_default_face_is_declared_after_its_other_alphabets() {
+        let (_, fonts) = shipped();
+        let mut defaults = 0;
+        for (at, face) in fonts.face.iter().enumerate() {
+            if face.range != "latin" {
+                continue;
+            }
+            defaults += 1;
+            let after = fonts.face[at + 1..].iter().find(|other| {
+                ALPHABETS.contains(&other.range.as_str())
+                    && other.family == face.family
+                    && other.style == face.style
+                    && other.weight == face.weight
+            });
+            assert!(
+                after.is_none(),
+                "{} is declared before {}, which is tried first for a mark it draws",
+                face.file,
+                after.map_or("", |other| other.file.as_str())
+            );
+        }
+        assert!(defaults > 0, "no face is cut to `latin`");
+    }
+
+    /// The block of combining marks, which `latin` and every other alphabet of
+    /// group A declare, and no default file holds (`spec/fonts.toml`).
+    const COMBINING_MARKS: (u32, u32) = (0x0300, 0x036F);
+
+    /// No other alphabet's range meets `latin`, but in the combining marks.
     ///
     /// Two faces of one family and style that both claim a character are
     /// tried last-declared first, so an overlap would fetch an alphabet's
     /// face for a Latin page, which `tests/browser/scripts.spec.js` measures
-    /// from the outside.
+    /// from the outside. The marks are the one block they share, and the
+    /// default face is declared last so that it is tried first for them.
     #[test]
     fn no_other_alphabet_meets_latin() {
         let (_, fonts) = shipped();
@@ -570,13 +611,37 @@ mod tests {
                 .unwrap_or_else(|| panic!("`{alphabet}` is not a declared range"));
             for (lo, hi) in intervals(range) {
                 for (a, b) in &latin {
+                    let (from, to) = ((*a).max(lo), (*b).min(hi));
                     assert!(
-                        hi < *a || lo > *b,
-                        "`{alphabet}` claims U+{lo:04X}-{hi:04X}, which `latin` holds"
+                        from > to || (from >= COMBINING_MARKS.0 && to <= COMBINING_MARKS.1),
+                        "`{alphabet}` claims U+{from:04X}-{to:04X}, which `latin` holds"
                     );
                 }
             }
         }
+    }
+
+    /// `latin` declares the whole block of combining marks, which no default
+    /// file holds.
+    ///
+    /// Chromium starts fetching a face for a mark that no face loading holds:
+    /// without the marks in `latin`, a Latin line with one mark typed after its
+    /// letter fetched the extended Latin face of its role on a page's first
+    /// paint, while its default face was still loading, and drew nothing with
+    /// it (`spec/fonts.toml`; `tests/browser/scripts.spec.js` holds the files
+    /// to holding none).
+    #[test]
+    fn latin_declares_the_combining_marks() {
+        let (_, fonts) = shipped();
+        let latin = intervals(&fonts.range["latin"]);
+        assert!(
+            latin
+                .iter()
+                .any(|(a, b)| *a <= COMBINING_MARKS.0 && *b >= COMBINING_MARKS.1),
+            "`latin` does not declare U+{:04X}-{:04X} whole",
+            COMBINING_MARKS.0,
+            COMBINING_MARKS.1
+        );
     }
 
     #[test]
