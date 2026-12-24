@@ -42,9 +42,9 @@ props = { label = "Close the page", hide_label = true, icon = "close" }
 
 [[case]]
 name = "the control a bubble draws the name of carries no platform hint while it is drawn"
-note = "`Button { hide_label }` writes its name into `title` too, and the platform draws a `title` as a hint of its own beside the bubble. The script takes it off while the bubble is the hint."
+note = "`Button { hide_label }` writes its name into `title` too, and the platform draws a `title` as a hint of its own beside the bubble. The script empties it while the bubble is the hint: an empty `title` is no hint, and one taken off would let the `title` of an element around the control reach it."
 props = { name = "close", text = "Close the page" }
-expect = { present = ["button[aria-label='Close the page']"], hidden = ["button[title]"] }
+expect = { present = ["button[aria-label='Close the page'][title='']"], hidden = ["button[title]:not([title=''])"] }
 
 [[case.child]]
 component = "Button"
