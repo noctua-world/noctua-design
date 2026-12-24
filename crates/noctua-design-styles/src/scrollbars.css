@@ -61,7 +61,15 @@
    is a `translate` where an engine lets it go with what the box holds, as
    WebKitGTK does along the line of a box that reads from the right. Weighed
    with the ask, so a page's own rule for the box's children does not size,
-   space or move it. It takes no pointer: only a bar that shows does. */
+   space or move it. It takes no pointer: only a bar that shows does.
+
+   IT STANDS AT THE OVERLAY LAYER of the stacking context the box is in, over
+   all the box holds, a header it keeps stuck at the sticky layer among it,
+   which a lower layer put over the bar. The box is not stacked apart: that
+   would keep the panels and tooltips it holds, each fixed at a layer above
+   the overlay, under a page's own header. A page whose header at a lower
+   layer passes over the box stacks an element around it apart, as the README
+   says. */
 [data-nd-scrollbars="overlay"] > .nd-scrollbars {
   --nd-scrollport-top: var(--noctua-space-0);
   --nd-scrollport-start: var(--noctua-space-0);

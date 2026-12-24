@@ -2701,7 +2701,14 @@ flex, grid or column layout changes where the box's children keep theirs, and le
 layout, before it is drawn, where a box turned into a grid had given the element its first cell
 and the bar down it stood in its middle; a size is told in the box's own writing mode, so lines
 turned to run down are found by the next frame that draws the bars; `display: none` is not a turn,
-and `contenteditable` written on the box is heard with the ask. There is no page-wide overlay ask: finding every scroller is a style read
+and `contenteditable` written on the box is heard with the ask.
+**The element stands at `--noctua-layer-overlay` in the stacking context the box is in**, over a
+header the box keeps stuck at the sticky layer, as a table's is, which a lower layer drew over the
+bar; the box is not stacked apart, which would keep the fixed panels and tooltips it holds under a
+page's own header, so a page whose header at a lower layer passes over the box stacks an element
+around it apart, as the README says and as the site's `.nd-body` is, and `scrollbars.spec.js` holds
+the three.
+There is no page-wide overlay ask: finding every scroller is a style read
 of every element, 70 to 133 milliseconds on this site's pages after a change to their styles in
 Chromium and 24 to 83 in WebKitGTK, again on every change. The asks are told in the three
 READMEs, which `gates.rs` holds for every ask and value the shipped sheets read.

@@ -1723,6 +1723,160 @@ test("an overlay thumb is seen under more contrast and under forced colours", as
   });
 });
 
+test("overlay bars stand over a sticky header their box holds, under a page's header where the box is stacked apart, and a panel the box holds stands over that header", async ({ playwright, browserName, launchOptions }) => {
+  // WHERE THE BARS ARE IN THE PAGE'S STACKING. They are drawn at the overlay
+  // layer of the stacking context their box is in, as the README says: over
+  // everything the box holds, a header it keeps stuck at the sticky layer, as
+  // a table's is, among it, which a bar at a lower layer was drawn under.
+  // That layer is the page's own where the box makes no context of its own,
+  // so a page whose header at a lower layer passes over such a box stacks the
+  // box apart, `isolation: isolate` on an element around it, and the bars go
+  // under that header with what the box holds. The box itself is never made a
+  // context, which would have kept a floating panel it holds, fixed at the
+  // popover layer as every panel of this system is, under the page's header.
+  // Under more contrast, and with a pointer on the bar, its track and its
+  // thumb are opaque, so each is read as itself.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser, { contrastMore: true });
+    const scene = (kind) =>
+      page.evaluate(async (kind) => {
+        const board = document.createElement("div");
+        board.style.padding = "var(--noctua-space-8)";
+        const header = document.createElement("div");
+        Object.assign(header.style, {
+          position: "relative",
+          zIndex: "var(--noctua-layer-sticky)",
+          inlineSize: "calc(2 * var(--noctua-space-64))",
+          blockSize: "var(--noctua-space-16)",
+          background: "var(--nc-color-accent)",
+        });
+        const box = document.createElement("div");
+        box.id = "sb-stacked";
+        box.tabIndex = 0;
+        box.setAttribute("data-nd-scrollbars", "overlay");
+        Object.assign(box.style, {
+          inlineSize: "var(--noctua-space-64)",
+          blockSize: "var(--noctua-space-48)",
+          overflow: "auto",
+          background: "var(--nc-color-surface)",
+        });
+        const held = document.createElement("div");
+        Object.assign(held.style, {
+          position: "sticky",
+          insetBlockStart: "0",
+          zIndex: "var(--noctua-layer-sticky)",
+          blockSize: "var(--noctua-space-16)",
+          background: "var(--nc-color-danger)",
+        });
+        const inside = document.createElement("p");
+        inside.style.margin = "0";
+        inside.style.blockSize = "calc(4 * var(--noctua-space-48))";
+        let panel = null;
+        if (kind === "held") {
+          box.append(held, inside);
+          board.append(box);
+        } else {
+          // The box's top runs under the page's header.
+          box.append(inside);
+          const under = kind === "apart" ? document.createElement("div") : box;
+          if (kind === "apart") {
+            under.style.isolation = "isolate";
+            under.append(box);
+          }
+          under.style.marginBlockStart = "calc(-1 * var(--noctua-space-8))";
+          if (kind === "panel") {
+            panel = document.createElement("div");
+            Object.assign(panel.style, {
+              position: "fixed",
+              zIndex: "var(--noctua-layer-popover)",
+              inlineSize: "var(--noctua-space-8)",
+              blockSize: "var(--noctua-space-8)",
+              background: "var(--nc-color-success)",
+            });
+            box.append(panel);
+          }
+          board.append(header, under);
+        }
+        document.body.replaceChildren(board);
+        if (panel) {
+          const at = header.getBoundingClientRect();
+          panel.style.left = `${at.right - at.width / 4}px`;
+          panel.style.top = `${at.top + 4}px`;
+        }
+        const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+        enhanceScrollbars(board);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const style = getComputedStyle(box);
+        const outer = box.getBoundingClientRect();
+        const inner = { left: outer.left + parseFloat(style.borderLeftWidth), top: outer.top + parseFloat(style.borderTopWidth) };
+        inner.right = inner.left + box.clientWidth;
+        inner.bottom = inner.top + box.clientHeight;
+        const swatch = (element) => {
+          const r = element.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, bottom: r.bottom };
+        };
+        return {
+          inner,
+          header: swatch(header),
+          held: kind === "held" ? swatch(held) : null,
+          panel: panel ? swatch(panel) : null,
+          bar: Number.parseFloat(getComputedStyle(box.querySelector(".nd-scrollbar")).width),
+        };
+      }, kind);
+    const look = async (where) => {
+      // A pointer on the bar, low in the box, where nothing passes over it.
+      await page.mouse.move(where.inner.left + 4, where.inner.bottom - 8);
+      await page.mouse.move(where.inner.right - where.bar / 2, where.inner.bottom - 8, { steps: 2 });
+      await frames(page, 3);
+      const facts = await page.evaluate(() => {
+        const track = document.querySelector('#sb-stacked .nd-scrollbar[data-nd-axis="y"]');
+        return {
+          shown: track.hasAttribute("data-nd-shown"),
+          thumb: track.firstElementChild.getBoundingClientRect().toJSON(),
+          track: track.getBoundingClientRect().toJSON(),
+        };
+      });
+      return { facts, shot: await page.screenshot() };
+    };
+    const at = (shot, x, y) => pixelAt(page, shot, x, y);
+
+    // A header the box holds, stuck at the sticky layer: the track and the
+    // thumb are over it.
+    let where = await scene("held");
+    let { facts, shot } = await look(where);
+    expect(facts.shown, "held: the pointer on the bar shows it, so this asks nothing").toBe(true);
+    const danger = await at(shot, where.held.x - where.bar * 4, where.held.y);
+    const ground = await at(shot, where.inner.left + 8, where.inner.bottom - 8);
+    const x = facts.track.left + facts.track.width / 2;
+    const thumbOver = await at(shot, x, facts.thumb.top + 4);
+    const trackOver = await at(shot, x, facts.thumb.bottom + 4);
+    const thumbUnder = await at(shot, x, where.inner.bottom - 4);
+    expect(facts.thumb.bottom + 4, "the thumb ends inside the header, so this asks nothing").toBeLessThan(where.held.bottom);
+    expect(thumbOver, `the thumb over the box's own sticky header is ${thumbOver}, the header ${danger}`).not.toEqual(danger);
+    expect(trackOver, `the track over the box's own sticky header is ${trackOver}, the header ${danger}`).not.toEqual(danger);
+    expect(trackOver, "the track over the header is the box's ground, as below it").toEqual(ground);
+    expect(thumbUnder, "so this asks nothing: the track low in the box is its ground too").toEqual(ground);
+
+    // The box stacked apart under a page's header at the sticky layer: the
+    // bars go under that header where it passes over the box.
+    where = await scene("apart");
+    ({ facts, shot } = await look(where));
+    expect(facts.shown, "apart: the pointer on the bar shows it, so this asks nothing").toBe(true);
+    const accent = await at(shot, where.header.x - where.inner.left / 2, where.header.y);
+    const covered = await at(shot, x, where.inner.top + 4);
+    expect(where.inner.top + 4, "the box runs under the header, so this asks nothing").toBeLessThan(where.header.bottom);
+    expect(covered, `the bar where the page's header passes over the box stacked apart is ${covered}, the header ${accent}`).toEqual(accent);
+
+    // A panel the box holds, fixed at the popover layer, over the page's header.
+    where = await scene("panel");
+    shot = await page.screenshot();
+    const panel = await at(shot, where.panel.x, where.panel.y);
+    const header = await at(shot, where.header.x - where.inner.left / 2, where.header.y);
+    expect(panel, `a panel the box holds is ${panel} where it passes over the page's header, the header's ${header}`).not.toEqual(header);
+    await context.close();
+  });
+});
+
 test("the scrollbars page shows the three, each in a box of its own that asks for it", async ({
   playwright,
   browserName,

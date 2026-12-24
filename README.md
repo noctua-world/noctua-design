@@ -492,6 +492,17 @@ elements, one such pass took 70 to 133 milliseconds in Chromium and 24 to 83 in
 WebKitGTK after a change to the page's styles, a pass that would have to run
 again whenever a style or the page changed.
 
+The bars stand at the overlay layer, `--noctua-layer-overlay`, of the stacking
+context the box is in: over all the box holds, a header it keeps stuck at the
+sticky layer, as a table's is, among it, and over what of the page's stands at
+a lower layer in that context. A page whose own header at a lower layer passes
+over the box, as a sticky header does over a box scrolled under it, stacks the
+box apart, with `isolation: isolate` on an element around it or a `z-index` on
+a positioned one, as this documentation's body is: the bars then go under that
+header with all the box holds, a floating panel it opens too. The box is not
+stacked apart by the system, which would keep every panel and tooltip in it,
+each at a layer above the overlay, under such a header.
+
 WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
 the same rules draws the drawn bar where both standard properties are `auto`;
 on a Mac whose own bars are overlays it then takes room where they took none.
