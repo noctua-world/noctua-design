@@ -40,11 +40,19 @@
 // WHAT IT ASKS OF THE BOX. It is a block container: a box laid out as flex or
 // grid would place the element as one of its items, and a box in columns would
 // put it in the first column, so such a box is left with the engine's bar, and
-// is given bars only by a later call that finds it a block. Not the page's root
-// or its body, which a page scrolls by its window. And the element is the box's
-// first child, which a page's own rules that count its children see: a rule for
-// the first child, or for every child after the first, reaches the box's own
-// first child one place later.
+// is given bars only by a later call that finds it a block. Its lines run
+// across and follow each other down: the bars are placed along its right and
+// its foot, and a box in a vertical writing mode, Japanese set in columns, had
+// them drawn outside it, where it scrolled with no bar at all. Not a box whose
+// children are not drawn, a text field or a list box, which drew no element put
+// in it and lost the engine's bar to it; nor one a reader edits, whose caret
+// and typing reached the element as text of the box's own, so a word typed
+// over a selection of everything was written in a thumb and a key pressed at
+// the start took a track away. Not the page's root or its body, which a page
+// scrolls by its window. And the element is the box's first child, which a
+// page's own rules that count its children see: a rule for the first child, or
+// for every child after the first, reaches the box's own first child one place
+// later.
 //
 // THE ENGINE'S BAR GOES ONLY ONCE THIS ONE IS DRAWN: the stylesheet takes it
 // away from a box that holds `.nd-scrollbars`, so with the script blocked, or
@@ -71,6 +79,9 @@ const PAGE = 0.875;
 /** Every enhanced area's teardown, so a subtree can be released. */
 const areas = new WeakMap();
 
+/** The boxes that draw what they hold themselves, and not their children. */
+const FIELDS = "input, select, textarea";
+
 /** The areas under `root`, and `root` itself where it is one. */
 function asked(root, selector) {
   const found = [...root.querySelectorAll(selector)];
@@ -82,6 +93,7 @@ export function enhanceScrollbars(root = document) {
   for (const area of asked(root, `[${ASK}="${OVERLAY}"]`)) {
     if (areas.has(area)) continue;
     if (area === document.documentElement || area === document.body) continue;
+    if (area.matches(FIELDS) || area.isContentEditable) continue;
     if (!block(getComputedStyle(area))) continue;
     areas.set(area, enhance(area));
   }
@@ -101,12 +113,13 @@ export function releaseScrollbars(root = document) {
   }
 }
 
-/** Whether a box lays its children out as blocks, in one column. */
+/** Whether a box lays its children out as blocks, in one column, its lines across. */
 function block(style) {
   return (
     ["block", "flow-root", "inline-block", "list-item"].includes(style.display) &&
     style.columnCount === "auto" &&
-    style.columnWidth === "auto"
+    style.columnWidth === "auto" &&
+    style.writingMode === "horizontal-tb"
   );
 }
 

@@ -1091,6 +1091,128 @@ test("a box's bars go with its ask, with release, and stay first among its child
   });
 });
 
+/**
+ * Puts each kind of box over the page twice, once asking for overlay bars and
+ * once not, each a scroller of the token's size holding more than it shows,
+ * gives bars to every box that asks, and says of each kind the room both take,
+ * how many elements of bars the one that asks holds, and its text.
+ */
+const unaskable = (page) =>
+  page.evaluate(async () => {
+    const holder = document.createElement("div");
+    holder.id = "sb-unaskable";
+    Object.assign(holder.style, {
+      position: "fixed",
+      inset: "0",
+      display: "flex",
+      flexWrap: "wrap",
+      alignContent: "start",
+      gap: "var(--noctua-space-4)",
+      padding: "var(--noctua-space-4)",
+      background: "var(--nc-color-surface)",
+      zIndex: "var(--noctua-layer-tooltip)",
+    });
+    const words = "What the box scrolls, set long enough to run past it. ".repeat(12);
+    const sized = (box) => {
+      Object.assign(box.style, {
+        inlineSize: "var(--noctua-space-48)",
+        blockSize: "var(--noctua-space-32)",
+        overflow: "auto",
+        margin: "0",
+      });
+      return box;
+    };
+    const kinds = {
+      "a text field": () => {
+        const box = sized(document.createElement("textarea"));
+        box.value = words;
+        return box;
+      },
+      "a list box": () => {
+        const box = sized(document.createElement("select"));
+        box.multiple = true;
+        for (let at = 0; at < 30; at += 1) box.append(new Option(`Option ${at + 1}`));
+        return box;
+      },
+      "an editable box": () => {
+        const box = sized(document.createElement("div"));
+        box.contentEditable = "true";
+        for (let at = 0; at < 4; at += 1) box.append(Object.assign(document.createElement("p"), { textContent: words }));
+        return box;
+      },
+      "a box whose lines run down": () => {
+        const box = sized(document.createElement("div"));
+        box.lang = "ja";
+        box.style.writingMode = "vertical-rl";
+        box.append(Object.assign(document.createElement("p"), { textContent: "縦に書かれた行が箱の幅を越えて続く。".repeat(40) }));
+        return box;
+      },
+    };
+    for (const [kind, make] of Object.entries(kinds)) {
+      for (const ask of [true, false]) {
+        const box = make();
+        box.dataset.kind = kind;
+        if (ask) box.setAttribute("data-nd-scrollbars", "overlay");
+        holder.append(box);
+      }
+    }
+    // A text field of one line, whose own scrolling no bar shows: it is given
+    // no element either.
+    const line = Object.assign(document.createElement("input"), { value: words });
+    line.dataset.kind = "a line";
+    line.setAttribute("data-nd-scrollbars", "overlay");
+    holder.append(line);
+    document.body.append(holder);
+    const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+    enhanceScrollbars(holder);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const room = (box) => [box.offsetWidth - box.clientWidth, box.offsetHeight - box.clientHeight];
+    const facts = {};
+    for (const box of holder.querySelectorAll("[data-nd-scrollbars]")) {
+      const control = holder.querySelector(`[data-kind="${box.dataset.kind}"]:not([data-nd-scrollbars])`);
+      facts[box.dataset.kind] = {
+        bars: box.querySelectorAll(".nd-scrollbars").length,
+        room: room(box),
+        alone: control ? room(control) : null,
+      };
+    }
+    return facts;
+  });
+
+test("a text field, a list box, an editable box and a box whose lines run down keep the engine's bar and are given none", async ({ playwright, browserName, launchOptions }) => {
+  // WHERE AN ELEMENT PUT FIRST IN THE BOX IS NOT A PICTURE OF IT. A text field
+  // and a list box draw none of their children, so the element was never drawn
+  // and the box lost the engine's bar to it, and scrolled with none; an
+  // editable box took the element as text of its own; and the bars stand along
+  // the right and the foot of a box whose lines run across, so one whose lines
+  // run down had them drawn outside it. Each keeps the room the engine's bar
+  // takes in a box like it that asks nothing, and holds no element of bars;
+  // and what a reader types over the whole of the editable box is its own.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const facts = await unaskable(page);
+    expect(Object.keys(facts).length, "every kind was put on the page").toBe(5);
+    for (const [kind, { bars, room, alone }] of Object.entries(facts)) {
+      if (alone) {
+        expect(Math.max(...alone), `${kind}: a box like it that asks nothing has no bar, so this asks nothing`).toBeGreaterThan(0);
+        expect(room, `${kind}: the engine's bar`).toEqual(alone);
+      }
+      expect(bars, `${kind}: given bars`).toBe(0);
+    }
+    const editable = page.locator('#sb-unaskable [data-kind="an editable box"][data-nd-scrollbars]');
+    await editable.focus();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("New text");
+    const typed = await editable.evaluate((box) => ({
+      bars: box.querySelector(".nd-scrollbars")?.textContent ?? "",
+      text: box.textContent,
+    }));
+    expect(typed.bars, "what was typed went into the bars").toBe("");
+    expect(typed.text, "what was typed is not the box's").toBe("New text");
+    await context.close();
+  });
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`an overlay bar is drawn in the page's own colours, a red page's red and a green page's green, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
     // THE THUMB IS THE PAGE'S INK, mixed at the point of use, over the box's

@@ -2681,8 +2681,11 @@ A bar shows while its axis moves, while a
 pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
 `IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
 so a box that reads from the right scrolls from 0 at its right to minus its range. It refuses a
-flex, grid or multi-column box, which would make the element an item or put it in a column, and
-the root and the body. There is no page-wide overlay ask: finding every scroller is a style read
+flex, grid or multi-column box, which would make the element an item or put it in a column; a box
+in a vertical writing mode, whose bars stood outside it; a text field or a list box, which draws no
+child, so the box lost the engine's bar to an element never drawn (a textarea's room fell from 12
+to the 2 of its border in Chromium); a box a reader edits, where select-all and typing wrote the
+words into a thumb and took a track away; and the root and the body. There is no page-wide overlay ask: finding every scroller is a style read
 of every element, 70 to 133 milliseconds on this site's pages after a change to their styles in
 Chromium and 24 to 83 in WebKitGTK, again on every change. The asks are told in the three
 READMEs, which `gates.rs` holds for every ask and value the shipped sheets read.
