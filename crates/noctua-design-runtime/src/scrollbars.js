@@ -367,14 +367,17 @@ function enhance(area) {
   // pastes nothing; the engine's own bar gives the box the focus, in Chromium
   // 150 and WebKitGTK 2.52.4 alike, and pastes nothing either. A press of the
   // primary button is cancelled as it starts (below), so the engine sends no
-  // `mousedown` for it; one of another button sends both, and both are
-  // cancelled. Cancelled as it went down alone, a middle press kept the focus
-  // and the selection in a field outside the box, and as it came up Linux's
-  // paste of the primary selection, which nothing else cancels, put that
-  // selection into the field: in Chromium 150 and WebKitGTK 2.52.4 alike.
+  // `mousedown` for it; one of another button sends one, which is cancelled.
+  // The middle button's release is cancelled too: cancelled as it went down
+  // alone, a middle press kept the focus and the selection in a field outside
+  // the box, and as it came up Linux's paste of the primary selection, which
+  // nothing else cancels, put that selection into the field, in Chromium 150
+  // and WebKitGTK 2.52.4 alike. No other release is: on a cancelled release
+  // of the back or the forward button Chromium 150 goes nowhere, where on its
+  // own bar it goes back or forward.
   bars.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
   bars.addEventListener("mouseup", (event) => {
-    if (event.button !== 0) event.preventDefault();
+    if (event.button === 1) event.preventDefault();
   }, { signal });
 
   for (const one of [y, x]) {

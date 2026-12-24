@@ -1191,7 +1191,7 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
   });
 });
 
-test("an overlay bar is drawn only along an axis its box scrolls, and pressed only by the primary button", async ({ playwright, browserName, launchOptions }) => {
+test("an overlay bar is drawn only along an axis its box scrolls, and pressed only by the primary button, and the back and forward buttons still go back and forward over it", async ({ playwright, browserName, launchOptions }) => {
   // WHAT THE BOX SCROLLS, NOT WHAT IT HOLDS. A box that hides what runs past
   // its width, `overflow-x: hidden` beside `overflow-y: auto`, as an info line
   // is, holds a row wider than it and scrolls none of it: no bar is drawn
@@ -1255,6 +1255,25 @@ test("an overlay bar is drawn only along an axis its box scrolls, and pressed on
     await page.mouse.up();
     await frames(page);
     expect((await overlayFacts(page)).scroll[1], "the primary press did not reach the track").toBeGreaterThan(0);
+
+    // THE BACK AND THE FORWARD BUTTON go back and forward over a shown bar, as
+    // over the engine's own: Chromium 150 goes nowhere on a cancelled release
+    // of either, which a bar that cancelled every release but the primary
+    // one's did. Neither is a button the page's mouse has, so the engine is
+    // given them as a pointer of its own would.
+    const at = { x: edge.x, y: rest.inner.bottom - sizes.bar };
+    await page.evaluate(() => history.pushState(null, "", "#sb-history"));
+    const cdp = await context.newCDPSession(page);
+    for (const [button, buttons, hash] of [
+      ["back", 8, ""],
+      ["forward", 16, "#sb-history"],
+    ]) {
+      expect((await overlayFacts(page)).y.shown, `the pointer at the edge shows the bar before the ${button} press, so this asks nothing`).toBe(true);
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button, buttons, clickCount: 1 });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button, buttons: 0, clickCount: 1 });
+      await expect.poll(() => page.evaluate(() => location.hash), { message: `a ${button} press on the bar went nowhere`, timeout: 2000 }).toBe(hash);
+    }
+    await cdp.detach();
     await context.close();
   });
 });
