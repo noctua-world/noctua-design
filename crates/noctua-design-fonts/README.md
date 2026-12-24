@@ -37,6 +37,14 @@ A face that is not there costs nothing but itself: the stylesheet's stacks fall
 back to the system's fonts, and a face is fetched only when a page draws a
 character in its range.
 
+One thing a page written for 0.4.3 may see change: a line with a mark typed
+after its letter that the default face composes into none of its letters, as
+Vietnamese typed decomposed, the way a Mac writes a file name, or x̃, makes
+Chromium fetch the role's Greek, Cyrillic and extended Latin faces of the
+line's style, 334,304 bytes for Noto Sans, and draw nothing on the line with
+them. With every role and style on a page that is all 27, 2,586,024 bytes,
+which 0.4.3 never asked for. The line is drawn as 0.4.3 drew it.
+
 ## The other faces
 
 The faces are split across crates because a registry refuses a package over

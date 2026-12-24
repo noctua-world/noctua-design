@@ -3853,6 +3853,34 @@ mod tests {
         }
     }
 
+    /// The READMEs of the faces a Latin page draws tell a page written for
+    /// 0.4.3 what a mark typed after its letter now fetches: the role's
+    /// alphabet faces of the line's style, which 0.4.3 never asked for, and
+    /// nothing drawn with them. They said only that a face is fetched where a
+    /// page draws a character in its range.
+    #[test]
+    fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "crates/noctua-design-fonts/README.md",
+            "packages/fonts/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            for said in [
+                "One thing a page written for 0.4.3 may see change",
+                "a mark typed after its letter",
+                "Greek, Cyrillic and extended Latin faces of the line's style",
+                "2,586,024 bytes, which 0.4.3 never asked for",
+            ] {
+                assert!(
+                    told.contains(said),
+                    "{readme} does not say `{said}` of a mark typed after its letter"
+                );
+            }
+        }
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how
