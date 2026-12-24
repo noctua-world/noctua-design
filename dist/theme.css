@@ -98,7 +98,8 @@
    bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes
    keep the thin bar, which `components.css` gives them after this. An
    engine that draws no such bar keeps the thin one, as a page that asks
-   nothing does. */
+   nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a
+   page writes it in the markup it serves. */
 @supports selector(::-webkit-scrollbar) {
   :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
     scrollbar-width: auto;

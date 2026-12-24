@@ -2656,7 +2656,12 @@ so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 
 text ran past its height, the mirror's did not, and at 168 the two broke a line apart at 163 words
 and drew the caret a line off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0
 with overlay scrolling on, and no line broke apart; `prompt.spec.js` holds both boxes at the thin
-bar under the page's ask and a box's. Under forced colours the drawn
+bar under the page's ask and a box's. **And WebKitGTK reads `drawn` and `engine` only as it makes a
+scroller's bar**: written on the root or on a box already laid out, neither changed its bar (21
+stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out again from `display: none`,
+and taking the page's ask off left the drawn 8; Chromium draws the bar afresh at once, and
+`scrollbar-width: none`, so `overlay`, was read at once in both. So the READMEs say to write the
+asks in the markup a page serves. Under forced colours the drawn
 thumb was the window's white on the window's white, a fill the system forces, so there the asks
 set `scrollbar-width: thin` and the engine draws its own bar. `data-nd-scrollbars="overlay"` is
 the third ask of a box, and the only one a script answers: `dist/scrollbars.js` puts one sticky,

@@ -433,6 +433,13 @@ scrolls nothing its own bar's room and one that scrolls the drawn bar's, so the
 field and the copy of its text that draws the caret would break their lines
 apart once the text ran past the field's height.
 
+WebKitGTK reads `drawn` and `engine` as it makes a scroller's bar, when the box
+is first laid out to scroll, and keeps that bar. So write the page's ask in the
+`<html>` the page serves, and a box's in its markup: written, changed or taken
+off later, an ask reaches there only a scroller laid out after it, or one shown
+again after `display: none`. Chromium draws a bar afresh whenever an ask
+changes, and `overlay` is answered whenever it is written.
+
 One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
 `data-nd-scrollbars="engine"` for the thin one under a page that asks for the

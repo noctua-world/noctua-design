@@ -247,7 +247,8 @@ fn drawn(out: &mut String) {
         \x20  bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes\n\
         \x20  keep the thin bar, which `components.css` gives them after this. An\n\
         \x20  engine that draws no such bar keeps the thin one, as a page that asks\n\
-        \x20  nothing does. */\n\
+        \x20  nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a\n\
+        \x20  page writes it in the markup it serves. */\n\
         @supports selector(::-webkit-scrollbar) {{\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   scrollbar-width: auto;\n\

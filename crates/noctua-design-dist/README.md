@@ -143,7 +143,10 @@ theme's bar, `--noctua-space-2` wide in the page's pixels, in the page's ink,
 in Chromium and in WebKit; it takes its room where an overlay bar took none, so
 ask only where that is wanted. Firefox draws the thin bar, and so does a
 `Prompt`'s field under every ask, as in 0.4.3, so its lines break where the
-copy that draws its caret breaks them. One scroller asks
+copy that draws its caret breaks them. WebKitGTK reads `drawn` and `engine` as
+it makes a scroller's bar, and keeps it: write them in the markup the page
+serves, since one written, changed or taken off later reaches there only a box
+laid out after it, where Chromium draws the bar afresh. One scroller asks
 for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `dist/scrollbars.js` draws over what it
