@@ -1211,6 +1211,88 @@ test("an overlay thumb dragged and let go by a lost capture is let go, and a thu
   });
 });
 
+test("an overlay thumb dragged by one finger follows that finger alone while a second presses its track, and stays dragged once the second lifts", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A DRAG IS ITS POINTER'S. On a touch screen a second finger may press the
+  // track while the first drags the thumb: the press pages once, as a press
+  // on the track does, and the track holds that finger too, so its moves and
+  // its lifting reach the track. Neither is the drag's: the box does not jump
+  // to where the second finger went, and the thumb is still dragged by the
+  // first once the second lifts.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const context = await browser.newContext({
+      deviceScaleFactor: 1,
+      viewport: { width: 1000, height: 700 },
+      colorScheme: "light",
+      locale: "en-US",
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto(url(PAGE.drawer));
+    await overlay(page);
+    await page.evaluate(() => {
+      const track = document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]');
+      window.__sbTouches = [];
+      for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) {
+        track.addEventListener(type, (event) => window.__sbTouches.push([type, event.pointerType, event.isPrimary]));
+      }
+      // A scroll shows the bar, which a finger cannot hover.
+      document.querySelector("#sb-overlay").scrollTop = 1;
+    });
+    await page.waitForFunction(() => document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"][data-nd-shown]'));
+    const rest = await overlayFacts(page);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, points) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y, id]) => ({ x: Math.round(x), y: Math.round(y), id })),
+      });
+    const seen = (type, primary) =>
+      page.evaluate(([type, primary]) => window.__sbTouches.filter((one) => one[0] === type && one[2] === primary).length, [type, primary]);
+    const scrolled = async () => (await overlayFacts(page)).scroll[1];
+
+    // The first finger takes the thumb.
+    const first = [rest.y.thumb.left + rest.y.thumb.width / 2, rest.y.thumb.top + rest.y.thumb.height / 2, 1];
+    await touch("touchStart", [first]);
+    await expect.poll(async () => (await overlayFacts(page)).y.dragging, { message: "the first finger did not take the thumb" }).toBe(true);
+    const start = await scrolled();
+    const travel = rest.y.track.height - rest.y.thumb.height;
+
+    // The second presses the track below the thumb, which pages once.
+    const second = [rest.y.track.left + rest.y.track.width / 2, rest.y.track.bottom - 4, 2];
+    await touch("touchStart", [first, second]);
+    await expect.poll(scrolled, { message: "the second finger's press did not page" }).toBeGreaterThan(start + rest.client[1] / 2);
+    const paged = await scrolled();
+
+    // It moves up the track, and the box stays where the press left it.
+    const moves = await seen("pointermove", false);
+    await touch("touchMove", [first, [second[0], second[1] - 30, 2]]);
+    await expect.poll(() => seen("pointermove", false), { message: "the second finger's move did not reach the track" }).toBeGreaterThan(moves);
+    await frames(page);
+    expect(await scrolled(), "the box went where the second finger went").toBe(paged);
+
+    // It lifts, and the first still drags the thumb. A touch ends with the
+    // points it lifts.
+    await touch("touchEnd", [[second[0], second[1] - 30, 2]]);
+    await expect.poll(() => seen("pointerup", false), { message: "the second finger did not lift" }).toBeGreaterThan(0);
+    await frames(page);
+    expect((await overlayFacts(page)).y.dragging, "the second finger's lifting let the first's drag go").toBe(true);
+    const by = 20;
+    await touch("touchMove", [[first[0], first[1] + by, 1]]);
+    await expect
+      .poll(async () => Math.abs((await scrolled()) - (start + (by * rest.range[1]) / travel)), {
+        message: "the box did not follow the first finger once the second lifted",
+      })
+      .toBeLessThanOrEqual(1);
+    await touch("touchEnd", [[first[0], first[1] + by, 1]]);
+    await expect.poll(async () => (await overlayFacts(page)).y.dragging, { message: "lifted, the thumb is still dragged" }).toBe(false);
+    await context.close();
+  });
+});
+
 test("an overlay bar's thumb follows what its box holds as it grows, a child it had and one put in later", async ({ playwright, browserName, launchOptions }) => {
   // WHAT THE BOX HOLDS IS HEARD. A footer's line or a drawer's list changes
   // what it holds while its bar shows: the thumb is as long as the share of
