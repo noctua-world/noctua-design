@@ -286,8 +286,9 @@ const RULES_043 = V043.slice(V043.indexOf("/* One scrollbar treatment"));
  * 0.4.3's in their place: out of `theme.css` every rule that names a
  * scrollbar at all, with 0.4.3's rules where that sheet stands in the
  * cascade, and out of `components.css` every rule of the band that draws the
- * overlay bars. Read and changed through the engine's own parser, so a rule is
- * a rule however it is written.
+ * overlay bars, and the prompt's, which gives its field and its mirror the
+ * thin bar again and which 0.4.3 did not have. Read and changed through the
+ * engine's own parser, so a rule is a rule however it is written.
  */
 async function asIn043(page) {
   await page.evaluate((rules) => {
@@ -311,8 +312,11 @@ async function asIn043(page) {
       return dropped;
     };
     const fromTheme = strip(theme, (rule) => rule.cssText.includes("scrollbar"));
-    const fromComponents = strip(components, (rule) =>
-      /nd-scrollbar|data-nd-(page-)?scrollbars/.test(rule.selectorText ?? ""),
+    const fromComponents = strip(
+      components,
+      (rule) =>
+        /nd-scrollbar|data-nd-(page-)?scrollbars/.test(rule.selectorText ?? "") ||
+        (/nd-prompt/.test(rule.selectorText ?? "") && rule.style.getPropertyValue("scrollbar-width") !== ""),
     );
     if (!fromTheme) throw new Error("no scrollbar rule was taken out of theme.css");
     if (!fromComponents) throw new Error("no rule of the overlay bars was taken out of components.css");
@@ -359,34 +363,58 @@ async function still(page) {
   throw new Error("the page did not come to rest in ten pictures");
 }
 
-for (const scale of [1, 1.75]) {
-  test(`a page that asks nothing draws every scrollbar as 0.4.3 did, at a scale of ${scale}`, async ({ playwright, browserName, launchOptions }) => {
-    // NOTHING CHANGES FOR A PAGE THAT ASKS NOTHING. The site's `theme.css`
-    // still holds 0.4.3's rules for the bar, byte for byte, and the page is
-    // drawn twice: with the sheets the site serves, and with every rule of
-    // theirs that draws a scrollbar taken out and 0.4.3's put back, as
-    // 0.4.3's sheets drew it. Every scroller of the page and three of the
-    // test's own take the same room and compute the same standard
-    // properties, and the two pictures are the same, light and dark.
-    const theme = readFileSync(new URL("../../docs-site/dist/theme.css", import.meta.url), "utf8");
-    expect(theme, "the site's theme.css holds 0.4.3's scrollbar rules").toContain(RULES_043);
-    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
-      for (const scheme of ["light", "dark"]) {
-        const { context, page } = await open(browser, { scale, scheme });
-        await scrollers(page, [{ id: "plain" }, { id: "both", wide: true }, { id: "third" }]);
-        // The page settled: its faces in, and two frames with nothing left to lay out.
-        await page.evaluate(() => document.fonts.ready);
-        await frames(page);
-        const now = { facts: await everyScroller(page), shot: await still(page) };
-        await asIn043(page);
-        const then = { facts: await everyScroller(page), shot: await still(page) };
-        expect(now.facts.length, `${scheme}: the page has scrollers`).toBeGreaterThan(4);
-        expect(now.facts, `${scheme}: every scroller as 0.4.3 had it`).toEqual(then.facts);
-        expect(now.shot.equals(then.shot), `${scheme}: the page as 0.4.3 drew it`).toBe(true);
-        await context.close();
-      }
-    });
+/**
+ * Fills every prompt on the page past its height, so its field scrolls and
+ * draws its bar, with no focus on it and so no block cursor.
+ */
+async function fillPrompts(page) {
+  const filled = await page.evaluate(() => {
+    const fields = [...document.querySelectorAll(".nd-prompt-input")];
+    for (const field of fields) {
+      field.value = "word ".repeat(400).trimEnd();
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return fields.filter((field) => field.scrollHeight > field.clientHeight).length;
   });
+  expect(filled, "no prompt on the page scrolls, so this asks nothing of its bar").toBeGreaterThan(0);
+}
+
+for (const scale of [1, 1.75]) {
+  for (const [where, path, prepare] of [
+    ["", PAGE.drawer, null],
+    [", a prompt's bar too", PAGE.prompt, fillPrompts],
+  ]) {
+    test(`a page that asks nothing draws every scrollbar as 0.4.3 did, at a scale of ${scale}${where}`, async ({ playwright, browserName, launchOptions }) => {
+      // NOTHING CHANGES FOR A PAGE THAT ASKS NOTHING. The site's `theme.css`
+      // still holds 0.4.3's rules for the bar, byte for byte, and the page is
+      // drawn twice: with the sheets the site serves, and with every rule of
+      // theirs that draws a scrollbar taken out and 0.4.3's put back, as
+      // 0.4.3's sheets drew it. Every scroller of the page and three of the
+      // test's own take the same room and compute the same standard
+      // properties, and the two pictures are the same, light and dark. On the
+      // prompt's page each field holds more than it shows, so the bar the
+      // prompt gives its field again is drawn and held to 0.4.3's too.
+      const theme = readFileSync(new URL("../../docs-site/dist/theme.css", import.meta.url), "utf8");
+      expect(theme, "the site's theme.css holds 0.4.3's scrollbar rules").toContain(RULES_043);
+      await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+        for (const scheme of ["light", "dark"]) {
+          const { context, page } = await open(browser, { scale, scheme, page: path });
+          if (prepare) await prepare(page);
+          await scrollers(page, [{ id: "plain" }, { id: "both", wide: true }, { id: "third" }]);
+          // The page settled: its faces in, and two frames with nothing left to lay out.
+          await page.evaluate(() => document.fonts.ready);
+          await frames(page);
+          const now = { facts: await everyScroller(page), shot: await still(page) };
+          await asIn043(page);
+          const then = { facts: await everyScroller(page), shot: await still(page) };
+          expect(now.facts.length, `${scheme}: the page has scrollers`).toBeGreaterThan(4);
+          expect(now.facts, `${scheme}: every scroller as 0.4.3 had it`).toEqual(then.facts);
+          expect(now.shot.equals(then.shot), `${scheme}: the page as 0.4.3 drew it`).toBe(true);
+          await context.close();
+        }
+      });
+    });
+  }
 }
 
 // --- Bars over what a box scrolls -----------------------------------------
