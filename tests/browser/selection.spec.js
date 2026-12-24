@@ -1379,6 +1379,57 @@ for (const [rule, holds] of [
   });
 }
 
+test("a page's own selection on a box reaches a scope there that names neither its palette nor its mode, as in 0.4.3", async ({
+  page,
+}) => {
+  // A SCOPE'S COLOURS ARE ITS OWN WHERE IT NAMES THEM. `data-noctua-scope`
+  // alone resolves the semantic contract again at its element, against the
+  // palette and the mode it inherits, so its colours are its parent's, and
+  // so is its selection: a page's selection on a box reaches it, as in 0.4.3.
+  // A scope that names its palette or its mode, as every `ThemeScope` does,
+  // draws its own wash (the tests above).
+  await page.goto(url(PAGE.button));
+  await showParts(page);
+  const boxes = await page.evaluate((rule) => {
+    const own = document.createElement("style");
+    own.textContent = rule;
+    document.head.append(own);
+    const board = document.createElement("div");
+    board.className = "nd-probe-board";
+    board.style.setProperty("padding", "var(--noctua-space-8)");
+    const mark = document.createElement("i");
+    mark.style.setProperty("display", "inline-block");
+    mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+    mark.style.setProperty("block-size", "var(--noctua-space-8)");
+    mark.style.setProperty("background-color", "var(--nc-color-danger)");
+    const box = document.createElement("div");
+    box.className = "nd-probe-own";
+    box.style.setProperty("font-size", "var(--noctua-size-h3)");
+    const scope = document.createElement("p");
+    scope.setAttribute("data-noctua-scope", "");
+    scope.textContent = "Words of a scope that names neither its palette nor its mode.";
+    box.append(scope);
+    board.append(mark, box);
+    document.body.replaceChildren(board);
+    const range = document.createRange();
+    range.selectNodeContents(scope);
+    const widest = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
+    const swatch = mark.getBoundingClientRect();
+    return [
+      [widest.left + 1, widest.top + 1, widest.right - 1, widest.bottom - 1],
+      [swatch.left + 2, swatch.top + 2, swatch.right - 2, swatch.bottom - 2],
+    ];
+  }, `.nd-probe-own::selection { ${ON_A_BOX} }`);
+  await page.evaluate(() => document.fonts.ready);
+  const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+  await select(page, page.locator(".nd-probe-own"));
+  const [chosen] = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+  const expected = laid(rest[1].ground, rest[0].ground, 0.4).map(Math.round);
+  expect(apart(chosen.ground, expected), `the scope's words are selected in ${chosen.ground}, not the page's ${expected}`).toBeLessThanOrEqual(
+    ROUNDING,
+  );
+});
+
 test("a page's own selection that names its background alone draws a link and muted words in the page's ink", async ({
   page,
 }) => {

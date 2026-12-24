@@ -153,15 +153,18 @@
    on a box, had it drawn over everything the box held. A wash this system
    wrote on every element was each element's own there: the box's own words
    kept the page's colours, and every paragraph and bold word inside it took
-   the wash. So that engine is given the wash on the root, on every scope,
-   whose colours are its own, and on what a fill's rule leaves out (an AI
-   slot, a tag's note), and every other element is told to take its parent's,
+   the wash. So that engine is given the wash on the root, on every scope
+   that names its palette or its mode, whose colours are its own, and on what
+   a fill's rule leaves out (an AI slot, a tag's note), and every other
+   element is told to take its parent's,
    `inherit`, which is what it would take with no rule at all and still a
    rule of this layer's: a page's selection in a layer named before the
    system's sheets loses to it there as everywhere, and one on a box, outside
    a layer or in one named after them, reaches what the box holds, but for
-   what a rule of the system's matches itself: a scope, an AI slot, a note
-   and the words of a solid fill. A rule that matches an element beats what
+   what a rule of the system's matches itself: such a scope, an AI slot, a
+   note and the words of a solid fill. A bare `data-noctua-scope`, which
+   names neither, resolves its parent's colours again, so it takes its
+   parent's selection, a page's box's as in 0.4.3. A rule that matches an element beats what
    it would inherit, so there the page's box is not carried down, where 0.4.3
    carried it to the fill's words too; CSS cannot give a fill its own ink
    and the page's box both, so the READMEs tell a page to name what its box
@@ -189,7 +192,6 @@
    it right but takes a page's box from what it holds. */
 @layer noctua-defaults {
   :root::selection,
-  [data-noctua-scope]::selection,
   [data-palette]::selection,
   [data-theme]::selection,
   .nd-ai-slot::selection,
