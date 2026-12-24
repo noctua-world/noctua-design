@@ -484,12 +484,13 @@ are drawn, by a query, a class or a sheet that came late, or is given
 taken away, until a later call finds it a block: in the layout that turns it
 where that changes a size, of the box, of what it holds or of the element, and
 otherwise, as for lines turned to run down, when it next scrolls or a pointer
-moves over it. Hidden by `display: none`, it keeps them. A page cannot ask for
-overlay bars everywhere: finding every scroller means reading the style of
-every element, and on this documentation's pages, 4,500 to 13,000 elements, one
-such pass took 70 to 133 milliseconds in Chromium and 24 to 83 in WebKitGTK
-after a change to the page's styles, a pass that would have to run again
-whenever a style or the page changed.
+moves over it. Hidden by `display: none`, it keeps them, and a box hidden when
+the script runs is given them all the same, drawn once it is shown. A page
+cannot ask for overlay bars everywhere: finding every scroller means reading
+the style of every element, and on this documentation's pages, 4,500 to 13,000
+elements, one such pass took 70 to 133 milliseconds in Chromium and 24 to 83 in
+WebKitGTK after a change to the page's styles, a pass that would have to run
+again whenever a style or the page changed.
 
 WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
 the same rules draws the drawn bar where both standard properties are `auto`;

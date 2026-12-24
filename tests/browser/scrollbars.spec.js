@@ -428,7 +428,9 @@ for (const scale of [1, 1.75]) {
 /**
  * Puts one box that asks for overlay bars over the page, and gives it its
  * bars. Its first child is a paragraph with margins, four times as tall as
- * the box and, where `wide`, four times as wide.
+ * the box and, where `wide`, four times as wide. `window.__sbGiven` counts
+ * the times an element of bars is put in it, so a box that is refused is seen
+ * to be given none even for a frame.
  */
 async function overlay(page, { wide = false, padded = false, dir = "", layout = "", style = {} } = {}) {
   await page.evaluate(
@@ -463,6 +465,12 @@ async function overlay(page, { wide = false, padded = false, dir = "", layout = 
       if (wide) inside.style.inlineSize = "calc(4 * var(--noctua-space-64))";
       box.append(inside);
       document.body.append(box);
+      window.__sbGiven = 0;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) if (node.classList?.contains("nd-scrollbars")) window.__sbGiven += 1;
+        }
+      }).observe(box, { childList: true });
       const { enhanceScrollbars } = await import("/assets/scrollbars.js");
       enhanceScrollbars(box);
     },
@@ -1162,13 +1170,16 @@ test("a box's bars go with its ask, with release, and stay first among its child
     });
     expect(facts, "the ask taken away: the engine's bar").toEqual({ bars: 0, room: engine });
 
+    // REFUSED AS IT IS ASKED, and so never given bars at all: a box let go
+    // in its first frame would have had them put in and taken out, which a
+    // framework watching its children hears.
     for (const layout of ["flex", "grid"]) {
       await overlay(page, { layout });
       facts = await page.evaluate(() => {
         const box = document.querySelector("#sb-overlay");
-        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
+        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth, given: window.__sbGiven };
       });
-      expect(facts, `${layout}: the engine's bar`).toEqual({ bars: 0, room: engine });
+      expect(facts, `${layout}: the engine's bar`).toEqual({ bars: 0, room: engine, given: 0 });
     }
     for (const [columns, style] of [
       ["a column count", { columnCount: "2" }],
@@ -1179,10 +1190,26 @@ test("a box's bars go with its ask, with release, and stay first among its child
       await overlay(page, { style });
       facts = await page.evaluate(() => {
         const box = document.querySelector("#sb-overlay");
-        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetHeight - box.clientHeight };
+        return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetHeight - box.clientHeight, given: window.__sbGiven };
       });
-      expect(facts, `${columns}: the engine's bar`).toEqual({ bars: 0, room: engine });
+      expect(facts, `${columns}: the engine's bar`).toEqual({ bars: 0, room: engine, given: 0 });
     }
+
+    // HIDDEN WHEN IT IS ASKED, a box is given its bars all the same, and has
+    // them as it is shown and scrolled, as a box hidden after it is asked does.
+    await overlay(page, { style: { display: "none" } });
+    await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      box.style.display = "";
+    });
+    await frames(page);
+    await page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 20 }));
+    await frames(page, 3);
+    const hidden = await overlayFacts(page);
+    expect(
+      { first: hidden.first, room: hidden.room, shown: hidden.y?.shown ?? false },
+      "hidden as it was asked, then shown and scrolled: its bars",
+    ).toEqual({ first: "nd-scrollbars", room: [0, 0], shown: true });
 
     const window_ = await page.evaluate(async () => {
       document.querySelector("#sb-overlay")?.remove();

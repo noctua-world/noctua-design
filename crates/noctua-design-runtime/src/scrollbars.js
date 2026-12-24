@@ -65,7 +65,9 @@
 // the bars are drawn in asks too: such a box lets them go as it next scrolls
 // or a pointer moves over it, and a layout that changes no size and draws no
 // frame, a grid of one column as wide, keeps them. A box hidden by
-// `display: none` keeps its bars. A box given `contenteditable` lets them go
+// `display: none` keeps its bars, and one hidden when it is given them is
+// given them all the same, read as it is shown: a box that is shown laid out
+// otherwise lets them go then. A box given `contenteditable` lets them go
 // too, and one made editable by an element around it is the page's to release.
 //
 // THE ENGINE'S BAR GOES ONLY ONCE THIS ONE IS DRAWN: the stylesheet takes it
@@ -108,7 +110,8 @@ export function enhanceScrollbars(root = document) {
     if (areas.has(area)) continue;
     if (area === document.documentElement || area === document.body) continue;
     if (area.matches(FIELDS) || area.isContentEditable) continue;
-    if (!block(getComputedStyle(area))) continue;
+    // Hidden is not refused: a box shown later is read as it is drawn.
+    if (stops(getComputedStyle(area))) continue;
     areas.set(area, enhance(area));
   }
 }
