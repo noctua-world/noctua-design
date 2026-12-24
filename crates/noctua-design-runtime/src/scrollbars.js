@@ -306,6 +306,12 @@ function enhance(area) {
     const track = (vertical ? read.height : read.width) - (corner ? read.thick : 0);
     const shown = vertical ? read.height : read.width;
     const whole = vertical ? read.tall : read.wide;
+    // A TRACK SHORTER THAN THE THUMB'S LEAST, in a box that shows less than
+    // it: the stylesheet keeps the thumb at its least, so it runs past the
+    // track's end, where the box cuts it. Taken here to be the track's length,
+    // it stands at the track's start however far the box is scrolled, and the
+    // whole edge reads as the thumb; placed by its least, it stood before the
+    // start by as far as the box was scrolled through.
     const length = Math.min(track, Math.max(read.least, (track * shown) / whole));
     const range = whole - shown;
     // Along the line, from the left: a box that reads from the right scrolls

@@ -1299,6 +1299,45 @@ test("an overlay thumb dragged and let go by a lost capture is let go, and a thu
   });
 });
 
+test("an overlay thumb in a track shorter than its least length stands at the track's start, wherever its box is scrolled", async ({ playwright, browserName, launchOptions }) => {
+  // A BOX THAT SHOWS LESS THAN THE THUMB'S LEAST, `--noctua-space-8`. The
+  // stylesheet keeps the thumb at its least, so it runs past the track's end,
+  // where the box cuts it, and the whole edge the bar is drawn along reads as
+  // the thumb. The script takes its length to be the track's, so it stands at
+  // the track's start wherever the box is scrolled: placed by its least, it
+  // would stand before the start by as far as the box is scrolled through.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page, { style: { blockSize: "var(--noctua-space-6)" } });
+    for (const to of ["the start", "the middle", "the end"]) {
+      await page.evaluate((to) => {
+        const box = document.querySelector("#sb-overlay");
+        const range = box.scrollHeight - box.clientHeight;
+        box.scrollTop = { "the start": 1, "the middle": range / 2, "the end": range }[to];
+      }, to);
+      await page.waitForFunction(() => document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"][data-nd-shown]'));
+      await frames(page, 3);
+      const seen = await page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+        const thumb = track.firstElementChild;
+        return {
+          shows: box.clientHeight,
+          least: Number.parseFloat(getComputedStyle(thumb).minHeight),
+          thumb: thumb.getBoundingClientRect().toJSON(),
+          track: track.getBoundingClientRect().toJSON(),
+        };
+      });
+      expect(seen.shows, "the box shows less than the thumb's least, so this asks something").toBeLessThan(seen.least);
+      expect(
+        Math.abs(seen.thumb.top - seen.track.top),
+        `scrolled to ${to}, the thumb starts at ${seen.thumb.top}, its track at ${seen.track.top}`,
+      ).toBeLessThan(0.5);
+    }
+    await context.close();
+  });
+});
+
 test("an overlay thumb dragged by one finger follows that finger alone while a second presses its track, and stays dragged once the second lifts", async ({
   playwright,
   browserName,
