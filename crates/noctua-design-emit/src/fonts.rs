@@ -656,6 +656,43 @@ mod tests {
         );
     }
 
+    /// `latin` is the repertoire the default files were cut to, and the
+    /// combining marks, and nothing else.
+    ///
+    /// The default files are 0.4.3's, cut with the `R` of
+    /// `assets/fonts/ATTRIBUTION.md`, "The default payload". A range narrower
+    /// than that leaves what it drops to the machine's face: with U+2010-2027
+    /// gone, every dash, curly quote and ellipsis was drawn in the machine's
+    /// sans, serif and mono beside the served Latin, and nothing else here
+    /// noticed. A range wider promises glyphs no default file has.
+    #[test]
+    fn latin_is_the_repertoire_the_default_files_were_cut_to_and_the_marks() {
+        let (_, fonts) = shipped();
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assets/fonts/ATTRIBUTION.md"
+        );
+        let attribution = std::fs::read_to_string(path).expect("ATTRIBUTION.md");
+        let cut: Vec<_> = attribution
+            .lines()
+            .filter_map(|line| line.strip_prefix("R=\"")?.strip_suffix('"'))
+            .collect();
+        assert_eq!(
+            cut.len(),
+            1,
+            "ATTRIBUTION.md names the default files' repertoire once"
+        );
+        let mut wanted = intervals(cut[0]);
+        wanted.push(COMBINING_MARKS);
+        wanted.sort_unstable();
+        let mut latin = intervals(&fonts.range["latin"]);
+        latin.sort_unstable();
+        assert_eq!(
+            latin, wanted,
+            "`latin` is not the default files' repertoire and the combining marks"
+        );
+    }
+
     #[test]
     fn braces_balance() {
         let css = css();
