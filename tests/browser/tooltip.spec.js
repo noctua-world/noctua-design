@@ -230,6 +230,18 @@ const SCRIPT_043 = BYTES_043.toString("utf8");
 /** What a tooltip is about, as `dist/tooltip.js` finds it. */
 const CONTROL = "a[href], button, input, select, textarea, summary, [tabindex]";
 
+/**
+ * A caller's own hint on a Tooltip's control, which no example on the page
+ * writes: the example a copy is made from, the copy's name, and the `title`
+ * its control is given. The first is named by its `aria-label` and its
+ * `title` says more than that name; the second has a `title` and no
+ * `aria-label`. 0.4.3 took neither off, and neither may this script.
+ */
+const OWN = [
+  ["tooltip-name", "tooltip-own-named", "Close the page and keep its place"],
+  ["tooltip-copy", "tooltip-own-bare", "Ctrl+C"],
+];
+
 test("a control whose name the bubble draws carries no platform hint, and is not described by its name", async ({
   page,
   context,
@@ -283,7 +295,23 @@ test("against 0.4.3's script, only the title its control repeated its name in is
     const page = await context.newPage();
     if (script) await page.route("**/assets/tooltip.js", (route) => route.fulfill({ contentType: "text/javascript", body: script }));
     await tooltips(page);
-    const seen = await page.evaluate(async (CONTROL) => {
+    const seen = await page.evaluate(async ({ CONTROL, OWN }) => {
+      // Each copy is made from the markup the page was served with, put
+      // beside its example and enhanced by the script under test.
+      const served = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+      const { enhanceTooltips } = await import("/assets/tooltip.js");
+      for (const [from, to, title] of OWN) {
+        const tip = document.importNode(served.querySelector(`[data-nd-tooltip="${from}"]`), true);
+        tip.dataset.ndTooltip = to;
+        tip.querySelector(".nd-tooltip-bubble").id = `nd-tooltip-${to}`;
+        tip.querySelector(CONTROL).setAttribute("title", title);
+        document.querySelector(`[data-nd-tooltip="${from}"]`).after(tip);
+        enhanceTooltips(tip.parentElement);
+      }
+      // The page at rest, its faces in, before any bubble is anchored, so
+      // both sides are measured in a layout that has settled.
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const tips = [...document.querySelectorAll("[data-nd-tooltip]")];
       const out = [];
       for (const tip of tips) {
@@ -303,9 +331,9 @@ test("against 0.4.3's script, only the title its control repeated its name in is
       }
       const { releaseTooltips } = await import("/assets/tooltip.js");
       releaseTooltips();
-      const released = tips.map((tip) => tip.querySelector(CONTROL).getAttribute("title"));
+      const released = tips.map((tip) => [tip.dataset.ndTooltip, tip.querySelector(CONTROL).getAttribute("title")]);
       return { out, released };
-    }, CONTROL);
+    }, { CONTROL, OWN });
     await context.close();
     return seen;
   };
@@ -314,6 +342,7 @@ test("against 0.4.3's script, only the title its control repeated its name in is
   const then = await drive(SCRIPT_043);
   expect(now.out.length).toBe(then.out.length);
   let repeated = 0;
+  let own = 0;
   for (const [at, one] of now.out.entries()) {
     const old = then.out[at];
     expect(one.name).toBe(old.name);
@@ -322,6 +351,7 @@ test("against 0.4.3's script, only the title its control repeated its name in is
     // The one difference: 0.4.3 left the title that repeated the name.
     const repeats = title !== undefined && title === old.control["aria-label"];
     if (repeats) repeated += 1;
+    else if (title !== undefined) own += 1;
     expect(kept, `${one.name}: the title`).toBe(repeats ? undefined : title);
     expect(mine, `${one.name}: the control`).toEqual(control);
     expect(one.root, `${one.name}: the root`).toEqual(old.root);
@@ -329,6 +359,13 @@ test("against 0.4.3's script, only the title its control repeated its name in is
     expect(one.box, `${one.name}: the bubble's box`).toEqual(old.box);
   }
   expect(repeated, "no control on the page repeats its name in its title").toBeGreaterThan(1);
+  // A TITLE OF THE CALLER'S OWN STAYS, enhanced and released: each copy's,
+  // as 0.4.3 left it.
+  expect(own, "no control on the page carries a title that is not its name").toBe(OWN.length);
+  for (const [, to, title] of OWN) {
+    expect(now.out.find((one) => one.name === to)?.control.title, `${to}: enhanced, its own title`).toBe(title);
+    expect(Object.fromEntries(now.released)[to], `${to}: released, its own title`).toBe(title);
+  }
   // RELEASED, the control has the title the page was served with.
   expect(now.released).toEqual(then.released);
 });
