@@ -216,7 +216,7 @@ fn scrollbars(out: &mut String, prefix: &str) {
         }}\n"
     )
     .expect("write");
-    drawn(out);
+    drawn(out, prefix);
 }
 
 /// The scrollbar drawn here, where a page or a box asks for it.
@@ -225,9 +225,16 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// page by, and reads no `thin`, so beside the page's text it is smaller the
 /// larger the zoom. The bar the rules above describe is laid out in the page's
 /// pixels, and an engine draws it only where both standard properties are
-/// `auto`: that is what the asks below set, and all they set. Nothing changes
-/// for a page that asks nothing.
-fn drawn(out: &mut String) {
+/// `auto`: that is what the asks below set, with the thumb's least length.
+/// Nothing changes for a page that asks nothing.
+///
+/// The thumb's least length is the token's, as the overlay thumb's is. Left
+/// to the engine it is its own bar's thickness, in the screen's pixels in
+/// `WebKitGTK`: 21 of them at every zoom, so on a long box the thumb shrank
+/// with the zoom, and in Chromium 17 of the page's. The physical
+/// `min-height` and `min-width`, on the thumb of each axis: a logical
+/// `min-block-size` once left a box at 168 dots an inch with GTK's own bar.
+fn drawn(out: &mut String, prefix: &str) {
     const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"]";
     writeln!(
         out,
@@ -259,6 +266,20 @@ fn drawn(out: &mut String) {
         \x20    ground, and not the white square an engine fills it with. */\n\
         \x20 :where({DRAWN})::-webkit-scrollbar-corner {{\n\
         \x20   background: transparent;\n\
+        \x20 }}\n\
+        \n\
+        \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the\n\
+        \x20    overlay thumb is. Left to the engine, it is as long as the engine's own\n\
+        \x20    bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so\n\
+        \x20    on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and\n\
+        \x20    168 dots an inch, and in Chromium 17 of the page's. A track shorter\n\
+        \x20    than it draws no thumb, as each engine does under its own least. */\n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:vertical {{\n\
+        \x20   min-height: var(--{prefix}-space-8);\n\
+        \x20 }}\n\
+        \n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:horizontal {{\n\
+        \x20   min-width: var(--{prefix}-space-8);\n\
         \x20 }}\n\
         }}\n\
         \n\

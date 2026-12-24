@@ -2671,6 +2671,14 @@ at all four. An engine draws `::-webkit-scrollbar` only where both standard prop
 scroller, sets exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar
 is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
 WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
+**Its thumb is never shorter than `--noctua-space-8`**, the overlay thumb's least, set with the
+physical `min-height` and `min-width` of each axis's thumb. Left to the engine, the thumb of a box
+whose content is many times its size was as long as the engine's own bar is thick: 21 of the
+screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the page's at 96,
+120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the page's in
+Chromium 150. With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at a scale
+of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no
+thumb, as each engine does under its own.
 `data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
 thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
 reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,

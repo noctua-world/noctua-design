@@ -111,6 +111,20 @@
   :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner {
     background: transparent;
   }
+
+  /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the
+     overlay thumb is. Left to the engine, it is as long as the engine's own
+     bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so
+     on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and
+     168 dots an inch, and in Chromium 17 of the page's. A track shorter
+     than it draws no thumb, as each engine does under its own least. */
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:vertical {
+    min-height: var(--noctua-space-8);
+  }
+
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:horizontal {
+    min-width: var(--noctua-space-8);
+  }
 }
 
 /* A box that asks for the engine's bar has the thin one, under a page that

@@ -272,6 +272,94 @@ test("under forced colours a page that asks for the drawn scrollbar has the engi
 });
 
 /**
+ * The longest run of pixels along one line of a picture that stand apart from
+ * its first, a box's ground: from `[x, y]` to `[x + dx * count, y + dy * count]`
+ * in the picture's own pixels.
+ */
+const runAlong = (page, shot, [x, y], [dx, dy], count) =>
+  page.evaluate(
+    async ([data, x, y, dx, dy, count]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      const { data: dots, width } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      const at = (step) => (((y + dy * step) * width + (x + dx * step)) * 4);
+      const ground = [0, 1, 2].map((channel) => dots[at(0) + channel]);
+      let run = 0;
+      let longest = 0;
+      for (let step = 0; step < count; step += 1) {
+        const apart = Math.max(...[0, 1, 2].map((channel) => Math.abs(dots[at(step) + channel] - ground[channel])));
+        run = apart > 8 ? run + 1 : 0;
+        longest = Math.max(longest, run);
+      }
+      return longest;
+    },
+    [shot.toString("base64"), Math.round(x), Math.round(y), dx, dy, Math.floor(count)],
+  );
+
+for (const scale of [1, 1.75]) {
+  test(`the drawn thumb is never shorter than the token, down a long box and along a wide one, at a scale of ${scale}`, async ({ playwright, browserName, launchOptions }) => {
+    // ONE LENGTH IN THE PAGE'S PIXELS AT EVERY ZOOM, as the bar's width is.
+    // Left to the engine, the thumb of a box whose content is many times its
+    // size is as long as the engine's own bar is thick: 17 of the page's
+    // pixels in Chromium 150, and in WebKitGTK 2.52.4 21 of the screen's at
+    // every zoom, so 12 of the page's at 168 dots an inch, a dot beside the
+    // overlay thumb's 32. The thumb of each axis is read off the picture,
+    // through the middle of its bar, with the box scrolled to its middle.
+    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+      const { context, page } = await open(browser, { scale });
+      await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+      const facts = await page.evaluate(() => {
+        const made = {};
+        for (const [index, id] of ["tall", "wide"].entries()) {
+          const box = document.createElement("div");
+          box.className = "sb-probe";
+          Object.assign(box.style, {
+            position: "fixed",
+            insetBlockStart: "var(--noctua-space-16)",
+            insetInlineStart: `calc(var(--noctua-space-8) + ${index} * var(--noctua-space-64))`,
+            inlineSize: "var(--noctua-space-48)",
+            blockSize: "var(--noctua-space-32)",
+            overflow: "auto",
+            background: "var(--nc-color-surface)",
+            zIndex: "var(--noctua-layer-tooltip)",
+          });
+          const inside = document.createElement("div");
+          if (id === "tall") inside.style.blockSize = "calc(400 * var(--noctua-space-32))";
+          else Object.assign(inside.style, { inlineSize: "calc(400 * var(--noctua-space-48))", blockSize: "var(--noctua-space-4)" });
+          box.append(inside);
+          document.body.append(box);
+          box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+          box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+          const { left, top, right, bottom } = box.getBoundingClientRect();
+          made[id] = { left, top, right, bottom, across: box.offsetWidth - box.clientWidth, down: box.offsetHeight - box.clientHeight };
+        }
+        const token = (name) => {
+          const mark = document.createElement("div");
+          mark.style.inlineSize = `var(--noctua-space-${name})`;
+          document.body.append(mark);
+          const width = mark.getBoundingClientRect().width;
+          mark.remove();
+          return width;
+        };
+        return { ...made, bar: token(2), least: token(8) };
+      });
+      const { tall, wide, bar, least } = facts;
+      expect(tall.across, "the tall box has the drawn bar down it").toBe(bar);
+      expect(wide.down, "the wide box has the drawn bar along its foot").toBe(bar);
+      const shot = await still(page);
+      const down = await runAlong(page, shot, [(tall.right - bar / 2) * scale, tall.top * scale], [0, 1], (tall.bottom - tall.top) * scale);
+      const along = await runAlong(page, shot, [wide.left * scale, (wide.bottom - bar / 2) * scale], [1, 0], (wide.right - wide.left - bar) * scale);
+      // A pixel of rounding at each end of a thumb whose ends are round.
+      expect(down / scale, `the thumb down the tall box is ${down / scale} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
+      expect(along / scale, `the thumb along the wide box is ${along / scale} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
+      await context.close();
+    });
+  });
+}
+
+/**
  * 0.4.3'S SCROLLBAR, KEPT TO HOLD A PAGE THAT ASKS NOTHING TO IT. The rules of
  * `dist/theme.css` that draw a scrollbar, as 0.4.3 shipped them
  * (`tests/browser/theme-0.4.3.css`).
