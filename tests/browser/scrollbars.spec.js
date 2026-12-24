@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { PAGE, forceColours, url } from "./pages.js";
+import { PAGE, forceColours, forcesColours, url } from "./pages.js";
 import { contrast, pixelAt } from "./pixels.js";
 
 /** Waits for the frames a change asks for to be drawn. */
@@ -252,6 +252,29 @@ test("the drawn thumb has the contrast a reader asks for, in the muted ink", asy
   });
 });
 
+/**
+ * What `read` reads of a page under forced colours, read where the engine
+ * still forces them once it has read, and read again where it let go of them.
+ *
+ * THE EMULATION CAN LET GO. In four of five whole runs of the suite at three
+ * workers, boxes a test made just after `forceColours` had seen the engine
+ * force the page's colours were drawn in the page's own, a thumb of
+ * 180,180,180 on the surface's 253,253,253, while their bars were the forced
+ * media query's `thin`: the query still matched, and the forcing was gone. A
+ * reader whose system forces colours has them for as long as they look, so a
+ * read that ends with the forcing gone says nothing of the page: the colours
+ * are asked for again, the engine is seen to force them, and it is read
+ * again. Three such reads and the test stops.
+ */
+async function readForced(page, read) {
+  for (let tries = 0; tries < 3; tries += 1) {
+    const seen = await read();
+    if (await forcesColours(page)) return seen;
+    await forceColours(page);
+  }
+  throw new Error("the engine let go of forced colours in each of three reads");
+}
+
 test("under forced colours a page that asks for the drawn scrollbar has the engine's, and it is seen", async ({ playwright, browserName, launchOptions }) => {
   // A THUMB DRAWN BY A SHEET IS A FILL, and under forced colours the system
   // paints every fill as the window: the drawn thumb was the window's white on
@@ -261,10 +284,15 @@ test("under forced colours a page that asks for the drawn scrollbar has the engi
     const { context, page } = await open(browser);
     await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
     await forceColours(page);
-    const { token, facts } = await scrollers(page, [{ id: "plain" }, { id: "drawn", ask: "drawn" }]);
+    const seen = await readForced(page, async () => {
+      const { token, facts } = await scrollers(page, [{ id: "plain" }, { id: "drawn", ask: "drawn" }]);
+      const thumbs = {};
+      for (const id of ["plain", "drawn"]) thumbs[id] = await thumbOf(page, 1, facts[id], token);
+      return { facts, thumbs };
+    });
     for (const id of ["plain", "drawn"]) {
-      expect(facts[id].width, `${id}: the engine's bar`).toBe("thin");
-      const { ground, thumb } = await thumbOf(page, 1, facts[id], token);
+      expect(seen.facts[id].width, `${id}: the engine's bar`).toBe("thin");
+      const { ground, thumb } = seen.thumbs[id];
       expect(contrast(thumb, ground), `${id}: the thumb ${thumb} on ${ground} is seen`).toBeGreaterThanOrEqual(3);
     }
     await context.close();
@@ -2197,12 +2225,12 @@ test("an overlay thumb is seen under more contrast and under forced colours", as
         const ground = await pixelAt(page, shot, facts.inner.left + facts.client[0] / 2, facts.inner.top + facts.client[1] / 2);
         return { facts, thumb, ground };
       };
-      const shown = await read();
+      const shown = mode === "forced" ? await readForced(page, read) : await read();
       expect(contrast(shown.thumb, shown.ground), `${mode}: the thumb ${shown.thumb} on ${shown.ground}`).toBeGreaterThanOrEqual(3);
       const { thumb } = shown.facts.y;
       await page.mouse.move(thumb.left + thumb.width / 2, thumb.top + thumb.height / 2, { steps: 2 });
       await frames(page);
-      const held = await read();
+      const held = mode === "forced" ? await readForced(page, read) : await read();
       expect(held.thumb, `${mode}: under a pointer, another colour`).not.toEqual(shown.thumb);
       expect(contrast(held.thumb, held.ground), `${mode}: under a pointer, the thumb ${held.thumb} on ${held.ground}`).toBeGreaterThanOrEqual(3);
       await context.close();

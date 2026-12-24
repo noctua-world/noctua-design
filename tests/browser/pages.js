@@ -528,7 +528,15 @@ export async function stopClock(page) {
  */
 export async function forceColours(page) {
   await page.emulateMedia({ forcedColors: "active" });
-  const forced = await page.evaluate(() => {
+  expect(await forcesColours(page), "the page matches forced colours, and the engine does not force them").toBe(true);
+}
+
+/**
+ * Whether the engine forces the page's colours now, read as `forceColours`
+ * reads it: by the shadow it takes away, not by a colour.
+ */
+export function forcesColours(page) {
+  return page.evaluate(() => {
     const shadowless = (adjust) => {
       const mark = document.createElement("i");
       mark.style.boxShadow = "0 0 0 1px"; // allow-literal: a shadow asked to be taken away, never drawn
@@ -540,7 +548,6 @@ export async function forceColours(page) {
     };
     return shadowless("auto") && !shadowless("none");
   });
-  expect(forced, "the page matches forced colours, and the engine does not force them").toBe(true);
 }
 
 // --- Whole-site walks ---------------------------------------------------------
