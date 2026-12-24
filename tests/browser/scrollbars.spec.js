@@ -1125,10 +1125,40 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
     facts = await overlayFacts(page);
     expect(Math.abs(facts.scroll[1] - before - facts.client[1] * 0.875), `a page down: ${before} to ${facts.scroll[1]}`).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.activeElement?.id ?? ""), "the press took no focus").not.toBe("sb-overlay");
-    // Nor does a press of another button, which the bar does not answer.
+    // Nor does a press of another button, which the bar does not answer: the
+    // focus and the selection stay in a field outside the box that has them,
+    // and the middle button's release pastes nothing there, which Linux's
+    // paste of the primary selection did where the press alone was cancelled.
+    await page.evaluate(() => {
+      const field = document.createElement("input");
+      field.id = "sb-field";
+      field.value = "some words here";
+      Object.assign(field.style, {
+        position: "fixed",
+        insetBlockStart: "var(--noctua-space-16)",
+        insetInlineEnd: "var(--noctua-space-16)",
+        zIndex: "var(--noctua-layer-tooltip)",
+      });
+      document.body.append(field);
+      window.__sbField = [];
+      for (const type of ["paste", "beforeinput", "input"]) field.addEventListener(type, () => window.__sbField.push(type));
+      field.focus();
+      field.setSelectionRange(0, 4);
+    });
+    await frames(page);
+    expect((await overlayFacts(page)).y.shown, "the pointer at the edge shows the bar, so this asks nothing").toBe(true);
     await page.mouse.down({ button: "middle" });
     await page.mouse.up({ button: "middle" });
+    await frames(page);
     expect(await page.evaluate(() => document.activeElement?.id ?? ""), "a middle press took no focus").not.toBe("sb-overlay");
+    expect(
+      await page.evaluate(() => {
+        const field = document.getElementById("sb-field");
+        return { focused: document.activeElement === field, value: field.value, selection: [field.selectionStart, field.selectionEnd], heard: window.__sbField };
+      }),
+      "a middle press took the field's focus or its selection, or pasted into it",
+    ).toEqual({ focused: true, value: "some words here", selection: [0, 4], heard: [] });
+    await page.evaluate(() => document.getElementById("sb-field").remove());
 
     // WHERE THE BOX READS FROM THE RIGHT the bar down it is drawn along its
     // left edge, and that is the strip a pointer shows it from, and drags its

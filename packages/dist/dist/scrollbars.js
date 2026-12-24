@@ -373,9 +373,19 @@ function enhance(area) {
     ask();
   }, { signal, passive: true });
 
-  // A PRESS ON A BAR IS THE BAR'S. It takes no focus and starts no selection,
-  // as a press on the engine's own bar does neither.
+  // A PRESS ON A BAR IS THE BAR'S. It takes no focus, starts no selection and
+  // pastes nothing; the engine's own bar gives the box the focus, in Chromium
+  // 150 and WebKitGTK 2.52.4 alike, and pastes nothing either. A press of the
+  // primary button is cancelled as it starts (below), so the engine sends no
+  // `mousedown` for it; one of another button sends both, and both are
+  // cancelled. Cancelled as it went down alone, a middle press kept the focus
+  // and the selection in a field outside the box, and as it came up Linux's
+  // paste of the primary selection, which nothing else cancels, put that
+  // selection into the field: in Chromium 150 and WebKitGTK 2.52.4 alike.
   bars.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+  bars.addEventListener("mouseup", (event) => {
+    if (event.button !== 0) event.preventDefault();
+  }, { signal });
 
   for (const one of [y, x]) {
     const vertical = one.axis === "y";
