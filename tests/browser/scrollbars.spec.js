@@ -1654,6 +1654,61 @@ test("a second seat's hover and drag on an overlay bar are drawn as the pointer'
   });
 });
 
+test("a box given its bars again, by itself and under the document, keeps one set of them, and the page is at rest", async ({ playwright, browserName, launchOptions }) => {
+  // A CONSUMER RUNS ITS ENHANCERS AGAIN over a root already enhanced, as a
+  // router does after a navigation and Noctua Central's `enhance(root)` does.
+  // A box given a second set would hold two elements that each want to stand
+  // first, and each one's observer would put its own back first, which wakes
+  // the other's, without end: the page would stop answering. So a box given
+  // its bars already is passed by, and release takes the one set away.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page);
+    const seen = await page.evaluate(async () => {
+      const box = document.querySelector("#sb-overlay");
+      const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+      let records = 0;
+      const quiet = new MutationObserver((list) => {
+        records += list.length;
+      });
+      quiet.observe(box, { childList: true });
+      enhanceScrollbars(box);
+      enhanceScrollbars(document);
+      await new Promise((done) => {
+        const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+        next(10);
+      });
+      quiet.disconnect();
+      return { sets: box.querySelectorAll(":scope > .nd-scrollbars").length, records, given: window.__sbGiven };
+    });
+    expect(seen, "enhanced twice more: one set, given once, and nothing moved among the box's children").toEqual({
+      sets: 1,
+      records: 0,
+      given: 1,
+    });
+    const engine = await page.evaluate(() => {
+      const plain = document.createElement("div");
+      Object.assign(plain.style, { overflow: "scroll", blockSize: "var(--noctua-space-8)" });
+      document.body.append(plain);
+      const room = plain.offsetWidth - plain.clientWidth;
+      plain.remove();
+      return room;
+    });
+    expect(engine, "this browser draws the engine's bar with room").toBeGreaterThan(0);
+    await page.evaluate(async () => {
+      const { releaseScrollbars } = await import("/assets/scrollbars.js");
+      releaseScrollbars(document);
+    });
+    await frames(page);
+    const facts = await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
+    });
+    expect(facts, "released once: the engine's bar").toEqual({ bars: 0, room: engine });
+    await context.close();
+  });
+});
+
 test("a box's bars go with its ask, with release, and stay first among its children", async ({ playwright, browserName, launchOptions }) => {
   // WHAT A FRAMEWORK AND A ROUTER DO TO A BOX. A child put before the bars
   // finds them first again; released, or with its ask taken away, the box has
