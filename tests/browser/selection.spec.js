@@ -965,6 +965,38 @@ test.describe("what a fill holds that is not drawn on it", () => {
   }
 });
 
+test.describe("a glass button of a tone, which is no fill", () => {
+  // IT DRAWS THE PAGE'S INK ON A PANE OF THE SURFACE, tinted by its tone, so
+  // the solid button's rule leaves it out and its words are selected as the
+  // page's are: the page's ink on the wash. Drawn as a fill's, they would be
+  // the tone's light ink on the page's ink laid over a light pane, near 2:1.
+  // The pane is drawn as a group of its own, under its backdrop's blur, and
+  // the wash is laid on the pane before the pane is laid on the page, which
+  // puts the ground a few levels off the wash laid on what the pane shows,
+  // five at most here; and on the tone's tint the page's ink reads 6.8:1,
+  // where the READMEs promise 8.5:1 only on the page's own surfaces.
+  test.use({ deviceScaleFactor: 1.75 });
+  for (const tone of ["accent", "neutral", "danger", "success"]) {
+    for (const mode of MODES) {
+      test(`a glass solid button of the ${tone} tone has its words selected as the page's are, ${mode}`, async ({ page }) => {
+        const name = `the glass ${tone} button`;
+        const { rest, chosen, accent, fg } = await heldIn(page, {
+          path: PAGE.button,
+          find: `.nd-button[data-nd-variant="solid"][data-nd-glass="true"][data-nd-tone="${tone}"]`,
+          words: ".nd-button-label",
+          mode,
+        });
+        const wash = laid(accent, rest.ground, SHARE.rest).map(Math.round);
+        expect(apart(chosen.ground, wash), `${name} is selected in ${chosen.ground}, not the wash ${wash}`).toBeLessThanOrEqual(
+          2 * ROUNDING,
+        );
+        expect(apart(chosen.ink, fg), `${name}'s words are ${chosen.ink}, not the page's ink ${fg}`).toBeLessThanOrEqual(2 * ROUNDING);
+        expect(contrast(chosen.ink, chosen.ground), `${name}'s words read so on the selection`).toBeGreaterThanOrEqual(FLOOR);
+      });
+    }
+  }
+});
+
 // --- A reader who asks for more contrast -----------------------------------------
 
 test.describe("where a reader asks for more contrast", () => {
