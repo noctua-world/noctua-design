@@ -378,6 +378,9 @@ function enhance(area) {
         const corner = read.x && read.y ? read.thick : 0;
         const track = (vertical ? read.height : read.width) - corner;
         const range = vertical ? read.tall - read.height : read.wide - read.width;
+        // HELD BY THE TRACK PRESSED, so no other track hears this pointer
+        // again until it is let go; and a drag starts only once it is held.
+        one.track.setPointerCapture(event.pointerId);
         state.drag = {
           axis: one.axis,
           id: event.pointerId,
@@ -385,7 +388,6 @@ function enhance(area) {
           start: vertical ? area.scrollTop : area.scrollLeft,
           ratio: range / (Math.max(track - one.length, 1) * scale),
         };
-        one.track.setPointerCapture(event.pointerId);
         one.track.setAttribute("data-nd-dragging", "");
         ask();
         return;
@@ -399,7 +401,7 @@ function enhance(area) {
 
     one.track.addEventListener("pointermove", (event) => {
       const drag = state.drag;
-      if (!drag || drag.id !== event.pointerId || drag.axis !== one.axis) return;
+      if (!drag || drag.id !== event.pointerId) return;
       const moved = ((vertical ? event.clientY : event.clientX) - drag.from) * drag.ratio;
       if (vertical) area.scrollTop = drag.start + moved;
       else area.scrollLeft = drag.start + moved;
@@ -407,7 +409,7 @@ function enhance(area) {
 
     const drop = (event) => {
       const drag = state.drag;
-      if (!drag || drag.id !== event.pointerId || drag.axis !== one.axis) return;
+      if (!drag || drag.id !== event.pointerId) return;
       state.drag = null;
       one.track.removeAttribute("data-nd-dragging");
       if (one.track.hasPointerCapture(event.pointerId)) one.track.releasePointerCapture(event.pointerId);

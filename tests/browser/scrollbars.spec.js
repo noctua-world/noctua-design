@@ -897,6 +897,31 @@ test("an overlay thumb dragged and let go by a lost capture is let go, and a thu
     await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
     await page.mouse.up();
 
+    // A PRESS WHOSE CAPTURE THE ENGINE REFUSES STARTS NO DRAG: a drag is the
+    // pressed track's, and one it cannot hold would be heard by whatever the
+    // pointer moves over next.
+    await overlay(page);
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    await page.evaluate(() => {
+      document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]').setPointerCapture = () => {
+        throw new DOMException("The pointer is not held.", "NotFoundError");
+      };
+    });
+    const pressed = { x: facts.y.thumb.left + facts.y.thumb.width / 2, y: facts.y.thumb.top + facts.y.thumb.height / 2 };
+    await page.mouse.move(pressed.x, pressed.y);
+    await page.mouse.down();
+    await page.mouse.move(pressed.x, pressed.y + 30, { steps: 3 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    await page.mouse.up();
+    expect({ dragging: facts.y.dragging, scroll: facts.scroll }, "a press whose capture was refused dragged the thumb").toEqual({
+      dragging: false,
+      scroll: [0, 0],
+    });
+
     await overlay(page);
     await page.evaluate(() => {
       document.querySelector("#sb-overlay p").style.blockSize = "calc(60 * var(--noctua-space-48))";
