@@ -186,7 +186,7 @@ pub const SEATS_SOURCE: &str = "crates/noctua-design-runtime/src/seats.js";
 /// `date-input.js`, likewise — the three boxes, not the month behind them.
 pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input.js";
 
-/// `titles.js`, likewise — the platform's hint taken off a control whose name
+/// `titles.js`, likewise — the platform's hint emptied on a control whose name
 /// it repeats, where a page asks, and the rule that says which hint that is,
 /// which `tooltip.js` asks too.
 pub const TITLES_SOURCE: &str = "crates/noctua-design-runtime/src/titles.js";

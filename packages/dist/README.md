@@ -124,15 +124,17 @@ control that shows an icon and no words writes its name into `title` as well as
 platform's own face and theme, and Chromium and WebKitGTK read it as the
 control's description. With `data-nd-page-titles="none"` on an element around
 the components and `enhanceTitles()` from `dist/titles.js` run once, after the
-ask, every element under it whose `title` is its own `aria-label` loses the
-`title`, now and whenever one is written again; the name stays. An `Abbr`'s and
-a `Truncate`'s `title`, and a marked or refused day's, say something else and
-stay. A page that asks nothing keeps every `title`, and nothing watches it.
-`none` is the one value offered. A `Tooltip` around such a control takes its
-`title` off, asked or not, as it is enhanced, and gives it back on release. A
-`title` written on the control after that stays until it is enhanced again, so a
-page that renames its controls as it runs asks for `none` as well. The
-repository's README lists every `title` the components write.
+ask, every element under it whose `title` is its own `aria-label` has that
+`title` emptied, now and whenever one is written again; the name stays. Emptied,
+not taken off, because an element with no `title` is given the hint of the
+nearest element around it that has one. An `Abbr`'s and a `Truncate`'s `title`,
+and a marked or refused day's, say something else and stay. A page that asks
+nothing keeps every `title`, and nothing watches it. `none` is the one value
+offered. A `Tooltip` around such a control empties its `title`, asked or not, as
+it is enhanced, and gives it back on release. A `title` written on the control
+after that stays until it is enhanced again, so a page that renames its controls
+as it runs asks for `none` as well. The repository's README lists every `title`
+the components write.
 
 **A scrollbar at one size at every zoom, or over what it scrolls, where you
 ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no

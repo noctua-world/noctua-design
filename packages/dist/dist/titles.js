@@ -8,7 +8,7 @@
 
 // COPIED, NOT GENERATED. Edit the file named above.
 
-// The platform's own hint, taken off a control whose name it only repeats,
+// The platform's own hint, emptied on a control whose name it only repeats,
 // where a page asks.
 //
 // WHAT THE COMPONENTS WRITE. A control that shows an icon and no words writes
@@ -34,10 +34,19 @@
 // SO A PAGE THAT NAMES ITS CONTROLS ELSEWHERE ASKS FOR NONE.
 // `data-nd-page-titles="none"`, on an element around the components, and
 // `enhanceTitles()`: every element under it whose `title` is its own
-// `aria-label` loses the `title`, now and whenever one is written again — by
-// a framework drawing a label again, or by a script here renaming a toggle.
-// The name stays where it was. A page that says nothing keeps every title,
-// as before this file existed, and nothing watches it.
+// `aria-label` has that `title` emptied, now and whenever one is written
+// again — by a framework drawing a label again, or by a script here renaming
+// a toggle. The name stays where it was. A page that says nothing keeps every
+// title, as before this file existed, and nothing watches it.
+//
+// EMPTIED, NOT TAKEN OFF. An element with no `title` is given the hint of the
+// nearest element around it that has one. A control whose own was taken off,
+// inside a row that carries its full text as a `title`, drew the row's words
+// under a resting pointer: WebKitGTK 2.52.4 opened a GTK tooltip of them, at
+// 96 dots an inch 303 pixels wide where the control's own name was 119, a
+// hint about another element on the control. Emptied, it opens none, at 96
+// and at 168 dots an inch. An empty `title` is no hint, and lets none of an
+// element around it reach the control.
 //
 // WHAT IT LEAVES. A title that says something the name does not: an `Abbr`'s
 // expansion and a `Truncate`'s full text, which their caller wrote, and the
@@ -48,7 +57,7 @@
 // wants no platform hint at all leaves `Abbr`'s and `Truncate`'s `title` unset.
 //
 // NO OTHER VALUE IS OFFERED. A value that drew this system's own bubble for
-// every title it takes off would be new behaviour on every icon-only control
+// every title it empties would be new behaviour on every icon-only control
 // (a wait, a held touch, a description, a layer), so `none` is the only one,
 // and any other value is a page that asks nothing.
 
@@ -72,8 +81,9 @@ export function repeatsLabel(element) {
   return title !== null && label !== null && said(title) !== "" && said(title) === said(label);
 }
 
+/** Empties the `title` of an element under the ask that only repeats its name (see the header). */
 function quiet(element) {
-  if (repeatsLabel(element) && element.closest(ASK)) element.removeAttribute("title");
+  if (repeatsLabel(element) && element.closest(ASK)) element.setAttribute("title", "");
 }
 
 function sweep(node) {
@@ -86,7 +96,7 @@ function sweep(node) {
 const watched = new WeakMap();
 
 /**
- * Takes the repeated titles off under every ask in `root`, and keeps them off.
+ * Empties the repeated titles under every ask in `root`, and keeps them empty.
  *
  * A root with no ask in it or around it is left alone and costs nothing: no
  * observer is made. Say the ask before calling this.
@@ -111,7 +121,7 @@ export function enhanceTitles(root = document) {
   watched.set(root, observer);
 }
 
-/** Stops watching `root`. A title already taken off stays off. */
+/** Stops watching `root`. A title already emptied stays empty. */
 export function releaseTitles(root = document) {
   watched.get(root)?.disconnect();
   watched.delete(root);

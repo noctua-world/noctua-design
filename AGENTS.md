@@ -3057,10 +3057,12 @@ anything.
   in its own face, one size under any page zoom — and Chromium and WebKitGTK read a `title` beside
   an `aria-label` as the description, so the name is said twice. Every icon-only control here
   writes its name into both. A page that names its controls elsewhere asks
-  `data-nd-page-titles="none"` and runs `dist/titles.js`, which takes off, under the ask, every
-  `title` that is its element's own `aria-label`, and keeps it off as a framework or a script
+  `data-nd-page-titles="none"` and runs `dist/titles.js`, which empties, under the ask, every
+  `title` that is its element's own `aria-label`, and keeps it empty as a framework or a script
   writes it again; a `title` that says something else stays, and a page that asks nothing keeps
-  every one. The README lists every `title` the components write, and
+  every one. **Emptied, never taken off:** an element with no `title` is given the hint of the
+  nearest element around it that has one, so a control whose `title` was removed inside a row
+  titled with its full text drew the row's words, in WebKitGTK as a GTK window. The README lists every `title` the components write, and
   `every_title_the_components_write_is_in_the_readmes_list` fails on one it leaves out;
   `tests/browser/titles.spec.js` holds the ask.
 - **An unregistered custom property reads back as its own source text.**

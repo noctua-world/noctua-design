@@ -286,7 +286,7 @@ test("a control whose name the bubble draws carries no platform hint, and is not
 test("against 0.4.3's script, only the title its control repeated its name in is different, and release gives it back", async ({
   browser,
 }) => {
-  // THE SCRIPT TAKES ONE ATTRIBUTE OFF, AND CHANGES NOTHING ELSE. Each tooltip
+  // THE SCRIPT EMPTIES ONE ATTRIBUTE, AND CHANGES NOTHING ELSE. Each tooltip
   // on the page is driven by this script on one side and by 0.4.3's on the
   // other, each page in its own context: every attribute either writes, the
   // bubble's box when focus opens it, and the markup once released.
@@ -348,11 +348,12 @@ test("against 0.4.3's script, only the title its control repeated its name in is
     expect(one.name).toBe(old.name);
     const { title, ...control } = old.control;
     const { title: kept, ...mine } = one.control;
-    // The one difference: 0.4.3 left the title that repeated the name.
+    // The one difference: 0.4.3 left the title that repeated the name, which
+    // this script empties.
     const repeats = title !== undefined && title === old.control["aria-label"];
     if (repeats) repeated += 1;
     else if (title !== undefined) own += 1;
-    expect(kept, `${one.name}: the title`).toBe(repeats ? undefined : title);
+    expect(kept, `${one.name}: the title`).toBe(repeats ? "" : title);
     expect(mine, `${one.name}: the control`).toEqual(control);
     expect(one.root, `${one.name}: the root`).toEqual(old.root);
     expect(one.bubble, `${one.name}: the bubble`).toEqual(old.bubble);
@@ -381,7 +382,7 @@ test("with no script the control keeps its title, and where a page asks for none
   await expect(named(bare, "tooltip-name").locator("button")).toHaveAttribute("title", "Close the page");
   await context.close();
 
-  // UNDER THE ASK, `titles.js` keeps off what release would give back.
+  // UNDER THE ASK, `titles.js` keeps empty what release would give back.
   await tooltips(page);
   const titles = await page.evaluate(async () => {
     document.documentElement.setAttribute("data-nd-page-titles", "none");
@@ -390,10 +391,10 @@ test("with no script the control keeps its title, and where a page asks for none
     await new Promise((resolve) => setTimeout(resolve, 0));
     return document.querySelector('[data-nd-tooltip="tooltip-name"] button').getAttribute("title");
   });
-  expect(titles, "a title given back where the page asked for none").toBeNull();
+  expect(titles, "a title given back where the page asked for none").toBe("");
 });
 
-test("a title that says the control's name with other spaces and line breaks is taken off, and given back as it was", async ({ page }) => {
+test("a title that says the control's name with other spaces and line breaks is emptied, and given back as it was", async ({ page }) => {
   // A PAGE'S OWN CONTROL IN A TOOLTIP, its title a template string broken
   // across lines: the same words as its name, spaced otherwise, are the name
   // again, and the platform's hint opened beside the bubble. Release gives
@@ -413,7 +414,7 @@ test("a title that says the control's name with other spaces and line breaks is 
     return { spaced, taken, released: control.getAttribute("title") };
   });
   expect(seen.spaced, "a name of one word proves nothing").toContain("\n");
-  expect(seen.taken, "the title that says the name otherwise spaced stayed beside the bubble").toBeNull();
+  expect(seen.taken, "the title that says the name otherwise spaced stayed beside the bubble").toBe("");
   expect(seen.released, "release gave back another title").toBe(seen.spaced);
 });
 
@@ -429,6 +430,38 @@ test("a title written on the control after it is enhanced stays through release"
     (await import("/assets/tooltip.js")).releaseTooltips();
     return { taken, released: control.getAttribute("title") };
   });
-  expect(titles.taken, "the Tooltip took no title off, so this asks nothing").toBeNull();
+  expect(titles.taken, "the Tooltip emptied no title, so this asks nothing").toBe("");
   expect(titles.released, "release wrote the old title over the one the page wrote since").toBe("Close the report");
+});
+
+test("a control whose title is emptied is given no hint of an element around it, and release gives its own back", async ({ page }) => {
+  // EMPTIED, NOT TAKEN OFF. A control with no `title` is given the hint of
+  // the nearest element around it that has one: a Tooltip's control in a row
+  // that carries its full text as a `title` drew that row's words under a
+  // resting pointer, beside the bubble, in WebKitGTK as a GTK window. An empty
+  // `title` is the control's own, and says there is none. Asked of the page
+  // as 0.4.3's markup is, with nothing asked.
+  await tooltips(page);
+  const seen = await page.evaluate(async () => {
+    const { enhanceTooltips, releaseTooltips } = await import("/assets/tooltip.js");
+    const tip = document.querySelector('[data-nd-tooltip="tooltip-name"]');
+    const root = tip.parentElement;
+    releaseTooltips(root);
+    const control = tip.querySelector("button");
+    const served = control.getAttribute("title");
+    const row = document.createElement("div");
+    row.setAttribute("title", "Unread message from the team, sent at nine");
+    tip.before(row);
+    row.append(tip);
+    enhanceTooltips(root);
+    // The `title` that applies to an element is its own where it has the
+    // attribute, and the nearest one around it where it has none.
+    const applies = () => control.closest("[title]")?.getAttribute("title") ?? null;
+    const enhanced = { title: control.getAttribute("title"), applies: applies() };
+    releaseTooltips(root);
+    return { served, label: control.getAttribute("aria-label"), enhanced, released: control.getAttribute("title") };
+  });
+  expect(seen.served, "the control repeats its name in its title, so this asks nothing").toBe(seen.label);
+  expect(seen.enhanced, "the hint the platform draws on the control, enhanced").toEqual({ title: "", applies: "" });
+  expect(seen.released, "release gave back another title").toBe(seen.served);
 });

@@ -5,8 +5,9 @@
 // name into `title` as well as `aria-label`, and every engine draws a `title`
 // as a hint of its own, in the platform's face and theme. A host that names its
 // controls elsewhere asks `data-nd-page-titles="none"` and runs
-// `enhanceTitles()`; then no such title is left, whatever writes one again, and
-// the name is where it was. A page that asks nothing keeps every title, as 0.4.3
+// `enhanceTitles()`; then every such title is empty, whatever writes one
+// again, and the name is where it was. Emptied, not taken off: an element with
+// no `title` is given the hint of the nearest element around it that has one. A page that asks nothing keeps every title, as 0.4.3
 // wrote them, and nothing watches it.
 
 import { expect, test } from "@playwright/test";
@@ -100,9 +101,10 @@ for (const slug of SLUGS) {
     expect(await enhance(page, true), "one observer, for the page that asked").toBe(1);
     const after = await titles(page);
     expect(after.filter(repeats), "a title that repeats its control's name").toEqual([]);
-    // EVERY OTHER TITLE STAYS: an `Abbr`'s expansion, a `Truncate`'s full text,
-    // a marked day's words, an empty one. They say what no name says.
-    expect(after).toEqual(before.filter((one) => !repeats(one)));
+    // EACH ONE THAT DID IS EMPTY, AND EVERY OTHER TITLE STAYS: an `Abbr`'s
+    // expansion, a `Truncate`'s full text, a marked day's words, an empty one.
+    // They say what no name says.
+    expect(after).toEqual(before.map((one) => (repeats(one) ? { ...one, title: "" } : one)));
     // And the names do not move.
     const names = await page.evaluate(() => [...document.querySelectorAll("[aria-label]")].map((one) => one.getAttribute("aria-label")));
     expect(names.length).toBeGreaterThan(0);
@@ -121,7 +123,7 @@ for (const slug of SLUGS) {
       const controls = [...document.querySelectorAll("main [aria-label]")].filter((one) => one.getAttribute("aria-label").trim()).slice(0, 3);
       for (const control of controls) control.setAttribute("title", control.getAttribute("aria-label"));
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return controls.filter((control) => control.hasAttribute("title")).length;
+      return controls.filter((control) => control.getAttribute("title") !== "").length;
     });
     expect(renamed, "a title written again after the ask").toBe(0);
   });
@@ -134,7 +136,7 @@ test("the tree's toggle, renamed by its script, writes no title where a page ask
   const name = await toggle.getAttribute("aria-label");
   await toggle.click();
   await expect(toggle).not.toHaveAttribute("aria-label", name);
-  await expect(toggle).not.toHaveAttribute("title");
+  await expect(toggle).toHaveAttribute("title", "");
 });
 
 test("an empty title stays where a page asks for none, as React draws a template a script clones", async ({ page }) => {
@@ -142,17 +144,20 @@ test("an empty title stays where a page asks for none, as React draws a template
   // and `ColorPicker` put in the template their scripts clone. React draws a
   // template's children into the page, so there it is an element with an
   // empty `title`: no hint, and none of an element around it either.
-  const empty = () => page.evaluate(() => document.querySelectorAll('[title=""]').length);
   await served(page, "tag-picker/");
   await page.locator('[data-nd-action="impl"]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-nd-showing="react"]').length > 0, null, {
     timeout: 20000,
   });
   await page.waitForTimeout(200);
-  const before = await empty();
+  const before = await page.evaluate(() => {
+    window.__empty = [...document.querySelectorAll('[title=""]')];
+    return window.__empty.length;
+  });
   expect(before, "no empty title on the page proves nothing").toBeGreaterThan(0);
   await enhance(page, true);
-  expect(await empty(), "an empty title taken off").toBe(before);
+  const kept = await page.evaluate(() => window.__empty.filter((one) => one.getAttribute("title") === "").length);
+  expect(kept, "an empty title taken off").toBe(before);
 });
 
 test("an ask written later, on an element under a root that is watched, takes the titles under it off", async ({ page }) => {
@@ -207,23 +212,47 @@ test("a title that says the name with other spaces and line breaks is the name a
     await new Promise((resolve) => setTimeout(resolve, 0));
     return { spaced: spaced.getAttribute("title"), more: more.getAttribute("title") };
   });
-  expect(seen).toEqual({ spaced: null, more: "Close the panel" });
+  expect(seen).toEqual({ spaced: "", more: "Close the panel" });
 });
 
-test("released, the titles watch no more, and what was taken off stays off", async ({ page }) => {
+test("released, the titles watch no more, and what was emptied stays empty", async ({ page }) => {
   await served(page, "button/");
   await enhance(page, true);
   const seen = await page.evaluate(async () => {
     const { releaseTitles } = await import("/assets/titles.js");
     const button = document.querySelector('.nd-example-stage button.nd-button[data-nd-hide-label="true"]');
-    const off = button.hasAttribute("title");
+    const off = button.getAttribute("title");
     releaseTitles();
-    const after = button.hasAttribute("title");
+    const after = button.getAttribute("title");
     button.setAttribute("title", button.getAttribute("aria-label"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     return { off, after, again: button.getAttribute("title") === button.getAttribute("aria-label") };
   });
-  expect(seen).toEqual({ off: false, after: false, again: true });
+  expect(seen).toEqual({ off: "", after: "", again: true });
+});
+
+test("a control whose title is emptied under the ask is given no hint of an element around it", async ({ page }) => {
+  // EMPTIED, NOT TAKEN OFF. An element with no `title` is given the hint of
+  // the nearest element around it that has one: an icon-only button in a row
+  // that carries its full text as a `title` drew that row's words under a
+  // resting pointer where the page asked for no hint, in WebKitGTK as a GTK
+  // window. An empty `title` is the control's own, and says there is none.
+  await served(page, "button/");
+  await enhance(page, true);
+  const seen = await page.evaluate(async () => {
+    const button = document.querySelector('.nd-example-stage button.nd-button[data-nd-hide-label="true"]');
+    const row = document.createElement("div");
+    row.setAttribute("title", "Unread message from the team, sent at nine");
+    const copy = button.cloneNode(true);
+    copy.setAttribute("title", copy.getAttribute("aria-label"));
+    row.append(copy);
+    document.querySelector("main").append(row);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The `title` that applies to an element is its own where it has the
+    // attribute, and the nearest one around it where it has none.
+    return { title: copy.getAttribute("title"), applies: copy.closest("[title]")?.getAttribute("title") ?? null };
+  });
+  expect(seen, "the hint the platform draws on the control").toEqual({ title: "", applies: "" });
 });
 
 /** The controls a screen reader is asked about, one of each kind the ask takes a title off. */

@@ -109,7 +109,7 @@ the quicker of the two.
 
 [prop.children]
 type = "children"
-doc = "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and takes off a `title` that only repeats its name as it is enhanced."
+doc = "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and empties a `title` that only repeats its name as it is enhanced."
 
 [state.shown]
 attribute = "data-nd-shown"
