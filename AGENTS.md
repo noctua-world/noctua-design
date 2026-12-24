@@ -1461,10 +1461,12 @@ sees, and a `Tooltip` whose `text` is that same name is how a rail shows it. `di
 writes no `aria-describedby` where the hint is the control's `aria-label` or all of its text, and
 hides that bubble from assistive technology: described by its own name a control is read out
 twice, and a bubble in the accessibility tree would be a child a `role="tablist"` may not have.
-It also takes off the control's `title` where that is its `aria-label` again, as
-`Button { hide_label }` writes it, and gives it back on release: left on, WebKitGTK drew it as a GTK
-window beside the bubble under the same resting pointer, and Chromium and WebKitGTK read it as that
-same description. `tests/browser/tooltip.spec.js` holds it against 0.4.3's script, a byte copy in
+It also empties the control's `title` where that is its `aria-label` again, as
+`Button { hide_label }` writes it, and on release gives it back where it is still empty or gone:
+left on, WebKitGTK drew it as a GTK window beside the bubble under the same resting pointer, and
+Chromium and WebKitGTK read it as that same description. Emptied, never taken off, because an
+element with no `title` is given the hint of the nearest element around it that has one, and an
+empty one lets no hint around it through. `tests/browser/tooltip.spec.js` holds it against 0.4.3's script, a byte copy in
 `tests/browser/tooltip-0.4.3.js`. Every ring in a rail is drawn inside its control, as in a footer.
 
 **Half a rail is the smallest target only at the default root size.** `--noctua-shell-rail` is in

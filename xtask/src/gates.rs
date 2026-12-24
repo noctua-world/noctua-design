@@ -3881,6 +3881,47 @@ mod tests {
         }
     }
 
+    /// Every document that says what becomes of a control's `title` that
+    /// repeats its name says the script empties it. The Tooltip's contract and
+    /// this repository's paragraph on a rail still said `dist/tooltip.js`
+    /// "takes off" that `title` after both scripts began writing `title=""`,
+    /// and one taken off lets the `title` of an element around the control
+    /// reach it: a row's full text on a close button. An agent sent to either
+    /// document would bring that back. So none of them says a script takes a
+    /// `title` off.
+    #[test]
+    fn every_document_says_a_repeated_title_is_emptied_never_taken_off() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for document in [
+            "AGENTS.md",
+            "README.md",
+            "crates/noctua-design-dist/README.md",
+            "packages/dist/README.md",
+            "spec/components/tooltip.toml",
+            "spec/components/tooltip.cases.toml",
+            "crates/noctua-design-runtime/src/tooltip.js",
+            "crates/noctua-design-runtime/src/titles.js",
+        ] {
+            let text = std::fs::read_to_string(root.join(document)).expect("readable");
+            // Comment markers taken off, so a sentence reads on across lines.
+            let words: Vec<&str> = text
+                .split_whitespace()
+                .filter(|word| !matches!(*word, "#" | "//" | "*" | "///"))
+                .collect();
+            for (at, pair) in words.windows(2).enumerate() {
+                if !matches!(pair[0], "take" | "takes") || !pair[1].starts_with("off") {
+                    continue;
+                }
+                let after = &words[at + 2..(at + 14).min(words.len())];
+                assert!(
+                    !after.iter().any(|word| word.contains("title")),
+                    "{document} says a script takes a `title` off, where it empties it: `{}`",
+                    words[at..(at + 14).min(words.len())].join(" ")
+                );
+            }
+        }
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how
