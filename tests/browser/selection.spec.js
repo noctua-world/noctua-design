@@ -461,6 +461,84 @@ test("a subtree that names its palette alone draws a selection in that palette's
   }
 });
 
+test("a subtree that names its mode alone draws a selection in its own ink and wash, under a page whose own are others", async ({
+  page,
+}) => {
+  // `data-theme` AND NOTHING ELSE, which `scope.css` makes a scope: it
+  // declares the palette's ink and accent again, so under a page that set its
+  // own on the root, from the danger and success ramps, the subtree's words
+  // are in the palette's colours. Its selection is too: an engine that
+  // carries a selection down would otherwise draw the root's, its ink and its
+  // wash worked out at the root.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url(PAGE.intro));
+  const mode = await page.evaluate(() => document.documentElement.dataset.theme);
+  const cells = await page.evaluate((mode) => {
+    const root = document.documentElement.style;
+    root.setProperty("--nc-color-fg", "var(--nc-danger-solid)");
+    root.setProperty("--nc-color-accent", "var(--nc-success-solid)");
+    const board = document.createElement("div");
+    board.className = "nd-probe-board";
+    const blocks = [
+      ["the page, in its own ink and accent", false],
+      ["a subtree that names its mode alone", true],
+    ];
+    for (const [, scoped] of blocks) {
+      const block = document.createElement("div");
+      if (scoped) block.setAttribute("data-theme", mode);
+      for (const surface of ["surface", "accent", "fg"]) {
+        const row = document.createElement("p");
+        row.style.setProperty("margin", "0");
+        row.style.setProperty("padding", "var(--noctua-space-1) var(--noctua-space-2)");
+        row.style.setProperty("color", "var(--nc-color-fg)");
+        row.style.setProperty("background-color", `var(--nc-color-${surface})`);
+        row.style.setProperty("min-block-size", "var(--noctua-space-4)");
+        row.setAttribute("data-surface", surface);
+        row.textContent = surface === "surface" ? "Selected" : "";
+        block.append(row);
+      }
+      board.append(block);
+    }
+    document.body.replaceChildren(board);
+    return [...board.children].map((block, at) => {
+      const swatch = (name) => {
+        const box = block.querySelector(`[data-surface="${name}"]`).getBoundingClientRect();
+        return [box.left + 2, box.top + 2, box.right - 2, box.bottom - 2];
+      };
+      const range = document.createRange();
+      range.selectNodeContents(block.querySelector('[data-surface="surface"]'));
+      const [run] = range.getClientRects();
+      return {
+        name: blocks[at][0],
+        run: [run.left + 1, run.top + 1, run.right - 1, run.bottom - 1],
+        accent: swatch("accent"),
+        fg: swatch("fg"),
+      };
+    });
+  }, mode);
+  await page.evaluate(() => document.fonts.ready);
+  const boxes = cells.flatMap((cell) => [cell.run, cell.accent, cell.fg]);
+  const rest = await decoded(page, await page.screenshot(), boxes, 1);
+  await select(page, page.locator(".nd-probe-board"));
+  const chosen = await decoded(page, await page.screenshot(), boxes, 1);
+  const seen = cells.map((cell, at) => ({
+    rest: rest[at * 3],
+    chosen: chosen[at * 3],
+    accent: rest[at * 3 + 1].ground,
+    fg: rest[at * 3 + 2].ground,
+  }));
+  // The page's accent and ink are far from the subtree's, so the page's wash
+  // and ink on the subtree's words are not the subtree's.
+  expect(apart(seen[0].accent, seen[1].accent), "the page's accent and the subtree's").toBeGreaterThan(40);
+  expect(apart(seen[0].fg, seen[1].fg), "the page's ink and the subtree's").toBeGreaterThan(40);
+  // The page's own ink and accent are solid steps of two ramps, which no
+  // palette solved to read 7:1 on a wash or to stand from the page, so the
+  // page's cell is held to its wash and its ink alone, and the subtree's to
+  // everything a selection answers to.
+  expect(judgeWords(cells[0].name, seen[0], SHARE.rest, null).filter((failed) => !/ read /.test(failed))).toEqual([]);
+  expect(judgeWords(cells[1].name, seen[1], SHARE.rest, mode)).toEqual([]);
+});
+
 // --- A solid fill -------------------------------------------------------------
 
 /**
