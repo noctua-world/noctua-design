@@ -955,6 +955,62 @@ test("every rule of a selection names its box outside `:is()` and `:where()`, so
   expect(preludes.filter((prelude) => /:(?:is|where)\(/.test(prelude))).toEqual([]);
 });
 
+// --- Which engine is told `inherit` -------------------------------------------
+
+/** What an engine answers that carries a selection down: Chromium's `:host-context()`, and a selector it parses from 135. */
+const CARRIES = "selector(:host-context(*)) and selector(::scroll-marker)";
+
+test("only an engine that carries a selection down is told to take its parent's, and every other one draws the wash", async ({
+  page,
+}) => {
+  // CHROMIUM FROM 83 TO 133 HAS `:host-context()` AND CARRIES NOTHING DOWN.
+  // There `inherit` in a `::selection` is the element's own ground, which is
+  // transparent on a paragraph, and Chromium draws a selection on a
+  // transparent ground as none: asked of `:host-context()` alone, every word
+  // selected looked unselected. This suite runs one Chromium, past 134, so the
+  // condition is held on the sheet the site serves: every rule of a selection
+  // that says `inherit` is asked of the selector Chromium parses only from the
+  // release after the one that began carrying a selection down, as well as
+  // of `:host-context()`, and the wash is written under the exact negation of
+  // that, so an engine answers one of the two. And this Chromium answers the
+  // first, so the reach `a page's own selection on a box` holds below is that
+  // branch's.
+  const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  // Every rule of a selection, with the `@supports` conditions it is inside.
+  const rules = [];
+  const open = [];
+  let from = 0;
+  for (const match of sheet.matchAll(/[{}]/g)) {
+    const text = sheet.slice(from, match.index);
+    from = match.index + 1;
+    if (match[0] === "{") {
+      open.push(text.trim());
+      continue;
+    }
+    const prelude = open.pop() ?? "";
+    if (prelude.includes("::selection")) {
+      const conditions = open
+        .filter((outer) => outer.startsWith("@supports"))
+        .map((outer) => outer.replace(/^@supports\s+/, "").replace(/\s+/g, " "));
+      rules.push({ prelude, body: text, conditions });
+    }
+  }
+  const told = rules.filter(({ body }) => /:\s*inherit\b/.test(body));
+  expect(told.length, "no rule tells an element to take its parent's selection").toBeGreaterThan(0);
+  for (const { prelude, conditions } of told) {
+    expect(conditions, `${prelude} takes its parent's selection where an engine carries nothing down`).toEqual([CARRIES]);
+  }
+  const everywhere = rules.filter((rule) => rule.prelude === "::selection" && !told.includes(rule));
+  expect(
+    everywhere.map(({ conditions, body }) => ({ conditions, wash: /color-mix\(/.test(body) })),
+    "the wash on every element, under the negation of what the other branch asks",
+  ).toEqual([{ conditions: [`not (${CARRIES})`], wash: true }]);
+  expect(await page.evaluate((condition) => CSS.supports(condition), CARRIES), "this Chromium carries a selection down").toBe(true);
+});
+
 // --- A page's own selection -------------------------------------------------------
 
 /**

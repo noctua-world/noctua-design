@@ -136,15 +136,16 @@ mark, and that is a deliberate trade: the words on it read 8.5:1 or better. A
 `::selection` rule of yours beats it, outside any layer or in one named after
 these links; name its `color` as well as its background, because the system
 names both and the cascade takes each on its own. One written on a box reaches
-everything the box holds in Chromium, which carries a selection down, as it did
-in 0.4.3, but for a scope inside it (`data-palette`, `data-theme`), which draws
-its own; WebKit draws it on the box's own words alone, as it always has, so name
-`.x ::selection` there as well as `.x::selection`. **This is the one edit 0.4.4
-may ask of a page written for 0.4.3:** a selection it draws in a cascade layer
-named before these links, as Tailwind's `selection:` utilities are where the
-entry stylesheet is linked first, which 0.4.3 allowed a page that loads no
-`footer-line.js`, is drawn as the system's until that stylesheet is linked
-after them.
+everything the box holds in Chromium 135 and later, which carry a selection
+down, as they did in 0.4.3, but for a scope inside it (`data-palette`,
+`data-theme`), which draws its own; WebKit draws it on the box's own words
+alone, as it always has, and so does Chromium before 135, as it did before 134,
+so name `.x ::selection` there as well as `.x::selection`. **This is the one
+edit 0.4.4 may ask of a page written for 0.4.3:** a selection it draws in a
+cascade layer named before these links, as Tailwind's `selection:` utilities
+are where the entry stylesheet is linked first, which 0.4.3 allowed a page that
+loads no `footer-line.js`, is drawn as the system's until that stylesheet is
+linked after them.
 
 ### 2. Components, if you use React or Rust
 

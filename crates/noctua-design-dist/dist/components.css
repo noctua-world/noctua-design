@@ -164,13 +164,23 @@
    platform's, the GTK theme's in WebKitGTK, and `inherit` there is the
    element's own ground, so there the wash is written on every element, and a
    page's box reaches its own words alone, as it did in 0.4.3. Which engine
-   carries it down is not something a sheet can ask, so it is asked of
-   `:host-context()`, which Chromium has and WebKit and Gecko have both
-   declined: an engine that carries it down and lacks `:host-context()` is
-   given the wash on every element, drawn right and taking a page's box from
-   what it holds; one that carries nothing down and has it draws the wash
-   where it is written and the platform's colours elsewhere, as 0.4.3 drew
-   them. */
+   carries it down is not something a sheet can ask, so it is asked of two
+   selectors together: `:host-context()`, which Chromium has and WebKit and
+   Gecko have both declined, and `::scroll-marker`, which Chromium parses from
+   135, the release after the one that began carrying a selection down
+   (HighlightInheritance is stable from 134.0.6998 in Chromium's
+   runtime_enabled_features.json5, CSSPseudoScrollMarkers from 135.0.7049,
+   and nothing a sheet can ask turned on with the first). `:host-context()`
+   alone was not enough: Chromium from 83, the first to answer `selector()`,
+   to 133 has it and carries nothing down, so there `inherit` is the
+   element's own ground, transparent on a paragraph, and a selection whose
+   ground is transparent is drawn as none (HighlightBackgroundColor gives it
+   no colour, and the words keep their ink): every word selected looked
+   unselected, where 0.4.3 drew the engine's blue. Every engine the two do
+   not both answer is given the wash on every element, as WebKit is: Chromium
+   before 134 then draws it as WebKit does, a page's box reaching its own
+   words, as 0.4.3 did there, and Chromium 134, which carries it down, draws
+   it right but takes a page's box from what it holds. */
 @layer noctua-defaults {
   :root::selection,
   [data-noctua-scope]::selection,
@@ -182,14 +192,14 @@
     color: var(--nc-color-fg);
   }
 
-  @supports selector(:host-context(*)) {
+  @supports selector(:host-context(*)) and selector(::scroll-marker) {
     ::selection {
       background-color: inherit;
       color: inherit;
     }
   }
 
-  @supports not selector(:host-context(*)) {
+  @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {
     ::selection {
       background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
       color: var(--nc-color-fg);

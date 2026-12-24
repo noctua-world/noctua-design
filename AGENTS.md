@@ -756,7 +756,9 @@ and what a fill's rule leaves out, and every other element is told `inherit`, a 
 that takes what no rule would, so a page's selection in a layer named first still loses. WebKit
 carries nothing down and draws an element no rule matches in the platform's colours, so there every
 element has the wash. Which engine carries it down is asked of `:host-context()`, which only
-Chromium has (`base.css` says what an engine that broke that pairing would draw).
+Chromium has, together with `::scroll-marker`, which Chromium parses from 135: Chromium from 83 to
+133 has `:host-context()` and carries nothing down, and there `inherit` is the element's own
+ground, which it draws as no selection at all (`base.css` says why, and what Chromium 134 draws).
 **`--nd-veil-selection` is internal**, no API: a page draws a selection of its own with a
 `::selection` rule of its own. `tests/browser/selection.spec.js` holds the wash, its ink and how far
 it stands in every palette, mode and surface; every fill site in every palette, every tone and the
@@ -3160,8 +3162,11 @@ anything.
   element's gives a colour: a page's `.x::selection` reached x's paragraphs and bold words under
   0.4.3 and stopped at x's own words once a sheet wrote a wash on every element. WebKit carries
   nothing down, and there an element no rule matches is drawn in the platform's colours. The two
-  are told apart by `@supports selector(:host-context(*))`, Chromium's alone; `inherit` in a
-  Chromium `::selection` is the parent's selection, and in WebKit the element's own ground.
+  are told apart by `@supports selector(:host-context(*)) and selector(::scroll-marker)`:
+  `inherit` in a `::selection` is the parent's selection in Chromium 134 and later, and the
+  element's own ground in WebKit and in Chromium before 134, which has `:host-context()` too and
+  draws a transparent ground as no selection. `selection.spec.js` holds the condition, since the
+  suite has no Chromium that old.
 - **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
   element's own ink, and Chromium the ink of the parent's highlight, which is black where no
   ancestor names one. In a `::selection`'s background, it is the selection's own `color` in
