@@ -3389,3 +3389,94 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
     await browser.close();
   }
 });
+
+test("in columns a list released in the frame its box is first heard in is not heard through that box", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE BOX IS HEARD FROM THE NEXT FRAME, AND ONLY FOR A LIST STILL ENHANCED
+  // THEN. A list beside its scrollbar in fewer columns than its room holds
+  // without it, where those would scroll too, has the box that scrolls it
+  // heard from the next frame. Released before that frame, as a consumer
+  // releases what it is about to take off the page, the list was heard through
+  // the box all the same, its observer kept alive by it: it was read at every
+  // size the box took, and its column written back on the released root. The
+  // runner hides every scrollbar, so this browser draws them, as a window
+  // does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, UNDER(""));
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const { releaseOptionLists } = await import("/assets/option-list.js");
+        const box = document.getElementById("nd-probe-box");
+        const root = box.querySelector(".nd-option-list");
+        const items = box.querySelector(".nd-option-list-items");
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        box.before(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        await frames(4);
+        const style = getComputedStyle(items);
+        const column = Number.parseFloat(style.columnWidth);
+        const gap = Number.parseFloat(style.columnGap) || 0;
+        // IN THE BAND: two columns with no scrollbar, one beside it.
+        const wide = 2 * column + gap + bar / 2;
+        box.style.inlineSize = `${wide}px`;
+        box.style.blockSize = "auto";
+        await frames(6);
+        const two = box.clientHeight;
+        // Shorter than two columns, and narrow: one column, beside the
+        // scrollbar, which two would need too.
+        box.style.blockSize = `${two - 20}px`;
+        box.style.inlineSize = `${column + gap}px`;
+        await frames(6);
+        // Wide again, and released in the delivery that heard it, after the
+        // list's own observer, which was made first.
+        const beside = await new Promise((done) => {
+          new ResizeObserver((_, observer) => {
+            observer.disconnect();
+            const stood = {
+              columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+              bar: box.offsetWidth - box.clientWidth,
+            };
+            releaseOptionLists(box);
+            done(stood);
+          }).observe(root);
+          box.style.inlineSize = `${wide}px`;
+        });
+        const released = root.style.getPropertyValue("--nd-option-column");
+        await frames(3);
+        let measured = 0;
+        new MutationObserver((records) => {
+          measured += records.filter((record) => record.oldValue === null).length;
+        }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+        // Taller than two columns: a list heard through the box would be read.
+        box.style.blockSize = `${two + 10}px`;
+        await frames(6);
+        return { bar, beside, released, measured, column: root.style.getPropertyValue("--nd-option-column"), errors: window.ndErrors };
+      });
+      expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      expect(read.beside, "the list stood beside the scrollbar in one column, so this asks nothing").toEqual({ columns: 1, bar: read.bar });
+      expect(read.released, "a released list keeps its column, so this asks nothing").toBe("");
+      expect({ measured: read.measured, column: read.column }, "a released list read as its box changed, and its column written back").toEqual({
+        measured: 0,
+        column: "",
+      });
+      expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
