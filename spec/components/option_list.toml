@@ -89,12 +89,20 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # `hidden` at each keystroke spent two to three times what 0.4.0 spent. A list
 # that fits is a short one, a menu of shortcuts. A box that keeps its
 # scrollbar's room whatever it holds, `overflow: scroll` or a `scrollbar-gutter`
-# that stays, keeps the list in the columns beside it. A box whose `overflow`
-# alone changes and a page whose height alone changes are not heard: the list
-# is drawn in the columns its room holds at its next read. And the room a
-# scrollbar takes is read in the whole pixels a box says the room inside it
-# in, half a pixel short, so a list whose room holds a column more without the
-# scrollbar by less than a pixel or so may stay beside it.
+# that stays, keeps the list in the columns beside it, and so does a box whose
+# room the scrollbar gives back does not reach the list: the list is laid out
+# in more columns only where its root, and every box between it and the box
+# that scrolls it, is laid out across the whole of what holds it and at no cap
+# of its own. A list in a wrapper of a width of its own, in a column at its
+# `max-inline-size` or in a fixed box over a page that scrolls is read as 0.4.3
+# read it; one the room reaches short of a column, a cap the scrollbar's width
+# reaches or a box centred at a width of its own, is laid out in them for one
+# layout at each read and put back, its reader where they were. A box whose
+# `overflow` alone changes and a page whose height alone changes are not
+# heard: the list is drawn in the columns its room holds at its next read. And
+# the room a scrollbar takes is read in the whole pixels a box says the room
+# inside it in, half a pixel short, so a list whose room holds a column more
+# without the scrollbar by less than a pixel or so may stay beside it.
 #
 # Read when the list is enhanced. A list given `fit` after that is measured
 # from its next enhancement, and one that loses it stands at the floor at once.

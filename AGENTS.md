@@ -1397,8 +1397,19 @@ their room holds at the next read. `option-list.spec.js` walks the menu in a dra
 with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
 with borders among them, and asks that nothing is read again and again once the menu stands; and it
 holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band
-and script. WebKitGTK is measured by hand: the suite runs Chromium, which never frees the list while
-it hears the box, so letting the box go before the free is proven in WebKitGTK alone.
+and script. It holds the order too, in Chromium: a box heard is let go, then the list is laid out in
+more; what that order prevents, a width WebKitGTK says it did not deliver, was measured there by
+hand. **And only a list the room reaches is freed**: one in a wrapper of a width of its own, a
+centred column at its cap or a fixed box over a page that scrolls was laid out in more columns all
+the same, the box dropped its scrollbar for that layout and took back the reader's place, and the
+list stood beside the scrollbar again as wide as before, so the next frame freed it again: three
+reads a frame in Chromium 150 and in WebKitGTK 2.52.4, and a box nobody could scroll, where 0.4.3
+read it once. So the list is freed only where it and every box up to the one that scrolls it take the
+whole width of what holds them at no cap they stand at (`reaches`), and a free the room reached
+short of a column (a cap the scrollbar's width reaches, or a box centred at a width of its own,
+whose `auto` margins an engine reports as what they come to) puts the reader back where they were
+and is no free. `option-list.spec.js` holds five such boxes to 0.4.3's script beside the engine's
+bar and the drawn one.
 **A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there

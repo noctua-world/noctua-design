@@ -137,7 +137,10 @@
 // without it, in which what scrolls it would have nothing to scroll, is laid
 // out in those columns for one layout, which drops the scrollbar, and given
 // back its style in the same task (`freeOfBar`). The box that scrolls it is
-// heard while the list stands beside its scrollbar that way.
+// heard while the list stands beside its scrollbar that way. Only where the
+// room the scrollbar gives back reaches the list (`reaches`): a list in a
+// wrapper of a width of its own, a column at its cap or a fixed box is read
+// as 0.4.3 read it, and stays beside the scrollbar.
 //
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
@@ -435,7 +438,9 @@ function measureColumns(state) {
  * its scrollbar's room whatever it holds, `overflow: scroll` or a
  * `scrollbar-gutter` that stays, is left alone too: laid out in more columns,
  * a list there scrolled nothing for the layout, and the box took back the
- * place a reader had scrolled to.
+ * place a reader had scrolled to. And so is a list the room the scrollbar
+ * gives back does not reach (`reaches`), which is counted against a room it
+ * would never get.
  */
 function freeOfBar(state, style) {
   const { root: root_, list } = state;
@@ -448,7 +453,7 @@ function freeOfBar(state, style) {
   const count = (width) => Math.max(1, Math.floor((width + gap) / (column + gap)));
   const more = count(room + bar);
   const columns = { "column-count": String(more) };
-  const fewer = more > count(room);
+  const fewer = more > count(room) && reaches(root_, scroller);
   const kept =
     fewer &&
     Number.parseFloat(style.blockSize) - laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)) <
@@ -461,8 +466,53 @@ function freeOfBar(state, style) {
   // heard, its new width was one an engine says it did not deliver.
   hear(state, kept && scroller !== document.scrollingElement ? scroller : null);
   if (kept || !fewer) return false;
-  laidOutWith(list, columns, () => scroller.clientWidth);
-  return true;
+  const across = Number.parseFloat(getComputedStyle(root_).width);
+  const { scrollTop } = scroller;
+  const grown = laidOutWith(list, columns, () => Number.parseFloat(getComputedStyle(root_).width) - across);
+  if (count(room + grown) >= more) return true;
+  // Less came back than the scrollbar took: the box had nothing to scroll for
+  // that layout, and the reader is put back where they were.
+  if (scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
+  return false;
+}
+
+/**
+ * Whether the room a scrollbar gives back when it goes reaches the list: the
+ * root, and every box between it and the box that scrolls it, laid out across
+ * the whole of what holds it, and none of them at a cap of its own.
+ *
+ * WHERE IT DOES NOT, A LIST LAID OUT IN MORE COLUMNS WAS LAID OUT THERE AT
+ * EVERY FRAME. A list inside a wrapper of a width of its own, a centred column
+ * at its `max-inline-size`, a fixed box over a page that scrolls: the box
+ * dropped its scrollbar for the layout, took back the place a reader had
+ * scrolled to, and drew the list in fewer columns again beside it, as wide as
+ * before, so its next read freed it again. Chromium 150 with its scrollbars
+ * drawn read such a list three times a frame, and nobody could scroll the box.
+ * So the list is freed only where the room reaches it, which is what the room
+ * it is counted against assumes, and one freed where less came back than that
+ * (a cap the scrollbar's width reaches, a width of its own as wide as the
+ * room) is put back where its reader was and not freed again until its next
+ * read.
+ *
+ * In the whole pixels the box says the room inside it in, to a pixel, and the
+ * page's are the root's. A box that centres itself with `auto` margins at a
+ * width of its own is laid out across the whole of what holds it, since an
+ * engine says what those margins come to, and is freed and put back that way.
+ */
+function reaches(root_, scroller) {
+  const top = scroller === document.scrollingElement ? document.documentElement : scroller;
+  const sides = (style, side) => (Number.parseFloat(style[`${side}Left`]) || 0) + (Number.parseFloat(style[`${side}Right`]) || 0);
+  let taken = 0;
+  for (let box = root_; box !== top; box = box.parentElement) {
+    if (!box) return false;
+    const style = getComputedStyle(box);
+    const cap = style.maxWidth.endsWith("px") ? Number.parseFloat(style.maxWidth) : Number.POSITIVE_INFINITY;
+    if (Number.parseFloat(style.width) >= cap - 0.5) return false;
+    taken += sides(style, "margin") + (box === root_ ? laidOut(style) : sides(style, "border") + sides(style, "padding"));
+  }
+  const style = getComputedStyle(top);
+  const outside = top === scroller ? 0 : sides(style, "margin") + sides(style, "border");
+  return Math.abs(top.clientWidth - outside - sides(style, "padding") - taken) < 1;
 }
 
 /** How far down a list's options reach, as it is laid out now, in its own pixels. */

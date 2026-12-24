@@ -3220,3 +3220,172 @@ test("in columns a box heard beside a list in fewer columns than its room holds 
     await browser.close();
   }
 });
+
+/**
+ * Where the room a scrollbar gives back as it goes does not reach the list, or
+ * reaches it short of a column: a wrapper around the list whose `size` is two
+ * columns and their gap and `bar` times the scrollbar's width, centred or not,
+ * in a box that scrolls it (`box`, 900 pixels wide or, `band`, two columns,
+ * their gap and half the scrollbar), or where the page does, in the page or
+ * fixed over it. A list the room does not reach is never laid out in more
+ * columns (`reaches`); one it reaches short of them is, and is put back.
+ */
+const LOOSE = [
+  { name: "a wrapper of a width of its own, in a box that scrolls it", reaches: false, box: "wide", size: "inline-size", bar: -1 / 2 },
+  {
+    name: "a wrapper of a width of its own centred in a box that scrolls it",
+    reaches: true,
+    box: "wide",
+    size: "inline-size",
+    bar: -1 / 2,
+    centred: true,
+  },
+  {
+    name: "a wrapper whose cap the scrollbar's room reaches, short of a column",
+    reaches: true,
+    box: "band",
+    size: "max-inline-size",
+    bar: -1 / 4,
+  },
+  {
+    name: "a centred column at its cap, where the page scrolls the list",
+    reaches: false,
+    size: "max-inline-size",
+    bar: -1 / 2,
+    centred: true,
+  },
+  { name: "a fixed box over a page that scrolls", reaches: false, fixed: true, size: "inline-size", bar: -1 / 2 },
+];
+
+test("in columns a list the room a scrollbar gives back does not reach stays where its reader scrolled to, and is read as 0.4.3 read it", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE ROOM A SCROLLBAR GIVES BACK REACHES ONLY A LIST THAT TAKES IT. A list
+  // beside a scrollbar in fewer columns than its room and the scrollbar hold
+  // is laid out in more for one layout, where they would leave nothing to
+  // scroll, so the box drops the scrollbar and the list stands in the room it
+  // leaves. A list in a wrapper of a width of its own, in a centred column at
+  // its cap, or in a fixed box gets none of that room: laid out in more
+  // columns all the same, the box dropped its scrollbar for the layout, took
+  // back the place a reader had scrolled to, and drew the list beside the
+  // scrollbar again as wide as before, so the next frame read and freed it
+  // again, three reads a frame, and nobody could scroll it. 0.4.3 read it once
+  // and left it. So such a list is read once at a change, as 0.4.3 read it,
+  // and kept where its reader scrolled to; one the room reaches short of a
+  // column is laid out in more and put back, the reader where they were, and
+  // read no more once it stands. With the scrollbars Chromium draws, at a
+  // scale of 1 and 1.75, and beside the bar a page asks to be drawn, each
+  // against 0.4.3's band and script. The runner hides every scrollbar, so
+  // this browser draws them.
+  test.setTimeout(240_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const [scale, drawn] of [
+      [1, false],
+      [1.75, false],
+      [1, true],
+    ]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        for (const loose of LOOSE) {
+          const drive = async (as043) => {
+            const page = await context.newPage();
+            const thrown = await openBare(
+              page,
+              `<div id="nd-probe-above"></div><div id="nd-probe-box" style="display: flow-root"><div id="nd-probe-wrap">${LEADER}</div></div><div id="nd-probe-after"></div>`,
+              as043,
+            );
+            const facts = await page.evaluate(
+              async ({ loose, drawn }) => {
+                const frames = (count) =>
+                  new Promise((done) => {
+                    const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+                    next(count);
+                  });
+                if (drawn) document.documentElement.dataset.ndPageScrollbars = "drawn";
+                await frames(3);
+                const box = document.getElementById("nd-probe-box");
+                const wrap = document.getElementById("nd-probe-wrap");
+                const items = box.querySelector(".nd-option-list-items");
+                const label = items.querySelector(".nd-option-item-label");
+                const probe = document.createElement("div");
+                probe.style.overflowY = "scroll";
+                document.body.append(probe);
+                const bar = probe.offsetWidth - probe.clientWidth;
+                probe.remove();
+                const style = getComputedStyle(items);
+                const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+                // How tall the list's box is in two columns, which leave
+                // nothing to scroll.
+                wrap.style.inlineSize = `${two + 20}px`;
+                await frames(6);
+                const tall = box.getBoundingClientRect().height;
+                wrap.style.inlineSize = "";
+                wrap.style.setProperty(loose.size, `${two + loose.bar * bar}px`);
+                if (loose.centred) wrap.style.marginInline = "auto";
+                if (loose.fixed) wrap.style.cssText += "position: fixed; inset-block-start: 0; inset-inline-start: 0";
+                let scroller = document.scrollingElement;
+                if (loose.box) {
+                  box.style.overflowY = "auto";
+                  box.style.inlineSize = loose.box === "band" ? `${two + bar / 2}px` : "900px";
+                  box.style.blockSize = `${Math.ceil(tall) + 4}px`;
+                  scroller = box;
+                } else if (loose.fixed) {
+                  document.getElementById("nd-probe-after").style.blockSize = `${innerHeight + 30}px`;
+                } else {
+                  document.getElementById("nd-probe-above").style.blockSize = `${Math.floor(innerHeight - tall - 6)}px`;
+                }
+                await frames(10);
+                let measured = 0;
+                new MutationObserver((records) => {
+                  measured += records.filter((record) => record.oldValue === null).length;
+                }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+                scroller.scrollTop = scroller.scrollHeight;
+                await frames(2);
+                const scrolledTo = scroller.scrollTop;
+                // A name written again as it was, as a framework writes it.
+                const before = measured;
+                label.textContent = `${label.textContent}`;
+                await frames(4);
+                const written = measured - before;
+                const rested = measured;
+                await frames(10);
+                return {
+                  bar,
+                  columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+                  scrolledTo,
+                  top: scroller.scrollTop,
+                  written,
+                  idle: measured - rested,
+                  errors: window.ndErrors,
+                };
+              },
+              { loose, drawn },
+            );
+            await page.close();
+            return { ...facts, errors: [...thrown, ...facts.errors] };
+          };
+          const now = await drive(false);
+          const then = await drive(true);
+          const what = `${drawn ? "drawn" : "the engine's bar"}, at ${scale}, ${loose.name}`;
+          expect(now.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+          expect(then.scrolledTo, `${what}: with 0.4.3 there was nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
+          expect(then, `${what}: 0.4.3 read it once and left it, so this asks nothing`).toMatchObject({ written: 1, idle: 0, top: then.scrolledTo });
+          expect(
+            { columns: now.columns, scrolledTo: now.scrolledTo, top: now.top },
+            `${what}: the columns 0.4.3 drew, a reader scrolled where 0.4.3 let them, and kept there`,
+          ).toEqual({ columns: then.columns, scrolledTo: then.scrolledTo, top: then.scrolledTo });
+          expect(now.idle, `${what}: read again and again once nothing changes`).toBe(0);
+          if (!loose.reaches) expect(now.written, `${what}: read once at a change, as 0.4.3 read it`).toBe(1);
+          expect([...now.errors, ...then.errors], `${what}: an observer loop, or a throw`).toEqual([]);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
