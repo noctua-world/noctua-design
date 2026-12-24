@@ -3067,8 +3067,8 @@ test("in columns a list the page scrolls, kept beside its scrollbar where more c
         document.body.append(probe);
         const bar = probe.offsetWidth - probe.clientWidth;
         probe.remove();
-        // Above the menu, twice the window: the page scrolls in any columns.
-        document.getElementById("nd-probe-above").style.blockSize = "1200px";
+        // Above the menu, more than twice the window: the page scrolls in any columns.
+        document.getElementById("nd-probe-above").style.blockSize = "calc(5 * var(--noctua-space-64))";
         return { column: Number.parseFloat(style.columnWidth), gap: Number.parseFloat(style.columnGap) || 0, bar };
       });
       expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
@@ -3146,12 +3146,12 @@ test("in columns a list the page scrolls, on a root with a margin and a border o
       // window leaves past two columns.
       const sides = await page.evaluate(() => {
         const root = document.documentElement;
-        root.style.marginInline = "1px";
-        root.style.borderInline = "1px solid transparent";
+        root.style.marginInline = "1px"; // allow-literal: a pixel of the root's own, within the half scrollbar the walk leaves
+        root.style.borderInline = "1px solid transparent"; // allow-literal: a pixel of the root's own, within the half scrollbar the walk leaves
         const style = getComputedStyle(root);
         return [style.marginLeft, style.marginRight, style.borderLeftWidth, style.borderRightWidth];
       });
-      expect(sides, "the root has no margin or border of its own, so this asks nothing").toEqual(["1px", "1px", "1px", "1px"]);
+      expect(sides, "the root has no margin or border of its own, so this asks nothing").toEqual(["1px", "1px", "1px", "1px"]); // allow-literal: the pixels written above, as the engine says them
       const { bar, out, errors } = await walkPage(page, "facts");
       expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(4);
       for (const one of out) {
