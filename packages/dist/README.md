@@ -117,8 +117,10 @@ ask, every element under it whose `title` is its own `aria-label` loses the
 a `Truncate`'s `title`, and a marked or refused day's, say something else and
 stay. A page that asks nothing keeps every `title`, and nothing watches it.
 `none` is the one value offered. A `Tooltip` around such a control takes its
-`title` off, asked or not, while its bubble draws the name, and gives it back
-on release. The repository's README lists every `title` the components write.
+`title` off, asked or not, as it is enhanced, and gives it back on release. A
+`title` written on the control after that stays until it is enhanced again, so a
+page that renames its controls as it runs asks for `none` as well. The
+repository's README lists every `title` the components write.
 
 **A scrollbar at one size at every zoom, or over what it scrolls, where you
 ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no

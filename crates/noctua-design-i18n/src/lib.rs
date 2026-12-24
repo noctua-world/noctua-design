@@ -22383,7 +22383,7 @@ impl Locale {
                     "How long a pointer rests before the bubble opens. Focus ignores it. Both waits collapse to the same value under `prefers-reduced-motion`, so `long` is never the quicker of the two."
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and takes off a `title` that only repeats its name."
+                    "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and takes off a `title` that only repeats its name as it is enhanced."
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "Set on the root while the bubble is open. The bubble itself is hidden by the `hidden` attribute, which is what keeps its text out of the accessibility tree until then."
@@ -30308,7 +30308,7 @@ impl Locale {
                     "Quanto tempo um ponteiro descansa antes de a bolha abrir. O foco ignora isso. As duas esperas caem para o mesmo valor sob `prefers-reduced-motion`, então `long` nunca é a mais rápida."
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "O controle sobre o qual a dica fala. Um só controle: o script liga o `aria-describedby` dele à bolha e tira um `title` que só repete o nome dele."
+                    "O controle sobre o qual a dica fala. Um só controle: o script liga o `aria-describedby` dele à bolha e, ao aprimorá-lo, tira um `title` que só repete o nome dele."
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "Definido na raiz enquanto a bolha está aberta. A bolha fica escondida pelo atributo `hidden`, que é o que mantém o texto dela fora da árvore de acessibilidade até lá."
@@ -38403,7 +38403,7 @@ impl Locale {
                     "⟦Hoow loong aa pooiinteer reests beefooree thee buubblee oopeens. Foocuus iignoorees iit. Booth waaiits coollaapsee too thee saamee vaaluuee uundeer `preefeers-reeduuceed-mootiioon`, soo `loong` iis neeveer thee quuiickeer oof thee twoo.⟧"
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "⟦Thee coontrool thee hiint iis aaboouut. OOnee coontrool: thee scriipt pooiints iits `aariiaa-deescriibeedby` aat thee buubblee, aand taakees ooff aa `tiitlee` thaat oonly reepeeaats iits naamee.⟧"
+                    "⟦Thee coontrool thee hiint iis aaboouut. OOnee coontrool: thee scriipt pooiints iits `aariiaa-deescriibeedby` aat thee buubblee, aand taakees ooff aa `tiitlee` thaat oonly reepeeaats iits naamee aas iit iis eenhaanceed.⟧"
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "⟦Seet oon thee roooot whiilee thee buubblee iis oopeen. Thee buubblee iitseelf iis hiiddeen by thee `hiiddeen` aattriibuutee, whiich iis whaat keeeeps iits teext oouut oof thee aacceessiibiiliity treeee uuntiil theen.⟧"

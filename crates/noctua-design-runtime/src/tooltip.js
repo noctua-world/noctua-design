@@ -31,9 +31,13 @@
 //    never a tab stop, so there is nowhere for focus to go.
 // 2. It never writes a `title` of its own. The one its control carries where
 //    that `title` is the control's `aria-label` again, as
-//    `Button { hide_label }` writes it, is taken off while the bubble is the
+//    `Button { hide_label }` writes it, is taken off as the bubble is made the
 //    control's hint and given back on release (`repeatsLabel` in `titles.js`
-//    says which `title` that is). The platform's own bubble cannot be styled, cannot be
+//    says which `title` that is). One written on the control after that, as a
+//    framework writes it again where it renames a toggle, stays until the
+//    control is enhanced again: nothing here watches it, and a page whose
+//    controls are renamed as it runs asks `data-nd-page-titles="none"`, which
+//    `titles.js` keeps off. The platform's own bubble cannot be styled, cannot be
 //    reached from a keyboard, and opened beside this one under the same
 //    resting pointer, in WebKitGTK as a GTK window in the toolkit's face; and
 //    Chromium and WebKitGTK read such a `title` as the control's description,
