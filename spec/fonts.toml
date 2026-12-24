@@ -29,12 +29,16 @@
 # can only ever supply an icon glyph nothing before it had. Its Mono variant
 # goes in the mono stack, where every glyph being exactly one em is right;
 # the proportional one goes everywhere else, where it is not.
+#
+# Each default family is followed by its other alphabets, a family of their
+# own (`<family> Alphabets`, under "Faces" below), so the family a role opens
+# with declares the faces 0.4.3 declared for it and no other.
 
 [stack]
-sans = '"Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif'
-serif = '"Noto Serif", ui-serif, Georgia, "Times New Roman", "Symbols Nerd Font", serif'
-display = '"Noto Sans Display", var(--noctua-font-sans)'
-mono = '"Noctua Iosevka", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace'
+sans = '"Noto Sans", "Noto Sans Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif'
+serif = '"Noto Serif", "Noto Serif Alphabets", ui-serif, Georgia, "Times New Roman", "Symbols Nerd Font", serif'
+display = '"Noto Sans Display", "Noto Sans Display Alphabets", var(--noctua-font-sans)'
+mono = '"Noctua Iosevka", "Noctua Iosevka Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace'
 
 # The interface font. Rebound to --noctua-font-mono when the reader turns on
 # "use Noctua Iosevka for the whole interface" (NOCTUA.md §7.7). Nothing else
@@ -66,9 +70,10 @@ ui = "var(--noctua-font-sans)"
 # whole letter in a face that holds it, as 0.4.3 did. A test holds the files to
 # it (`tests/browser/scripts.spec.js`).
 #
-# IN THE RANGE. The three faces below each default face hold the marks in
-# theirs, and Chromium, while a face it tries for a character is still
-# loading, starts fetching the next face whose range holds it. On a page's
+# IN THE RANGE. The faces of each default family's other alphabets, below,
+# hold the marks in theirs, and Chromium, while a face it tries for a
+# character is still loading, starts fetching the next face whose range holds
+# it. On a page's
 # first paint, before its default faces have loaded, a Latin line with one mark
 # typed after its letter — Café as C, a, f, e and U+0301, as a Mac writes a
 # file name — fetched the extended Latin face of its role, none of whose glyphs
@@ -90,9 +95,8 @@ ui = "var(--noctua-font-sans)"
 latin = "U+0020-007E, U+00A0-00FF, U+0100-017F, U+0300-036F, U+2010-2027, U+2030-205E, U+2070-209F, U+20A0-20BF, U+2122, U+2190-2199, U+21D0-21D2, U+2206, U+2212, U+2248, U+2260, U+2264-2265, U+25A0, U+25CF, U+2713, U+2717, U+FEFF, U+FFFD"
 
 # The rest of group A, one range per alphabet, none meeting `latin` but in the
-# combining marks: what each default face's on-demand faces below were cut to
-# (ATTRIBUTION.md). Every
-# block is whole, as `NOCTUA.md §7.5` asks of a face fetched on demand, and all
+# combining marks: what each default family's other alphabets below were cut
+# to (ATTRIBUTION.md). Every block is whole, as `NOCTUA.md §7.5` asks of a face fetched on demand, and all
 # three carry the combining marks, which are drawn with the face of the letter
 # under them (`crates/noctua-design-emit/src/fonts.rs`).
 greek = "U+0300-036F, U+0370-03FF, U+1F00-1FFF"
@@ -154,278 +158,6 @@ icons = "U+2300-23FF, U+E000-F8FF, U+F0000-FFFFD"
 # are deliberately outside it: both fall back to a preloaded family with close
 # metrics, so their `swap` costs a small reflow rather than a page-wide one,
 # and including them would put the budget at 393.6 KB.
-
-# --- The rest of each default family's alphabets ------------------------
-#
-# Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and the default
-# faces below carry the `latin` repertoire alone, so Greek, Cyrillic and every
-# Latin letter past Latin Extended-A — Vietnamese, Romanian's ș and ț, the
-# combining marks — fell through the stack to whatever the machine's fontconfig
-# picks: one face beside the served one on one line, and another on the next
-# machine. Each default face has these three beside it, cut from the same
-# upstream file by the same recipe (`assets/fonts/ATTRIBUTION.md`), and each is
-# fetched only when a character in its range is drawn.
-#
-# `swap`, never preloaded, for the reason the script faces below give. None of
-# the three ranges meets `latin` but in the combining marks, which `latin`
-# declares too (above), so a Latin page fetches none of them, and a test asserts
-# it (`tests/browser/scripts.spec.js`).
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-Greek.woff2"
-style = "normal"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-Italic-Greek.woff2"
-style = "italic"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-Greek.woff2"
-style = "normal"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-Italic-Greek.woff2"
-style = "italic"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-Greek.woff2"
-style = "normal"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-Italic-Greek.woff2"
-style = "italic"
-axes = ["wght"]
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Regular-Greek.woff2"
-style = "normal"
-weight = 400
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Bold-Greek.woff2"
-style = "normal"
-weight = 700
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Italic-Greek.woff2"
-style = "italic"
-weight = 400
-range = "greek"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-Cyrillic.woff2"
-style = "normal"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-Italic-Cyrillic.woff2"
-style = "italic"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-Cyrillic.woff2"
-style = "normal"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-Italic-Cyrillic.woff2"
-style = "italic"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-Cyrillic.woff2"
-style = "normal"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-Italic-Cyrillic.woff2"
-style = "italic"
-axes = ["wght"]
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Regular-Cyrillic.woff2"
-style = "normal"
-weight = 400
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Bold-Cyrillic.woff2"
-style = "normal"
-weight = 700
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Italic-Cyrillic.woff2"
-style = "italic"
-weight = 400
-range = "cyrillic"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-LatinExt.woff2"
-style = "normal"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans"
-file = "NotoSans-Italic-LatinExt.woff2"
-style = "italic"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-LatinExt.woff2"
-style = "normal"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Serif"
-file = "NotoSerif-Italic-LatinExt.woff2"
-style = "italic"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-LatinExt.woff2"
-style = "normal"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noto Sans Display"
-file = "NotoSansDisplay-Italic-LatinExt.woff2"
-style = "italic"
-axes = ["wght"]
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Regular-LatinExt.woff2"
-style = "normal"
-weight = 400
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Bold-LatinExt.woff2"
-style = "normal"
-weight = 700
-range = "latin-ext"
-display = "swap"
-preload = false
-
-[[face]]
-family = "Noctua Iosevka"
-file = "NoctuaIosevka-Italic-LatinExt.woff2"
-style = "italic"
-weight = 400
-range = "latin-ext"
-display = "swap"
-preload = false
-
-# --- The default faces, declared after the rest of their alphabets ---------
-#
-# Faces of one family and style that hold a character are tried last-declared
-# first, and Chromium starts fetching each face it tries whose range holds a
-# character of the text and that nothing loading holds already, before it
-# shapes in the one it has. Declared before the three above, a default face was
-# tried last, so a Latin line with one mark typed after its letter — Café as C,
-# a, f, e and U+0301 — fetched the extended Latin, Cyrillic and Greek faces of
-# its role, 334 KB for upright Noto Sans, none of which drew a glyph of it: the
-# letter and its mark compose into a letter the default face holds. Declared
-# after them, it is tried first, draws the line whole, and with the marks in
-# `latin` (above) nothing else is asked for, loaded or loading.
 
 [[face]]
 family = "Noto Sans"
@@ -510,6 +242,284 @@ weight = 400
 range = "latin"
 display = "optional"
 preload = true
+
+# --- The rest of each default family's alphabets ------------------------
+#
+# Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and the default
+# faces above carry the `latin` repertoire alone, so Greek, Cyrillic and every
+# Latin letter past Latin Extended-A — Vietnamese, Romanian's ș and ț — fell
+# through the stack to whatever the machine's fontconfig picks: one face beside
+# the served one on one line, and another on the next machine. Each default
+# face has these three beside it, cut from the same upstream file by the same
+# recipe (`assets/fonts/ATTRIBUTION.md`), and each is fetched only when a
+# character in its range is drawn.
+#
+# A FAMILY OF THEIR OWN: the default family's name and `Alphabets`, which
+# every stack names next after the default family (above). Chromium draws a
+# family none of whose faces it can use — a file answered 404, an `optional`
+# face that missed the first paint — in the machine's face of that name, but
+# a family with a face it can still use in none of its own. Declared as more
+# faces of `Noto Sans` and the rest, these three made a page whose default
+# faces were late or missing draw its Latin in the stack's next face, SF Mono
+# for Noctua Iosevka and Georgia for Noto Serif, where 0.4.3 drew the
+# machine's Noctua Iosevka and Noto Serif. Measured in Chromium 150; WebKitGTK
+# 2.52.4 drew both alike. So each default family keeps the faces 0.4.3 gave
+# it, and falls back as it did (`tests/browser/scripts.spec.js`). Where the
+# machine has no face of the name, the family it falls to is these three, and
+# a line with a mark typed after its letter fetches them as it looks for the
+# mark, and is drawn with none of them, as 0.4.3 drew it.
+#
+# `swap`, never preloaded, for the reason the script faces below give. None of
+# the three ranges meets `latin` but in the combining marks, which `latin`
+# declares too (above), so a Latin line fetches none of them, a letter typed
+# decomposed included, unless it holds a mark the default face composes into
+# none of its letters: that line fetches all three of its role (above, under
+# `latin`). Declared Greek, Cyrillic, then extended Latin: faces of one family
+# that hold a character are tried last-declared first, so a mark is asked of
+# the extended Latin one first.
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-Greek.woff2"
+style = "normal"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-Italic-Greek.woff2"
+style = "italic"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-Greek.woff2"
+style = "normal"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-Italic-Greek.woff2"
+style = "italic"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-Greek.woff2"
+style = "normal"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-Italic-Greek.woff2"
+style = "italic"
+axes = ["wght"]
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Regular-Greek.woff2"
+style = "normal"
+weight = 400
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Bold-Greek.woff2"
+style = "normal"
+weight = 700
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Italic-Greek.woff2"
+style = "italic"
+weight = 400
+range = "greek"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-Cyrillic.woff2"
+style = "normal"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-Italic-Cyrillic.woff2"
+style = "italic"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-Cyrillic.woff2"
+style = "normal"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-Italic-Cyrillic.woff2"
+style = "italic"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-Cyrillic.woff2"
+style = "normal"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-Italic-Cyrillic.woff2"
+style = "italic"
+axes = ["wght"]
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Regular-Cyrillic.woff2"
+style = "normal"
+weight = 400
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Bold-Cyrillic.woff2"
+style = "normal"
+weight = 700
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Italic-Cyrillic.woff2"
+style = "italic"
+weight = 400
+range = "cyrillic"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-LatinExt.woff2"
+style = "normal"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Alphabets"
+file = "NotoSans-Italic-LatinExt.woff2"
+style = "italic"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-LatinExt.woff2"
+style = "normal"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Serif Alphabets"
+file = "NotoSerif-Italic-LatinExt.woff2"
+style = "italic"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-LatinExt.woff2"
+style = "normal"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noto Sans Display Alphabets"
+file = "NotoSansDisplay-Italic-LatinExt.woff2"
+style = "italic"
+axes = ["wght"]
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Regular-LatinExt.woff2"
+style = "normal"
+weight = 400
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Bold-LatinExt.woff2"
+style = "normal"
+weight = 700
+range = "latin-ext"
+display = "swap"
+preload = false
+
+[[face]]
+family = "Noctua Iosevka Alphabets"
+file = "NoctuaIosevka-Italic-LatinExt.woff2"
+style = "italic"
+weight = 400
+range = "latin-ext"
+display = "swap"
+preload = false
 
 # Icons, fetched only when an icon codepoint renders. `swap` rather than
 # `optional`: there is no first paint to be ready for, and a fallback box

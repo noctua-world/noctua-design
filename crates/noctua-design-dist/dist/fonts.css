@@ -26,249 +26,6 @@
 
 @font-face {
   font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-Greek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-Italic-Greek.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-Greek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-Italic-Greek.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-Greek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-Italic-Greek.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Regular-Greek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Bold-Greek.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Italic-Greek.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
-}
-
-@font-face {
-  font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-Cyrillic.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-Italic-Cyrillic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-Cyrillic.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-Italic-Cyrillic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-Cyrillic.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-Italic-Cyrillic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Regular-Cyrillic.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Bold-Cyrillic.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Italic-Cyrillic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
-}
-
-@font-face {
-  font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-LatinExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Sans";
-  src: url("../assets/fonts/NotoSans-Italic-LatinExt.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-LatinExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Serif";
-  src: url("../assets/fonts/NotoSerif-Italic-LatinExt.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-LatinExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Sans Display";
-  src: url("../assets/fonts/NotoSansDisplay-Italic-LatinExt.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Regular-LatinExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Bold-LatinExt.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noctua Iosevka";
-  src: url("../assets/fonts/NoctuaIosevka-Italic-LatinExt.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
-}
-
-@font-face {
-  font-family: "Noto Sans";
   src: url("../assets/fonts/NotoSans.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
@@ -346,6 +103,249 @@
   font-weight: 400;
   font-display: optional;
   unicode-range: U+0020-007E, U+00A0-00FF, U+0100-017F, U+0300-036F, U+2010-2027, U+2030-205E, U+2070-209F, U+20A0-20BF, U+2122, U+2190-2199, U+21D0-21D2, U+2206, U+2212, U+2248, U+2260, U+2264-2265, U+25A0, U+25CF, U+2713, U+2717, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-Greek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-Italic-Greek.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-Greek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-Italic-Greek.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-Greek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-Italic-Greek.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Regular-Greek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Bold-Greek.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Italic-Greek.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-Cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-Italic-Cyrillic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-Cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-Italic-Cyrillic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-Cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-Italic-Cyrillic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Regular-Cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Bold-Cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Italic-Cyrillic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0300-036F, U+0400-052F, U+1C80-1C8F, U+2116, U+2DE0-2DFF, U+A640-A69F;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-LatinExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noto Sans Alphabets";
+  src: url("../assets/fonts/NotoSans-Italic-LatinExt.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-LatinExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noto Serif Alphabets";
+  src: url("../assets/fonts/NotoSerif-Italic-LatinExt.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-LatinExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noto Sans Display Alphabets";
+  src: url("../assets/fonts/NotoSansDisplay-Italic-LatinExt.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Regular-LatinExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Bold-LatinExt.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
+}
+
+@font-face {
+  font-family: "Noctua Iosevka Alphabets";
+  src: url("../assets/fonts/NoctuaIosevka-Italic-LatinExt.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0180-024F, U+0250-02FF, U+0300-036F, U+1D00-1DFF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF, U+AB30-AB6F;
 }
 
 @font-face {
@@ -1655,9 +1655,9 @@
    letters, so it can only ever supply an icon glyph nothing before it
    had. */
 :root {
-  --noctua-font-sans: "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif;
-  --noctua-font-serif: "Noto Serif", ui-serif, Georgia, "Times New Roman", "Symbols Nerd Font", serif;
-  --noctua-font-display: "Noto Sans Display", var(--noctua-font-sans);
-  --noctua-font-mono: "Noctua Iosevka", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace;
+  --noctua-font-sans: "Noto Sans", "Noto Sans Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif;
+  --noctua-font-serif: "Noto Serif", "Noto Serif Alphabets", ui-serif, Georgia, "Times New Roman", "Symbols Nerd Font", serif;
+  --noctua-font-display: "Noto Sans Display", "Noto Sans Display Alphabets", var(--noctua-font-sans);
+  --noctua-font-mono: "Noctua Iosevka", "Noctua Iosevka Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace;
   --noctua-font-ui: var(--noctua-font-sans);
 }

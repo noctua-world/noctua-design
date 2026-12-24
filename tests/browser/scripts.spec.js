@@ -12,6 +12,9 @@
 // stack changes. Real glyphs do neither. Measuring the rendered width against
 // the same string in a font that definitely lacks the script separates the two.
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 import { test, expect } from "@playwright/test";
 import { ANY, PAGE, url } from "./pages.js";
 
@@ -387,9 +390,9 @@ test("a Latin page loads no non-Latin face", async ({ page }) => {
   // AND A LETTER TYPED DECOMPOSED, in every role and style, as a Mac writes a
   // file name: the letter and its mark compose into one the default face
   // holds. The mark is in the range of the Greek, Cyrillic and extended Latin
-  // faces: a default face declared before them fetched all three for it, tried
-  // first, and one whose range did not declare the marks fetched the extended
-  // Latin face while it loaded, as the serif and display faces still are here
+  // faces: a default face tried after them fetched all three for it, and one
+  // whose range did not declare the marks fetched the extended Latin face
+  // while it loaded, as the serif and display faces still are here
   // (`spec/fonts.toml`).
   await page.evaluate((roles) => {
     const host = document.createElement("div");
@@ -465,3 +468,141 @@ test("a first visit is drawn in the site's own faces", async ({ page, context })
     ).toEqual([{ name: face, by: "link" }]);
   }
 });
+
+// --- 0.4.3, where a default face cannot be used -----------------------------
+//
+// A face answered 404, or an `optional` one that missed the first paint, is a
+// face Chromium cannot use, and a family none of whose faces it can use it
+// draws in the machine's face of the same name: 0.4.3's Noto Sans, Noto Serif
+// and Noctua Iosevka were drawn so wherever the machine had them installed.
+// A family with another face it can still use it draws in none of its own,
+// so with the Greek, Cyrillic and extended Latin faces declared as more faces
+// of each default family, such a page drew its Latin in the stack's next face
+// (SF Mono for Noctua Iosevka, Georgia for Noto Serif, measured in Chromium
+// 150), and a line with a letter typed decomposed fetched the alphabet faces
+// of its role, which 0.4.3 never asked for. Each default family declares the
+// faces 0.4.3 declared for it and no other (`spec/fonts.toml`).
+//
+// WHAT IS HELD IS WHERE THE MACHINE HAS A FACE OF THE FAMILY'S NAME: with
+// none, the stack's next face draws both sheets' lines alike, and the next
+// family is the default family's other alphabets, which a line with a mark
+// typed after its letter fetches as it looks for the mark, and draws nothing
+// with. So a face fetched that 0.4.3's sheet did not fetch is one of those,
+// of a family the machine has no face of; with the faces declared as more of
+// the default family, it was one of a family 0.4.3 drew in the machine's.
+
+/**
+ * 0.4.3's `dist/fonts.css`, copied byte for byte from the sheet the tag
+ * `v0.4.3` holds (`tests/browser/fonts-0.4.3.css`), whose sha256 is below.
+ */
+const FONTS_043 = readFileSync(new URL("./fonts-0.4.3.css", import.meta.url));
+const FONTS_043_SHA256 = "e7ae3b45447b26e1c240c0d0f960b5f679dc8c92eb7da0df5d6d416bd6ee7e73";
+
+/** The family of each default face's file, by the start of its name. */
+const FAMILY_OF = [
+  ["NotoSansDisplay", "Noto Sans Display"], // allow-literal: the family the file's faces are, which the assertion names
+  ["NotoSans", "Noto Sans"], // allow-literal: as above
+  ["NotoSerif", "Noto Serif"], // allow-literal: as above
+  ["NoctuaIosevka", "Noctua Iosevka"], // allow-literal: as above
+];
+
+/** The nine default faces, by file. */
+const DEFAULT_FACE = /^(NotoSans|NotoSerif|NotoSansDisplay)(-Italic)?\.woff2$|^NoctuaIosevka-(Regular|Bold|Italic)\.woff2$/;
+
+/** How long a late default face is kept from the page, in milliseconds: well past the first paint. */
+const LATE = 2000;
+
+/** Latin, with a letter typed decomposed at its end, as a Mac writes a file name. */
+const LATIN = `The quick brown fox jumps over the lazy dog 0123456789 — “quotes” … Ação Größe Øre ${"Café naïve ação".normalize("NFD")}`;
+
+/**
+ * The page `ANY` is, its head as the site serves it and a line of Latin in
+ * every role and style for its body, with `sheet` in place of `fonts.css`
+ * where one is given, and every face missing or every default face late. What
+ * each line is drawn in, as Chrome names it, its box, and every face fetched.
+ */
+async function drawnAs(browser, sheet, fate) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const served = readFileSync(new URL(`../../docs-site/dist/en/${ANY}index.html`, import.meta.url), "utf8");
+  const head = served.slice(0, served.indexOf("</head>") + "</head>".length);
+  const lines = ROLES.map(
+    ([, family, style, weight], at) =>
+      `<p><span id="nd-latin-${at}" style="font-family: ${family}; font-style: ${style}; font-weight: ${weight}; white-space: pre">${LATIN}</span></p>`, // allow-literal: the family is the role's own variable, `ROLES`
+  ).join("\n");
+  await page.route(
+    (address) => address.pathname === url(ANY),
+    (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: `${head}\n<body>\n${lines}\n</body>\n</html>\n` }),
+  );
+  if (sheet) {
+    await page.route(
+      (address) => address.pathname === "/fonts.css",
+      (route) => route.fulfill({ contentType: "text/css", body: sheet }),
+    );
+  }
+  const fetched = new Set();
+  await page.route("**/*.woff2", async (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop();
+    fetched.add(name);
+    if (fate === "missing") return route.fulfill({ status: 404, body: "" });
+    if (DEFAULT_FACE.test(name)) await new Promise((resolve) => setTimeout(resolve, LATE));
+    return route.fallback();
+  });
+  await page.goto(url(ANY));
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const drawn = [];
+  for (const [at, [role]] of ROLES.entries()) {
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#nd-latin-${at}` });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    const box = await page.locator(`#nd-latin-${at}`).evaluate((span) => {
+      const { width, height } = span.getBoundingClientRect();
+      return [width, height];
+    });
+    drawn.push({
+      role,
+      box,
+      faces: fonts
+        .map((font) => `${font.familyName}${font.isCustomFont ? "" : " (the machine's)"}: ${font.glyphCount}`)
+        .sort(),
+    });
+  }
+  await context.close();
+  return { drawn, fetched: [...fetched].sort() };
+}
+
+for (const [fate, said] of [
+  ["missing", "answered 404"],
+  ["late", "late for the first paint"],
+]) {
+  test(`with its default faces ${said}, a page draws its Latin as 0.4.3's sheet drew it, and fetches what it fetched`, async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    expect(createHash("sha256").update(FONTS_043).digest("hex"), "fonts-0.4.3.css is not 0.4.3's sheet").toBe(
+      FONTS_043_SHA256,
+    );
+    // THE FIRST PAGE OF A FRESH BROWSER IS NOT MEASURED: there a face of the
+    // machine's can be found or not, whichever sheet the page links.
+    await drawnAs(browser, null, fate);
+    const then = await drawnAs(browser, FONTS_043, fate);
+    const now = await drawnAs(browser, null, fate);
+    expect(then.fetched.length, "the page fetched no face").toBeGreaterThan(0);
+    expect(now.drawn, "the faces each line is drawn in, and its box").toEqual(then.drawn);
+    // The families 0.4.3 drew a line of in the machine's face of their name.
+    const installed = new Set(
+      then.drawn.flatMap(({ faces }) => faces.map((face) => /^(.*) \(the machine's\): /.exec(face)?.[1]).filter(Boolean)),
+    );
+    const more = now.fetched.filter((name) => !then.fetched.includes(name));
+    const strays = more.filter((name) => {
+      const family = FAMILY_OF.find(([start]) => name.startsWith(`${start}-`))?.[1];
+      return !/-(Greek|Cyrillic|LatinExt)\.woff2$/.test(name) || !family || installed.has(family);
+    });
+    expect(strays, `fetched beyond 0.4.3's sheet, where the machine has ${[...installed].join(", ") || "none of the faces"}`).toEqual([]);
+    expect(then.fetched.filter((name) => !now.fetched.includes(name)), "0.4.3's sheet fetched more").toEqual([]);
+  });
+}

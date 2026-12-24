@@ -241,9 +241,9 @@ The one exception is the block of combining marks, `U+0300-036F`, which
 `range.latin` declares and these files do not hold, both on purpose. In the
 files, WebKitGTK draws a mark the face cannot compose into one of its letters
 off that letter (a Vietnamese tone typed after its vowel inside the
-circumflex). In the range, the default face, declared after the three below and
-tried first, holds the marks while it loads, so Chromium fetches none of the
-three for a Latin letter typed decomposed that composes into one it holds, Café
+circumflex). In the range, the default face, whose family every stack names
+before the family of the three below, holds the marks while it loads, so
+Chromium fetches none of the three for a Latin letter typed decomposed that composes into one it holds, Café
 as C, a, f, e and U+0301. A Vietnamese vowel typed decomposed with a tone over
 its circumflex or breve, ế as e, U+0302 and U+0301, still fetches all three in
 Chromium, which draws it in a face of the machine's, as 0.4.3 did. A mark the
@@ -291,10 +291,20 @@ must travel wherever the fonts do. `NOCTUA.md §7.8`.
 Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and Noctua Iosevka
 covers the same three. The default faces carry `latin` alone, so beside each of
 the nine is a face for each other alphabet, cut from the same upstream file by
-the recipe above and declared in `spec/fonts.toml` with the same family, style
-and weight: `-Greek`, `-Cyrillic` and `-LatinExt` after the default face's name.
+the recipe above and declared in `spec/fonts.toml` with the same style and
+weight: `-Greek`, `-Cyrillic` and `-LatinExt` after the default face's name.
 Without them a Greek word, a Russian key label or a Vietnamese tone was drawn in
 whatever the machine's fontconfig picks, beside the served Latin on one line.
+
+They are declared as a family of their own, the default family's name and
+`Alphabets`, which every stack names next after it. Chromium draws a family none
+of whose faces it can use, a file answered 404 or an `optional` face that missed
+the first paint, in the machine's face of the same name, and a family with a
+face it can still use in none of its own: as more faces of the default family,
+these made a page whose default faces were late or missing draw its Latin in the
+stack's next face, where 0.4.3 drew the machine's Noto Serif or Noctua Iosevka.
+Where the machine has no face of the name, these are the family it falls to: a
+line with a mark typed after its letter fetches them, and is drawn with none.
 
 None is preloaded and every one is `swap`, as for the script faces below: a
 Latin page fetches none of them, and a page fetches only the alphabet and style

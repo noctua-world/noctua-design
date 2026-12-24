@@ -35,8 +35,19 @@
 //! tone inside the circumflex, and ờ as ở, another word, where without them the
 //! whole letter is drawn in a face that holds it, as 0.4.3 drew it. Chromium
 //! fetches the next face whose range holds a mark no face loading holds, so
-//! the default face declares them, and is declared after the faces that hold
-//! them (`spec/fonts.toml`).
+//! the default face declares them, and its family comes before the family of
+//! the faces that hold them in every stack (`spec/fonts.toml`).
+//!
+//! **A default family's other alphabets are a family of their own**, its name
+//! and `Alphabets`, named next after it in every stack. Chromium draws a
+//! family none of whose faces it can use, a file answered 404 or an `optional`
+//! face that missed the first paint, in the machine's face of the same name,
+//! and a family with a face it can still use in none of its own. Declared as
+//! more faces of the default family, the Greek, Cyrillic and extended Latin
+//! faces made a page whose default faces were late or missing draw its Latin
+//! in the stack's next face, SF Mono for Noctua Iosevka and Georgia for Noto
+//! Serif, where 0.4.3 drew the machine's Noctua Iosevka and Noto Serif.
+//! Measured in Chromium 150; `WebKitGTK` 2.52.4 drew both alike.
 //!
 //! **Chromium does not draw every letter typed decomposed in ours.** It draws
 //! one whole in the face that holds the letter it composes into: Café's é in
@@ -512,6 +523,11 @@ mod tests {
     /// its own beside every default face (`spec/fonts.toml`).
     const ALPHABETS: [&str; 3] = ["greek", "cyrillic", "latin-ext"];
 
+    /// The family a default family's other alphabets are declared as.
+    fn alphabets_of(family: &str) -> String {
+        format!("{family} Alphabets")
+    }
+
     /// A `unicode-range` as its intervals.
     fn intervals(range: &str) -> Vec<(u32, u32)> {
         range
@@ -533,7 +549,8 @@ mod tests {
     /// face carries `latin` alone. A style with no Greek face of its own draws
     /// a Greek word in whatever the machine's fontconfig picks, beside the
     /// served Latin on the same line, and in another face on the next machine.
-    /// Each is fetched on demand: `swap`, and never preloaded.
+    /// Each is fetched on demand: `swap`, and never preloaded, in the family
+    /// of the default family's other alphabets.
     #[test]
     fn every_default_face_has_a_face_for_each_other_alphabet() {
         let (_, fonts) = shipped();
@@ -546,7 +563,7 @@ mod tests {
                     .iter()
                     .find(|other| {
                         other.range == alphabet
-                            && other.family == face.family
+                            && other.family == alphabets_of(&face.family)
                             && other.style == face.style
                             && other.axes == face.axes
                             && other.weight == face.weight
@@ -567,38 +584,89 @@ mod tests {
         }
     }
 
-    /// Every default face is declared after its faces for the other alphabets.
+    /// A default family declares its default faces and no other.
     ///
-    /// Faces of one family and style are tried last-declared first, and
-    /// Chromium starts fetching every face it tries whose range holds a
-    /// character of the text that nothing loading holds. All four share the
-    /// combining marks, so a default face declared before the other three
-    /// fetched all three for a Latin line with one mark typed after its
-    /// letter, which the default face draws whole (`spec/fonts.toml`, and
-    /// `tests/browser/scripts.spec.js` from the outside).
+    /// Chromium draws a family none of whose faces it can use, a file
+    /// answered 404 or an `optional` face that missed the first paint, in the
+    /// machine's face of the same name, and a family with a face it can still
+    /// use in none of its own. With the Greek, Cyrillic and extended Latin
+    /// faces declared as more faces of the default family, a page whose
+    /// default faces were late or missing drew its Latin in the stack's next
+    /// face, where 0.4.3 drew the machine's face of the family's name
+    /// (`spec/fonts.toml`, and `tests/browser/scripts.spec.js` against 0.4.3's
+    /// sheet).
     #[test]
-    fn every_default_face_is_declared_after_its_other_alphabets() {
+    fn a_default_family_declares_its_default_faces_alone() {
         let (_, fonts) = shipped();
-        let mut defaults = 0;
-        for (at, face) in fonts.face.iter().enumerate() {
-            if face.range != "latin" {
-                continue;
-            }
-            defaults += 1;
-            let after = fonts.face[at + 1..].iter().find(|other| {
-                ALPHABETS.contains(&other.range.as_str())
-                    && other.family == face.family
-                    && other.style == face.style
-                    && other.weight == face.weight
-            });
+        let defaults: std::collections::BTreeSet<&str> = fonts
+            .face
+            .iter()
+            .filter(|face| face.range == "latin")
+            .map(|face| face.family.as_str())
+            .collect();
+        assert!(!defaults.is_empty(), "no face is cut to `latin`");
+        for face in &fonts.face {
             assert!(
-                after.is_none(),
-                "{} is declared before {}, which is tried first for a mark it draws",
+                face.range == "latin" || !defaults.contains(face.family.as_str()),
+                "{} is a `{}` face of {}, a default family: where its default face \
+                 cannot be used, Chromium draws past the family instead of in the \
+                 machine's face of its name",
                 face.file,
-                after.map_or("", |other| other.file.as_str())
+                face.range,
+                face.family
             );
         }
-        assert!(defaults > 0, "no face is cut to `latin`");
+    }
+
+    /// Every stack that names a default family names its other alphabets next.
+    ///
+    /// The family of a default family's other alphabets is tried only where a
+    /// stack names it, and right after the default family: before it, it
+    /// would be asked for the combining marks the two share, and Chromium
+    /// starts fetching every face it tries whose range holds a character of
+    /// the text that nothing loading holds, so a Latin line with one mark
+    /// typed after its letter, which the default face draws whole, would
+    /// fetch all three (`spec/fonts.toml`, and `tests/browser/scripts.spec.js`
+    /// from the outside). After a family of another name, that family would
+    /// draw the alphabet first.
+    #[test]
+    fn every_default_family_is_followed_by_its_alphabets_in_every_stack() {
+        let (_, fonts) = shipped();
+        let defaults: std::collections::BTreeSet<&str> = fonts
+            .face
+            .iter()
+            .filter(|face| face.range == "latin")
+            .map(|face| face.family.as_str())
+            .collect();
+        assert!(!defaults.is_empty(), "no face is cut to `latin`");
+        let mut named = std::collections::BTreeSet::new();
+        for (role, stack) in &fonts.stack {
+            let families: Vec<&str> = stack
+                .split(',')
+                .map(|f| f.trim().trim_matches('"'))
+                .filter(|f| !f.is_empty())
+                .collect();
+            for (at, family) in families.iter().enumerate() {
+                if defaults.contains(family) {
+                    named.insert(*family);
+                    assert_eq!(
+                        families.get(at + 1).copied(),
+                        Some(alphabets_of(family).as_str()),
+                        "in the {role} stack, {family} is not followed by its other alphabets"
+                    );
+                }
+                if let Some(base) = family.strip_suffix(" Alphabets") {
+                    assert!(
+                        at > 0 && families[at - 1] == base,
+                        "in the {role} stack, {family} does not follow {base}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            named, defaults,
+            "a default family is in no stack, so its faces draw nothing"
+        );
     }
 
     /// The block of combining marks, which `latin` and every other alphabet of
@@ -607,11 +675,11 @@ mod tests {
 
     /// No other alphabet's range meets `latin`, but in the combining marks.
     ///
-    /// Two faces of one family and style that both claim a character are
-    /// tried last-declared first, so an overlap would fetch an alphabet's
-    /// face for a Latin page, which `tests/browser/scripts.spec.js` measures
-    /// from the outside. The marks are the one block they share, and the
-    /// default face is declared last so that it is tried first for them.
+    /// Each is the block its file was cut to (`assets/fonts/ATTRIBUTION.md`),
+    /// so a Latin page draws nothing in one and fetches none of them, which
+    /// `tests/browser/scripts.spec.js` measures from the outside. The marks
+    /// are the one block they share, and the default family is named before
+    /// its other alphabets in every stack so that it is tried first for them.
     #[test]
     fn no_other_alphabet_meets_latin() {
         let (_, fonts) = shipped();

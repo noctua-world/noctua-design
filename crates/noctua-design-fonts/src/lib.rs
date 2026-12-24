@@ -37,6 +37,42 @@ pub const SERVED: &str = "assets/fonts";
 /// Every face: the name `dist/fonts.css` asks for it by, and its bytes.
 pub const FILES: &[(&str, &[u8])] = &[
     (
+        "NotoSans.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSans.woff2")),
+    ),
+    (
+        "NotoSans-Italic.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSans-Italic.woff2")),
+    ),
+    (
+        "NotoSerif.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSerif.woff2")),
+    ),
+    (
+        "NotoSerif-Italic.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSerif-Italic.woff2")),
+    ),
+    (
+        "NotoSansDisplay.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSansDisplay.woff2")),
+    ),
+    (
+        "NotoSansDisplay-Italic.woff2",
+        include_bytes!(concat!("../", "fonts/", "NotoSansDisplay-Italic.woff2")),
+    ),
+    (
+        "NoctuaIosevka-Regular.woff2",
+        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Regular.woff2")),
+    ),
+    (
+        "NoctuaIosevka-Bold.woff2",
+        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Bold.woff2")),
+    ),
+    (
+        "NoctuaIosevka-Italic.woff2",
+        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Italic.woff2")),
+    ),
+    (
         "NotoSans-Greek.woff2",
         include_bytes!(concat!("../", "fonts/", "NotoSans-Greek.woff2")),
     ),
@@ -183,42 +219,6 @@ pub const FILES: &[(&str, &[u8])] = &[
             "fonts/",
             "NoctuaIosevka-Italic-LatinExt.woff2"
         )),
-    ),
-    (
-        "NotoSans.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSans.woff2")),
-    ),
-    (
-        "NotoSans-Italic.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSans-Italic.woff2")),
-    ),
-    (
-        "NotoSerif.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSerif.woff2")),
-    ),
-    (
-        "NotoSerif-Italic.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSerif-Italic.woff2")),
-    ),
-    (
-        "NotoSansDisplay.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSansDisplay.woff2")),
-    ),
-    (
-        "NotoSansDisplay-Italic.woff2",
-        include_bytes!(concat!("../", "fonts/", "NotoSansDisplay-Italic.woff2")),
-    ),
-    (
-        "NoctuaIosevka-Regular.woff2",
-        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Regular.woff2")),
-    ),
-    (
-        "NoctuaIosevka-Bold.woff2",
-        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Bold.woff2")),
-    ),
-    (
-        "NoctuaIosevka-Italic.woff2",
-        include_bytes!(concat!("../", "fonts/", "NoctuaIosevka-Italic.woff2")),
     ),
     (
         "SymbolsNerdFont-Regular.woff2",
