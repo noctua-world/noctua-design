@@ -600,6 +600,17 @@ const SITES = [
     words: ".nd-tag-label",
     across: "tones",
   },
+  // A TAG IN A NOTE OF THE PAGE'S IS A TAG. Its own rules leave out the note
+  // its AI mark opens, and left out every note: one in an Info's note was
+  // drawn in the page's ink on the page's wash, which on its fill neither
+  // reads nor is seen.
+  ...[
+    ["a solid tag", '.nd-tag[data-nd-variant="solid"]:not(:has(.nd-tag-ai, .nd-tag-remove))'],
+    ["a pressed tag", '.nd-tag:has(> [aria-pressed="true"])'],
+  ].flatMap(([name, find]) => [
+    { name: `${name} in a note`, path: PAGE.tag, find, words: ".nd-tag-label", set: { "data-nd-tone": null }, note: true },
+    { name: `${name} of a tone in a note`, path: PAGE.tag, find, words: ".nd-tag-label", across: "tones", note: true },
+  ]),
   {
     name: "a badge",
     path: PAGE.badge,
@@ -678,17 +689,19 @@ const SITES = [
 
 /**
  * Copies of one element of the page it is on, laid out in scopes, with the
- * run of words to read in each, inside the box that draws its fill.
+ * run of words to read in each, inside the box that draws its fill; each in
+ * the body of an Info's note, standing in the flow, where `note`.
  */
 async function board(page, site, cells) {
   return page.evaluate(
-    ([{ find, words, fill, set }, wanted, palette]) => {
+    ([{ find, words, fill, set, note }, wanted, palette]) => {
       const source = document.querySelector(find);
       if (!source) throw new Error(`nothing on the page is ${find}`);
       const root = document.createElement("div");
       root.className = "nd-probe-board";
       root.style.setProperty("display", "flex");
       root.style.setProperty("flex-wrap", "wrap");
+      const copies = [];
       for (const cell of wanted) {
         const scope = document.createElement("div");
         scope.setAttribute("data-noctua-scope", "");
@@ -706,12 +719,23 @@ async function board(page, site, cells) {
           if (value === null) copy.removeAttribute(name);
           else copy.setAttribute(name, value);
         }
-        scope.append(copy);
+        if (note) {
+          const box = document.createElement("span");
+          box.className = "nd-note nd-info-note";
+          box.style.setProperty("position", "static");
+          const body = document.createElement("span");
+          body.className = "nd-note-body";
+          body.append(copy);
+          box.append(body);
+          scope.append(box);
+        } else {
+          scope.append(copy);
+        }
+        copies.push(copy);
         root.append(scope);
       }
       document.body.replaceChildren(root);
-      return [...root.children].map((scope) => {
-        const copy = scope.firstElementChild;
+      return copies.map((copy) => {
         const run = words ? copy.querySelector(words) : copy;
         const box = fill ? copy.querySelector(fill) : copy;
         const range = document.createRange();
