@@ -799,6 +799,128 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
   });
 });
 
+test("an overlay bar is drawn only along an axis its box scrolls, and pressed only by the primary button", async ({ playwright, browserName, launchOptions }) => {
+  // WHAT THE BOX SCROLLS, NOT WHAT IT HOLDS. A box that hides what runs past
+  // its width, `overflow-x: hidden` beside `overflow-y: auto`, as an info line
+  // is, holds a row wider than it and scrolls none of it: no bar is drawn
+  // along its foot under a pointer there, and a drag there moves nothing. And
+  // a press of another button on a track, the middle one or the right one,
+  // scrolls nothing, as the engine's own bar answers neither.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    await overlay(page, { wide: true, style: { overflowX: "hidden", overflowY: "auto" } });
+    let rest = await overlayFacts(page);
+    expect(rest.range[0], "the box holds nothing wider than it, so this asks nothing").toBeGreaterThan(0);
+    const foot = { x: rest.inner.left + sizes.bar * 2, y: rest.inner.bottom - sizes.bar / 2 };
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, rest.inner.top + rest.client[1] / 2);
+    await page.mouse.move(foot.x, foot.y, { steps: 2 });
+    await frames(page);
+    let facts = await overlayFacts(page);
+    expect(facts.x.shown, "a bar along the foot of a box that does not scroll along it").toBe(false);
+    await page.mouse.down();
+    await page.mouse.move(foot.x + rest.client[0] / 2, foot.y, { steps: 3 });
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.scroll[0], "a drag along its foot scrolled what it hides").toBe(0);
+
+    // The track down the box, pressed below its thumb by the other buttons.
+    await overlay(page);
+    rest = await overlayFacts(page);
+    const edge = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + rest.client[1] / 2 };
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, rest.inner.bottom - sizes.bar, { steps: 2 });
+    await frames(page);
+    expect((await overlayFacts(page)).y.shown, "the pointer at the edge shows the bar, so this asks nothing").toBe(true);
+    for (const button of ["middle", "right"]) {
+      await page.mouse.down({ button });
+      await page.mouse.up({ button });
+      await frames(page);
+      expect((await overlayFacts(page)).scroll[1], `a ${button} press on the track scrolled the box`).toBe(0);
+    }
+    // And the primary one does, so the press reached the track.
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    expect((await overlayFacts(page)).scroll[1], "the primary press did not reach the track").toBeGreaterThan(0);
+    await context.close();
+  });
+});
+
+test("an overlay thumb dragged and let go by a lost capture is let go, and a thumb at its least length stays in its track", async ({ playwright, browserName, launchOptions }) => {
+  // A DRAG ENDS HOWEVER ITS CAPTURE ENDS. A page that takes the pointer for
+  // something else while a thumb is dragged takes its capture with it: the
+  // thumb is let go, and its bar goes a second later, the pointer still
+  // pressed and away from the box. And a box that holds sixty times what it
+  // shows has a thumb of its least length, which ends where its track ends
+  // once the box is scrolled to its end, and not past it.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    await overlay(page);
+    const rest = await overlayFacts(page);
+    const edge = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + rest.client[1] / 2 };
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    await frames(page);
+    let facts = await overlayFacts(page);
+    await page.evaluate(() => {
+      document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]').addEventListener(
+        "pointerdown",
+        (event) => {
+          window.__sbPointer = event.pointerId;
+        },
+        { once: true },
+      );
+    });
+    await page.mouse.move(facts.y.thumb.left + facts.y.thumb.width / 2, facts.y.thumb.top + facts.y.thumb.height / 2);
+    await page.mouse.down();
+    await frames(page);
+    expect((await overlayFacts(page)).y.dragging, "dragged, so this asks nothing").toBe(true);
+    await page.evaluate(() => {
+      document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]').releasePointerCapture(window.__sbPointer);
+    });
+    // The capture is lost as the pointer next moves, away from the box.
+    await page.mouse.move(rest.inner.left - sizes.bar * 4, rest.inner.bottom + sizes.bar * 4, { steps: 2 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.y.dragging, "its capture lost, the thumb is still dragged").toBe(false);
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+    await page.mouse.up();
+
+    await overlay(page);
+    await page.evaluate(() => {
+      document.querySelector("#sb-overlay p").style.blockSize = "calc(60 * var(--noctua-space-48))";
+    });
+    await frames(page, 3);
+    await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      box.scrollTop = box.scrollHeight;
+    });
+    await page.waitForFunction(() => document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"][data-nd-shown]'));
+    await frames(page, 3);
+    const end = await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+      const thumb = track.firstElementChild;
+      return {
+        shown: track.hasAttribute("data-nd-shown"),
+        least: Number.parseFloat(getComputedStyle(thumb).minHeight),
+        share: (box.clientHeight * box.clientHeight) / box.scrollHeight,
+        thumb: thumb.getBoundingClientRect().toJSON(),
+        track: track.getBoundingClientRect().toJSON(),
+      };
+    });
+    expect(end.shown, "scrolled, the bar shows").toBe(true);
+    expect(end.share, "the share the box shows is not under the thumb's least, so this asks nothing").toBeLessThan(end.least);
+    expect(Math.abs(end.thumb.height - end.least), `the thumb is ${end.thumb.height} long, its least ${end.least}`).toBeLessThan(0.5);
+    expect(end.thumb.bottom, `the thumb ends at ${end.thumb.bottom}, past its track at ${end.track.bottom}`).toBeLessThanOrEqual(end.track.bottom + 0.5);
+    expect(Math.abs(end.thumb.bottom - end.track.bottom), "the thumb at the end of its track").toBeLessThan(0.5);
+    await context.close();
+  });
+});
+
 test("an overlay bar's thumb follows what its box holds as it grows, a child it had and one put in later", async ({ playwright, browserName, launchOptions }) => {
   // WHAT THE BOX HOLDS IS HEARD. A footer's line or a drawer's list changes
   // what it holds while its bar shows: the thumb is as long as the share of
