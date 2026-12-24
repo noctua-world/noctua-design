@@ -3919,21 +3919,19 @@ span.nd-search-input {
 /* A SELECTION ON THE MARK KEEPS THE MARK'S INK, and darkens the mark in light
    mode and lightens it in dark with the page's ink (`base.css` says why);
    the neutral tone's, which is the page's ink, with the surface at half the
-   share. */
+   share. The mark holds its digits and nothing else, so each rule names the
+   mark alone. */
 @layer noctua-defaults {
-  .nd-badge .nd-badge-mark::selection,
-  .nd-badge .nd-badge-mark *::selection {
+  .nd-badge .nd-badge-mark::selection {
     background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
     color: var(--nc-color-on-danger);
   }
 
-  .nd-badge[data-nd-tone] .nd-badge-mark::selection,
-  .nd-badge[data-nd-tone] .nd-badge-mark *::selection {
+  .nd-badge[data-nd-tone] .nd-badge-mark::selection {
     color: var(--nd-tone-on);
   }
 
-  .nd-badge[data-nd-tone="neutral"] .nd-badge-mark::selection,
-  .nd-badge[data-nd-tone="neutral"] .nd-badge-mark *::selection {
+  .nd-badge[data-nd-tone="neutral"] .nd-badge-mark::selection {
     background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
   }
 }
@@ -6154,21 +6152,19 @@ dl.nd-list > .nd-list-item + .nd-list-term {
 /* A SELECTION ON A SOLID MARK KEEPS THE MARK'S INK, and darkens the mark in
    light mode and lightens it in dark with the page's ink (`base.css` says
    why); the neutral tone's, which is the page's ink, with the surface at
-   half the share. */
+   half the share. The mark holds its two letters and nothing else, so each
+   rule names the mark alone. */
 @layer noctua-defaults {
-  .nd-ai-label[data-nd-variant="solid"] .nd-ai-label-mark::selection,
-  .nd-ai-label[data-nd-variant="solid"] .nd-ai-label-mark *::selection {
+  .nd-ai-label[data-nd-variant="solid"] .nd-ai-label-mark::selection {
     background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
     color: var(--nc-color-on-subtle);
   }
 
-  .nd-ai-label[data-nd-variant="solid"][data-nd-tone] .nd-ai-label-mark::selection,
-  .nd-ai-label[data-nd-variant="solid"][data-nd-tone] .nd-ai-label-mark *::selection {
+  .nd-ai-label[data-nd-variant="solid"][data-nd-tone] .nd-ai-label-mark::selection {
     color: var(--nd-tone-on, var(--nc-color-on-subtle));
   }
 
-  .nd-ai-label[data-nd-variant="solid"][data-nd-tone="neutral"] .nd-ai-label-mark::selection,
-  .nd-ai-label[data-nd-variant="solid"][data-nd-tone="neutral"] .nd-ai-label-mark *::selection {
+  .nd-ai-label[data-nd-variant="solid"][data-nd-tone="neutral"] .nd-ai-label-mark::selection {
     background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
   }
 }
