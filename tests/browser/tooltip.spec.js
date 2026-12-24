@@ -355,3 +355,19 @@ test("with no script the control keeps its title, and where a page asks for none
   });
   expect(titles, "a title given back where the page asked for none").toBeNull();
 });
+
+test("a title written on the control after it is enhanced stays through release", async ({ page }) => {
+  // RELEASE GIVES BACK WHAT IT TOOK ONLY WHERE NOTHING WROTE A TITLE SINCE. A
+  // page that renames a control as it runs, and writes the new name's title,
+  // keeps that one once the Tooltip is released, and is not handed the old.
+  await tooltips(page);
+  const titles = await page.evaluate(async () => {
+    const control = document.querySelector('[data-nd-tooltip="tooltip-name"] button');
+    const taken = control.getAttribute("title");
+    control.setAttribute("title", "Close the report");
+    (await import("/assets/tooltip.js")).releaseTooltips();
+    return { taken, released: control.getAttribute("title") };
+  });
+  expect(titles.taken, "the Tooltip took no title off, so this asks nothing").toBeNull();
+  expect(titles.released, "release wrote the old title over the one the page wrote since").toBe("Close the report");
+});
