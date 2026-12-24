@@ -299,14 +299,18 @@ Without them a Greek word, a Russian key label or a Vietnamese tone was drawn in
 whatever the machine's fontconfig picks, beside the served Latin on one line.
 
 They are declared as a family of their own, the default family's name and
-`Alphabets`, which every stack names next after it. Chromium draws a family none
-of whose faces it can use, a file answered 404 or an `optional` face that missed
-the first paint, in the machine's face of the same name, and a family with a
-face it can still use in none of its own: as more faces of the default family,
-these made a page whose default faces were late or missing draw its Latin in the
+`Alphabets`, which a stack names after the default family and the other scripts
+it names, before the machine's faces. Chromium draws a family none of whose
+faces it can use, a file answered 404 or an `optional` face that missed the
+first paint, in the machine's face of the same name, and a family with a face
+it can still use in none of its own: as more faces of the default family, these
+made a page whose default faces were late or missing draw its Latin in the
 stack's next face, where 0.4.3 drew the machine's Noto Serif or Noctua Iosevka.
-Where the machine has no face of the name, these are the family it falls to: a
-line with a mark typed after its letter fetches them, and is drawn with none.
+And WebKitGTK lays such a line out on the face of the stack's next family: named
+right after the default family, these made it lay inline code out 20 pixels
+tall where 0.4.3 laid it out 34, on Noto Sans Arabic's face. Where the machine
+has no face of the name, a line with a mark typed after its letter fetches
+them as it looks for the mark, and is drawn with none.
 
 None is preloaded and every one is `swap`, as for the script faces below: a
 Latin page fetches none of them, and a page fetches only the alphabet and style

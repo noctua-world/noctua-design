@@ -484,6 +484,14 @@ test("a first visit is drawn in the site's own faces", async ({ page, context })
 // of its role, which 0.4.3 never asked for. Each default family declares the
 // faces 0.4.3 declared for it and no other (`spec/fonts.toml`).
 //
+// WEBKITGTK IS NOT HELD HERE, as the suite runs Chromium alone. It lays such a
+// line out on the face of the stack's next family, and fetches it: in 0.4.3,
+// Noto Sans Arabic for the sans and mono roles. So the alphabets are named
+// after the other scripts, where 0.4.3's stacks went on to the machine's
+// faces, which `crates/noctua-design-emit/src/fonts.rs` holds; named next to
+// the default family, they laid inline code out 20 pixels tall where 0.4.3
+// laid it out 34, measured by hand in WebKitGTK 2.52.4.
+//
 // WHAT IS HELD IS WHERE THE MACHINE HAS A FACE OF THE FAMILY'S NAME: with
 // none, the stack's next face draws both sheets' lines alike, and the next
 // family is the default family's other alphabets, which a line with a mark

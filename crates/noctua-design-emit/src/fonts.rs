@@ -39,15 +39,27 @@
 //! the faces that hold them in every stack (`spec/fonts.toml`).
 //!
 //! **A default family's other alphabets are a family of their own**, its name
-//! and `Alphabets`, named next after it in every stack. Chromium draws a
-//! family none of whose faces it can use, a file answered 404 or an `optional`
-//! face that missed the first paint, in the machine's face of the same name,
-//! and a family with a face it can still use in none of its own. Declared as
-//! more faces of the default family, the Greek, Cyrillic and extended Latin
-//! faces made a page whose default faces were late or missing draw its Latin
-//! in the stack's next face, SF Mono for Noctua Iosevka and Georgia for Noto
-//! Serif, where 0.4.3 drew the machine's Noctua Iosevka and Noto Serif.
-//! Measured in Chromium 150; `WebKitGTK` 2.52.4 drew both alike.
+//! and `Alphabets`. Chromium draws a family none of whose faces it can use, a
+//! file answered 404 or an `optional` face that missed the first paint, in the
+//! machine's face of the same name, and a family with a face it can still use
+//! in none of its own. Declared as more faces of the default family, the
+//! Greek, Cyrillic and extended Latin faces made a page whose default faces
+//! were late or missing draw its Latin in the stack's next face, SF Mono for
+//! Noctua Iosevka and Georgia for Noto Serif, where 0.4.3 drew the machine's
+//! Noctua Iosevka and Noto Serif (Chromium 150).
+//!
+//! **And a stack names them where 0.4.3's went on to the machine's faces**:
+//! after the families of the other scripts, none of whose ranges meets theirs,
+//! and before the first family the sheet declares no face of. `WebKitGTK`
+//! 2.52.4 lays a line whose default face it cannot use out on the face of the
+//! next family in the stack, and fetches that face whether or not its range
+//! holds the line: Noto Sans Arabic for the sans and mono roles of 0.4.3.
+//! Named right after the default family, the alphabets were that family:
+//! where Noctua Iosevka's faces missed the first paint, an inline code box 34
+//! pixels tall in 0.4.3 was 20, a three-line `pre` of 102 was 60, and the page
+//! fetched the extended Latin face where 0.4.3 fetched Noto Sans Arabic. The
+//! serif and display stacks name no other script, so there the alphabets
+//! follow the default family, whose faces are `swap` (`spec/fonts.toml`).
 //!
 //! **Chromium does not draw every letter typed decomposed in ours.** It draws
 //! one whole in the face that holds the letter it composes into: Café's é in
@@ -626,19 +638,26 @@ mod tests {
         }
     }
 
-    /// Every stack that names a default family names its other alphabets next.
+    /// Every stack that names a default family names its other alphabets after
+    /// it: past every other family of this sheet's the stack names after it,
+    /// and right before the first family the sheet declares no face of.
     ///
-    /// The family of a default family's other alphabets is tried only where a
-    /// stack names it, and right after the default family: before it, it
-    /// would be asked for the combining marks the two share, and Chromium
-    /// starts fetching every face it tries whose range holds a character of
-    /// the text that nothing loading holds, so a Latin line with one mark
-    /// typed after its letter, which the default face draws whole, would
-    /// fetch all three (`spec/fonts.toml`, and `tests/browser/scripts.spec.js`
-    /// from the outside). After a family of another name, that family would
-    /// draw the alphabet first.
+    /// Before the default family, they would be asked for the combining marks
+    /// the two share, and Chromium starts fetching every face it tries whose
+    /// range holds a character of the text that nothing loading holds, so a
+    /// Latin line with one mark typed after its letter, which the default face
+    /// draws whole, would fetch all three (`spec/fonts.toml`, and
+    /// `tests/browser/scripts.spec.js` from the outside). After a face of the
+    /// machine's, that face would draw the alphabet first: Georgia and
+    /// Liberation Serif hold Greek and Cyrillic. And between the two, only the
+    /// families of the other scripts, none of whose ranges meets theirs, so the
+    /// family after the default one is the family 0.4.3 named there: `WebKitGTK`
+    /// 2.52.4 lays a line whose default face it cannot use out on that family's
+    /// face, and with the alphabets next after Noctua Iosevka an inline code box
+    /// 34 pixels tall in 0.4.3 was 20 where its faces missed the first paint
+    /// (`spec/fonts.toml`).
     #[test]
-    fn every_default_family_is_followed_by_its_alphabets_in_every_stack() {
+    fn every_default_family_is_followed_by_its_alphabets_where_its_stack_reaches_the_machine() {
         let (_, fonts) = shipped();
         let defaults: std::collections::BTreeSet<&str> = fonts
             .face
@@ -647,6 +666,31 @@ mod tests {
             .map(|face| face.family.as_str())
             .collect();
         assert!(!defaults.is_empty(), "no face is cut to `latin`");
+        // Every family this sheet declares a face of, a sliced one included,
+        // with the ranges of its faces, read off the sheet it emits.
+        let css = css();
+        let mut declared: std::collections::BTreeMap<String, Vec<(u32, u32)>> =
+            std::collections::BTreeMap::new();
+        for block in blocks(&css) {
+            let family = block
+                .split("font-family: \"")
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .expect("a face names its family");
+            let range = block
+                .split("unicode-range: ")
+                .nth(1)
+                .and_then(|rest| rest.split(';').next())
+                .expect("a face declares its range");
+            declared
+                .entry(family.to_owned())
+                .or_default()
+                .extend(intervals(range));
+        }
+        let meets = |a: &[(u32, u32)], b: &[(u32, u32)]| {
+            a.iter()
+                .any(|(lo, hi)| b.iter().any(|(from, to)| lo.max(from) <= hi.min(to)))
+        };
         let mut named = std::collections::BTreeSet::new();
         for (role, stack) in &fonts.stack {
             let families: Vec<&str> = stack
@@ -655,18 +699,52 @@ mod tests {
                 .filter(|f| !f.is_empty())
                 .collect();
             for (at, family) in families.iter().enumerate() {
-                if defaults.contains(family) {
-                    named.insert(*family);
-                    assert_eq!(
-                        families.get(at + 1).copied(),
-                        Some(alphabets_of(family).as_str()),
-                        "in the {role} stack, {family} is not followed by its other alphabets"
-                    );
-                }
                 if let Some(base) = family.strip_suffix(" Alphabets") {
                     assert!(
-                        at > 0 && families[at - 1] == base,
+                        families[..at].contains(&base),
                         "in the {role} stack, {family} does not follow {base}"
+                    );
+                }
+                if !defaults.contains(family) {
+                    continue;
+                }
+                named.insert(*family);
+                let alphabets = alphabets_of(family);
+                let ranges = declared
+                    .get(&alphabets)
+                    .unwrap_or_else(|| panic!("{alphabets} declares no face"));
+                let after = at
+                    + 1
+                    + families
+                        .iter()
+                        .skip(at + 1)
+                        .position(|other| *other == alphabets)
+                        .unwrap_or_else(|| {
+                            panic!(
+                                "in the {role} stack, {family} is not followed by its other \
+                                 alphabets"
+                            )
+                        });
+                for between in &families[at + 1..after] {
+                    let theirs = declared.get(*between).unwrap_or_else(|| {
+                        panic!(
+                            "in the {role} stack, {alphabets} comes after {between}, a face of \
+                             the machine's, which would draw the alphabet first"
+                        )
+                    });
+                    assert!(
+                        !defaults.contains(between) && !meets(theirs, ranges),
+                        "in the {role} stack, {between} stands between {family} and its other \
+                         alphabets, and its range meets theirs"
+                    );
+                }
+                if let Some(next) = families.get(after + 1) {
+                    assert!(
+                        !declared.contains_key(*next),
+                        "in the {role} stack, {alphabets} comes before {next}, a family of this \
+                         sheet's, so the family after {family} is not the one 0.4.3 named there, \
+                         and WebKitGTK lays a line {family} cannot be used for out on the \
+                         alphabets' face"
                     );
                 }
             }

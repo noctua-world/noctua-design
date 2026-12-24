@@ -30,15 +30,19 @@
 # goes in the mono stack, where every glyph being exactly one em is right;
 # the proportional one goes everywhere else, where it is not.
 #
-# Each default family is followed by its other alphabets, a family of their
-# own (`<family> Alphabets`, under "Faces" below), so the family a role opens
-# with declares the faces 0.4.3 declared for it and no other.
+# Each default family's other alphabets are a family of their own
+# (`<family> Alphabets`, under "Faces" below), so the family a role opens with
+# declares the faces 0.4.3 declared for it and no other. A stack names them
+# after the families of the other scripts and before the first family the
+# machine supplies, so the family after each default family is the one 0.4.3
+# named there: where the default face cannot be used, WebKitGTK lays a line
+# out on that family's face (under "Faces" below).
 
 [stack]
-sans = '"Noto Sans", "Noto Sans Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif'
+sans = '"Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans Alphabets", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Symbols Nerd Font", sans-serif'
 serif = '"Noto Serif", "Noto Serif Alphabets", ui-serif, Georgia, "Times New Roman", "Symbols Nerd Font", serif'
 display = '"Noto Sans Display", "Noto Sans Display Alphabets", var(--noctua-font-sans)'
-mono = '"Noctua Iosevka", "Noctua Iosevka Alphabets", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace'
+mono = '"Noctua Iosevka", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Mongolian", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noctua Iosevka Alphabets", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", "Symbols Nerd Font Mono", monospace'
 
 # The interface font. Rebound to --noctua-font-mono when the reader turns on
 # "use Noctua Iosevka for the whole interface" (NOCTUA.md §7.7). Nothing else
@@ -260,20 +264,40 @@ preload = true
 # recipe (`assets/fonts/ATTRIBUTION.md`), and each is fetched only when a
 # character in its range is drawn.
 #
-# A FAMILY OF THEIR OWN: the default family's name and `Alphabets`, which
-# every stack names next after the default family (above). Chromium draws a
-# family none of whose faces it can use — a file answered 404, an `optional`
-# face that missed the first paint — in the machine's face of that name, but
-# a family with a face it can still use in none of its own. Declared as more
-# faces of `Noto Sans` and the rest, these three made a page whose default
-# faces were late or missing draw its Latin in the stack's next face, SF Mono
-# for Noctua Iosevka and Georgia for Noto Serif, where 0.4.3 drew the
-# machine's Noctua Iosevka and Noto Serif. Measured in Chromium 150; WebKitGTK
-# 2.52.4 drew both alike. So each default family keeps the faces 0.4.3 gave
-# it, and falls back as it did (`tests/browser/scripts.spec.js`). Where the
-# machine has no face of the name, the family it falls to is these three, and
-# a line with a mark typed after its letter fetches them as it looks for the
-# mark, and is drawn with none of them, as 0.4.3 drew it.
+# A FAMILY OF THEIR OWN: the default family's name and `Alphabets`. Chromium
+# draws a family none of whose faces it can use — a file answered 404, an
+# `optional` face that missed the first paint — in the machine's face of that
+# name, but a family with a face it can still use in none of its own. Declared
+# as more faces of `Noto Sans` and the rest, these three made a page whose
+# default faces were late or missing draw its Latin in the stack's next face,
+# SF Mono for Noctua Iosevka and Georgia for Noto Serif, where 0.4.3 drew the
+# machine's Noctua Iosevka and Noto Serif (Chromium 150). So each default
+# family keeps the faces 0.4.3 gave it, and falls back as it did
+# (`tests/browser/scripts.spec.js`). Where the machine has no face of the
+# name, a line with a mark typed after its letter fetches these three as it
+# looks for the mark, and is drawn with none of them, as 0.4.3 drew it.
+#
+# AFTER THE OTHER SCRIPTS, NOT NEXT TO THE DEFAULT FAMILY. WebKitGTK 2.52.4
+# lays a line whose default face it cannot use out on the face of the next
+# family in the stack, and fetches that face, whether or not its range holds
+# the line: in 0.4.3, Noto Sans Arabic for the sans and mono roles. Named
+# right after the default family, these three were that family. Where Noctua
+# Iosevka's `optional` faces missed the first paint, an inline code box 34
+# pixels tall in 0.4.3 was 20 and a three-line `pre` of 102 was 60, and the
+# page fetched the role's extended Latin face where 0.4.3 fetched Noto Sans
+# Arabic: 231 boxes of the button page moved, and 5,844 on a machine with no
+# Noto Sans of its own once the sans faces missed it too. Named after the
+# families of the other scripts, none of whose ranges meets theirs, they stand
+# where 0.4.3's stacks went on to the machine's faces, and such a page is laid
+# out and fetches as 0.4.3's did. The serif and display stacks name no other
+# script, so theirs come right after the default family and before the
+# machine's faces, which hold Greek and Cyrillic of their own. Their faces are
+# `swap`: one that comes late is drawn as 0.4.3 drew it once it has come.
+# Where every face is answered 404, a page is laid out as 0.4.3's was, and
+# asks for the alphabets of its roles as well, each answered 404 too: up to
+# fifteen requests more, beside the 151 of 0.4.3's, on a machine with no Noto
+# of its own. Measured by hand in WebKitGTK 2.52.4, as the suite runs Chromium
+# alone; a test holds the order (`crates/noctua-design-emit/src/fonts.rs`).
 #
 # `swap`, never preloaded, for the reason the script faces below give. None of
 # the three ranges meets `latin` but in the combining marks, which `latin`
