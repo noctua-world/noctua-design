@@ -548,10 +548,21 @@ function reaches(root_, scroller) {
   return Math.abs(top.clientWidth - outside - sides(style, "padding") - taken) < 1;
 }
 
-/** How far down a list's options reach, as it is laid out now, in its own pixels. */
+/**
+ * How far down a list's options reach, as it is laid out now, in its own pixels.
+ *
+ * A WIDTH WRITTEN IN FEWER DECIMALS IS NO SCALE. An engine says a used width
+ * in six digits and lays a box out in 64ths of a pixel, so a list 731.71875
+ * pixels wide said it was 731.719: read as a scale, it put its options a
+ * hair lower than they reach, and a list two columns of which left its box
+ * exactly nothing to scroll was read as saving a hair less than the box
+ * scrolled, and kept in one column beside its scrollbar. A box drawn under a
+ * zoom or a transform is drawn more than a 64th of a pixel from its width.
+ */
 function lowest(list, style) {
   const box = list.getBoundingClientRect();
-  const scale = box.width / laidOut(style) || 1;
+  const width = laidOut(style);
+  const scale = Math.abs(box.width - width) < 1 / 64 ? 1 : box.width / width || 1;
   let bottom = 0;
   for (const part of list.children) {
     if (part.getClientRects().length > 0) bottom = Math.max(bottom, part.getBoundingClientRect().bottom - box.top);
