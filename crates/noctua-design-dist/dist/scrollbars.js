@@ -53,7 +53,7 @@
 // is given bars only by a later call that finds it a block. Its lines run
 // across and follow each other down: the bars are placed along its right and
 // its foot, and a box in a vertical writing mode, Japanese set in columns, had
-// them drawn outside it, where it scrolled with no bar at all. Not a box whose
+// them drawn outside it, where it scrolled with no bar seen. Not a box whose
 // children are not drawn, a text field or a list box, which drew no element put
 // in it and lost the engine's bar to it; nor one a reader edits, whose caret
 // and typing reached the element as text of the box's own, so a word typed
@@ -63,6 +63,20 @@
 // page's own rules that count its children see: a rule for the first child, or
 // for every child after the first, reaches the box's own first child one place
 // later.
+//
+// A BOX THAT STOPS BEING ONE LETS ITS BARS GO, as if its ask were taken away,
+// and has the engine's bar again until a later call finds it a block. Laid out
+// as a grid by a query after its bars were drawn, the box gave the element its
+// first cell, moved every child a cell on and drew the bar down it in its
+// middle, with the engine's bar still away. What tells is a change of size, of
+// the box, a child or the element, which is heard after the layout that makes
+// it and before that layout is drawn. A size is told in the box's own writing
+// mode, so a box whose lines turn to run down changes none, and every frame
+// the bars are drawn in asks too: such a box lets them go as it next scrolls
+// or a pointer moves over it, and a layout that changes no size and draws no
+// frame, a grid of one column as wide, keeps them. A box hidden by
+// `display: none` keeps its bars. A box given `contenteditable` lets them go
+// too, and one made editable by an element around it is the page's to release.
 //
 // THE ENGINE'S BAR GOES ONLY ONCE THIS ONE IS DRAWN: the stylesheet takes it
 // away from a box that holds `.nd-scrollbars`, so with the script blocked, or
@@ -133,6 +147,11 @@ function block(style) {
   );
 }
 
+/** Whether a box given bars no longer lays its children out so: hidden is not that. */
+function stops(style) {
+  return style.display !== "none" && !block(style);
+}
+
 /** Whether a box scrolls along an axis its `overflow` names. */
 function scrolls(value) {
   return value === "auto" || value === "scroll";
@@ -182,6 +201,7 @@ function enhance(area) {
     // The box's own scale, where a transform around it draws it larger or smaller.
     const scale = area.offsetWidth > 0 ? box.width / area.offsetWidth : 1;
     const read = {
+      stops: stops(style),
       top: area.scrollTop,
       left: area.scrollLeft,
       height: area.clientHeight,
@@ -235,6 +255,8 @@ function enhance(area) {
   function draw() {
     state.frame = 0;
     const read = measure();
+    // A box that stopped being a block across (see the header).
+    if (read.stops) return letGo();
     const was = state.read;
     state.read = read;
 
@@ -393,9 +415,22 @@ function enhance(area) {
     one.track.addEventListener("lostpointercapture", drop, { signal });
   }
 
-  // THE BOX AND WHAT IT HOLDS: a change of either's size moves a bar.
-  const sized = new ResizeObserver(() => ask());
+  /** Takes the bars off, as release does, so the box has the engine's bar again. */
+  function letGo() {
+    areas.get(area)?.();
+    areas.delete(area);
+  }
+
+  // THE BOX AND WHAT IT HOLDS: a change of either's size moves a bar. And the
+  // element's, whose size changes where the box stops being a block with its
+  // lines across: told after that layout and before it is drawn, the bars go
+  // (see the header).
+  const sized = new ResizeObserver(() => {
+    if (stops(getComputedStyle(area))) return letGo();
+    ask();
+  });
   sized.observe(area);
+  sized.observe(bars);
   for (const child of area.children) sized.observe(child);
 
   // THE ELEMENT STAYS FIRST. A framework that writes the box's children may
@@ -411,16 +446,16 @@ function enhance(area) {
     ask();
   });
 
-  // AN ASK THAT CHANGES IS AN ASK TAKEN BACK.
+  // AN ASK THAT CHANGES IS AN ASK TAKEN BACK, and a box made editable is
+  // one this file refuses.
   const turned = new MutationObserver(() => {
-    if (area.getAttribute(ASK) === OVERLAY) return;
-    areas.get(area)?.();
-    areas.delete(area);
+    if (area.getAttribute(ASK) === OVERLAY && !area.isContentEditable) return;
+    letGo();
   });
 
   area.prepend(bars);
   kept.observe(area, { childList: true });
-  turned.observe(area, { attributes: true, attributeFilter: [ASK] });
+  turned.observe(area, { attributes: true, attributeFilter: [ASK, "contenteditable"] });
   ask();
 
   return () => {

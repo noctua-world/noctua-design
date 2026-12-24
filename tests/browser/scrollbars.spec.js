@@ -1213,6 +1213,105 @@ test("a text field, a list box, an editable box and a box whose lines run down k
   });
 });
 
+test("a box that stops being a block across after its bars are drawn has the engine's bar back, and a hidden one keeps its bars", async ({ playwright, browserName, launchOptions }) => {
+  // A QUERY, A CLASS OR A LATE SHEET LAYS THE BOX OUT OTHERWISE. Left in a box
+  // turned into a grid, the element took its first cell, every child moved a
+  // cell on and the bar down the box stood in its middle, while the engine's
+  // bar stayed away. Each way a box stops being a block with its lines across
+  // is turned on a box already given its bars, one at a time: it lets them go,
+  // in the layout that turns it, before that layout is drawn, and has the room
+  // the engine's bar takes in a box like it that asks nothing; in the grid its
+  // own child is in the first cell. The box's child keeps its size in the
+  // grid, the flex row and the columns, so only the element's own size tells
+  // that the box turned. A box whose lines turn to run down changes no size an
+  // observer is told, in its own writing mode, and lets them go as it next
+  // scrolls. A box hidden by `display: none` and shown again keeps its bars
+  // and still shows them as it scrolls.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const turn = (style, child = {}, scroll = false) =>
+      page.evaluate(
+        async ({ style, child, scroll }) => {
+          const box = document.querySelector("#sb-overlay");
+          const own = box.querySelector("p");
+          Object.assign(own.style, child);
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const before = box.querySelectorAll(":scope > .nd-scrollbars").length;
+          Object.assign(box.style, style);
+          // READ IN THE LAYOUT THAT TURNS IT, before it is drawn: by an
+          // observer made after the script's, which is told after it, in the
+          // frame that lays the box out, as an observation's first size is.
+          let after = await new Promise((resolve) => {
+            const seen = new ResizeObserver(() => {
+              seen.disconnect();
+              const first = own.getBoundingClientRect();
+              const inner = box.getBoundingClientRect();
+              resolve({ bars: box.querySelectorAll(".nd-scrollbars").length, offset: first.left - inner.left - box.clientLeft });
+            });
+            seen.observe(own);
+          });
+          if (scroll) {
+            box.scrollBy({ left: -40, top: 40 });
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            after = { bars: box.querySelectorAll(".nd-scrollbars").length };
+          }
+          const twin = box.cloneNode(true);
+          twin.removeAttribute("id");
+          twin.removeAttribute("data-nd-scrollbars");
+          twin.querySelector(".nd-scrollbars")?.remove();
+          document.body.append(twin);
+          const room = (element) => [element.offsetWidth - element.clientWidth, element.offsetHeight - element.clientHeight];
+          const facts = { before, after, room: room(box), alone: room(twin) };
+          twin.remove();
+          return facts;
+        },
+        { style, child, scroll },
+      );
+    for (const [layout, style, child, scroll] of [
+      ["a grid", { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--noctua-space-3)" }],
+      ["a flex row", { display: "flex" }, { inlineSize: "100%", flex: "none" }],
+      ["columns", { columnCount: "2" }],
+      ["lines that run down, scrolled", { writingMode: "vertical-rl" }, {}, true],
+    ]) {
+      await overlay(page, { wide: true });
+      const facts = await turn(style, child, scroll);
+      expect(facts.before, `${layout}: the box had its bars, so this asks nothing`).toBe(1);
+      expect(facts.after.bars, `${layout}: its bars are still there`).toBe(0);
+      if (layout === "a grid") expect(facts.after.offset, "its own child is not in the first cell").toBeCloseTo(0, 0);
+      expect(Math.max(...facts.alone), `${layout}: a box like it that asks nothing has no bar, so this asks nothing`).toBeGreaterThan(0);
+      expect(facts.room, `${layout}: the engine's bar`).toEqual(facts.alone);
+    }
+
+    // MADE EDITABLE, it is a box this file refuses.
+    await overlay(page);
+    const editable = await page.evaluate(async () => {
+      const box = document.querySelector("#sb-overlay");
+      box.contentEditable = "true";
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return box.querySelectorAll(".nd-scrollbars").length;
+    });
+    expect(editable, "made editable, its bars are still there").toBe(0);
+
+    // HIDDEN AND SHOWN AGAIN, the bars stay and still follow the box.
+    await overlay(page);
+    await page.evaluate(async () => {
+      const box = document.querySelector("#sb-overlay");
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      box.style.display = "none";
+      await frames();
+      box.style.display = "";
+      await frames();
+      box.scrollBy({ top: 40 });
+    });
+    await frames(page);
+    const shown = await overlayFacts(page);
+    expect(shown.first, "hidden and shown again, its bars are gone").toBe("nd-scrollbars");
+    expect(shown.room, "hidden and shown again, the engine's bar is back").toEqual([0, 0]);
+    expect(shown.y.shown, "hidden and shown again, the bar does not show as it scrolls").toBe(true);
+    await context.close();
+  });
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`an overlay bar is drawn in the page's own colours, a red page's red and a green page's green, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
     // THE THUMB IS THE PAGE'S INK, mixed at the point of use, over the box's

@@ -152,8 +152,9 @@ its edge and while a thumb is dragged, and gone a second after; its
 `enhanceScrollbars(root)` draws them and `releaseScrollbars(root)` gives the
 box the engine's bar back. Those take a block container whose lines run
 across, never flex, grid, columns or a vertical writing mode, nor a text field,
-a list box or a box a reader edits, and put one element first in it, so a rule of the page's for its
-first child reaches that element. Overlay bars are asked for one box at a
+a list box or a box a reader edits; a box that turns into one after its bars
+are drawn lets them go. They put one element first in the box, so a rule of the
+page's for its first child reaches that element. Overlay bars are asked for one box at a
 time: no page-wide ask finds every scroller cheaply.
 
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at
