@@ -1405,7 +1405,11 @@ a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitG
 column. A list that would scroll in more columns too is read and not laid out: laid out there, it
 kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
 reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
-filled to a pixel of the window in one column. The box that scrolls the list is heard while the list
+filled to a pixel of the window in one column. Nor a hair: what the options reach was scaled by the
+list's drawn width over the one an engine says in six digits, so a list 731.71875 pixels wide said
+731.719 and read its options a hair lower than they reach, and a box exactly as tall as the list in
+two columns kept it in one beside the scrollbar. A width within a 64th of a pixel of the drawn one
+is no scale. The box that scrolls the list is heard while the list
 stands beside its scrollbar that way, from the next frame, since a drawer given a larger share
 changes that box and not the list, and let go before the list is laid out in more, since heard
 through it, the box's new width was one WebKitGTK said it did not deliver; the page is not heard. A
@@ -1430,7 +1434,11 @@ read it once. So the list is freed only where it and every box up to the one tha
 whole width of what holds them at no cap they stand at (`reaches`), and a free the room reached
 short of a column (a cap the scrollbar's width reaches, or a box centred at a width of its own,
 whose `auto` margins an engine reports as what they come to) puts the reader back where they were
-and is no free. **Which the engine says, not a count**: a free stands where the root is at another
+and is no free. The page's room is the root's, less the root's own margin and border, which the
+width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
+either side kept the menu in one column beside the page's scrollbar where two fit with none. In
+quirks mode a root says its own width, and one with either keeps the list beside the scrollbar.
+**Which the engine says, not a count**: a free stands where the root is at another
 width once the list has its own style again. Counted instead from the room the root took back, in
 the few decimals an engine writes a width in, a bottom drawer whose room held two columns of a
 Russian menu to WebKitGTK 2.52.4's own step at 168 dots an inch read a few thousandths of a pixel
