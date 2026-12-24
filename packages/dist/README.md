@@ -49,22 +49,29 @@ every desktop: a wash of the accent under the page's ink, heavier where a reader
 asks for more contrast, and on a solid fill the fill's own ink on the fill made
 darker in light mode and lighter in dark. In light mode the wash stands only
 1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a
-mark, and that is a deliberate trade: the words on it read 8.5:1 or better. A
-`::selection` rule of yours beats it, outside any layer or in one named after
-these links; name its `color` as well as its background, because the system
-names both and the cascade takes each on its own. One written on a box reaches
-everything the box holds in Chromium 135 and later, which carry a selection
-down, as they did in 0.4.3, but for a scope inside it (`data-palette`,
-`data-theme`), which draws its own; WebKit draws it on the box's own words
-alone, as it always has, and so does Chromium before 135, as it did before 134,
-so name `.x ::selection` there as well as `.x::selection`. **Two things a page
-written for 0.4.3 may see change:** a `::selection` of its own that names its
-background alone has every word it covers drawn in the page's ink, where 0.4.3
-left a link, and in places a muted word, in its own colour, until it names its
-`color` too; and a selection it draws in a cascade layer named before these
-links, as Tailwind's `selection:` utilities are where the entry stylesheet is
-linked first, which 0.4.3 allowed a page that loads no `footer-line.js`, is
-drawn as the system's until that stylesheet is linked after them.
+mark, and that is a deliberate trade: the words on it read 8.5:1 or better on
+the page's own surfaces. A `::selection` rule of yours beats it, outside any
+layer or in one named after these links; name its `color` as well as its
+background, because the system names both and the cascade takes each on its
+own. One written on a box reaches everything the box holds in Chromium 135 and
+later, which carry a selection down, as they did in 0.4.3, but for a scope
+inside it (`data-palette`, `data-theme`), which draws its own; WebKit draws it
+on the box's own words alone, as it always has, and so does Chromium before
+135, as it did before 134, so name `.x ::selection` there as well as
+`.x::selection`. **Three things a page written for 0.4.3 may see change:** a
+part it draws on a ground of its own, as a code theme's dark block on a light
+page, and gives no `::selection`, has its selected words drawn in the page's
+ink on the wash laid over that ground, where 0.4.3 drew the engine's own
+colours, and they may not read there (1.6:1 for a light page's ink on a dark
+block in Chromium 150 and WebKitGTK 2.52.4), until it names `.part::selection`
+and `.part ::selection`, its `color` and its background; a `::selection` of its
+own that names its background alone has every word it covers drawn in the
+page's ink, where 0.4.3 left a link, and in places a muted word, in its own
+colour, until it names its `color` too; and a selection it draws in a cascade
+layer named before these links, as Tailwind's `selection:` utilities are where
+the entry stylesheet is linked first, which 0.4.3 allowed a page that loads no
+`footer-line.js`, is drawn as the system's until that stylesheet is linked
+after them.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in

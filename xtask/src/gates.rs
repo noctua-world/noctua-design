@@ -3809,7 +3809,10 @@ mod tests {
     /// for 0.4.3 may see change. The npm package's and the crate's said
     /// Chromium carries it down, where only Chromium 135 and later do, and
     /// told no page that a selection naming its background alone has its
-    /// links drawn in the page's ink.
+    /// links drawn in the page's ink. And none told a page that a part it
+    /// draws on a ground of its own has its selected words in the page's ink
+    /// on the wash over that ground, which read 1.6:1 on a dark block of a
+    /// light page, until it names a selection of its own there.
     #[test]
     fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
         const OPENS: &str = "**A selection is drawn in the palette**";
@@ -3829,6 +3832,9 @@ mod tests {
             "Chromium before 135",
             "names its background alone",
             "in the page's ink",
+            "Three things a page written for 0.4.3 may see change",
+            "a ground of its own",
+            "`.part::selection` and `.part ::selection`",
         ] {
             assert!(
                 told.contains(said),

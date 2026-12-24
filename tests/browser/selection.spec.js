@@ -1320,6 +1320,79 @@ test("a page's own selection that names its background alone draws a link and mu
   }
 });
 
+for (const mode of MODES) {
+  test(`a part a page draws on a ground of its own has its selected words in the page's ink until it names its own selection, ${mode}`, async ({
+    page,
+  }) => {
+    // THE SYSTEM CANNOT TELL A GROUND IT DID NOT DRAW. A part of the page on a
+    // ground of its own, as a code theme's dark block on a light page, named
+    // no selection in 0.4.3 and had the engine's own colours there, its blue
+    // and its white. The system's wash is laid over whatever ground it falls
+    // on, under the page's ink, so the part's selected words are the page's
+    // ink on the wash over its ground (README.md, "A selection is drawn in the
+    // palette"). A rule of the part's own that names both, on the part and on
+    // what it holds, draws its words in its ink again.
+    await page.goto(url(PAGE.button));
+    await showParts(page);
+    const boxes = await page.evaluate((mode) => {
+      document.documentElement.setAttribute("data-theme", mode);
+      const board = document.createElement("div");
+      board.style.setProperty("padding", "var(--noctua-space-8)");
+      const mark = document.createElement("i");
+      mark.style.setProperty("display", "inline-block");
+      mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+      mark.style.setProperty("block-size", "var(--noctua-space-8)");
+      mark.style.setProperty("background-color", "var(--nc-color-fg)");
+      // Its ground and its ink the page's turned about, so neither is the
+      // ground the system drew under the page.
+      const part = document.createElement("pre");
+      part.className = "nd-probe-part";
+      part.style.setProperty("padding", "var(--noctua-space-6)");
+      part.style.setProperty("font-size", "var(--noctua-size-h3)");
+      part.style.setProperty("background-color", "var(--nc-color-fg)");
+      part.style.setProperty("color", "var(--nc-color-surface)");
+      const words = document.createElement("span");
+      words.textContent = "const shown = theme.dark;";
+      part.append(words);
+      board.append(mark, part);
+      document.body.replaceChildren(board);
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      const run = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
+      const swatch = mark.getBoundingClientRect();
+      return [
+        [run.left + 1, run.top + 1, run.right - 1, run.bottom - 1],
+        [swatch.left + 2, swatch.top + 2, swatch.right - 2, swatch.bottom - 2],
+      ];
+    }, mode);
+    await page.evaluate(() => document.fonts.ready);
+    const shot = async () => decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+    const [rest, swatch] = await shot();
+    const ink = swatch.ground;
+    expect(apart(rest.ink, ink), `${mode}: the part's ink ${rest.ink} is the page's ${ink}, so this asks nothing`).toBeGreaterThan(40);
+    await select(page, page.locator(".nd-probe-part"));
+    const [chosen] = await shot();
+    expect(
+      apart(chosen.ink, ink),
+      `${mode}: the part's words selected in ${chosen.ink} on ${chosen.ground}, not the page's ink ${ink} (${contrast(chosen.ink, chosen.ground).toFixed(2)}:1)`,
+    ).toBeLessThanOrEqual(ROUNDING);
+    await unselect(page);
+    // The part's own selection, as the README tells a page to write it.
+    await page.evaluate(() => {
+      const own = document.createElement("style");
+      own.textContent =
+        ".nd-probe-part::selection, .nd-probe-part ::selection { color: var(--nc-color-surface); background-color: color-mix(in oklab, var(--nc-color-accent) 40%, transparent); }";
+      document.head.append(own);
+    });
+    await select(page, page.locator(".nd-probe-part"));
+    const [owned] = await shot();
+    expect(apart(owned.ink, rest.ink), `${mode}: named, the part's words selected in ${owned.ink}, not its ink ${rest.ink}`).toBeLessThanOrEqual(
+      ROUNDING,
+    );
+    expect(contrast(owned.ink, owned.ground), `${mode}: named, the part's words on ${owned.ground}`).toBeGreaterThanOrEqual(FLOOR);
+  });
+}
+
 // --- 0.4.3, band for band -----------------------------------------------------
 
 /** 0.4.3's bands of the ten sheets that draw a selection now. */
