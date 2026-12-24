@@ -155,6 +155,37 @@ test("an empty title stays where a page asks for none, as React draws a template
   expect(await empty(), "an empty title taken off").toBe(before);
 });
 
+test("an ask written later, on an element under a root that is watched, takes the titles under it off", async ({ page }) => {
+  // THE ASK IS HEARD AS IT IS WRITTEN where `enhanceTitles()` already watches:
+  // a page that asked on one part asks on another after, and the titles
+  // under the second go as they went under the first. What no ask is around
+  // keeps its titles.
+  await served(page, "button/");
+  const seen = await page.evaluate(async () => {
+    const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
+    const repeating = (root) =>
+      [...root.querySelectorAll("[title][aria-label]")].filter((one) => {
+        const title = said(one.getAttribute("title"));
+        return title !== "" && title === said(one.getAttribute("aria-label"));
+      });
+    const stages = [...document.querySelectorAll(".nd-example-stage")].filter((stage) => repeating(stage).length > 0);
+    const [first, second] = stages;
+    const elsewhere = () => repeating(document).filter((one) => !first.contains(one) && !second.contains(one)).length;
+    first.setAttribute("data-nd-page-titles", "none");
+    const { enhanceTitles } = await import("/assets/titles.js");
+    enhanceTitles();
+    const before = { stages: stages.length, first: repeating(first).length, second: repeating(second).length, elsewhere: elsewhere() };
+    second.setAttribute("data-nd-page-titles", "none");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { before, after: { first: repeating(first).length, second: repeating(second).length, elsewhere: elsewhere() } };
+  });
+  expect(seen.before.stages, "two parts of the page with a title that repeats a name, or this proves nothing").toBeGreaterThanOrEqual(2);
+  expect(seen.before.first, "under the ask said first").toBe(0);
+  expect(seen.before.second, "under no ask yet, a title that repeats a name").toBeGreaterThan(0);
+  expect(seen.before.elsewhere, "and elsewhere").toBeGreaterThan(0);
+  expect(seen.after, "the ask said later took the titles under it off, and only those").toEqual({ first: 0, second: 0, elsewhere: seen.before.elsewhere });
+});
+
 test("released, the titles watch no more, and what was taken off stays off", async ({ page }) => {
   await served(page, "button/");
   await enhance(page, true);
