@@ -466,10 +466,22 @@ function freeOfBar(state, style) {
   // heard, its new width was one an engine says it did not deliver.
   hear(state, kept && scroller !== document.scrollingElement ? scroller : null);
   if (kept || !fewer) return false;
-  const across = Number.parseFloat(getComputedStyle(root_).width);
+  const across = getComputedStyle(root_).width;
   const { scrollTop } = scroller;
-  const grown = laidOutWith(list, columns, () => Number.parseFloat(getComputedStyle(root_).width) - across);
-  if (count(room + grown) >= more) return true;
+  laidOutWith(list, columns, () => getComputedStyle(root_).width);
+  // FREED WHERE THE ENGINE LAYS IT OUT FREED: given back its own style, the
+  // list stands in the columns its room holds as the engine counts them, and
+  // its root at another width. Counted here instead, as the room its root took
+  // back, a list was judged by what it might have been given. In WebKitGTK
+  // 2.52.4 at 168 dots an inch, a room that held two columns to the engine's
+  // own step was, in the few decimals the engine writes a width in, a few
+  // thousandths of a pixel short of them: a list freed into two was heard on
+  // in the delivery it changed size in, and the window said "ResizeObserver
+  // loop completed with undelivered notifications". And a list its page caps
+  // itself, which `reaches` does not read, was told to be freed each time it
+  // was put back, so the next frame read and freed it again, three reads a
+  // frame, and its reader lost their place.
+  if (getComputedStyle(root_).width !== across) return true;
   // Less came back than the scrollbar took: the box had nothing to scroll for
   // that layout, and the reader is put back where they were.
   if (scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;

@@ -3295,6 +3295,14 @@ const LOOSE = [
     centred: true,
   },
   { name: "a fixed box over a page that scrolls", reaches: false, fixed: true, size: "inline-size", bar: -1 / 2 },
+  {
+    name: "a list its page caps short of two columns, in a box that scrolls it",
+    reaches: true,
+    box: "wide",
+    size: "max-inline-size",
+    bar: -1 / 2,
+    list: true,
+  },
 ];
 
 test("in columns a list the room a scrollbar gives back does not reach stays where its reader scrolled to, and is read as 0.4.3 read it", async ({
@@ -3315,7 +3323,10 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
   // and left it. So such a list is read once at a change, as 0.4.3 read it,
   // and kept where its reader scrolled to; one the room reaches short of a
   // column is laid out in more and put back, the reader where they were, and
-  // read no more once it stands. With the scrollbars Chromium draws, at a
+  // read no more once it stands. And so is a list its page caps itself, which
+  // the room its root takes back does not reach: counted as its root's room,
+  // it was told to be freed each time it was put back, so the next frame read
+  // and freed it again, three reads a frame. With the scrollbars Chromium draws, at a
   // scale of 1 and 1.75, and beside the bar a page asks to be drawn, each
   // against 0.4.3's band and script. The runner hides every scrollbar, so
   // this browser draws them.
@@ -3363,7 +3374,7 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
                 await frames(6);
                 const tall = box.getBoundingClientRect().height;
                 wrap.style.inlineSize = "";
-                wrap.style.setProperty(loose.size, `${two + loose.bar * bar}px`);
+                (loose.list ? items : wrap).style.setProperty(loose.size, `${two + loose.bar * bar}px`);
                 if (loose.centred) wrap.style.marginInline = "auto";
                 if (loose.fixed) wrap.style.cssText += "position: fixed; inset-block-start: 0; inset-inline-start: 0";
                 let scroller = document.scrollingElement;
