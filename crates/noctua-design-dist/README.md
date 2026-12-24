@@ -158,7 +158,7 @@ time: no page-wide ask finds every scroller cheaply.
 `noctua-design-fonts` is those files with their licences:
 `noctua_design_fonts::write_to("static/assets/fonts")`. The three CJK families
 are `noctua-design-fonts-jp`, `-kr` and `-sc`, because a registry refuses a crate
-over 10 MB and the faces together are 17 MB. Without them the page uses the
+over 10 MB and the faces together are 19 MB. Without them the page uses the
 system font and nothing breaks.
 
 Each behaviour module is an ES module a page imports directly, exporting
