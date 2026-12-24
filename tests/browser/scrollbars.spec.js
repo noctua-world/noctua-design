@@ -770,6 +770,131 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
   });
 });
 
+test("an overlay bar's thumb follows what its box holds as it grows, a child it had and one put in later", async ({ playwright, browserName, launchOptions }) => {
+  // WHAT THE BOX HOLDS IS HEARD. A footer's line or a drawer's list changes
+  // what it holds while its bar shows: the thumb is as long as the share of
+  // the box it shows, the frame after the box holds four times as much, with
+  // no scroll between, whether what grew was there when the bars were given
+  // or was put in the box after.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const grows = (later) =>
+      page.evaluate(async (later) => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+            next(count);
+          });
+        const box = document.querySelector("#sb-overlay");
+        let inside = box.querySelector("p");
+        if (later) {
+          // The box's own child holds nothing, and the one put in holds a
+          // third more than the box shows.
+          inside.style.blockSize = "0";
+          inside = document.createElement("div");
+          inside.style.blockSize = "var(--noctua-space-64)";
+          box.append(inside);
+          await frames(3);
+        }
+        const from = inside.getBoundingClientRect().height;
+        box.scrollTop = 10;
+        await frames(3);
+        const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+        const thumb = track.firstElementChild;
+        const before = thumb.getBoundingClientRect().height;
+        inside.style.blockSize = `${from * 4}px`;
+        await frames(3);
+        const least = Number.parseFloat(getComputedStyle(thumb).minHeight) || 0;
+        return {
+          shown: track.hasAttribute("data-nd-shown"),
+          before,
+          after: thumb.getBoundingClientRect().height,
+          expected: Math.min(box.clientHeight, Math.max(least, (box.clientHeight * box.clientHeight) / box.scrollHeight)),
+        };
+      }, later);
+    for (const [what, later] of [
+      ["a child it had", false],
+      ["a child put in later", true],
+    ]) {
+      await overlay(page);
+      const read = await grows(later);
+      expect(read.shown, `${what}: the bar still shows`).toBe(true);
+      expect(read.after, `${what}: the thumb is shorter for what the box holds now`).toBeLessThan(read.before - 1);
+      expect(Math.abs(read.after - read.expected), `${what}: the thumb is ${read.after}, the share the box shows is ${read.expected}`).toBeLessThan(0.5);
+    }
+    await context.close();
+  });
+});
+
+test("an overlay bar on a box drawn under a transform is shown at its drawn edge, stands there, and its thumb drags as far as it is drawn", async ({ playwright, browserName, launchOptions }) => {
+  // A RECTANGLE IS WHERE A BOX IS DRAWN, scaled by the transform around it,
+  // and what the box says of its room is in its own pixels. So the strip of
+  // the edge a pointer shows the bar from, where the bars stand in a padded
+  // and bordered box, and how far a drag scrolls are all read in the box's
+  // own pixels and the scale it is drawn at: under `scale(1.5)` the bar shows
+  // under a pointer at the drawn edge, stands along it, and a thumb dragged
+  // 30 pixels scrolls as far as a thumb drawn that much farther along its
+  // track goes.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page, { padded: true });
+    const drawn = () =>
+      page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        const style = getComputedStyle(box);
+        const outer = box.getBoundingClientRect();
+        const scale = outer.width / box.offsetWidth;
+        const left = outer.left + Number.parseFloat(style.borderLeftWidth) * scale;
+        const top = outer.top + Number.parseFloat(style.borderTopWidth) * scale;
+        const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+        const rect = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
+        return {
+          scale,
+          inner: { left, top, right: left + box.clientWidth * scale, bottom: top + box.clientHeight * scale },
+          scroll: box.scrollTop,
+          range: box.scrollHeight - box.clientHeight,
+          shown: track.hasAttribute("data-nd-shown"),
+          track: rect(track.getBoundingClientRect()),
+          thumb: rect(track.firstElementChild.getBoundingClientRect()),
+        };
+      });
+    await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      box.style.border = "var(--noctua-space-1) solid";
+      box.style.transformOrigin = "0 0";
+      box.style.transform = "scale(1.5)";
+    });
+    await frames(page, 3);
+    const sizes = await thickness(page);
+    const rest = await drawn();
+    expect(rest.scale, "drawn half as large again").toBeCloseTo(1.5, 3);
+    expect(rest.shown, "at rest, no bar").toBe(false);
+    // A pointer in the drawn edge's strip, past where the box's own pixels
+    // would end it.
+    const edge = { x: rest.inner.right - (sizes.bar * rest.scale) / 2, y: rest.inner.top + (rest.inner.bottom - rest.inner.top) / 2 };
+    await page.mouse.move(rest.inner.left + 4, edge.y);
+    await page.mouse.move(edge.x, edge.y, { steps: 2 });
+    await frames(page);
+    let facts = await drawn();
+    expect(facts.shown, "a pointer at the drawn edge shows the bar").toBe(true);
+    expect(Math.abs(facts.track.right - facts.inner.right), `the bar stands along the drawn edge: ${facts.track.right} and ${facts.inner.right}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(facts.track.top - facts.inner.top), `and from the drawn top: ${facts.track.top} and ${facts.inner.top}`).toBeLessThanOrEqual(1);
+
+    const thumb = { x: facts.thumb.left + facts.thumb.width / 2, y: facts.thumb.top + facts.thumb.height / 2 };
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    await frames(page);
+    const by = 30;
+    await page.mouse.move(thumb.x, thumb.y + by, { steps: 3 });
+    await frames(page);
+    facts = await drawn();
+    const travel = facts.track.height - facts.thumb.height;
+    expect(Math.abs(facts.scroll - (by * facts.range) / travel), `the box scrolled as far as the drawn thumb went: ${facts.scroll}`).toBeLessThanOrEqual(1);
+    await page.mouse.up();
+    await context.close();
+  });
+});
+
 test("a second seat's hover and drag on an overlay bar are drawn as the pointer's", async ({ playwright, browserName, launchOptions }) => {
   // `NOCTUA.md §9.7`: a state another seat brings arrives as an attribute and
   // is drawn exactly like the pointer's. `seats.spec.js` finds no bar shown,
