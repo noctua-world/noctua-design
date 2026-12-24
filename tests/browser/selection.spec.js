@@ -997,7 +997,7 @@ test("a page's own selection on a box reaches everything the box holds, as in 0.
     mark.style.setProperty("background-color", "var(--nc-color-danger)");
     const box = document.createElement("div");
     box.className = "nd-probe-own";
-    box.style.setProperty("font-size", "var(--noctua-size-title)");
+    box.style.setProperty("font-size", "var(--noctua-size-h3)");
     box.append("Words the box holds itself, written straight in it.");
     const paragraph = document.createElement("p");
     paragraph.className = "nd-paragraph";

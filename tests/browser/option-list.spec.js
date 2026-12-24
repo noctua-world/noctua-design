@@ -3329,7 +3329,7 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
                 let scroller = document.scrollingElement;
                 if (loose.box) {
                   box.style.overflowY = "auto";
-                  box.style.inlineSize = loose.box === "band" ? `${two + bar / 2}px` : "900px";
+                  box.style.inlineSize = loose.box === "band" ? `${two + bar / 2}px` : "calc(3.5 * var(--noctua-space-64))";
                   box.style.blockSize = `${Math.ceil(tall) + 4}px`;
                   scroller = box;
                 } else if (loose.fixed) {
