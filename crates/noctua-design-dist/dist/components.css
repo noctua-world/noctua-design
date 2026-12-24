@@ -3722,7 +3722,9 @@ span.nd-search-input {
    the neutral tone's, which is the page's ink, with the surface at half the
    share. The AI mark a tag holds gives up its box and draws in the tag's
    ink, so it is selected as the tag is; the note it opens is a box of the
-   page's, so it is not. */
+   page's, so it is not. The pressed rule weighs what the solid tone's does
+   and comes after it, so it draws a pressed tag of any tone; the neutral
+   tone's weighs more, and its ground wins over both. */
 @layer noctua-defaults {
   .nd-tag[data-nd-variant="solid"]:not(.nd-note, .nd-note *)::selection,
   .nd-tag[data-nd-variant="solid"] *:not(.nd-note, .nd-note *)::selection {
@@ -3736,9 +3738,7 @@ span.nd-search-input {
   }
 
   .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]):not(.nd-note, .nd-note *)::selection,
-  .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) *:not(.nd-note, .nd-note *)::selection,
-  .nd-tag[data-nd-variant][data-nd-tone]:has(> [aria-pressed="true"]):not(.nd-note, .nd-note *)::selection,
-  .nd-tag[data-nd-variant][data-nd-tone]:has(> [aria-pressed="true"]) *:not(.nd-note, .nd-note *)::selection {
+  .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) *:not(.nd-note, .nd-note *)::selection {
     background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
     color: var(--nd-tone-on, var(--nc-color-on-accent));
   }
