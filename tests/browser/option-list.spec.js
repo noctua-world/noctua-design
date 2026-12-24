@@ -3125,3 +3125,98 @@ test("in columns a list in a box drawn under a zoom or a transform is drawn in t
     await browser.close();
   }
 });
+
+test("in columns a box heard beside a list in fewer columns than its room holds is let go before the list is laid out in more", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE BOX LET GO BEFORE THE FREE. A box that scrolls a list beside its
+  // scrollbar in fewer columns than its room holds without it is heard, so a
+  // box made taller, which changes no size of the list's, frees the list. And
+  // let go before the list is laid out in more columns, which take the
+  // scrollbar from it: still heard, its new width was one WebKitGTK 2.52.4
+  // said it did not deliver, "ResizeObserver loop completed with undelivered
+  // notifications", as a drawer was given its share again and as it slid. So
+  // the box is heard no more, then the list is laid out in more columns, held
+  // at no size, which is the free and not a read. The runner hides every
+  // scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const scale of [1, 1.75]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, UNDER(""));
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const items = box.querySelector(".nd-option-list-items");
+          const probe = document.createElement("div");
+          probe.style.overflowY = "scroll";
+          box.before(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          await frames(4);
+          const style = getComputedStyle(items);
+          const column = Number.parseFloat(style.columnWidth);
+          const gap = Number.parseFloat(style.columnGap) || 0;
+          // IN THE BAND: two columns with no scrollbar, one beside it.
+          const wide = 2 * column + gap + bar / 2;
+          box.style.inlineSize = `${wide}px`;
+          box.style.blockSize = "auto";
+          await frames(6);
+          const two = box.clientHeight;
+          // Shorter than two columns: the list stands beside the scrollbar in
+          // one, heard, since two would scroll too.
+          box.style.blockSize = `${two - 20}px`;
+          box.style.inlineSize = `${column + gap}px`;
+          await frames(6);
+          box.style.inlineSize = `${wide}px`;
+          await frames(6);
+          const columns = () => new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size;
+          const beside = { columns: columns(), bar: box.offsetWidth - box.clientWidth };
+          const order = [];
+          const { unobserve } = ResizeObserver.prototype;
+          ResizeObserver.prototype.unobserve = function (target) {
+            if (target === box) order.push("let go");
+            return unobserve.call(this, target);
+          };
+          const { setProperty } = CSSStyleDeclaration.prototype;
+          CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+            if (this === items.style && name === "column-count" && value && !this.getPropertyValue("min-block-size")) {
+              order.push("laid out in more");
+            }
+            return setProperty.call(this, name, value, priority);
+          };
+          // Taller than two columns, and shorter than one.
+          box.style.blockSize = `${two + 10}px`;
+          await frames(6);
+          ResizeObserver.prototype.unobserve = unobserve;
+          CSSStyleDeclaration.prototype.setProperty = setProperty;
+          return {
+            drawn: bar,
+            beside,
+            freed: { columns: columns(), bar: box.offsetWidth - box.clientWidth, scrolls: box.scrollHeight > box.clientHeight },
+            order,
+            errors: window.ndErrors,
+          };
+        });
+        const what = `at ${scale}`;
+        expect(read.drawn, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect(read.beside, `${what}: shorter than two columns, one beside the scrollbar`).toEqual({ columns: 1, bar: read.drawn });
+        expect(read.order, `${what}: the box let go, then the list laid out in more columns`).toEqual(["let go", "laid out in more"]);
+        expect(read.freed, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual({ columns: 2, bar: 0, scrolls: false });
+        expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
