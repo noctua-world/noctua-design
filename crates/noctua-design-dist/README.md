@@ -64,7 +64,12 @@ names both and the cascade takes each on its own. One written on a box reaches
 everything the box holds in Chromium, which carries a selection down, as it did
 in 0.4.3, but for a scope inside it (`data-palette`, `data-theme`), which draws
 its own; WebKit draws it on the box's own words alone, as it always has, so name
-`.x ::selection` there as well as `.x::selection`.
+`.x ::selection` there as well as `.x::selection`. **This is the one edit 0.4.4
+may ask of a page written for 0.4.3:** a selection it draws in a cascade layer
+named before these links, as Tailwind's `selection:` utilities are where the
+entry stylesheet is linked first, which 0.4.3 allowed a page that loads no
+`footer-line.js`, is drawn as the system's until that stylesheet is linked
+after them.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in
@@ -222,12 +227,14 @@ across the part of yours that gives way beats an overflow utility on that part,
 and the least rows the system gives a footer line with an expanded notice, new
 in 0.4.3, beat an `auto-rows-*` utility on that line. Both reach only a line the
 script has enhanced. The selection the system draws, new in 0.4.4, beats a
-`selection:` utility anywhere. A bundler that injects the entry stylesheet
-decides where it lands. Nothing else of the system's is in a layer, so a page
-that does not load that script and draws no selection of its own may link its
-sheets in either order, as with 0.4.0, and Tailwind's preflight, in its `base`
-layer, takes the browser's margins off a component's paragraph, heading and list
-as it did.
+`selection:` utility anywhere, so a page of 0.4.3's that linked the entry
+stylesheet first and draws its selection with one moves that link after the
+system's sheets: the one edit 0.4.4 may ask of it. A bundler that injects the
+entry stylesheet decides where it lands. Nothing else of the system's is in a
+layer, so a page that does not load that script and draws no selection of its
+own may link its sheets in either order, as with 0.4.0, and Tailwind's
+preflight, in its `base` layer, takes the browser's margins off a component's
+paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
