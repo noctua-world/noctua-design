@@ -3803,6 +3803,50 @@ mod tests {
         }
     }
 
+    /// The three READMEs a consumer reads say the same of a selection, word for
+    /// word once their lines are joined: which engines carry a page's
+    /// selection on a box down to what the box holds, and what a page written
+    /// for 0.4.3 may see change. The npm package's and the crate's said
+    /// Chromium carries it down, where only Chromium 135 and later do, and
+    /// told no page that a selection naming its background alone has its
+    /// links drawn in the page's ink.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
+        const OPENS: &str = "**A selection is drawn in the palette**";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // From the passage's opening words to the blank line that ends it.
+        let passage = |readme: &str| -> String {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a selection"));
+            let rest = &text[start..];
+            collapse(&rest[..rest.find("\n\n").unwrap_or(rest.len())])
+        };
+        let told = passage("README.md");
+        for said in [
+            "Chromium 135 and later",
+            "Chromium before 135",
+            "names its background alone",
+            "in the page's ink",
+        ] {
+            assert!(
+                told.contains(said),
+                "README.md does not say `{said}` of a selection:\n{told}"
+            );
+        }
+        for readme in [
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            assert_eq!(
+                passage(readme),
+                told,
+                "{readme} says otherwise of a selection than README.md"
+            );
+        }
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how

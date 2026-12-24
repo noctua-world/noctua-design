@@ -61,15 +61,18 @@ mark, and that is a deliberate trade: the words on it read 8.5:1 or better. A
 `::selection` rule of yours beats it, outside any layer or in one named after
 these links; name its `color` as well as its background, because the system
 names both and the cascade takes each on its own. One written on a box reaches
-everything the box holds in Chromium, which carries a selection down, as it did
-in 0.4.3, but for a scope inside it (`data-palette`, `data-theme`), which draws
-its own; WebKit draws it on the box's own words alone, as it always has, so name
-`.x ::selection` there as well as `.x::selection`. **This is the one edit 0.4.4
-may ask of a page written for 0.4.3:** a selection it draws in a cascade layer
-named before these links, as Tailwind's `selection:` utilities are where the
-entry stylesheet is linked first, which 0.4.3 allowed a page that loads no
-`footer-line.js`, is drawn as the system's until that stylesheet is linked
-after them.
+everything the box holds in Chromium 135 and later, which carry a selection
+down, as they did in 0.4.3, but for a scope inside it (`data-palette`,
+`data-theme`), which draws its own; WebKit draws it on the box's own words
+alone, as it always has, and so does Chromium before 135, as it did before 134,
+so name `.x ::selection` there as well as `.x::selection`. **Two things a page
+written for 0.4.3 may see change:** a `::selection` of its own that names its
+background alone has every word it covers drawn in the page's ink, where 0.4.3
+left a link, and in places a muted word, in its own colour, until it names its
+`color` too; and a selection it draws in a cascade layer named before these
+links, as Tailwind's `selection:` utilities are where the entry stylesheet is
+linked first, which 0.4.3 allowed a page that loads no `footer-line.js`, is
+drawn as the system's until that stylesheet is linked after them.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in
@@ -231,7 +234,8 @@ in 0.4.3, beat an `auto-rows-*` utility on that line. Both reach only a line the
 script has enhanced. The selection the system draws, new in 0.4.4, beats a
 `selection:` utility anywhere, so a page of 0.4.3's that linked the entry
 stylesheet first and draws its selection with one moves that link after the
-system's sheets: the one edit 0.4.4 may ask of it. A bundler that injects the
+system's sheets, an edit 0.4.4 may ask of it, as it may ask a selection that
+names its background alone to name its `color` too. A bundler that injects the
 entry stylesheet decides where it lands. Nothing else of the system's is in a
 layer, so a page that does not load that script and draws no selection of its
 own may link its sheets in either order, as with 0.4.0, and Tailwind's

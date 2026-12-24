@@ -1236,6 +1236,66 @@ test("a page's own selection on a box reaches everything the box holds, as in 0.
   }
 });
 
+test("a page's own selection that names its background alone draws a link and muted words in the page's ink", async ({
+  page,
+}) => {
+  // THE SYSTEM NAMES BOTH, AND THE CASCADE TAKES EACH ON ITS OWN. A page's
+  // rule that names only a background wins the background, and the words
+  // under it take the system's `color`, the page's ink, where 0.4.3, which
+  // named none, left a link and a muted word in their own colours (README.md,
+  // "A selection is drawn in the palette").
+  await page.goto(url(PAGE.button));
+  await showParts(page);
+  const boxes = await page.evaluate(() => {
+    const own = document.createElement("style");
+    own.textContent =
+      ".nd-probe-own::selection, .nd-probe-own *::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); }";
+    document.head.append(own);
+    const board = document.createElement("div");
+    board.className = "nd-probe-board";
+    board.style.setProperty("padding", "var(--noctua-space-8)");
+    const mark = document.createElement("i");
+    mark.style.setProperty("display", "inline-block");
+    mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+    mark.style.setProperty("block-size", "var(--noctua-space-8)");
+    mark.style.setProperty("background-color", "var(--nc-color-fg)");
+    const box = document.createElement("p");
+    box.className = "nd-probe-own";
+    box.style.setProperty("font-size", "var(--noctua-size-h3)");
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = "a link the box holds";
+    const muted = document.createElement("span");
+    muted.style.setProperty("color", "var(--nc-color-fg-muted)");
+    muted.textContent = "muted words in it";
+    box.append(link, " and ", muted);
+    board.append(mark, box);
+    document.body.replaceChildren(board);
+    const run = (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const widest = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
+      return [widest.left + 1, widest.top + 1, widest.right - 1, widest.bottom - 1];
+    };
+    const swatch = mark.getBoundingClientRect();
+    return [run(link), run(muted), [swatch.left + 2, swatch.top + 2, swatch.right - 2, swatch.bottom - 2]];
+  });
+  await page.evaluate(() => document.fonts.ready);
+  const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+  await select(page, page.locator(".nd-probe-own"));
+  const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
+  const ink = rest[2].ground;
+  for (const [at, [name, is]] of [
+    ["the link", "is"],
+    ["the muted words", "are"],
+  ].entries()) {
+    expect(apart(rest[at].ink, ink), `${name} ${is} ${rest[at].ink} at rest, the page's ink ${ink}`).toBeGreaterThan(40);
+    expect(apart(chosen[at].ink, ink), `${name} ${is} selected in ${chosen[at].ink}, not the page's ink ${ink}`).toBeLessThanOrEqual(
+      ROUNDING,
+    );
+  }
+});
+
 // --- 0.4.3, band for band -----------------------------------------------------
 
 /** 0.4.3's bands of the ten sheets that draw a selection now. */
