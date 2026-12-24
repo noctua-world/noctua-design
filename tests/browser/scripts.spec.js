@@ -639,7 +639,7 @@ test("a Latin line with a mark its default face composes into none of its letter
   const now = await drawnAs(browser, null, "served", UNCOMPOSED);
   expect(now.drawn, "the faces each line is drawn in, and its box").toEqual(then.drawn);
   const alphabets = readFileSync(new URL("../../dist/fonts.css", import.meta.url), "utf8").match(
-    /[A-Za-z]+(-[A-Za-z]+)*-(Greek|Cyrillic|LatinExt)\.woff2/g,
+    /[\w-]+-(Greek|Cyrillic|LatinExt)\.woff2/g,
   );
   expect(alphabets.length, "the sheet declares the alphabets of nine default faces").toBe(27);
   expect(
