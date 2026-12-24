@@ -803,6 +803,34 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
     await page.mouse.down({ button: "middle" });
     await page.mouse.up({ button: "middle" });
     expect(await page.evaluate(() => document.activeElement?.id ?? ""), "a middle press took no focus").not.toBe("sb-overlay");
+
+    // WHERE THE BOX READS FROM THE RIGHT the bar down it is drawn along its
+    // left edge, and that is the strip a pointer shows it from, and drags its
+    // thumb from; the right edge shows nothing.
+    for (const [edge, shows] of [
+      ["left", true],
+      ["right", false],
+    ]) {
+      await page.mouse.move(0, 0);
+      await overlay(page, { dir: "rtl" });
+      const box = await overlayFacts(page);
+      const x = edge === "left" ? box.inner.left + 2 : box.inner.right - 2;
+      await page.mouse.move(box.inner.left + box.client[0] / 2, box.inner.top + box.client[1] / 2);
+      await frames(page);
+      expect((await overlayFacts(page)).y.shown, `rtl: a pointer in the middle shows the bar`).toBe(false);
+      await page.mouse.move(x, box.inner.top + box.client[1] / 2, { steps: 2 });
+      await frames(page);
+      facts = await overlayFacts(page);
+      expect(facts.y.shown, `rtl: a pointer at the ${edge} edge ${shows ? "shows no bar" : "shows the bar"}`).toBe(shows);
+      if (!shows) continue;
+      const held = { x: facts.y.thumb.left + facts.y.thumb.width / 2, y: facts.y.thumb.top + facts.y.thumb.height / 2 };
+      await page.mouse.move(held.x, held.y);
+      await page.mouse.down();
+      await page.mouse.move(held.x, held.y + 30, { steps: 3 });
+      await page.mouse.up();
+      await frames(page);
+      expect((await overlayFacts(page)).scroll[1], "rtl: the thumb dragged from the left edge scrolled nothing").toBeGreaterThan(0);
+    }
     await context.close();
   });
 });
@@ -832,6 +860,25 @@ test("an overlay bar is drawn only along an axis its box scrolls, and pressed on
     await frames(page);
     facts = await overlayFacts(page);
     expect(facts.scroll[0], "a drag along its foot scrolled what it hides").toBe(0);
+
+    // And down it: a strip that scrolls across, `overflow-y: hidden`, holds
+    // more than its height and scrolls none of it, so no bar is drawn down its
+    // edge under a pointer there, and a press and a drag there move nothing.
+    await overlay(page, { wide: true, style: { overflowX: "auto", overflowY: "hidden" } });
+    rest = await overlayFacts(page);
+    expect(rest.range[1], "the box holds nothing taller than it, so this asks nothing").toBeGreaterThan(0);
+    const side = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + sizes.bar * 2 };
+    await page.mouse.move(rest.inner.left + rest.client[0] / 2, rest.inner.top + rest.client[1] / 2);
+    await page.mouse.move(side.x, side.y, { steps: 2 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.y.shown, "a bar down a box that does not scroll down").toBe(false);
+    await page.mouse.down();
+    await page.mouse.move(side.x, side.y + rest.client[1] / 2, { steps: 3 });
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.scroll[1], "a press and a drag down its edge scrolled what it hides").toBe(0);
 
     // The track down the box, pressed below its thumb by the other buttons.
     await overlay(page);
@@ -1006,6 +1053,80 @@ test("an overlay bar's thumb follows what its box holds as it grows, a child it 
       expect(read.after, `${what}: the thumb is shorter for what the box holds now`).toBeLessThan(read.before - 1);
       expect(Math.abs(read.after - read.expected), `${what}: the thumb is ${read.after}, the share the box shows is ${read.expected}`).toBeLessThan(0.5);
     }
+
+    // CHILDREN TAKEN OUT, as a list filtered or a notice dismissed: no size the
+    // box or a child that stays has changes, and the thumb is as long as the
+    // share the box shows of what it holds now. What leaves is no longer
+    // watched.
+    await overlay(page);
+    const out = await page.evaluate(async () => {
+      const frames = (count) =>
+        new Promise((done) => {
+          const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+          next(count);
+        });
+      const box = document.querySelector("#sb-overlay");
+      box.querySelector("p").remove();
+      const children = [0, 1, 2, 3].map(() => {
+        const child = document.createElement("div");
+        child.style.blockSize = "var(--noctua-space-48)";
+        box.append(child);
+        return child;
+      });
+      await frames(3);
+      box.scrollTop = 10;
+      await frames(3);
+      const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+      const thumb = track.firstElementChild;
+      const before = thumb.getBoundingClientRect().height;
+      const unwatched = [];
+      const unobserve = ResizeObserver.prototype.unobserve;
+      ResizeObserver.prototype.unobserve = function (target) {
+        unwatched.push(target);
+        return unobserve.call(this, target);
+      };
+      try {
+        children[2].remove();
+        children[3].remove();
+        await frames(3);
+      } finally {
+        ResizeObserver.prototype.unobserve = unobserve;
+      }
+      const least = Number.parseFloat(getComputedStyle(thumb).minHeight) || 0;
+      return {
+        shown: track.hasAttribute("data-nd-shown"),
+        before,
+        after: thumb.getBoundingClientRect().height,
+        expected: Math.min(box.clientHeight, Math.max(least, (box.clientHeight * box.clientHeight) / box.scrollHeight)),
+        unwatched: [children[2], children[3]].map((child) => unwatched.includes(child)),
+      };
+    });
+    expect(out.shown, "children taken out: the bar still shows").toBe(true);
+    expect(out.after, "children taken out: the thumb is longer for what the box holds now").toBeGreaterThan(out.before + 1);
+    expect(Math.abs(out.after - out.expected), `children taken out: the thumb is ${out.after}, the share the box shows is ${out.expected}`).toBeLessThan(0.5);
+    expect(out.unwatched, "children taken out are still watched").toEqual([true, true]);
+
+    // SHRUNK BELOW ITS HEIGHT WHILE ITS BAR SHOWS, a box that no longer scrolls
+    // shows no bar, at once and not a moment after.
+    await overlay(page);
+    const shrunk = await page.evaluate(async () => {
+      const frames = (count) =>
+        new Promise((done) => {
+          const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+          next(count);
+        });
+      const box = document.querySelector("#sb-overlay");
+      const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+      box.scrollTop = 20;
+      await frames(3);
+      const before = track.hasAttribute("data-nd-shown");
+      box.querySelector("p").style.blockSize = "0";
+      await frames(3);
+      return { before, after: track.hasAttribute("data-nd-shown"), scrolls: box.scrollHeight - box.clientHeight };
+    });
+    expect(shrunk.before, "scrolled, the bar shows, so this asks nothing").toBe(true);
+    expect(shrunk.scrolls, "the box still scrolls, so this asks nothing").toBeLessThan(1);
+    expect(shrunk.after, "shrunk below its height, the box still shows its bar").toBe(false);
     await context.close();
   });
 });
