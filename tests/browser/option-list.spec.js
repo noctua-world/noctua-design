@@ -3041,6 +3041,89 @@ test("in columns a list with an option filtered out, its box scrolled above the 
   }
 });
 
+test("in columns a list the page scrolls, kept beside its scrollbar where more columns would scroll too, is not read again as the page grows", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE PAGE IS NOT HEARD. A list kept beside its box's scrollbar, in fewer
+  // columns than its room holds without it because more would scroll too,
+  // hears that box, whose height a drawer's share changes and the list's size
+  // does not. The page's is the root, which every line a log writes and every
+  // message a page shows makes taller: heard, the list was read in two
+  // layouts more each time the page grew, beside a scrollbar the page never
+  // gives back.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, PAGE_SCROLLED);
+      const { column, gap, bar } = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector(".nd-option-list-items"));
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        document.body.append(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        // Above the menu, twice the window: the page scrolls in any columns.
+        document.getElementById("nd-probe-above").style.blockSize = "1200px";
+        return { column: Number.parseFloat(style.columnWidth), gap: Number.parseFloat(style.columnGap) || 0, bar };
+      });
+      expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      // IN THE BAND: room for two columns with no scrollbar, and for one beside it.
+      await page.setViewportSize({ width: Math.ceil(2 * column + gap + bar / 2), height: 600 });
+      const seen = await page.evaluate(async () => {
+        const frames = (count = 2) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const settle = async () => {
+          await frames();
+          await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+          await frames(4);
+        };
+        const root = document.documentElement;
+        const items = document.querySelector(".nd-option-list-items");
+        await settle();
+        await frames(10);
+        let measured = 0;
+        new MutationObserver((records) => {
+          measured += records.filter((record) => record.oldValue === null).length;
+        }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+        const kept = {
+          columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          bar: innerWidth - root.clientWidth,
+          scrolls: root.scrollHeight > root.clientHeight,
+        };
+        // The page grows under the menu five times, as a log grows.
+        const before = root.scrollHeight;
+        for (let line = 0; line < 5; line += 1) {
+          const grown = document.createElement("div");
+          grown.style.blockSize = "var(--noctua-space-12)";
+          document.body.append(grown);
+          await settle();
+        }
+        return { kept, grown: root.scrollHeight - before, measured, errors: window.ndErrors };
+      });
+      expect(seen.kept.bar, "the page shows no scrollbar, so this asks nothing").toBeGreaterThan(0);
+      expect({ columns: seen.kept.columns, scrolls: seen.kept.scrolls }, "one column beside the page's scrollbar, and it scrolls").toEqual({
+        columns: 1,
+        scrolls: true,
+      });
+      expect(seen.grown, "the page did not grow, so this asks nothing").toBeGreaterThan(0);
+      expect(seen.measured, "the page grew five times, and the list was read").toBe(0);
+      expect([...thrown, ...seen.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a list the page scrolls, on a root with a margin and a border of its own, is drawn in the columns its room holds", async ({
   playwright,
   browserName,
@@ -3081,6 +3164,85 @@ test("in columns a list the page scrolls, on a root with a margin and a border o
         }
       }
       expect([...thrown, ...errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list whose room is under one column, with its box's scrollbar and without it, is read once at a change", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // ONE COLUMN IS THE FEWEST. A list whose room is narrower than its column
+  // is in one column all the same, beside its box's scrollbar or without it.
+  // Counted as none beside the scrollbar and one without, as a room under one
+  // column divides, it was read again in the column it stood in at every
+  // change, and its box was heard, for a column it already had.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, `<div id="nd-probe-box" style="overflow-y: auto; block-size: var(--noctua-space-48)">${LEADER}</div>`);
+      const seen = await page.evaluate(async () => {
+        const frames = (count = 2) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const settle = async () => {
+          await frames();
+          await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+          await frames(4);
+        };
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        const label = items.querySelector(".nd-option-item-label");
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        document.body.append(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        const column = Number.parseFloat(getComputedStyle(items).columnWidth);
+        // What lies between the room inside the box and the list's.
+        const inset = box.clientWidth - Number.parseFloat(getComputedStyle(items).width);
+        // Half a scrollbar short of one column beside the scrollbar, and half
+        // a scrollbar past it without.
+        box.style.inlineSize = `${column + inset + bar / 2}px`;
+        await settle();
+        await frames(10);
+        let measured = 0;
+        new MutationObserver((records) => {
+          measured += records.filter((record) => record.oldValue === null).length;
+        }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+        const style = getComputedStyle(items);
+        const now = {
+          room: Number.parseFloat(style.width),
+          column: Number.parseFloat(style.columnWidth),
+          bar: box.offsetWidth - box.clientWidth,
+          columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          scrolls: box.scrollHeight > box.clientHeight,
+        };
+        // A name written again as it was, as a framework writes it.
+        label.textContent = `${label.textContent}`;
+        await settle();
+        const written = measured;
+        await frames(10);
+        return { now, written, idle: measured - written, errors: window.ndErrors };
+      });
+      const { now } = seen;
+      expect(now.bar, "the box shows no scrollbar, so this asks nothing").toBeGreaterThan(0);
+      expect(now.room, "the list has room for a column beside the scrollbar, so this asks nothing").toBeLessThan(now.column);
+      expect(now.room + now.bar - 0.5, "the list has no room for a column without the scrollbar either, so this asks nothing").toBeGreaterThanOrEqual(now.column);
+      expect({ columns: now.columns, scrolls: now.scrolls }, "one column, and it scrolls").toEqual({ columns: 1, scrolls: true });
+      expect(seen.written, "a name written again was read more than once").toBe(1);
+      expect(seen.idle, "read again and again once nothing changes").toBe(0);
+      expect([...thrown, ...seen.errors], "an observer loop, or a throw").toEqual([]);
     } finally {
       await context.close();
     }
