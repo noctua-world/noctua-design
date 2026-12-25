@@ -2505,6 +2505,17 @@ const WINDOW = `<main id="nd-probe-window" style="display: flex; flex-direction:
 </div>
 </main>`;
 
+/**
+ * `WINDOW` with the menu in a wrapper that clips with `clip`, as a card that
+ * clips its corners does, and as the frame each of the site's examples sits
+ * in does. The box that scrolls the menu is looked for past it, so the menu
+ * is freed beside the drawer's scrollbar as it is with no wrapper.
+ */
+const WINDOW_CLIPPED = WINDOW.replace(
+  `<div id="nd-probe-content">${LEADER}</div>`,
+  `<div id="nd-probe-content"><div style="overflow: clip">${LEADER}</div></div>`,
+);
+
 /** The menu where the page scrolls it, under a box the page keeps above it, in a box its note's margins stay inside. */
 const PAGE_SCROLLED = `<div id="nd-probe-above"></div><div id="nd-probe-page" style="display: flow-root">${LEADER}</div>`;
 
@@ -2875,22 +2886,24 @@ test("where scrollbars take no room, a list in a drawer or the page is drawn and
 });
 
 /**
- * Asks of a walk of `WINDOW` and one of `PAGE_SCROLLED`, in a browser that
- * draws scrollbars that take room, that the menu is in the columns its room
- * holds with no scrollbar wherever they leave nothing to scroll, in one where
- * the room holds one, and where a reader scrolled to wherever two would
- * scroll too; that nothing reads it again and again once it stands; and that
- * no observer loop or throw is told (`thrown`, what opening the pages told).
+ * Asks of a walk of `WINDOW` and one of `PAGE_SCROLLED`, or of `WINDOW`
+ * alone where `inPage` is null, in a browser that draws scrollbars that take
+ * room, that the menu is in the columns its room holds with no scrollbar
+ * wherever they leave nothing to scroll, in one where the room holds one, and
+ * where a reader scrolled to wherever two would scroll too; that nothing
+ * reads it again and again once it stands; and that no observer loop or throw
+ * is told (`thrown`, what opening the pages told).
  */
 function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
-  expect([inWindow.bar, inPage.bar], `${where}: this browser draws scrollbars that take room`).toEqual([
-    expect.any(Number),
-    expect.any(Number),
-  ]);
-  expect(Math.min(inWindow.bar, inPage.bar), `${where}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+  const walks = inPage ? [inWindow, inPage] : [inWindow];
+  expect(
+    walks.map((walk) => walk.bar),
+    `${where}: this browser draws scrollbars that take room`,
+  ).toEqual(walks.map(() => expect.any(Number)));
+  expect(Math.min(...walks.map((walk) => walk.bar)), `${where}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
   expect(inWindow.fraction, `${where}: two columns end a fraction past a pixel, so the box a fraction narrower asks something`).toBeGreaterThan(1 / 16);
   const fits = { columns: 2, bar: 0, scrolls: false };
-  for (const one of [...inWindow.out, ...inPage.out]) {
+  for (const one of walks.flatMap((walk) => walk.out)) {
     const what = `${where}, ${one.name}`;
     const seen = { columns: one.columns, bar: one.bar, scrolls: one.scrolls };
     expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
@@ -2933,7 +2946,7 @@ function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
       expect(seen, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual(fits);
     }
   }
-  expect([...thrown, ...inWindow.errors, ...inPage.errors], `${where}: an observer loop, or a throw`).toEqual([]);
+  expect([...thrown, ...walks.flatMap((walk) => walk.errors)], `${where}: an observer loop, or a throw`).toEqual([]);
 }
 
 test("in columns a list is drawn in the columns its room holds, and not kept in fewer by a scrollbar they bring", async ({
@@ -2968,6 +2981,41 @@ test("in columns a list is drawn in the columns its room holds, and not kept in 
         const thrownToo = await openBare(other, PAGE_SCROLLED);
         const inPage = await walkPage(other, "facts");
         holdsTheColumnsItsRoomHolds(`at ${scale}`, inWindow, inPage, [...thrown, ...thrownToo]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list in a wrapper that clips with clip is drawn in the columns its room holds, as with no wrapper", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A WRAPPER THAT CLIPS WITH `clip` SCROLLS NOTHING, so the box that scrolls
+  // the list is looked for past it, as `spec/components/option_list.toml`
+  // says: a card that clips its corners in a drawer, as each of the site's
+  // examples is clipped by the frame it sits in. Taken for that box, the
+  // wrapper read a scrollbar of less than none, nothing was freed, and a
+  // drawer given its share again, or shut and opened, left the menu in one
+  // column beside the drawer's scrollbar where two fitted with none.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const scale of [1, 1.75]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, WINDOW_CLIPPED);
+        expect(
+          await page.evaluate(() => getComputedStyle(document.querySelector("#nd-probe-content > div")).overflowY),
+          `at ${scale}: the wrapper clips with clip, so this asks nothing`,
+        ).toBe("clip");
+        const inWindow = await walkWindow(page, "facts");
+        holdsTheColumnsItsRoomHolds(`at ${scale}, in a wrapper that clips with clip`, inWindow, null, thrown);
       } finally {
         await context.close();
       }
