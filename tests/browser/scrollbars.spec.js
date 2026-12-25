@@ -688,14 +688,14 @@ for (const scale of [1, 1.75]) {
 
 /**
  * Puts one box that asks for overlay bars over the page, and gives it its
- * bars. Its first child is a paragraph with margins, four times as tall as
- * the box and, where `wide`, four times as wide. `window.__sbGiven` counts
- * the times an element of bars is put in it, so a box that is refused is seen
- * to be given none even for a frame.
+ * bars, unless `given` is false. Its first child is a paragraph with margins,
+ * four times as tall as the box and, where `wide`, four times as wide.
+ * `window.__sbGiven` counts the times an element of bars is put in it, so a
+ * box that is refused is seen to be given none even for a frame.
  */
-async function overlay(page, { wide = false, padded = false, dir = "", layout = "", style = {} } = {}) {
+async function overlay(page, { wide = false, padded = false, dir = "", layout = "", style = {}, given = true } = {}) {
   await page.evaluate(
-    async ({ wide, padded, dir, layout, style }) => {
+    async ({ wide, padded, dir, layout, style, given }) => {
       document.querySelector("#sb-overlay")?.remove();
       const box = document.createElement("div");
       box.id = "sb-overlay";
@@ -732,10 +732,11 @@ async function overlay(page, { wide = false, padded = false, dir = "", layout = 
           for (const node of record.addedNodes) if (node.classList?.contains("nd-scrollbars")) window.__sbGiven += 1;
         }
       }).observe(box, { childList: true });
+      if (!given) return;
       const { enhanceScrollbars } = await import("/assets/scrollbars.js");
       enhanceScrollbars(box);
     },
-    { wide, padded, dir, layout, style },
+    { wide, padded, dir, layout, style, given },
   );
   await frames(page);
 }
@@ -1119,6 +1120,144 @@ test("an overlay bar shows for a scroll a page makes in the frame its bars are d
       expect(after, `${way}: the page scrolled the box`).toBeGreaterThan(before);
       expect.soft(seen, `${way}: the bar down the box shows for the scroll`).toBe(true);
     }
+    await context.close();
+  });
+});
+
+/**
+ * What of a box's style no layout decides, and so may be read as the box is
+ * given its bars.
+ */
+const UNLAID = ["display", "position", "direction", "writingMode", "columnCount", "columnWidth", "overflowX", "overflowY"];
+
+test("a box is given its overlay bars with nothing laid out: its style alone is read until their first frame", async ({ playwright, browserName, launchOptions }) => {
+  // A SIZE OR A PLACE READ AS A BOX IS GIVEN ITS BARS IS A LAYOUT. WebKitGTK
+  // 2.52.4 runs a module before the stylesheets in the page's head have
+  // loaded, and a layout then makes every scroller's bar with no
+  // `::-webkit-scrollbar` rule to read: where `enhanceScrollbars()` read
+  // where the box stood as the README's own module called it, under a page
+  // that asked for the drawn bar every scroller kept GTK's own for the life
+  // of the page, the window's too, and the box drew GTK's bar beside its own.
+  // WebKitGTK draws no frame before the sheets have come. Chromium draws a
+  // bar afresh as a sheet comes, so what is held here is what the call reads:
+  // no size and no place of any element, and of a style only what no layout
+  // decides. The box is read in the first frame, and its bars work from then.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page, { wide: true, given: false });
+    const called = await page.evaluate(async (unlaid) => {
+      const box = document.querySelector("#sb-overlay");
+      const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+      const reads = [];
+      const styles = new Set();
+      const undo = [];
+      const spy = (proto, name) => {
+        const own = Object.getOwnPropertyDescriptor(proto, name);
+        if (!own) return;
+        const told = { ...own };
+        if (own.get) {
+          told.get = function () {
+            reads.push(name);
+            return own.get.call(this);
+          };
+        } else if (typeof own.value === "function") {
+          told.value = function (...args) {
+            reads.push(name);
+            return own.value.apply(this, args);
+          };
+        }
+        Object.defineProperty(proto, name, told);
+        undo.push(() => Object.defineProperty(proto, name, own));
+      };
+      // Every read and call of an element that lays the page out.
+      for (const name of [
+        "scrollTop",
+        "scrollLeft",
+        "scrollWidth",
+        "scrollHeight",
+        "clientTop",
+        "clientLeft",
+        "clientWidth",
+        "clientHeight",
+        "getBoundingClientRect",
+        "getClientRects",
+        "checkVisibility",
+        "scroll",
+        "scrollTo",
+        "scrollBy",
+        "scrollIntoView",
+      ]) {
+        spy(Element.prototype, name);
+      }
+      for (const name of ["offsetTop", "offsetLeft", "offsetWidth", "offsetHeight", "offsetParent", "innerText", "outerText", "focus"]) {
+        spy(HTMLElement.prototype, name);
+      }
+      const computed = window.getComputedStyle;
+      window.getComputedStyle = (element, pseudo) =>
+        new Proxy(computed.call(window, element, pseudo), {
+          get(style, key) {
+            if (typeof key === "string") styles.add(key);
+            const value = style[key];
+            return typeof value === "function" ? value.bind(style) : value;
+          },
+        });
+      try {
+        enhanceScrollbars(box);
+      } finally {
+        window.getComputedStyle = computed;
+        for (const one of undo) one();
+      }
+      return {
+        reads,
+        laid: [...styles].filter((name) => !unlaid.includes(name)),
+        styles: [...styles],
+        first: box.firstElementChild?.className ?? "",
+      };
+    }, UNLAID);
+    expect(called.first, "the bars are put in the box as it is given them").toBe("nd-scrollbars");
+    expect(called.styles, "the box's style is read as it is given its bars, so this asks nothing").toContain("display");
+    expect(called.reads, "a size or a place read as the box is given its bars").toEqual([]);
+    expect(called.laid, "a style a layout decides read as the box is given its bars").toEqual([]);
+    await frames(page);
+    await page.evaluate(() => {
+      document.querySelector("#sb-overlay").scrollTop = 40;
+    });
+    await frames(page);
+    const facts = await overlayFacts(page);
+    expect({ y: facts.y.shown, x: facts.x.shown }, "scrolled down once its bars are drawn: the bars shown").toEqual({ y: true, x: false });
+    await context.close();
+  });
+});
+
+test("an overlay bar is told from where its box stood in the first frame its bars were drawn in", async ({ playwright, browserName, launchOptions }) => {
+  // WHERE IT STOOD WHEN ITS BARS CAME, NOT ITS START. A box a page scrolled
+  // down in a frame before it gave the box its bars, as a framework restores
+  // a reader's place, and then scrolled across alone, moved along its foot
+  // alone: it shows the bar along its foot and not the one down it. Told from
+  // its start, its first scroll showed both.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page, { wide: true, given: false });
+    await page.evaluate(() => {
+      document.querySelector("#sb-overlay").scrollTop = 200;
+    });
+    // Its scroll's event comes, and is gone, before the bars do.
+    await frames(page);
+    await page.evaluate(async () => {
+      const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+      enhanceScrollbars(document.querySelector("#sb-overlay"));
+    });
+    await frames(page);
+    const given = await overlayFacts(page);
+    expect(given.scroll, "the box was not scrolled down alone, so this asks nothing").toEqual([0, 200]);
+    expect({ y: given.y.shown, x: given.x.shown }, "given its bars, nothing moved: the bars shown").toEqual({ y: false, x: false });
+    await page.evaluate(() => {
+      document.querySelector("#sb-overlay").scrollLeft = 30;
+    });
+    await page.waitForFunction(() => document.querySelector("#sb-overlay").scrollLeft === 30);
+    await frames(page);
+    const across = await overlayFacts(page);
+    expect({ y: across.y.shown, x: across.x.shown }, "scrolled across alone once its bars came: the bars shown").toEqual({ y: false, x: true });
     await context.close();
   });
 });

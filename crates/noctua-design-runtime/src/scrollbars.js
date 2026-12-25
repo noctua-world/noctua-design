@@ -77,6 +77,12 @@
 // that takes the element away gives the box its own bar back until the observer
 // below puts it first again.
 //
+// NOTHING IS LAID OUT AS A BOX IS GIVEN ITS BARS: its style alone is read
+// then, and where it stands only in the first frame they are drawn in (`draw`).
+// WebKitGTK runs a module before the stylesheets in the page's head have
+// loaded, and a size or a place read then gave every scroller the engine's
+// bar for the life of the page.
+//
 // NO WORK ON A FRAME WHERE NOTHING MOVED. A scroll, a pointer moving over the
 // box and a change of the box's size or of what it holds each ask for one
 // frame, and that frame reads the box once and writes only what changed. A box
@@ -184,8 +190,12 @@ function enhance(area) {
     press: null,
     /** Which axes moved since the last frame drew. */
     moved: { x: false, y: false },
-    /** Where the box was scrolled to at its last scroll event, or when it was given its bars. */
-    seen: { top: area.scrollTop, left: area.scrollLeft },
+    /**
+     * Where the box was scrolled to at its last scroll event, or in the first
+     * frame its bars are drawn in, and none before either: read as the box is
+     * given its bars, it laid the page out (see `draw`).
+     */
+    seen: null,
     /** How far the element is moved back to where the engine should hold it. */
     shift: { x: 0, y: 0 },
   };
@@ -254,6 +264,16 @@ function enhance(area) {
     const read = measure();
     // A box that stopped being a block across (see the header).
     if (read.stops) return letGo();
+    // WHERE THE BOX STANDS IN THE FIRST FRAME is where a scroll is told from,
+    // not where it stood as it was given its bars: nothing is read of a size
+    // or a place before this frame, because that read is a layout. WebKitGTK
+    // 2.52.4 runs a module before the stylesheets in the page's head have
+    // loaded, and a layout then made every scroller's bar with no
+    // `::-webkit-scrollbar` rule to read: each kept GTK's own for the life of
+    // the page, the window's too, under a page that asked for the drawn one,
+    // and a box that asked for these drew GTK's bar beside them. It draws its
+    // first frame only once the sheets have come.
+    state.seen ??= { top: read.top, left: read.left };
     const was = state.read;
     state.read = read;
 
@@ -346,9 +366,11 @@ function enhance(area) {
   // AN AXIS MOVED IF THE BOX STANDS ELSEWHERE ALONG IT THAN AT ITS LAST SCROLL
   // EVENT, not than where a frame last read it: a page that scrolls the box in
   // a frame of its own, asked for before one of the bars' in it, is drawn
-  // before its scroll's event comes, and that frame read where it went.
+  // before its scroll's event comes, and that frame read where it went. A
+  // scroll told before the bars' first frame is told from the box's start,
+  // where a box a page has just drawn stands.
   area.addEventListener("scroll", () => {
-    const { seen } = state;
+    const seen = state.seen ?? { top: 0, left: 0 };
     if (area.scrollTop !== seen.top) state.moved.y = true;
     if (area.scrollLeft !== seen.left) state.moved.x = true;
     state.seen = { top: area.scrollTop, left: area.scrollLeft };
