@@ -1354,9 +1354,12 @@ writing the text an option holds and which a list heard only for its children ne
 is heard as it starts loading** (`loading`) and measured once the page's faces are `ready`, as a
 `fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
 column it measured in the face before, and a list enhanced while a face loads, which heard none of
-its `loading`, waits for the set too; `option-list.spec.js` tells a page of a face as each engine
-tells it (`tests/browser/faces.js`), and holds a list with no face arriving late to 0.4.2's script
-(`tests/browser/option-list-0.4.2.js`). Words an
+its `loading`, waits for the set too. One listener hears them for every list that fits, and a list
+is measured again only where the faces loaded are not those it was measured in, since WebKitGTK
+tells `loading` for each face a page draws at every change of its resolution, with none that came;
+`option-list.spec.js` tells a page of a face as each engine tells it (`tests/browser/faces.js`), and
+holds a list with no face arriving late to 0.4.2's script (`tests/browser/option-list-0.4.2.js`).
+Words an
 option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
 shadow root is heard only where it changes the list's size, since no observer hears into one.
 **Each measure lays the whole list out twice more**, as one column for the read and back as it was,

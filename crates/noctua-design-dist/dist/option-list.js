@@ -166,6 +166,9 @@
 /** Every enhanced list, by its root. */
 const lists = new Map();
 
+/** Those of them that fit their columns, for the one listener a face tells. */
+const fitting = new Set();
+
 /** The root every list hangs from. */
 const LIST = "[data-nd-option-list]";
 
@@ -203,6 +206,8 @@ export function releaseOptionLists(root = document) {
     state.binding.abort();
     state.observer.disconnect();
     if (state.fits) {
+      fitting.delete(state);
+      if (fitting.size === 0) document.fonts?.removeEventListener("loading", settle);
       state.resized.disconnect();
       state.watched.disconnect();
       element.style.removeProperty(COLUMN);
@@ -232,6 +237,8 @@ function buildList(root_) {
     fits: root_.dataset.ndFit === "true",
     resized: null,
     watched: null,
+    // The faces its column was last measured in.
+    faces: null,
     // The box that scrolls a list that fits, heard while the list stands
     // beside its scrollbar in fewer columns than its room holds without it.
     scroller: null,
@@ -300,11 +307,12 @@ function buildList(root_) {
  * taken off.
  *
  * A FACE THAT ARRIVES LATE draws every name at another width, and no box
- * changes size for it: a list is as wide as what holds it. Heard for each list
- * that fits, and let go with the list (`whenFacesLoad`).
+ * changes size for it: a list is as wide as what holds it. Heard once for
+ * every list that fits, from the first enhanced to the last released
+ * (`settle`).
  */
 function fitColumns(state) {
-  const { root: root_, signal } = state;
+  const { root: root_ } = state;
   state.resized = new ResizeObserver(() => {
     if (!measureColumns(state)) return;
     state.resized.unobserve(root_);
@@ -318,14 +326,21 @@ function fitColumns(state) {
     attributes: true,
     attributeFilter: ["data-nd-layout", "data-nd-size", "data-nd-fit", "class"],
   });
-  whenFacesLoad(() => measureColumns(state), signal);
+  if (fitting.size === 0) {
+    document.fonts?.addEventListener("loading", settle);
+    if (document.fonts?.status === "loading") settle();
+  }
+  fitting.add(state);
   measureColumns(state);
 }
 
+/** Whether the lists wait for the document's faces to be ready. */
+let waiting = false;
+
 /**
- * Calls `then` once the document's faces are ready again, each time a face
- * starts loading, and once they are where one is loading already, until
- * `signal` is aborted.
+ * Measures every list that fits and was last measured in other faces than the
+ * document has, once they are ready again: told as a face starts loading, and
+ * called where one is loading already as the first list is enhanced.
  *
  * AS A FACE STARTS LOADING, NOT AS IT ENDS. Once a face starts loading, the
  * set's `ready` is a promise that waits for it, in Chromium 150 and in
@@ -338,22 +353,36 @@ function fitColumns(state) {
  * 363.88, and drew one column where its names fit in two; one whose names came
  * wider kept 391.41 where they needed 667, and wrapped them. A list enhanced
  * while a face loads heard none of its `loading`, so it waits for the set
- * then too. `table.js` hears faces the same way.
+ * then too: the first asks its `status`, and one enhanced later is measured
+ * with those that heard it.
+ *
+ * AND ONLY IN OTHER FACES (`faces`). WebKitGTK 2.52.4 tells `loading` for each
+ * face a page draws a zoom after each zoom, with `ready` already resolved and
+ * every face the list was measured in still there, and each time every list
+ * was laid out on one line and back. `table.js` hears faces the same way.
  */
-function whenFacesLoad(then, signal) {
-  const fonts = document.fonts;
-  if (!fonts) return;
-  let waiting = false;
-  const settle = () => {
-    if (waiting) return;
-    waiting = true;
-    fonts.ready.then(() => {
-      waiting = false;
-      if (!signal.aborted) then();
-    });
-  };
-  if (fonts.status === "loading") settle();
-  fonts.addEventListener("loading", settle, { signal });
+function settle() {
+  if (waiting) return;
+  waiting = true;
+  document.fonts.ready.then(() => {
+    waiting = false;
+    const loaded = faces();
+    for (const state of fitting) if (state.faces !== loaded) measureColumns(state);
+  });
+}
+
+/** The faces the document had loaded when they were last asked for. */
+let had = new Set();
+
+/**
+ * The faces the document has loaded, which a late face changes: the same set
+ * as was last answered, while they are the same ones. `table.js` keeps the
+ * same and says why the faces and not how many.
+ */
+function faces() {
+  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded"));
+  if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
+  return had;
 }
 
 /**
@@ -400,6 +429,7 @@ function measureColumns(state) {
   // And it keeps the block size it was laid out at through the read.
   const width = laidOutWith(list, held(style), () => laidOut(style));
   if (!width) return false;
+  state.faces = faces();
   const value = `${Math.ceil(width * 64) / 64}px`;
   const wrote = root_.style.getPropertyValue(COLUMN) !== value;
   if (wrote) root_.style.setProperty(COLUMN, value);

@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
-import { TOLD } from "./faces.js";
+import { pageListeners, TOLD, TOLD_ONCE_LOADED } from "./faces.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
 
@@ -704,6 +704,152 @@ for (const [told, engine] of Object.entries(TOLD)) {
   });
 }
 
+test("in columns many lists told of a face that has loaded already are measured once for one that came, and not where none did", async ({
+  page,
+}) => {
+  // AS WEBKITGTK 2.52.4 TELLS A FACE IT TAKES FROM ITS MEMORY (`faces.js`):
+  // one `loading` for each face a page draws, after each change of the
+  // resolution, every one of them there and `ready` resolved. Each list was
+  // laid out on one line and back at each, in the faces it was measured in.
+  // Every list is held at its size, so nothing but a face has it measured.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.exposeFunction("ndArrive", () => arrive());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  const steps = await page.evaluate(async () => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    releaseOptionLists(document);
+    const wrap = document.createElement("div");
+    const source = document.querySelector('[data-nd-option-list="leader"]');
+    for (let at = 0; at < 6; at += 1) {
+      const one = source.cloneNode(true);
+      one.dataset.ndOptionList = `many-${at}`;
+      for (const label of one.querySelectorAll(".nd-option-item-label")) {
+        label.style.setProperty("font-family", '"NdProbeTold", sans-serif'); // allow-literal: a face the test holds back, then the fallback
+      }
+      wrap.append(document.createElement("div"));
+      wrap.lastElementChild.append(one);
+    }
+    document.body.replaceChildren(wrap);
+    const all = [...wrap.children].map((holder) => holder.firstElementChild);
+    const names = all.map((one) => one.dataset.ndOptionList);
+    const columns = () => all.map((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+    enhanceOptionLists(wrap);
+    for (const one of all) {
+      one.style.blockSize = `${one.getBoundingClientRect().height}px`;
+      one.style.overflow = "clip";
+    }
+    await frames();
+    // The lists read through a change, by name, one entry for each read.
+    const read = async (change) => {
+      const out = [];
+      const watcher = new MutationObserver((records) => {
+        for (const { target, oldValue } of records) {
+          if (oldValue === null) out.push(target.closest("[data-nd-option-list]").dataset.ndOptionList);
+        }
+      });
+      watcher.observe(wrap, {
+        subtree: true,
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: ["data-nd-measuring"],
+      });
+      await change();
+      await frames();
+      watcher.disconnect();
+      return { read: out.sort(), columns: columns() };
+    };
+    const load = async (sizeAdjust) => {
+      const face = new FontFace("NdProbeTold", `url("/nd-probe-${sizeAdjust}.woff2")`, { sizeAdjust });
+      document.fonts.add(face);
+      await face.load();
+      await frames();
+      return face;
+    };
+    // Every face the page has now, told of already.
+    await window.ndTell(1);
+    const none = await read(() => window.ndTell(4));
+    // AND ONE DRAWN AGAIN WHILE THE FACE LOADS, beside those told that it
+    // does, is measured with them once it has.
+    const coming = load("160%");
+    await window.ndTell(1);
+    const { status } = document.fonts;
+    releaseOptionLists(wrap.lastElementChild);
+    enhanceOptionLists(wrap.lastElementChild);
+    await frames();
+    let told;
+    const came = await read(async () => {
+      await window.ndArrive();
+      told = await coming;
+    });
+    const more = await read(() => window.ndTell(4));
+    // THE FACES, NOT HOW MANY: one taken off and another loaded under its
+    // name leave as many loaded as before.
+    const loaded = () => [...document.fonts].filter((face) => face.status === "loaded").length;
+    const before = loaded();
+    const swapped = await read(async () => {
+      document.fonts.delete(told);
+      await load("60%");
+      await window.ndTell(4);
+    });
+    const counted = [before, loaded()];
+    // What each is given enhanced in the face that came last.
+    releaseOptionLists(wrap);
+    enhanceOptionLists(wrap);
+    await frames();
+    return { names, none, status, came, more, swapped, counted, fresh: columns() };
+  });
+  const [own] = steps.none.columns;
+  expect(own, "the lists were not measured, so this asks nothing").toBeGreaterThan(0);
+  expect(steps.none.read, "told of faces it was measured in, a list was laid out on one line").toEqual([]);
+  expect(steps.status, "the face loaded before a list was drawn again, so this asks less").toBe("loading");
+  expect(steps.came.read, "a face came: the lists laid out on one line").toEqual(steps.names);
+  expect(steps.more.read, "told again of the face that came, a list was laid out on one line").toEqual([]);
+  expect(Math.min(...steps.came.columns), "a list was not measured in the face that came").toBeGreaterThan(own + 1);
+  expect(steps.counted[1], "another number of faces is loaded, so this asks nothing").toBe(steps.counted[0]);
+  expect(steps.swapped.read, "a face came in place of another: the lists laid out on one line").toEqual(steps.names);
+  expect(steps.swapped.columns, "not the columns a list enhanced in the face that came is given").toEqual(steps.fresh);
+});
+
+test("the page's faces are heard once however many lists fit their columns, and let go with the last", async ({ page }) => {
+  // ONE LEFT BY THE LAST IS LEFT AGAIN AT EVERY DRAW, since a page releases
+  // what it drew and enhances what it draws in its place.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  const drawn = async (count) => {
+    await page.evaluate(async (count) => {
+      const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+      window.ndProbeSource ??= document.querySelector('[data-nd-option-list="leader"]').cloneNode(true);
+      releaseOptionLists(document);
+      document.body.replaceChildren(
+        ...Array.from({ length: count }, (_, at) => {
+          const one = window.ndProbeSource.cloneNode(true);
+          one.removeAttribute("data-nd-enhanced");
+          one.dataset.ndOptionList = `many-${at}`;
+          return one;
+        }),
+      );
+      enhanceOptionLists(document);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, count);
+    return (await pageListeners(page)).loading;
+  };
+  const without = await drawn(0);
+  for (const count of [1, 6, 12]) expect(await drawn(count), `${count} lists`).toBe(without + 1);
+  expect(await drawn(0), "every list released").toBe(without);
+});
+
 /** 0.4.2's `dist/option-list.js`, copied byte for byte from the release. */
 const SCRIPT_042 = readFileSync(new URL("./option-list-0.4.2.js", import.meta.url), "utf8");
 
@@ -1270,6 +1416,8 @@ test("in columns a released list is measured no more as its options, size, class
   // by a listener on the page's set of faces, which outlives the list: one left
   // there measured a released list at every face that loaded.
   await page.setViewportSize({ width: 1000, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  await page.route("**/nd-probe-*.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
   await open(page);
   const root = list(page, "leader");
   await expect(root, "the list does not ask to fit, so this asks nothing").toHaveAttribute("data-nd-fit", "true");
@@ -1323,12 +1471,13 @@ test("in columns a released list is measured no more as its options, size, class
         },
       ],
       [
-        // Told as Chromium tells it, which is WebKitGTK's `loading` and then
-        // the `loadingdone` WebKitGTK never fires.
+        // One the page had not, since a list is measured again in no face it
+        // was measured in already.
         "a face that loads",
-        () => {
-          document.fonts.dispatchEvent(new Event("loading"));
-          document.fonts.dispatchEvent(new Event("loadingdone"));
+        async (when) => {
+          const face = new FontFace("NdProbeReleased", `url("/nd-probe-${when}.woff2")`); // allow-literal: a face the test loads, which no token names
+          document.fonts.add(face);
+          await face.load();
         },
       ],
     ];
@@ -1336,7 +1485,7 @@ test("in columns a released list is measured no more as its options, size, class
       const said = {};
       for (const [what, change] of changes) {
         written.length = 0;
-        change(when);
+        await change(when);
         await frames();
         said[what] = [...written];
       }
