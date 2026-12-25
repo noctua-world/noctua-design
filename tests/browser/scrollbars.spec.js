@@ -1392,6 +1392,79 @@ test("an overlay thumb dragged and let go by a lost capture is let go, and a thu
   });
 });
 
+test("an overlay thumb is let go at its pointer's release or cancel where no lost capture is said, and a primary press on a bar sends the page no mousedown", async ({ playwright, browserName, launchOptions }) => {
+  // A DRAG ENDS AT ITS POINTER'S LAST EVENT. Chromium 150 and WebKitGTK
+  // 2.52.4 say the capture went right after a mouse's release, and that alone
+  // ends a drag; the release and the cancel are heard as well, for an engine
+  // slower to say it or one that does not, where the thumb stayed dragged
+  // after the button came up and followed a pointer nothing pressed. Each is
+  // given here as a page's own event, which lets no capture go, so only the
+  // thumb's hearing of it ends the drag. AND A PRIMARY PRESS ON A SHOWN BAR
+  // IS CANCELLED AS IT STARTS, so the engine sends the page no `mousedown`
+  // for it: a page's own listener for one, as a menu that closes on a press
+  // outside it, hears none, and the press still pages the box.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    const atEdge = async () => {
+      const rest = await overlayFacts(page);
+      const edge = { x: rest.inner.right - sizes.bar / 2, y: rest.inner.top + rest.client[1] / 2 };
+      await page.mouse.move(rest.inner.left + rest.client[0] / 2, edge.y);
+      await page.mouse.move(edge.x, edge.y, { steps: 2 });
+      await frames(page);
+      const facts = await overlayFacts(page);
+      expect(facts.y.shown, "the pointer at the edge shows the bar, so this asks nothing").toBe(true);
+      return { rest, edge, facts };
+    };
+    for (const type of ["pointerup", "pointercancel"]) {
+      await overlay(page);
+      const { facts } = await atEdge();
+      await page.evaluate(() => {
+        document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]').addEventListener(
+          "pointerdown",
+          (event) => {
+            window.__sbPointer = event.pointerId;
+          },
+          { once: true },
+        );
+      });
+      const thumb = { x: facts.y.thumb.left + facts.y.thumb.width / 2, y: facts.y.thumb.top + facts.y.thumb.height / 2 };
+      await page.mouse.move(thumb.x, thumb.y);
+      await page.mouse.down();
+      await frames(page);
+      expect((await overlayFacts(page)).y.dragging, `dragged before its ${type}, so this asks nothing`).toBe(true);
+      await page.evaluate((type) => {
+        document
+          .querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"]')
+          .dispatchEvent(new PointerEvent(type, { pointerId: window.__sbPointer, pointerType: "mouse", isPrimary: true, bubbles: true }));
+      }, type);
+      await page.mouse.move(thumb.x, thumb.y + 30, { steps: 3 });
+      await frames(page);
+      const after = await overlayFacts(page);
+      await page.mouse.up();
+      expect({ dragging: after.y.dragging, scroll: after.scroll }, `after a ${type}, the thumb still dragged`).toEqual({
+        dragging: false,
+        scroll: [0, 0],
+      });
+    }
+
+    await overlay(page);
+    const { rest, edge } = await atEdge();
+    await page.evaluate(() => {
+      window.__sbHeard = [];
+      const box = document.querySelector("#sb-overlay");
+      for (const type of ["pointerdown", "mousedown"]) box.addEventListener(type, () => window.__sbHeard.push(type));
+    });
+    await page.mouse.move(edge.x, rest.inner.bottom - sizes.bar, { steps: 2 });
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    expect(await page.evaluate(() => window.__sbHeard), "what the box heard of a primary press on its bar").toEqual(["pointerdown"]);
+    expect((await overlayFacts(page)).scroll[1], "the primary press did not reach the track").toBeGreaterThan(0);
+    await context.close();
+  });
+});
+
 test("an overlay thumb in a track shorter than its least length stands at the track's start, wherever its box is scrolled", async ({ playwright, browserName, launchOptions }) => {
   // A BOX THAT SHOWS LESS THAN THE THUMB'S LEAST, `--noctua-space-8`. The
   // stylesheet keeps the thumb at its least, so it runs past the track's end,
