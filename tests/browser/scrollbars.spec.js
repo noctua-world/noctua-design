@@ -231,6 +231,38 @@ for (const scheme of ["light", "dark"]) {
   });
 }
 
+for (const scheme of ["light", "dark"]) {
+  test(`where both drawn bars meet, the corner between them is the box's own ground, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
+    // THE CORNER IS THE BOX'S GROUND. A box that scrolls both ways under the
+    // drawn bar has a square where its two bars meet, which Chromium fills
+    // with a white of its own where no rule says what it is: on a dark page,
+    // and on a page made red from the colour system's tokens, a white square
+    // at the box's corner. So under either ask, the page's and the box's
+    // own, the corner shows the box's ground, whatever the page's colours.
+    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+      const { context, page } = await open(browser, { scheme });
+      for (const painted of [false, true]) {
+        if (painted) await paint(page, "danger");
+        for (const asker of ["the box", "the page"]) {
+          const what = `${asker} asks${painted ? ", the page made red" : ""}`;
+          await page.evaluate((onPage) => {
+            if (onPage) document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn");
+            else document.documentElement.removeAttribute("data-nd-page-scrollbars");
+          }, asker === "the page");
+          const { token, facts } = await scrollers(page, [{ id: "both", wide: true, ask: asker === "the box" ? "drawn" : undefined }]);
+          const { rect, across, down } = facts.both;
+          expect([across, down], `${what}: both drawn bars, at the token's width`).toEqual([token, token]);
+          const shot = await still(page);
+          const ground = await pixelAt(page, shot, rect.left + token * 2, rect.top + token * 2);
+          const corner = await pixelAt(page, shot, rect.right - token / 2, rect.bottom - token / 2);
+          expect(contrast(corner, ground), `${what}: the corner ${corner} is the box's ground ${ground}`).toBeLessThan(1.05);
+        }
+      }
+      await context.close();
+    });
+  });
+}
+
 test("the drawn thumb has the contrast a reader asks for, in the muted ink", async ({ playwright, browserName, launchOptions }) => {
   // MORE CONTRAST, WHERE A READER ASKS FOR IT. The drawn thumb is the ink at a
   // quarter, which a reader who asks for more contrast barely sees: under the
