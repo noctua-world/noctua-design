@@ -24,17 +24,23 @@ crates.io, the same files byte for byte. A face that is not served costs nothing
 but itself: the stacks fall back to the system's fonts, and a face is fetched
 only when a page draws a character in its range.
 
-Two things a page written for 0.4.3 may see change. A line with a mark typed
+Three things a page written for 0.4.3 may see change. A line with a mark typed
 after its letter that the default face composes into none of its letters, as
 Vietnamese typed decomposed, the way a Mac writes a file name, or x̃, makes
 Chromium fetch the role's Greek, Cyrillic and extended Latin faces of the
 line's style, 334,304 bytes for Noto Sans, and draw nothing on the line with
 them. With every role and style on a page that is all 27, 2,586,024 bytes,
-which 0.4.3 never asked for. And a line with any letter typed decomposed, as
-Café with its accent typed after the e, makes WebKitGTK fetch the extended
-Latin face of the line's role and style, 193,948 bytes for Noto Sans, and draw
+which 0.4.3 never asked for. A line with any letter typed decomposed, as Café
+with its accent typed after the e, makes WebKitGTK fetch the extended Latin
+face of the line's role and style, 193,948 bytes for Noto Sans, and draw
 nothing with it: with every role and style on a page that is all nine,
-1,451,868 bytes. Either line is drawn as 0.4.3 drew it.
+1,451,868 bytes. And where a default face cannot be used, a preloaded
+`optional` face that missed the first paint or a file answered 404, on a
+machine with no face of that family's name, the same line makes Chromium fetch
+the role's three alphabet faces of its style, 334,304 bytes for Noto Sans, and
+draw nothing with them: with every role and style on a page that is 15 faces,
+1,040,232 bytes, where the five preloaded faces are late, and all 27 where
+every default face is answered 404. Each line is drawn as 0.4.3 drew it.
 
 ## Licence
 
