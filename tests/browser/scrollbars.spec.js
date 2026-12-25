@@ -1231,6 +1231,29 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
       await frames(page);
       expect((await overlayFacts(page)).scroll[1], "rtl: the thumb dragged from the left edge scrolled nothing").toBeGreaterThan(0);
     }
+
+    // LET GO OVER WHAT THE BOX HOLDS, AND NOTHING AFTER. The pointer leaves
+    // no box and moves no more, so the drag's end alone asks for the frame
+    // that starts the bar's wait: the bar goes a moment after, where it stayed
+    // shown until the pointer next moved.
+    await page.mouse.move(0, 0);
+    await overlay(page);
+    const box = await overlayFacts(page);
+    await page.mouse.move(box.inner.left + box.client[0] / 2, box.inner.top + box.client[1] / 2);
+    await page.mouse.move(box.inner.right - sizes.bar / 2, box.inner.top + box.client[1] / 2, { steps: 2 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.y.shown, "the pointer at the edge shows the bar, so this asks nothing").toBe(true);
+    const grip = { x: facts.y.thumb.left + facts.y.thumb.width / 2, y: facts.y.thumb.top + facts.y.thumb.height / 2 };
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(box.inner.left + box.client[0] / 2, grip.y + 30, { steps: 3 });
+    await frames(page);
+    expect((await overlayFacts(page)).y.dragging, "dragged to over what the box holds, so this asks nothing").toBe(true);
+    await page.mouse.up();
+    await frames(page);
+    expect((await overlayFacts(page)).y.dragging, "let go over what the box holds").toBe(false);
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
     await context.close();
   });
 });
