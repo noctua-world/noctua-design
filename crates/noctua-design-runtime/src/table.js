@@ -1688,9 +1688,20 @@ function hearFit(state, box) {
 /** What hears the page around the `fit` tables, while there is one. */
 let around = null;
 
-/** Measures again every `fit` table whose least `moved`, all in one pass (`measureAgain`). */
+/**
+ * Measures again every `fit` table whose least `moved`, all in one pass
+ * (`measureAgain`).
+ *
+ * NOT ONE WITH NO LEAST, which has none to move: a table never drawn, in a
+ * closed fold or a panel no one has opened, or one a change reached while it
+ * was hidden. It is measured where its box is next heard, as it is shown. It
+ * has no face, no font and no zoom of its own yet, so each looked moved: read
+ * at every step of a window dragged by its edge and at every property a page
+ * writes on its root, each table laid out the fold it is in, and 166 of them
+ * held WebKitGTK 2.52.4 for 310 milliseconds at a step.
+ */
 function again(moved) {
-  for (const state of fitted.values()) if (moved(state)) measureAgain(state);
+  for (const state of fitted.values()) if (state.fit.least !== null && moved(state)) measureAgain(state);
 }
 
 /** Measures every table drawn in other faces than its least was measured in, once the page's are ready. */

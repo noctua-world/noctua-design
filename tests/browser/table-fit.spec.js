@@ -2254,6 +2254,98 @@ test("a window made narrower and a page that writes another property on its root
   expect(said.order, "a property of the page's own on its root").toEqual([]);
 });
 
+test("many tables that were never drawn are read by nothing that changes around them, and judged once they are", async ({ page }) => {
+  // A TABLE NEVER DRAWN HAS NO LEAST FOR A CHANGE AROUND IT TO MOVE. A page
+  // keeps its tables in folds, or in a panel no one has opened: the least of
+  // each is measured where its box is first heard, which is once it is drawn.
+  // Asked as the tables with a least are, each was in no face, no font and no
+  // zoom yet, so every step of a window dragged by its edge and every property
+  // a page writes on its root had each of them read, and each read laid out
+  // the fold it is in: 166 tables in closed folds held WebKitGTK 2.52.4 for
+  // 310 milliseconds at a step, where 0.4.3 read none and took 2. So in either
+  // no table is read for a `resize`, a write on the root or a face told, and
+  // each is judged as it is shown.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 6);
+  const seen = await page.evaluate(async () => {
+    const { wrap, frames, draw, tables } = window.ndMany;
+    // Every read of a table's box, of what it scrolls and of its style.
+    const reading = async (change) => {
+      let reads = 0;
+      const inside = (element) => element instanceof Element && wrap.contains(element);
+      const { getComputedStyle: style } = window;
+      const { getClientRects, getBoundingClientRect } = Element.prototype;
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      window.getComputedStyle = function (element, ...rest) {
+        if (inside(element)) reads += 1;
+        return style.call(window, element, ...rest);
+      };
+      Element.prototype.getClientRects = function () {
+        if (inside(this)) reads += 1;
+        return getClientRects.call(this);
+      };
+      Element.prototype.getBoundingClientRect = function () {
+        if (inside(this)) reads += 1;
+        return getBoundingClientRect.call(this);
+      };
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (inside(this)) reads += 1;
+          return wide.get.call(this);
+        },
+      });
+      try {
+        await change();
+        await frames();
+      } finally {
+        window.getComputedStyle = style;
+        Object.assign(Element.prototype, { getClientRects, getBoundingClientRect });
+        Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      }
+      return reads;
+    };
+    const fold = document.createElement("details");
+    fold.append(Object.assign(document.createElement("summary"), { textContent: "Tables" }));
+    const panel = document.createElement("div");
+    document.body.append(fold, panel);
+    const out = {};
+    for (const [where, holder, shut] of [
+      ["in a closed fold", fold, (closed) => (fold.open = !closed)],
+      ["in a hidden panel", panel, (closed) => (panel.hidden = closed)],
+    ]) {
+      shut(true);
+      holder.append(wrap);
+      draw(6);
+      await frames();
+      const resized = await reading(() => {
+        for (let at = 0; at < 3; at += 1) dispatchEvent(new Event("resize"));
+      });
+      const written = await reading(async () => {
+        for (let at = 0; at < 3; at += 1) {
+          document.documentElement.style.setProperty("--nd-probe-own", String(at));
+          await Promise.resolve();
+        }
+      });
+      const told = await reading(() => window.ndTell(2));
+      const shown = await reading(() => shut(false));
+      out[where] = { resized, written, told, shown: shown > 0, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
+    }
+    return out;
+  });
+  for (const [where, at] of Object.entries(seen)) {
+    expect(at.shown, `${where}: no read was counted as they are shown, so this asks nothing`).toBe(true);
+    expect({ resized: at.resized, written: at.written, told: at.told }, `${where}: reads of tables never drawn`).toEqual({
+      resized: 0,
+      written: 0,
+      told: 0,
+    });
+    expect(at.verdicts, `${where}: judged once they are shown`).toEqual(Array(6).fill("table"));
+  }
+});
+
 test("a page of tables drawn again as they were asks for its faces once and works its style out as often, however many it holds", async ({ page }) => {
   // EVERY TABLE IS READ BEFORE ANY IS WRITTEN, as `releaseTables` and
   // `enhanceTables` draw a region again: each table compared with its copy, in

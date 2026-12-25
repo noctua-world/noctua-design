@@ -2442,7 +2442,9 @@ a table under a CSS `zoom` that changes keeps the least it measured until someth
 it changes. **A table that
 is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
 drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
-its box is first heard. Read there, its least is not a number, which fits no box and is never
+its box is first heard, and nothing around it has it read before, a `resize`, a write on the root or
+a face told (`again`): asked, 166 tables in closed folds held WebKitGTK 2.52.4 for 310 milliseconds
+at each step of a window's resize, where 0.4.3 took 2. Read there, its least is not a number, which fits no box and is never
 measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. **And one
 hidden once judged keeps its verdict**: its observer tells a box of none, and judged on it a table a
 pixel or a scrollbar wider than its least was stacked as it was hidden and, shown again in the same
