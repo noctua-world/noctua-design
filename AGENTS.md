@@ -756,12 +756,16 @@ that names its palette or its mode (a bare `data-noctua-scope` resolves its pare
 so it takes its parent's selection, a page's box's as in 0.4.3) and what a fill's rule leaves out,
 and every other element is told `inherit`, a rule of the layer that takes what no rule would, so a
 page's selection in a layer named first still loses. **A page's box still stops at what a rule here
-matches itself**, such a scope, an AI slot, a note and the words of a solid fill: a rule that
-matches an element beats what it would inherit, so a page's `.x::selection` that reached a solid
-`Button`'s and `Tag`'s words under 0.4.3 leaves them in the fill's own selection (measured in
-Chromium 150: the page's red on the box's words, the fill's own on the button, the tag, a badge's
-mark, an AI slot and a note). No rule can give a fill its own ink and yield to a page's box, so the
-READMEs name it as the first of four things a page written for 0.4.3 may see change, with the cure,
+matches itself**, such a scope, what a fill's rule leaves out (an AI slot in a solid button or an
+alert line, a note in a tag) and the words of a solid fill: a rule that matches an element beats
+what it would inherit, so a page's `.x::selection` that reached a solid `Button`'s and `Tag`'s words
+under 0.4.3 leaves them in the fill's own selection (measured in Chromium 150: the page's red on the
+box's words, an `Info`'s note and an `AILabel` outside a fill, the fill's own on the button, the tag
+and a badge's mark). **So what a fill leaves out is named inside that fill alone**: an AI slot or a
+note anywhere else is drawn on the page's ground, and a rule on every one of them took a page's box
+from an `Info`'s note and every `AILabel` a paragraph holds, which 0.4.3 drew in it. No rule can
+give a fill its own ink and yield to a page's box, so the READMEs name it as the first of four
+things a page written for 0.4.3 may see change, with the cure,
 `.x ::selection` beside `.x::selection`, which outside a layer beats every rule here. WebKit carries
 nothing down and draws an element no rule matches in the platform's colours, so there every element
 has the wash. Which engine carries it down is asked of `:host-context()`, which only Chromium has,
@@ -772,9 +776,10 @@ it draws as no selection at all (`base.css` says why, and what Chromium 134 draw
 `::selection` rule of its own. `tests/browser/selection.spec.js` holds the wash, its ink and how far
 it stands in every palette, mode and surface; every fill site in every palette, every tone and the
 neutral tone in every palette, at rest and under `more`; the cascade on either side of the layer; a
-page's rule on a box reaching what it holds but a solid fill and a note, and reaching them too once
-it names what the box holds; forced colours; and 0.4.3's pixels until something is selected. **The
-suite runs Chromium alone, so WebKitGTK is measured by hand**, off the X window, since a WebKit
+page's rule on a box reaching what it holds, an `Info`'s note and an `AILabel` among it, but a solid
+fill, and reaching the fill too once it names what the box holds; forced colours; and 0.4.3's
+pixels until something is selected. **The suite runs Chromium alone, so WebKitGTK is measured by
+hand**, off the X window, since a WebKit
 snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and HighContrastInverse,
 at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium. A change to them is
 measured there again.

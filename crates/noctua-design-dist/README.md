@@ -63,17 +63,18 @@ layer or in one named after these links; name its `color` as well as its
 background, because the system names both and the cascade takes each on its own.
 One written on a box reaches what the box holds in Chromium 135 and later, which
 carry a selection down, as they did in 0.4.3, but for what draws its own there:
-a scope inside it (`data-palette`, `data-theme`), an `Info`'s note, the
-`AILabel` a component holds, and the words of a solid fill, which keep the
-fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s
-mark, an alert line, the active option of a `Select` or a `DateInput`, the
-chosen one of a `TagPicker` and a `Log`'s resume control). WebKit draws it on
-the box's own words alone, as it always has, and so does Chromium before 135, as
-it did before 134. So name `.x ::selection` as well as `.x::selection`: the two
-reach everything the box holds, in every engine. **Four things a page written
-for 0.4.3 may see change:** a selection of its own written on a box alone,
-`.x::selection`, no longer reaches a solid fill, a note or an `AILabel` the box
-holds in Chromium 135 and later, where 0.4.3 drew it there too, until it names
+a scope inside it (`data-palette`, `data-theme`), what a fill holds on a ground
+of its own (the `AILabel` a solid `Button` or an alert line holds, the note a
+`Tag` holds), and the words of a solid fill, which keep the fill's ink (a solid
+`Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s mark, an alert line,
+the active option of a `Select` or a `DateInput`, the chosen one of a
+`TagPicker` and a `Log`'s resume control). WebKit draws it on the box's own
+words alone, as it always has, and so does Chromium before 135, as it did before
+134. So name `.x ::selection` as well as `.x::selection`: the two reach
+everything the box holds, in every engine. **Four things a page written for
+0.4.3 may see change:** a selection of its own written on a box alone,
+`.x::selection`, no longer reaches a solid fill the box holds, or what that fill
+holds, in Chromium 135 and later, where 0.4.3 drew it there too, until it names
 `.x ::selection` as well; a part it draws on a ground of its own, as a code
 theme's dark block on a light page, and gives no `::selection`, has its selected
 words drawn in the page's ink on the wash laid over that ground, where 0.4.3
