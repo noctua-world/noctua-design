@@ -205,6 +205,14 @@ const TARGETS = [
   { name: "a search field", path: PAGE.search, find: "main .nd-search-input", field: true },
   { name: "a footer line", path: PAGE.footer, find: ".nd-footer-line-content:has(> .nd-icon-glyph)" },
   { name: "a dark scope on a light page", path: PAGE.themeScope, find: ".nd-scope--nested .nd-scope-title", scope: true },
+  {
+    // The one palette bound to `:root` is all such a page links, and it is
+    // light where the reader's system is.
+    name: "prose on a page whose root names neither its palette nor its mode",
+    path: PAGE.prose,
+    find: 'main .nd-paragraph[data-nd-tone="default"]',
+    bare: true,
+  },
 ];
 
 const TYPED = "the selected words of a field, typed long enough to run past its box ".repeat(4);
@@ -216,7 +224,22 @@ const TYPED = "the selected words of a field, typed long enough to run past its 
 async function wordsOf(page, target, mode, ratio) {
   await page.goto(url(target.path));
   await showParts(page);
-  if (!target.scope) await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), mode);
+  if (target.bare) {
+    await page.evaluate(async () => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "/tokens/css/ochre-balanced.css";
+      const loaded = new Promise((done, fail) => {
+        link.addEventListener("load", done, { once: true });
+        link.addEventListener("error", () => fail(new Error("the palette's sheet did not load")), { once: true });
+      });
+      document.head.append(link);
+      await loaded;
+      for (const name of ["data-palette", "data-theme"]) document.documentElement.removeAttribute(name);
+    });
+  } else if (!target.scope) {
+    await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), mode);
+  }
   await page.evaluate(() => document.fonts.ready);
   const root = page.locator(target.find).first();
   await expect(root, `${target.name}: nothing on the page is ${target.find}`).toHaveCount(1);
@@ -292,7 +315,7 @@ for (const ratio of [1, 1.75]) {
   test.describe(`at a device scale of ${ratio}`, () => {
     test.use({ deviceScaleFactor: ratio });
     for (const target of TARGETS) {
-      for (const mode of target.scope ? ["light"] : MODES) {
+      for (const mode of target.scope || target.bare ? ["light"] : MODES) {
         test(`a selection of ${target.name} is the palette's wash under the page's ink, ${mode}`, async ({ page }) => {
           const seen = await wordsOf(page, target, mode, ratio);
           // A SCOPE'S SELECTION IS THE SCOPE'S: its accent and its ink, on its
@@ -690,11 +713,13 @@ const SITES = [
 /**
  * Copies of one element of the page it is on, laid out in scopes, with the
  * run of words to read in each, inside the box that draws its fill; each in
- * the body of an Info's note, standing in the flow, where `note`.
+ * the body of an Info's note, standing in the flow, where `note`, and each
+ * with its words written straight in it, in none of its parts, where
+ * `straight`.
  */
 async function board(page, site, cells) {
   return page.evaluate(
-    ([{ find, words, fill, set, note }, wanted, palette]) => {
+    ([{ find, words, fill, set, note, straight }, wanted, palette]) => {
       const source = document.querySelector(find);
       if (!source) throw new Error(`nothing on the page is ${find}`);
       const root = document.createElement("div");
@@ -719,6 +744,8 @@ async function board(page, site, cells) {
           if (value === null) copy.removeAttribute(name);
           else copy.setAttribute(name, value);
         }
+        // The button a pressed tag holds stays: it is what says it is pressed.
+        if (straight) copy.replaceChildren("Words straight in it", ...copy.querySelectorAll(":scope > [aria-pressed]"));
         if (note) {
           const box = document.createElement("span");
           box.className = "nd-note nd-info-note";
@@ -743,7 +770,7 @@ async function board(page, site, cells) {
         if (!words && copy.firstElementChild) {
           throw new Error(`${find} holds ${copy.firstElementChild.localName}, which its selection rule does not name`);
         }
-        const run = words ? copy.querySelector(words) : copy;
+        const run = straight ? copy.firstChild : words ? copy.querySelector(words) : copy;
         const box = fill ? copy.querySelector(fill) : copy;
         const range = document.createRange();
         range.selectNodeContents(run);
@@ -793,6 +820,12 @@ async function fills(page, site, cells) {
   await select(page, page.locator(".nd-probe-board"));
   const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, ratio);
   return cells.flatMap((cell, at) => judgeFill(cell.name, rest[at], chosen[at]));
+}
+
+/** One copy of a site in each mode, and in the accent and the neutral tone where the site is laid out over tones. */
+function few(site) {
+  const sets = site.across === "tones" ? ["accent", "neutral"].map((tone) => ({ "data-nd-tone": tone })) : [undefined];
+  return sets.flatMap((set) => MODES.map((mode) => ({ name: `${set ? `${set["data-nd-tone"]} ` : ""}${mode}`, mode, set })));
 }
 
 /** Every palette in both modes, as cells of a board, each with the attributes `set` adds. */
@@ -851,6 +884,18 @@ function fillTests() {
 
 test.describe("a selection on a solid fill", () => {
   fillTests();
+});
+
+test.describe("words written straight in a solid fill, in none of its parts", () => {
+  // A FILL'S RULE NAMES THE BOX AND WHAT IT HOLDS, and the system's own words
+  // are always in a part of it. A page that writes them straight in the box
+  // has only the box to name.
+  test.use({ deviceScaleFactor: 1.75 });
+  for (const site of SITES.filter(({ words, fill, note, name }) => words && !fill && !note && !/AI mark/.test(name))) {
+    test(`${site.name} keeps its own ink under words written straight in it`, async ({ page }) => {
+      expect(await fills(page, { ...site, straight: true }, few(site))).toEqual([]);
+    });
+  }
 });
 
 // --- What a fill holds that is not drawn on it -------------------------------
@@ -954,27 +999,40 @@ const HELD = [
     find: '.nd-button[data-nd-variant="solid"]:has(.nd-ai-slot)',
     words: ".nd-ai-label-mark",
   },
-  {
-    name: "an AI mark an alert line holds",
+  // THE TONES THAT NAME AN INK OF THEIR OWN name it in a rule of their own,
+  // which leaves out what the plain rule does.
+  ...["neutral", "danger", "success"].map((tone) => ({
+    name: `the AI mark a ${tone} solid button holds`,
+    path: PAGE.button,
+    find: '.nd-button[data-nd-variant="solid"]:has(.nd-ai-slot)',
+    set: { "data-nd-tone": tone },
+    words: ".nd-ai-label-mark",
+  })),
+  ...["danger", "neutral"].map((tone) => ({
+    name: `an AI mark a ${tone} alert line holds`,
     path: PAGE.messageBar,
     find: '.nd-message-bar[data-nd-presentation="line"][data-nd-tone]',
+    set: { "data-nd-tone": tone },
     hold: [PAGE.button, ".nd-button .nd-ai-slot"],
     words: ".nd-ai-label-mark",
-  },
-  {
-    name: "the note a solid tag's AI mark opens",
-    path: PAGE.tag,
-    find: ".nd-tag:has(> .nd-tag-ai .nd-note)",
-    set: { "data-nd-variant": "solid", "data-nd-tone": "accent" },
-    words: ".nd-note-body",
-  },
-  {
-    name: "the note a pressed tag's AI mark opens",
-    path: PAGE.tag,
-    find: '.nd-tag[data-nd-variant="soft"]:has(> .nd-tag-ai .nd-note)',
-    press: true,
-    words: ".nd-note-body",
-  },
+  })),
+  ...["accent", "neutral"].flatMap((tone) => [
+    {
+      name: `the note a solid ${tone} tag's AI mark opens`,
+      path: PAGE.tag,
+      find: ".nd-tag:has(> .nd-tag-ai .nd-note)",
+      set: { "data-nd-variant": "solid", "data-nd-tone": tone },
+      words: ".nd-note-body",
+    },
+    {
+      name: `the note a pressed ${tone} tag's AI mark opens`,
+      path: PAGE.tag,
+      find: '.nd-tag[data-nd-variant="soft"]:has(> .nd-tag-ai .nd-note)',
+      set: { "data-nd-tone": tone },
+      press: true,
+      words: ".nd-note-body",
+    },
+  ]),
 ];
 
 test.describe("what a fill holds that is not drawn on it", () => {
@@ -987,6 +1045,82 @@ test.describe("what a fill holds that is not drawn on it", () => {
       });
     }
   }
+});
+
+test.describe("in an engine that carries no selection down", () => {
+  // THE SHEET IS THE ONE SUCH AN ENGINE READS: the question it answers no to
+  // is asked here of a selector no engine has. This Chromium still carries a
+  // selection down, but there every element has a rule of its own, which beats
+  // what it would inherit, so each part of a fill is drawn as its own rule
+  // says, in the page's wash where the fill's names the box alone. And a
+  // page's selection on a box is the box's own words', as `README.md` says.
+  test.use({ deviceScaleFactor: 1.75 });
+  test.beforeEach(async ({ page }) => {
+    const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
+    const read = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+    expect(read, "the sheet asks nothing of the engine").not.toBe(sheet);
+    await page.route(
+      (at) => at.pathname.endsWith("/components.css"),
+      (route) => route.fulfill({ status: 200, contentType: "text/css", body: read }),
+    );
+  });
+
+  for (const site of SITES.filter(({ words, fill }) => words && !fill)) {
+    test(`${site.name} keeps its own ink`, async ({ page }) => {
+      expect(await fills(page, site, few(site))).toEqual([]);
+    });
+  }
+
+  test("a page's own selection on a box is drawn on the box's own words alone", async ({ page }) => {
+    await page.goto(url(PAGE.prose));
+    await showParts(page);
+    const boxes = await page.evaluate(() => {
+      const own = document.createElement("style");
+      own.textContent =
+        ".nd-probe-own::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-danger); }";
+      document.head.append(own);
+      const board = document.createElement("div");
+      board.style.setProperty("padding", "var(--noctua-space-8)");
+      board.style.setProperty("font-size", "var(--noctua-size-h3)");
+      const marks = ["danger", "accent", "fg"].map((colour) => {
+        const mark = document.createElement("i");
+        mark.style.setProperty("display", "inline-block");
+        mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+        mark.style.setProperty("block-size", "var(--noctua-space-8)");
+        mark.style.setProperty("background-color", `var(--nc-color-${colour})`);
+        return mark;
+      });
+      const box = document.createElement("div");
+      box.className = "nd-probe-own";
+      const held = document.createElement("p");
+      held.textContent = "Words of a paragraph inside the box.";
+      box.append("Words the box holds itself.", held);
+      board.append(...marks, box);
+      document.body.replaceChildren(board);
+      const run = (node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, top, right, bottom } = range.getClientRects()[0];
+        return [left + 1, top + 1, right - 1, bottom - 1];
+      };
+      const swatch = (mark) => {
+        const { left, top, right, bottom } = mark.getBoundingClientRect();
+        return [left + 2, top + 2, right - 2, bottom - 2];
+      };
+      return [run(box.firstChild), run(held), ...marks.map(swatch)];
+    });
+    await page.evaluate(() => document.fonts.ready);
+    const [itself, held, danger, accent, fg] = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1.75);
+    await select(page, page.locator(".nd-probe-own"));
+    const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1.75);
+    for (const [name, seen, ground, ink] of [
+      ["the box's own words", chosen[0], laid(danger.ground, itself.ground, 0.4), danger.ground],
+      ["the words of a paragraph it holds", chosen[1], laid(accent.ground, held.ground, SHARE.rest), fg.ground],
+    ]) {
+      expect(apart(seen.ground, ground.map(Math.round)), `${name} are selected in ${seen.ground}, not ${ground}`).toBeLessThanOrEqual(ROUNDING);
+      expect(apart(seen.ink, ink), `${name} are ${seen.ink}, not ${ink}`).toBeLessThanOrEqual(ROUNDING);
+    }
+  });
 });
 
 test.describe("a glass button of a tone, which is no fill", () => {
@@ -1176,7 +1310,7 @@ test("only an engine that carries a selection down is told to take its parent's,
  * outside any layer, in a layer named after the system's sheets, or in one
  * named before them, as an entry sheet that names its layers first does.
  */
-const OWN = "::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-fg); }";
+const OWN = "::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-danger); }";
 
 for (const [where, sheet, first, wins] of [
   ["outside any layer", OWN, null, true],
@@ -1250,8 +1384,51 @@ for (const [where, sheet, first, wins] of [
       apart(fillChosen.ground, fillExpected.map(Math.round)),
       `the fill is selected in ${fillChosen.ground}`,
     ).toBeLessThanOrEqual(ROUNDING);
-    // A page's rule sets the ink too, and where it wins it is the ink on the fill.
-    expect(apart(fillChosen.ink, wins ? fg.ground : fill.ink), `the fill's words are ${fillChosen.ink}`).toBeLessThanOrEqual(2);
+    // A page's rule sets the ink too, and where it wins it is the ink on both.
+    expect(apart(fillChosen.ink, wins ? danger.ground : fill.ink), `the fill's words are ${fillChosen.ink}`).toBeLessThanOrEqual(2);
+    expect(apart(wordsChosen.ink, wins ? danger.ground : fg.ground), `the words are ${wordsChosen.ink}`).toBeLessThanOrEqual(2);
+  });
+}
+
+// EVERY SHEET THAT DRAWS A FILL PUTS ITS RULE IN THE LAYER, each by itself:
+// one written outside it beats a page's own selection, which names no box.
+for (const name of [
+  "a solid tag",
+  "a badge",
+  "a solid AI label",
+  "an alert line",
+  "a select's active option",
+  "a tag picker's chosen option",
+  "a date field's active option",
+  "a log's resume control",
+]) {
+  test(`a page's own selection outside any layer is drawn on ${name}`, async ({ page }) => {
+    const site = SITES.find((one) => one.name === name);
+    await page.addInitScript((rule) => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const own = document.createElement("style");
+        own.textContent = rule;
+        document.head.append(own);
+      });
+    }, OWN);
+    await page.goto(url(site.path));
+    await showParts(page);
+    const [run] = await board(page, site, [{ mode: "light", set: site.across && { "data-nd-tone": "danger" } }]);
+    const mark = await page.evaluate(() => {
+      const one = document.createElement("i");
+      one.style.setProperty("inline-size", "var(--noctua-space-8)");
+      one.style.setProperty("block-size", "var(--noctua-space-8)");
+      one.style.setProperty("background-color", "var(--nc-color-danger)");
+      document.querySelector(".nd-probe-board > [data-theme]").after(one);
+      const { left, top, right, bottom } = one.getBoundingClientRect();
+      return [left + 2, top + 2, right - 2, bottom - 2];
+    });
+    await page.evaluate(() => document.fonts.ready);
+    const [rest, danger] = await decoded(page, await page.screenshot({ fullPage: true }), [run, mark], 1);
+    await select(page, page.locator(".nd-probe-board"));
+    const [chosen] = await decoded(page, await page.screenshot({ fullPage: true }), [run], 1);
+    const expected = laid(danger.ground, rest.ground, 0.4).map(Math.round);
+    expect(apart(chosen.ground, expected), `${name} is selected in ${chosen.ground}, not the page's ${expected}`).toBeLessThanOrEqual(ROUNDING);
   });
 }
 
@@ -1267,7 +1444,7 @@ for (const [rule, holds] of [
 ]) {
   const name = holds
     ? "a page's own selection on a box and on what it holds reaches every part the box holds, a solid fill's words too"
-    : "a page's own selection on a box reaches everything the box holds, as in 0.4.3, a note, a soft tag's note and an AI label too, but for a solid fill, which draws its own";
+    : "a page's own selection on a box reaches everything the box holds, as in 0.4.3, a note, a soft tag's note, an AI label and the one a glass button of a tone holds too, but for a solid fill, which draws its own";
   test(name, async ({ page }) => {
     // CHROMIUM CARRIES A BOX'S SELECTION TO WHAT IT HOLDS. A box's
     // `::selection` is inherited by every element inside it that no rule of
@@ -1352,7 +1529,11 @@ for (const [rule, holds] of [
         const opened = tagged.querySelector(".nd-tag-ai .nd-note");
         opened.removeAttribute("hidden");
         opened.style.setProperty("position", "static");
-        box.append(paragraph, parts, note, labelled, tagged);
+        // And the AI label a glass solid button of a tone holds, which is no fill.
+        const glass = document.querySelector('main .nd-button[data-nd-variant="solid"]:has(.nd-ai-slot)').cloneNode(true);
+        glass.setAttribute("data-nd-glass", "true");
+        glass.setAttribute("data-nd-tone", "accent");
+        box.append(paragraph, parts, note, labelled, tagged, glass);
         board.append(...marks, box);
         document.body.replaceChildren(board);
         const run = (node) => {
@@ -1374,6 +1555,7 @@ for (const [rule, holds] of [
           run(body),
           run(labelled.querySelector(".nd-ai-slot .nd-ai-label-mark")),
           run(opened.querySelector(".nd-note-body")),
+          run(glass.querySelector(".nd-ai-label-mark")),
           ...marks.map(swatch),
         ];
       },
@@ -1383,7 +1565,7 @@ for (const [rule, holds] of [
     const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
     await select(page, page.locator(".nd-probe-own"));
     const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
-    const [danger, fg] = [rest[8].ground, rest[9].ground];
+    const [danger, fg] = [rest[9].ground, rest[10].ground];
     const words = [
       [0, "the box's own words"],
       [1, "the words of a paragraph it holds"],
@@ -1391,6 +1573,7 @@ for (const [rule, holds] of [
       [5, "the note's words"],
       [6, "the AI label's words"],
       [7, "the words of the note a soft tag's AI mark opens"],
+      [8, "the words of the AI label a glass button of a tone holds"],
       ...(holds ? [[3, "the solid button's words"], [4, "the solid tag's words"]] : []),
     ];
     for (const [at, name] of words) {
