@@ -253,6 +253,31 @@ test("a title that says the name with other spaces and line breaks is the name a
   expect(seen).toEqual({ spaced: "", more: "Close the panel" });
 });
 
+test("a run of text written beside a control in one task stops no watcher, and the control's repeated title is emptied", async ({ page }) => {
+  // A FRAMEWORK WRITES TEXT AS WELL AS ELEMENTS. Dioxus and React put a run
+  // of text straight into an element they draw, often in the task that puts
+  // a control beside it, and a page that asks `none` once, at the document,
+  // hears every one of them. The watcher passes over what is not an element:
+  // read as one, the text threw, and nothing after it in that delivery was
+  // heard, so the control kept a title that only says its name.
+  await served(page, "button/");
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await enhance(page, true);
+  const title = await page.evaluate(async () => {
+    const main = document.querySelector("main");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-label", "Close");
+    button.setAttribute("title", "Close");
+    main.append(document.createTextNode("Closed. "));
+    main.append(button);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return button.getAttribute("title");
+  });
+  expect({ title, errors }, "the title of the control written after the text, and what the page threw").toEqual({ title: "", errors: [] });
+});
+
 test("released, the titles watch no more, and what was emptied stays empty", async ({ page }) => {
   await served(page, "button/");
   await enhance(page, true);
