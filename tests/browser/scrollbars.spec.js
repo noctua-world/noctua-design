@@ -2249,7 +2249,10 @@ test("an overlay thumb drags along each axis of a box that scrolls both ways, an
   // EACH THUMB SCROLLS ITS OWN AXIS, OVER THE TRACK THE CORNER LEAVES IT, a
   // box that reads from the right among them: dragged, the thumb goes with the
   // pointer, the box as far as the thumb went from where it stood, and its
-  // other axis nowhere. And
+  // other axis nowhere. A box that asks for `scroll-behavior: smooth` goes with
+  // it as the engine's own bar takes it, at once: glided to, each place a move
+  // wrote was left for the next, and the thumb stood still under a pointer
+  // that moved. And
   // in a box that shows less than a thumb's least the thumb is all the track,
   // so there is nowhere for it to go: a drag takes the box to the end it is
   // dragged toward, and back.
@@ -2902,6 +2905,85 @@ test("an overlay bar follows its box as it is given another height and other pad
       back: 1,
       flex: 0,
     });
+    await context.close();
+  });
+});
+
+test("the bars of many boxes given them or resized together are drawn in as many layouts of the page as two boxes' are", async ({ playwright, browserName, launchOptions }) => {
+  // ONE FRAME FOR EVERY BOX THAT ASKED, EACH READ BEFORE ANY IS WRITTEN. A
+  // page asks for the bars of each of its code blocks as it opens, and a window
+  // made narrower resizes them all. Drawn in a frame of its own each, a box was
+  // read after the one before it had been written, which lays the page out
+  // again: 200 boxes given their bars together held WebKitGTK 2.52.4 for 64 to
+  // 68 milliseconds, and drawn in one frame for 40. The layouts are the
+  // engine's own count.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Performance.enable");
+    const layouts = async () => (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "LayoutCount").value;
+    const drawn = async (count) => {
+      await page.evaluate(async (count) => {
+        const { releaseScrollbars } = await import("/assets/scrollbars.js");
+        releaseScrollbars();
+        document.body.replaceChildren(
+          ...Array.from({ length: count }, () => {
+            const box = document.createElement("div");
+            box.className = "sb-many";
+            box.dataset.ndScrollbars = "overlay";
+            Object.assign(box.style, { inlineSize: "var(--noctua-space-64)", blockSize: "var(--noctua-space-8)", overflow: "auto" });
+            const inside = document.createElement("p");
+            inside.textContent = "What the box scrolls.";
+            inside.style.blockSize = "calc(4 * var(--noctua-space-8))";
+            box.append(inside);
+            return box;
+          }),
+        );
+      }, count);
+      await frames(page, 4);
+      const over = async (change) => {
+        const before = await layouts();
+        await change();
+        await frames(page, 4);
+        return (await layouts()) - before;
+      };
+      const given = await over(() =>
+        page.evaluate(async () => {
+          const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+          enhanceScrollbars();
+        }),
+      );
+      const resized = await over(() =>
+        page.evaluate(() => {
+          for (const box of document.querySelectorAll(".sb-many")) box.style.blockSize = "var(--noctua-space-12)";
+        }),
+      );
+      // Each still has its bar, as long as the box shows it now.
+      const stands = await page.evaluate(() =>
+        [...document.querySelectorAll(".sb-many")].map((box) => box.querySelector(".nd-scrollbars").style.getPropertyValue("--nd-scrollport-block") === `${box.clientHeight}px`),
+      );
+      return { given, resized, stands: stands.length === count && stands.every(Boolean) };
+    };
+    const few = await drawn(2);
+    expect(few.stands, "the bars of a box are read as it stands, so this asks something").toBe(true);
+    expect(few.given, "no layout is counted, so this asks nothing").toBeGreaterThan(0);
+    expect(await drawn(12), "12 boxes, as 2").toEqual(few);
+
+    // AND ONE RELEASED WHILE THEY WAIT FOR THAT FRAME leaves it to the others,
+    // whichever of them asked for it.
+    const left = await page.evaluate(async () => {
+      const { releaseScrollbars } = await import("/assets/scrollbars.js");
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const [first, ...others] = document.querySelectorAll(".sb-many");
+      const scrolled = Promise.all([first, ...others].map((box) => new Promise((resolve) => box.addEventListener("scroll", resolve, { once: true }))));
+      for (const box of [first, ...others]) box.scrollTo({ top: 4, behavior: "instant" });
+      // Heard after the bars' own listeners, each of which asks for the frame.
+      others.at(-1).addEventListener("scroll", () => releaseScrollbars(first), { once: true });
+      await scrolled;
+      await frame();
+      return { released: first.querySelectorAll(".nd-scrollbars").length, shown: others.map((box) => box.querySelector('[data-nd-axis="y"]').hasAttribute("data-nd-shown")) };
+    });
+    expect(left, "one of 12 released as they all wait to be drawn").toEqual({ released: 0, shown: Array(11).fill(true) });
     await context.close();
   });
 });
