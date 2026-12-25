@@ -541,8 +541,9 @@ const UNCOMPOSED = `s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336 u\u0332n\u0332d\u
  * The page `ANY` is, its head as the site serves it and a line of `text` in
  * every role and style for its body, with `sheet` in place of `fonts.css`
  * where one is given, and every face missing, every default face late, or
- * every face served. What each line is drawn in, as Chrome names it, its box,
- * and every face fetched once the fetching has stopped.
+ * every face served, each the head preloads come before the first paint.
+ * What each line is drawn in, as Chrome names it, its box, and every face
+ * fetched once the fetching has stopped.
  */
 async function drawnAs(browser, sheet, fate, text = LATIN) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -557,12 +558,32 @@ async function drawnAs(browser, sheet, fate, text = LATIN) {
     (address) => address.pathname === url(ANY),
     (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: `${head}\n<body>\n${lines}\n</body>\n</html>\n` }),
   );
-  if (sheet) {
-    await page.route(
-      (address) => address.pathname === "/fonts.css",
-      (route) => route.fulfill({ contentType: "text/css", body: sheet }),
-    );
-  }
+  // SERVED IS DRAWN WITH. The faces the head preloads are `font-display:
+  // optional`, and Chromium draws with such a face only where its file came
+  // before the page's first paint. On a loaded machine the files of one
+  // picture came after it and the other's did not: the mono lines of one were
+  // drawn whole in the machine's face of the family's name, 43 glyphs, and the
+  // other's in the web face and three of the machine's, so the two differed
+  // with nothing changed. So where every face is served, the sheet, which
+  // holds the first paint as every sheet the head links does, is held until
+  // every file the head preloads has come, in both pictures alike.
+  const preloaded = [...head.matchAll(/<link rel="preload" as="font"[^>]* href="[^"]*\/([^"/]+\.woff2)">/g)].map(([, name]) => name);
+  if (preloaded.length === 0) throw new Error("the head preloads no face, so nothing holds the served faces to the first paint");
+  const came =
+    fate === "served"
+      ? Promise.all(
+          preloaded.map((name) =>
+            page.waitForEvent("requestfinished", { predicate: (request) => request.url().endsWith(`/${name}`), timeout: 0 }),
+          ),
+        )
+      : null;
+  await page.route(
+    (address) => address.pathname === "/fonts.css",
+    async (route) => {
+      await came;
+      return sheet ? route.fulfill({ contentType: "text/css", body: sheet }) : route.fallback();
+    },
+  );
   const fetched = new Set();
   await page.route("**/*.woff2", async (route) => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
