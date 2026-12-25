@@ -872,18 +872,28 @@ async function borrowed(page, path, find) {
  * A box of its own a fill holds, with the colours its selection is worked out
  * from: the accent and the page's ink, read from swatches in the same scope.
  */
-async function heldIn(page, { path, find, set, hold, words, mode }) {
+async function heldIn(page, { path, find, set, press, hold, words, mode }) {
   await page.addInitScript(clockStopper);
   await page.goto(url(path));
   await showParts(page);
   await stopClock(page);
   const held = hold ? await borrowed(page, ...hold) : null;
   const boxes = await page.evaluate(
-    ([selector, attributes, inner, run, theme]) => {
+    ([selector, attributes, pressed, inner, run, theme]) => {
       const copy = document.querySelector(selector).cloneNode(true);
       for (const [name, value] of Object.entries(attributes)) {
         if (value === null) copy.removeAttribute(name);
         else copy.setAttribute(name, value);
+      }
+      // A tag switched on, as its `pressed` writes it: the body a button.
+      if (pressed) {
+        const body = copy.querySelector(":scope > .nd-tag-body");
+        const button = document.createElement("button");
+        button.className = body.className;
+        button.type = "button";
+        button.setAttribute("aria-pressed", "true");
+        button.append(...body.childNodes);
+        body.replaceWith(button);
       }
       if (inner) copy.insertAdjacentHTML("beforeend", inner);
       for (const note of copy.querySelectorAll(".nd-note")) note.removeAttribute("hidden");
@@ -920,7 +930,7 @@ async function heldIn(page, { path, find, set, hold, words, mode }) {
       const widest = [...range.getClientRects()].sort((a, b) => b.width - a.width)[0];
       return [[widest.left + 1, widest.top + 1, widest.right - 1, widest.bottom - 1], swatch("accent"), swatch("fg")];
     },
-    [find, set ?? {}, held, words, mode],
+    [find, set ?? {}, press ?? false, held, words, mode],
   );
   await page.evaluate(() => document.fonts.ready);
   const ratio = await page.evaluate(() => devicePixelRatio);
@@ -932,8 +942,8 @@ async function heldIn(page, { path, find, set, hold, words, mode }) {
 
 /**
  * Boxes of their own a fill holds: the mark a solid button and an alert line
- * hold, a field of its own in its own ink, and the note a tag's mark opens,
- * on a surface of its own. Each is the page's words, so its selection is the
+ * hold, a field of its own in its own ink, and the note a solid or a pressed
+ * tag's mark opens, on a surface of its own. Each is the page's words, so its selection is the
  * page's, and a fill's own ink would draw it on a ground it was never solved
  * against.
  */
@@ -956,6 +966,13 @@ const HELD = [
     path: PAGE.tag,
     find: ".nd-tag:has(> .nd-tag-ai .nd-note)",
     set: { "data-nd-variant": "solid", "data-nd-tone": "accent" },
+    words: ".nd-note-body",
+  },
+  {
+    name: "the note a pressed tag's AI mark opens",
+    path: PAGE.tag,
+    find: '.nd-tag[data-nd-variant="soft"]:has(> .nd-tag-ai .nd-note)',
+    press: true,
     words: ".nd-note-body",
   },
 ];
@@ -1250,7 +1267,7 @@ for (const [rule, holds] of [
 ]) {
   const name = holds
     ? "a page's own selection on a box and on what it holds reaches every part the box holds, a solid fill's words too"
-    : "a page's own selection on a box reaches everything the box holds, as in 0.4.3, a note and an AI label too, but for a solid fill, which draws its own";
+    : "a page's own selection on a box reaches everything the box holds, as in 0.4.3, a note, a soft tag's note and an AI label too, but for a solid fill, which draws its own";
   test(name, async ({ page }) => {
     // CHROMIUM CARRIES A BOX'S SELECTION TO WHAT IT HOLDS. A box's
     // `::selection` is inherited by every element inside it that no rule of
@@ -1274,13 +1291,17 @@ for (const [rule, holds] of [
     // Info's note and the AI label a component holds take the page's box, as
     // in 0.4.3. A rule of the system's on every note and every AI slot, which
     // only those a fill holds need, gave them its wash and kept the page's
-    // selection from them.
+    // selection from them. So does the note a soft tag's AI mark opens: only
+    // a solid or a pressed tag is a fill, and a rule on the note of every
+    // tag drew a soft one's in the wash, 62 levels from the page's colour in
+    // Chromium 151.
     await page.goto(url(PAGE.button));
     await showParts(page);
     const tag = await borrowed(page, PAGE.tag, '.nd-tag[data-nd-variant="solid"][data-nd-tone="accent"]:not(:has(.nd-tag-ai, .nd-tag-remove))');
     const slot = await borrowed(page, PAGE.button, ".nd-button .nd-ai-slot");
+    const soft = await borrowed(page, PAGE.tag, '.nd-tag[data-nd-variant="soft"]:has(> .nd-tag-ai .nd-note)');
     const boxes = await page.evaluate(
-      ([selector, markup, held]) => {
+      ([selector, markup, held, softly]) => {
         const own = document.createElement("style");
         own.textContent = selector;
         document.head.append(own);
@@ -1325,7 +1346,13 @@ for (const [rule, holds] of [
         labelled.className = "nd-paragraph";
         labelled.append("Words an AI label marks ");
         labelled.insertAdjacentHTML("beforeend", held);
-        box.append(paragraph, parts, note, labelled);
+        // And the note a soft tag's AI mark opens, open and in the flow.
+        const tagged = document.createElement("p");
+        tagged.insertAdjacentHTML("beforeend", softly);
+        const opened = tagged.querySelector(".nd-tag-ai .nd-note");
+        opened.removeAttribute("hidden");
+        opened.style.setProperty("position", "static");
+        box.append(paragraph, parts, note, labelled, tagged);
         board.append(...marks, box);
         document.body.replaceChildren(board);
         const run = (node) => {
@@ -1346,22 +1373,24 @@ for (const [rule, holds] of [
           run(parts.querySelector(".nd-tag-label")),
           run(body),
           run(labelled.querySelector(".nd-ai-slot .nd-ai-label-mark")),
+          run(opened.querySelector(".nd-note-body")),
           ...marks.map(swatch),
         ];
       },
-      [`${rule} { ${ON_A_BOX} }`, tag, slot],
+      [`${rule} { ${ON_A_BOX} }`, tag, slot, soft],
     );
     await page.evaluate(() => document.fonts.ready);
     const rest = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
     await select(page, page.locator(".nd-probe-own"));
     const chosen = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
-    const [danger, fg] = [rest[7].ground, rest[8].ground];
+    const [danger, fg] = [rest[8].ground, rest[9].ground];
     const words = [
       [0, "the box's own words"],
       [1, "the words of a paragraph it holds"],
       [2, "the bold words in that paragraph"],
       [5, "the note's words"],
       [6, "the AI label's words"],
+      [7, "the words of the note a soft tag's AI mark opens"],
       ...(holds ? [[3, "the solid button's words"], [4, "the solid tag's words"]] : []),
     ];
     for (const [at, name] of words) {

@@ -3816,7 +3816,9 @@ mod tests {
     /// page's selection on a box, which reached every part the box held in
     /// 0.4.3, stops in Chromium 135 and later at a solid fill, whose rule
     /// matches the fill and beats what it would inherit, until the page names
-    /// what the box holds, `.x ::selection`, as well.
+    /// what the box holds, `.x ::selection`, as well. And they named the note
+    /// of every `Tag` among what keeps its own selection, where only a solid
+    /// or a pressed one is a fill: a soft tag's note takes the page's box.
     #[test]
     fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
         const OPENS: &str = "**A selection is drawn in the palette**";
@@ -3838,6 +3840,7 @@ mod tests {
             "in the page's ink",
             "Four things a page written for 0.4.3 may see change",
             "no longer reaches a solid fill",
+            "the note a solid or pressed `Tag` holds",
             "name `.x ::selection` as well as `.x::selection`",
             "a ground of its own",
             "`.part::selection` and `.part ::selection`",

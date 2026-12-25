@@ -140,11 +140,12 @@ One written on a box reaches what the box holds in Chromium 135 and later, which
 carry a selection down, as they did in 0.4.3, but for what draws its own there:
 a scope inside it (`data-palette`, `data-theme`), what a fill holds on a ground
 of its own (the `AILabel` a solid `Button` or an alert line holds, the note a
-`Tag` holds), and the words of a solid fill, which keep the fill's ink (a solid
-`Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s mark, an alert line,
-the active option of a `Select` or a `DateInput`, the chosen one of a
-`TagPicker` and a `Log`'s resume control). WebKit draws it on the box's own
-words alone, as it always has, and so does Chromium before 135, as it did before
+solid or pressed `Tag` holds), and the words of a solid fill, which keep the
+fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s
+mark, an alert line, the active option of a `Select` or a `DateInput`, the
+chosen one of a `TagPicker` and a `Log`'s resume control). WebKit draws it on
+the box's own words alone, as it always has, and so does Chromium before 135, as
+it did before
 134. So name `.x ::selection` as well as `.x::selection`: the two reach
 everything the box holds, in every engine. **Four things a page written for
 0.4.3 may see change:** a selection of its own written on a box alone,

@@ -156,10 +156,11 @@
    took the wash. So that engine is given the wash on the root, on every
    scope that names its palette or its mode, whose colours are its own, and
    on what a fill's rule leaves out, the AI slot a solid button or an alert
-   line holds and the note a tag holds, there alone: an AI slot or a note
-   anywhere else is drawn on the page's ground and is the page's, as in
-   0.4.3. Every other element is told to take its parent's, `inherit`, which
-   is what it would take with no rule at all and still a rule of this
+   line holds and the note a solid or a pressed tag holds, there alone: an AI
+   slot or a note anywhere else, a soft or an outline tag's too, is drawn on
+   the page's ground and is the page's, as in 0.4.3. Every other element is
+   told to take its parent's, `inherit`, which is what it would take with no
+   rule at all and still a rule of this
    layer's: a page's selection in a layer named before the system's sheets
    loses to it there as everywhere, and one on a box, outside a layer or in
    one named after them, reaches what the box holds, but for what a rule of
@@ -198,7 +199,8 @@
   [data-theme]::selection,
   .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone]) .nd-ai-slot::selection,
   .nd-message-bar[data-nd-presentation="line"][data-nd-tone] .nd-ai-slot::selection,
-  .nd-tag .nd-note::selection {
+  .nd-tag[data-nd-variant="solid"] .nd-note::selection,
+  .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) .nd-note::selection {
     background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
     color: var(--nc-color-fg);
   }

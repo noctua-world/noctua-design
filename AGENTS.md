@@ -757,15 +757,16 @@ so it takes its parent's selection, a page's box's as in 0.4.3) and what a fill'
 and every other element is told `inherit`, a rule of the layer that takes what no rule would, so a
 page's selection in a layer named first still loses. **A page's box still stops at what a rule here
 matches itself**, such a scope, what a fill's rule leaves out (an AI slot in a solid button or an
-alert line, a note in a tag) and the words of a solid fill: a rule that matches an element beats
-what it would inherit, so a page's `.x::selection` that reached a solid `Button`'s and `Tag`'s words
-under 0.4.3 leaves them in the fill's own selection (measured in Chromium 150: the page's red on the
-box's words, an `Info`'s note and an `AILabel` outside a fill, the fill's own on the button, the tag
-and a badge's mark). **So what a fill leaves out is named inside that fill alone**: an AI slot or a
-note anywhere else is drawn on the page's ground, and a rule on every one of them took a page's box
-from an `Info`'s note and every `AILabel` a paragraph holds, which 0.4.3 drew in it. No rule can
-give a fill its own ink and yield to a page's box, so the READMEs name it as the first of four
-things a page written for 0.4.3 may see change, with the cure,
+alert line, a note in a solid or pressed tag) and the words of a solid fill: a rule that matches an
+element beats what it would inherit, so a page's `.x::selection` that reached a solid `Button`'s and
+`Tag`'s words under 0.4.3 leaves them in the fill's own selection (measured in Chromium 150: the
+page's red on the box's words, an `Info`'s note and an `AILabel` outside a fill, the fill's own on
+the button, the tag and a badge's mark). **So what a fill leaves out is named inside that fill
+alone**: an AI slot or a note anywhere else is drawn on the page's ground, and a rule on every one
+of them took a page's box from an `Info`'s note and every `AILabel` a paragraph holds, which 0.4.3
+drew in it, and one on the note of every tag took it from a soft tag's note, 62 levels off in
+Chromium 151. No rule can give a fill its own ink and yield to a page's box, so the READMEs name it
+as the first of four things a page written for 0.4.3 may see change, with the cure,
 `.x ::selection` beside `.x::selection`, which outside a layer beats every rule here. WebKit carries
 nothing down and draws an element no rule matches in the platform's colours, so there every element
 has the wash. Which engine carries it down is asked of `:host-context()`, which only Chromium has,
