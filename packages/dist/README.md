@@ -164,8 +164,16 @@ ask only where that is wanted. Firefox draws the thin bar, and so does a
 copy that draws its caret breaks them. WebKitGTK reads `drawn` and `engine` as
 it makes a scroller's bar, and keeps it: write them in the markup the page
 serves, since one written, changed or taken off later reaches there only a box
-laid out after it, where Chromium draws the bar afresh. One scroller asks
-for itself and wins over the page: `data-nd-scrollbars="drawn"`,
+laid out after it, where Chromium draws the bar afresh. Nor may anything lay
+the page out before its stylesheets have loaded: WebKitGTK runs a module before
+the stylesheets in the page's head have loaded, and a size or a place a module
+reads then, as `enhanceOptionLists()` reads for a list that fits, gives every
+scroller the engine's bar for the life of the page. So a page that asks for
+`drawn` puts a classic script, external or written inline and neither `async`
+nor `defer`, after its sheets and before its modules, which then run only once
+the sheets have loaded, or has its modules wait for each sheet's `load`;
+`enhanceScrollbars()` reads nothing laid out until its first frame. One
+scroller asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `scrollbars.js` draws over what it
 scrolls, taking none of its room, shown while it scrolls, while a pointer is at

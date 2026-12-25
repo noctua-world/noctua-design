@@ -3686,6 +3686,46 @@ mod tests {
         }
     }
 
+    /// Each of the three READMEs a consumer reads tells a page that asks for
+    /// the drawn bar to run its modules only once its stylesheets have loaded,
+    /// after it tells the ask. `WebKitGTK` 2.52.4 runs a module before the
+    /// stylesheets in the page's head have loaded, and a size or a place a
+    /// module reads then lays out every scroller with no `::-webkit-scrollbar`
+    /// rule to read: each kept GTK's own bar for the life of the page, the
+    /// window's too, on a page that wrote the ask in its `<html>`, as the
+    /// READMEs say, and enhanced a list that fits from an inline module, as
+    /// they show, wherever a sheet came late. A README that tells the ask and
+    /// not this leaves such a page with GTK's bar.
+    #[test]
+    fn every_readme_that_tells_the_drawn_ask_says_modules_wait_for_the_stylesheets() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            let ask = told
+                .find("data-nd-page-scrollbars=\"drawn\"")
+                .unwrap_or_else(|| panic!("{readme} does not tell the drawn ask"));
+            for said in [
+                "runs a module before the stylesheets in the page's head have loaded",
+                "as `enhanceOptionLists()`",
+                "a classic script, external or written inline and neither `async` nor `defer`",
+                "wait for each sheet's `load`",
+                "reads nothing laid out until its first frame",
+            ] {
+                let at = told.find(said).unwrap_or_else(|| {
+                    panic!("{readme} does not say `{said}` of a page that asks for the drawn bar")
+                });
+                assert!(
+                    at > ask,
+                    "{readme} says `{said}` before it tells the drawn ask"
+                );
+            }
+        }
+    }
+
     /// Every component whose markup writes a `title`, in either half, and every
     /// behaviour that writes one, is in the list of them the repository's
     /// README gives under "A control's name, drawn by the platform", where a

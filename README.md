@@ -476,6 +476,21 @@ off later, an ask reaches there only a scroller laid out after it, or one shown
 again after `display: none`. Chromium draws a bar afresh whenever an ask
 changes, and `overlay` is answered whenever it is written.
 
+Nor may anything lay the page out before its stylesheets have loaded. WebKitGTK
+runs a module before the stylesheets in the page's head have loaded, inline or
+not, and a script that reads a size or a place then, as `enhanceOptionLists()`
+does for a list that fits, lays out every scroller there is, the window's too:
+each makes its bar before it can read the ask, and keeps the engine's for the
+life of the page. That is so wherever a sheet comes after such a module runs,
+from a cold cache or a slow server. A page that asks for `drawn`, on its root
+or on a box, runs its modules only once its sheets have loaded: put a classic
+script, external or written inline and neither `async` nor `defer`, after the
+sheets and before the modules, which WebKit runs only once the sheets before it
+have loaded and the modules only after it; or have a module wait for each
+sheet's `load` before it enhances anything. `enhanceScrollbars()` itself reads
+nothing laid out until its first frame, which WebKitGTK draws only once the
+sheets have come.
+
 One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
 `data-nd-scrollbars="engine"` for the thin one under a page that asks for the
