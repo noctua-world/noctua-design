@@ -227,7 +227,9 @@ whose `overflow-y` is neither `visible` nor `clip`: a wrapper that clips what it
 holds with `overflow: hidden`, or with `overflow-x: hidden`, which turns its
 `overflow-y` to `auto`, is taken for that box, so the list stays beside the
 scrollbar of the box around the wrapper, as in 0.4.3. Clip such a wrapper with
-`overflow: clip` or `overflow-x: clip` instead. The room a scrollbar takes is
+`overflow: clip` or `overflow-x: clip` instead. The box is looked for no further
+than a shadow root the list is in, so a list in a shadow root that no box in it
+scrolls stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is
 read in whole pixels, so a list whose room holds a column more without the
 scrollbar by less than a pixel may stay beside it.
 

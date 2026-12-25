@@ -105,14 +105,16 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # `overflow: hidden`, or with `overflow-x: hidden`, whose `overflow-y` an
 # engine computes as `auto`, is taken for it, though it scrolls nothing: the
 # list stays beside the scrollbar of the box around it, as 0.4.3 left it, and
-# a wrapper that clips with `clip` is passed over. A box whose `overflow`
-# alone changes, what else the box that scrolls the list holds growing or
-# shrinking, a page whose height alone changes and, where the page scrolls the
-# list, the window's height alone are not heard: the list is drawn in the
-# columns its room holds at its next read. And the room a scrollbar takes is
-# read in the whole pixels a box says the room inside it in, half a pixel
-# short, so a list whose room holds a column more without the scrollbar by
-# less than a pixel or so may stay beside it.
+# a wrapper that clips with `clip` is passed over. It is looked for no
+# further than a shadow root the list is in, so a list in a shadow root that
+# no box in it scrolls stays beside the scrollbar, as 0.4.3 left it. A box
+# whose `overflow` alone changes, what else the box that scrolls the list
+# holds growing or shrinking, a page whose height alone changes and, where
+# the page scrolls the list, the window's height alone are not heard: the
+# list is drawn in the columns its room holds at its next read. And the room
+# a scrollbar takes is read in the whole pixels a box says the room inside it
+# in, half a pixel short, so a list whose room holds a column more without
+# the scrollbar by less than a pixel or so may stay beside it.
 #
 # Read when the list is enhanced. A list given `fit` after that is measured
 # from its next enhancement, and one that loses it stands at the floor at once.

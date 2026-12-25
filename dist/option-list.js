@@ -533,6 +533,12 @@ function freeOfBar(state, style) {
  * asks for. In quirks mode the root says its own room, so there a root with a
  * margin or a border reads as a room that does not reach the list, and the
  * list is left alone.
+ *
+ * A LIST IN A SHADOW ROOT THAT NO BOX IN IT SCROLLS is left alone too. Nothing
+ * there has a parent past the root's own, so the box taken to scroll it is
+ * the page (`scrollerOf`) and the walk up to it ends before it: the room is
+ * not known to reach the list, which stays beside the scrollbar, as in 0.4.3.
+ * Walked past that end, it asked for the style of nothing and threw.
  */
 function reaches(root_, scroller) {
   const top = scroller === document.scrollingElement ? document.documentElement : scroller;

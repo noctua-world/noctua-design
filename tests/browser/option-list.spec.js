@@ -3406,6 +3406,100 @@ test("in columns a list the page scrolls, on a root with a margin and a border o
   }
 });
 
+test("in columns a list in a shadow root the page scrolls is left beside the page's scrollbar, and nothing throws", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE WALK FROM A LIST TO THE BOX THAT SCROLLS IT ENDS AT ITS SHADOW ROOT.
+  // An element there has no parent past the root's own, so the page is taken
+  // to scroll a list no box in its shadow tree scrolls, and the walk up from
+  // the list ends before it: the room the page's scrollbar gives back is not
+  // known to reach the list, which stays in the columns it is laid out in
+  // beside that scrollbar, as 0.4.3 left it. Walked past that end, the list
+  // asked the engine for the style of nothing at each change where its room
+  // held a column more without the scrollbar, and threw there.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, `<div id="nd-probe-host"></div><div style="block-size: 200vh"></div>`);
+      const { column, gap, bar, enhanced } = await page.evaluate(async (leader) => {
+        const shadow = document.getElementById("nd-probe-host").attachShadow({ mode: "open" });
+        // The page's own sheets, which reach nothing in a shadow root.
+        const links = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.cloneNode());
+        const loaded = links.map(
+          (link) =>
+            new Promise((done) => {
+              link.addEventListener("load", done, { once: true });
+              link.addEventListener("error", done, { once: true });
+            }),
+        );
+        shadow.append(...links);
+        await Promise.all(loaded);
+        const held = document.createElement("div");
+        held.style.display = "flow-root";
+        held.innerHTML = leader;
+        shadow.append(held);
+        let enhanced = "";
+        try {
+          const { enhanceOptionLists } = await import("/assets/option-list.js");
+          enhanceOptionLists(shadow);
+        } catch (error) {
+          enhanced = String(error);
+        }
+        const style = getComputedStyle(shadow.querySelector(".nd-option-list-items"));
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        document.body.append(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        return {
+          column: Number.parseFloat(style.columnWidth),
+          gap: Number.parseFloat(style.columnGap) || 0,
+          bar,
+          enhanced,
+        };
+      }, LEADER);
+      expect(enhanced, "enhanced in its shadow root, the list threw").toBe("");
+      expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(4);
+      expect(column, "the list is laid out in columns in its shadow root, so this asks nothing").toBeGreaterThan(0);
+      // A window two columns fit without the page's scrollbar and not beside
+      // it, a narrower one and that again.
+      const wide = Math.ceil(2 * column + gap + bar / 2);
+      for (const width of [wide, Math.round(column), wide]) {
+        await page.setViewportSize({ width, height: 600 });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+        const seen = await page.evaluate(
+          ([column, gap]) => {
+            const items = document.getElementById("nd-probe-host").shadowRoot.querySelector(".nd-option-list-items");
+            const page = document.documentElement;
+            const bar = innerWidth - page.clientWidth;
+            const room = items.getBoundingClientRect().width;
+            const holds = (width) => Math.max(1, Math.floor((width + gap) / (column + gap)));
+            return {
+              bar,
+              more: holds(room + bar) > holds(room),
+              columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            };
+          },
+          [column, gap],
+        );
+        expect(seen.bar, `${width}: the page scrolls beside its scrollbar, so this asks nothing`).toBe(bar);
+        expect(seen.columns, `${width}: the list in its shadow root, beside the page's scrollbar`).toBe(1);
+        if (width === wide) expect(seen.more, `${width}: the room holds a column more without the scrollbar, so this asks nothing`).toBe(true);
+      }
+      expect([...thrown, ...(await page.evaluate(() => window.ndErrors))], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a list whose room is under one column, with its box's scrollbar and without it, is read once at a change", async ({
   playwright,
   browserName,
