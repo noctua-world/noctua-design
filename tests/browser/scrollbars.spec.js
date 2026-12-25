@@ -1258,6 +1258,91 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
   });
 });
 
+test("a pointer past an overlay box's edges shows no bar: over a panel the box holds that stands beyond it, or over the box's border", async ({ playwright, browserName, launchOptions }) => {
+  // WHAT THE BOX HEARS IS NOT ALL INSIDE IT. A pointer over anything the box
+  // holds reaches its listeners, and the panel of a menu, a select, a popover
+  // or a tag picker stands `position: fixed` inside its trigger, so it may
+  // overhang the box's end edge; a pointer over the box's own border is over
+  // the box too. Neither is the strip a bar is drawn in. Read as past the
+  // strip's inner edge, a pointer there showed the bar down the box, or the
+  // one along its foot, and kept it shown while it stayed.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    const heard = () => page.evaluate(() => window.__sbHeard);
+    const listen = () =>
+      page.evaluate(() => {
+        window.__sbHeard = 0;
+        document.querySelector("#sb-overlay").addEventListener("pointermove", () => {
+          window.__sbHeard += 1;
+        });
+      });
+    const shownAt = async (point, what) => {
+      await page.mouse.move(0, 0);
+      await frames(page);
+      const before = await heard();
+      await page.mouse.move(point.x, point.y);
+      await frames(page);
+      expect(await heard(), `${what}: the box heard the pointer, so this asks nothing`).toBeGreaterThan(before);
+      const facts = await overlayFacts(page);
+      return { y: facts.y.shown, x: facts.x.shown };
+    };
+    const none = { y: false, x: false };
+
+    // A panel the box holds, past its end edge, level with the middle of it.
+    await overlay(page);
+    await listen();
+    const box = await overlayFacts(page);
+    await page.evaluate(() => {
+      const panel = document.createElement("div");
+      panel.id = "sb-panel";
+      Object.assign(panel.style, {
+        position: "fixed",
+        insetBlockStart: "var(--noctua-space-16)",
+        insetInlineStart: "calc(var(--noctua-space-16) + var(--noctua-space-64) + var(--noctua-space-4))",
+        inlineSize: "var(--noctua-space-16)",
+        blockSize: "var(--noctua-space-48)",
+        background: "var(--nc-color-surface)",
+      });
+      document.querySelector("#sb-overlay p").append(panel);
+    });
+    const panel = await page.evaluate(() => document.getElementById("sb-panel").getBoundingClientRect().toJSON());
+    expect(panel.left, "the panel stands past the box's end edge, so this asks nothing").toBeGreaterThan(box.inner.right);
+    const over = { x: panel.left + panel.width / 2, y: box.inner.top + box.client[1] / 2 };
+    expect(await shownAt(over, "over the panel"), "over a panel the box holds, past its end edge").toEqual(none);
+    await page.waitForTimeout(IDLE / 2);
+    expect((await overlayFacts(page)).y.shown, "and a moment later").toBe(false);
+
+    // The box's border, at its end edge, its foot, and its top at the end
+    // edge, where the box reads from the left; at its left edge, where the
+    // bar down a box that reads from the right is drawn.
+    for (const dir of ["ltr", "rtl"]) {
+      await page.mouse.move(0, 0);
+      await overlay(page, { wide: true, dir, style: { border: "var(--noctua-space-3) solid" } });
+      await listen();
+      const edges = await overlayFacts(page);
+      const border = edges.inner.left - (await page.evaluate(() => document.querySelector("#sb-overlay").getBoundingClientRect().left));
+      expect(border, "the box has a border, so this asks nothing").toBeGreaterThan(sizes.bar);
+      const middle = { x: edges.inner.left + edges.client[0] / 2, y: edges.inner.top + edges.client[1] / 2 };
+      const points =
+        dir === "ltr"
+          ? [
+              ["over its right border", { x: edges.inner.right + border / 2, y: middle.y }],
+              ["over its foot's border", { x: middle.x, y: edges.inner.bottom + border / 2 }],
+              ["over its top border, at its end edge", { x: edges.inner.right - sizes.bar / 2, y: edges.inner.top - border / 2 }],
+            ]
+          : [["over its left border", { x: edges.inner.left - border / 2, y: middle.y }]];
+      for (const [where, point] of points) {
+        expect(await shownAt(point, `${dir}, ${where}`), `${dir}: a pointer ${where}`).toEqual(none);
+      }
+      // And in the strip inside that border, the bar shows.
+      const strip = dir === "ltr" ? edges.inner.right - sizes.bar / 2 : edges.inner.left + sizes.bar / 2;
+      expect((await shownAt({ x: strip, y: middle.y }, `${dir}, in the strip`)).y, `${dir}: a pointer in the strip inside the border`).toBe(true);
+    }
+    await context.close();
+  });
+});
+
 test("an overlay bar is drawn only along an axis its box scrolls, and pressed only by the primary button, and the back and forward buttons still go back and forward over it", async ({ playwright, browserName, launchOptions }) => {
   // WHAT THE BOX SCROLLS, NOT WHAT IT HOLDS. A box that hides what runs past
   // its width, `overflow-x: hidden` beside `overflow-y: auto`, as an info line
