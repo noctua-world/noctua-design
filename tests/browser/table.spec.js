@@ -635,6 +635,19 @@ test("a detail row is a row, and it is closed until its own control opens it", a
 
 // --- Columns -----------------------------------------------------------------
 
+test("a page that enhances its tables again has a detail row open at one press, as before", async ({ page }) => {
+  // As a page that enhances all it holds after drawing a part of it: a table
+  // enhanced already is passed over. Enhanced twice, its control was heard
+  // twice, and the row it opened was closed again by the same press.
+  await page.goto(url(PAGE.tables));
+  await showParts(page);
+  await page.evaluate(async () => (await import("/assets/table.js")).enhanceTables(document));
+  const control = named(page, "row-expand").locator(".nd-table-expand-button").first();
+  await expect(control).toHaveAttribute("aria-expanded", "false");
+  await control.click();
+  await expect(control).toHaveAttribute("aria-expanded", "true");
+});
+
 test("hiding a column takes its declaration, its heading and its cells together", async ({
   page,
 }) => {
@@ -787,6 +800,26 @@ test("the scrolling box is a named region only while it scrolls", async ({ page 
     expect(box.role === "region").toBe(box.scrolls);
     expect(box.stop === "0").toBe(box.scrolls);
   }
+});
+
+test("a table that does not fit itself to its box is measured in the call that enhances it, as in 0.4.3", async ({ page }) => {
+  // A page that draws a table and reads it in the same task finds what the
+  // script says of it: whether it scrolls, and so whether its box is a stop.
+  // Left to the frame the box is heard in, as a `fit` table is, it said
+  // nothing until then.
+  await page.setViewportSize({ width: 480, height: 900 });
+  await page.goto(url(PAGE.tables));
+  await showParts(page);
+  const said = await page.evaluate(async () => {
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const scrolls = [...document.querySelectorAll('[data-nd-table][data-nd-scrollable]:not([data-nd-layout="fit"])')];
+    releaseTables(document);
+    for (const table of scrolls) table.removeAttribute("data-nd-scrollable");
+    enhanceTables(document);
+    return scrolls.map((table) => table.hasAttribute("data-nd-scrollable"));
+  });
+  expect(said.length, "no table on the page scrolls, so this asks nothing").toBeGreaterThan(0);
+  expect(said).toEqual(said.map(() => true));
 });
 
 test("every part of every table carries its role", async ({ page }) => {

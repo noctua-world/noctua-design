@@ -576,13 +576,18 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   });
   expect(after, "the face that arrives late is no wider, so this asks nothing").toBeGreaterThan(before + 2);
   const box = Math.round((before + after) / 2);
+  // Where the face loads already, it is a script the page has only now that
+  // enhances the table: the page's own, told that the face loads, would
+  // measure every table it has once it comes.
+  const script = when === "while the face loads" ? "/assets/table.js?late" : "/assets/table.js";
   const judged = await page.evaluate(
-    async ([px, loading]) => {
+    async ([px, loading, script]) => {
       const { table, frame, frames, width } = window.ndFit;
       await width(px);
       const late = new FontFace("NdProbeLate", 'url("/nd-probe-late.woff2")'); // allow-literal: a face the test holds back, which no token names
       document.fonts.add(late);
-      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      const { releaseTables } = await import("/assets/table.js");
+      const { enhanceTables } = await import(script);
       releaseTables(frame);
       // Drawn in the late face, with the face it has now standing in for it.
       table.style.setProperty("font-family", `"NdProbeLate", ${getComputedStyle(table).fontFamily}`);
@@ -601,7 +606,7 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
       await frames();
       return { fit: table.getAttribute("data-nd-fit"), status: late.status, before };
     },
-    [box, when === "while the face loads"],
+    [box, when === "while the face loads", script],
   );
   expect(judged.status, "the face arrived before the table was judged").not.toBe("loaded");
   if (when === "while the face loads") {
@@ -623,14 +628,14 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   expect(now.fit).toBe("stack");
   // AND DRAWN AGAIN AS IT WAS, as a page that draws a region again draws it,
   // it keeps what it measured in the face that came.
-  const again = await page.evaluate(async () => {
+  const again = await page.evaluate(async (script) => {
     const { frame, frames, read } = window.ndFit;
-    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const { releaseTables, enhanceTables } = await import(script);
     releaseTables(frame);
     enhanceTables(frame);
     await frames();
     return read();
-  });
+  }, script);
   holds(again, `drawn again after the face arrived, in a box of ${box}`);
   expect(again.fit).toBe("stack");
 });
@@ -1329,7 +1334,8 @@ test("with scrollbars that take room, a table stays one while its room holds its
   // draws its scrollbars, as the docs example is drawn, under `medium`, whose
   // stack scrolls nothing down, and under `short`, whose stack does: reached
   // from a narrower box, stacked a pixel short of two scrollbars over its
-  // least and a table a pixel past them; reached from a wider one, a table a
+  // least, there still once a word in it is written again, which measures it
+  // again, and a table a pixel past them; reached from a wider one, a table a
   // pixel over its least and a scrollbar it may show, and stacked a pixel
   // under its least. And whatever is judged holds what it claims.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
@@ -1351,14 +1357,19 @@ test("with scrollbars that take room, a table stays one while its room holds its
         const at = least();
         const steps = [];
         // The frame's width is the box's, its own scrollbar in it.
+        const words = table.querySelector("tbody .nd-table-value").firstChild;
         for (const [from, over] of [
           [320, 2 * bar - 1],
+          ["there", 2 * bar - 1],
           [320, 2 * bar + 1],
           [1280, cap === "as drawn" ? 1 : bar + 1],
           [1280, -1],
         ]) {
-          await width(from);
-          await width(at + over);
+          if (from === "there") words.data = `${words.data}`;
+          else {
+            await width(from);
+            await width(at + over);
+          }
           await frames();
           steps.push({ from, over, at: read() });
         }
@@ -1367,7 +1378,7 @@ test("with scrollbars that take room, a table stays one while its room holds its
         return { bar, steps };
       }, height);
       expect(bar, `${height}: the browser drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
-      const wanted = ["stack", "table", "table", "stack"];
+      const wanted = ["stack", "stack", "table", "table", "stack"];
       for (const [index, { from, over, at }] of steps.entries()) {
         const where = `${height}, from ${from} to ${over} over its least of ${at.least}, a scrollbar of ${bar}`;
         claims(at, where);
@@ -2174,12 +2185,20 @@ test("many tables told of a face that has loaded already are measured in one pas
     // name leave as many loaded as before.
     const loaded = () => [...document.fonts].filter((face) => face.status === "loaded").length;
     const before = loaded();
+    let last;
     const swapped = await watched(async () => {
       document.fonts.delete(told);
-      await load("NdProbeTold", "60%");
+      last = await load("NdProbeTold", "60%");
       await window.ndTell(4);
     });
-    return { own, wide, none, status, came, swapped, counted: [before, loaded()] };
+    const after = loaded();
+    // And one taken off with none in its place leaves the others, all of them
+    // faces the tables were measured in.
+    const went = await watched(async () => {
+      document.fonts.delete(last);
+      await window.ndTell(4);
+    });
+    return { own, wide, none, status, came, swapped, went, counted: [before, after] };
   });
   expect(steps.wide, "the face is no wider, so this asks nothing").toBeGreaterThan(steps.own + 2);
   expect(steps.none.order, "told of faces it was measured in, a table was laid out at its least").toEqual([]);
@@ -2192,6 +2211,7 @@ test("many tables told of a face that has loaded already are measured in one pas
   expect(steps.counted[1], "another number of faces is loaded, so this asks nothing").toBe(steps.counted[0]);
   inOnePass(steps.swapped, 8, "a face came in place of another");
   expect(steps.swapped.verdicts, "measured in the face that came in place of another").toEqual(Array(8).fill("table"));
+  inOnePass(steps.went, 8, "a face went");
 });
 
 test("a zoom of the window lays every table out at its least in one pass", async ({ page }) => {
@@ -2214,25 +2234,143 @@ test("a zoom of the window lays every table out at its least in one pass", async
   inOnePass(zoomed, 8, "zoomed to 1.5");
 });
 
+test("a window made narrower and a page that writes another property on its root lay no table out at its least", async ({ page }) => {
+  // BOTH ARE HEARD, AND EACH IS A COMPARISON: a `resize` with the ratio the
+  // tables were measured at, which a window dragged by its edge sends at every
+  // frame, and a root whose `style` changed and whose font and zoom did not, as
+  // a page that keeps a width or a colour of its own there writes it.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 8);
+  await page.evaluate(() => {
+    const { watched } = window.ndMany;
+    window.ndResized = watched(() => new Promise((done) => addEventListener("resize", done, { once: true })));
+  });
+  await page.setViewportSize({ width: 1300, height: 900 });
+  expect((await page.evaluate(() => window.ndResized)).order, "a window made narrower").toEqual([]);
+  const said = await page.evaluate(() =>
+    window.ndMany.watched(() => document.documentElement.style.setProperty("--nd-probe-own", "1")),
+  );
+  expect(said.order, "a property of the page's own on its root").toEqual([]);
+});
+
+test("a page of tables drawn again as they were asks for its faces once and works its style out as often, however many it holds", async ({ page }) => {
+  // EVERY TABLE IS READ BEFORE ANY IS WRITTEN, as `releaseTables` and
+  // `enhanceTables` draw a region again: each table compared with its copy, in
+  // the faces and the font it was measured in. Read as each was enhanced, after
+  // the writes of the one before it, the page's style was worked out again for
+  // every table. The styles worked out are the engine's own count.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 4);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const styles = async () =>
+    (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "RecalcStyleCount").value;
+  const again = async (count) => {
+    await page.evaluate(async (count) => {
+      window.ndMany.draw(count);
+      await window.ndMany.frames();
+      await window.ndMany.frames();
+    }, count);
+    const before = await styles();
+    const { faces, order } = await page.evaluate(async () => {
+      const { wrap, watched } = window.ndMany;
+      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      const set = Object.getPrototypeOf(document.fonts);
+      const each = set[Symbol.iterator];
+      let faces = 0;
+      set[Symbol.iterator] = function () {
+        faces += 1;
+        return each.call(this);
+      };
+      try {
+        const { order } = await watched(() => {
+          releaseTables(wrap);
+          enhanceTables(wrap);
+        });
+        return { faces, order };
+      } finally {
+        set[Symbol.iterator] = each;
+      }
+    });
+    return { styles: (await styles()) - before, faces, order };
+  };
+  await again(4);
+  const few = await again(4);
+  expect(few.order, "drawn again as they were, a table was laid out at its least, so this asks nothing").toEqual([]);
+  expect(few.faces, "4 tables: the times the page's faces were asked for").toBe(1);
+  expect(await again(24), "24 tables, as 4").toEqual(few);
+});
+
 test("the page around the tables is heard once however many there are, and let go with the last", async ({ page }) => {
   // WHAT ONE LISTENER OF EACH TABLE'S OWN COST is the two cases above; and one
   // the last table leaves is left again at every draw, since a page releases
-  // what it drew and enhances what it draws in its place.
+  // what it drew and enhances what it draws in its place. The page's root is
+  // heard by an observer, which the engine lists nowhere, so the page counts
+  // those that hear it.
+  await page.addInitScript(() => {
+    const hearing = new Set();
+    const { observe, disconnect } = MutationObserver.prototype;
+    MutationObserver.prototype.observe = function (target, options) {
+      if (target === document.documentElement) hearing.add(this);
+      return observe.call(this, target, options);
+    };
+    MutationObserver.prototype.disconnect = function () {
+      hearing.delete(this);
+      return disconnect.call(this);
+    };
+    window.ndHearingRoot = () => hearing.size;
+  });
+  const heard = async () => ({ ...(await pageListeners(page)), root: await page.evaluate(() => window.ndHearingRoot()) });
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await many(page, 0);
-  const without = await pageListeners(page);
+  const without = await heard();
   const drawn = async (count) => {
     await page.evaluate(async (count) => {
       const { draw, frames } = window.ndMany;
       draw(count);
       await frames();
     }, count);
-    return pageListeners(page);
+    return heard();
   };
-  const once = { loading: without.loading + 1, resize: without.resize + 1 };
+  const once = { loading: without.loading + 1, resize: without.resize + 1, root: without.root + 1 };
   for (const count of [1, 8, 24]) expect(await drawn(count), `${count} tables`).toEqual(once);
   expect(await drawn(0), "every table released").toEqual(without);
+});
+
+test("a table in a document that has no set of faces is judged, and let go, as 0.4.3 judged it", async ({ page }) => {
+  // NO FACES TO WAIT FOR IS NO REASON TO THROW. A document an engine or a
+  // host gives no `document.fonts` draws its words in the faces it has, and
+  // 0.4.3 judged its tables in them.
+  const thrown = [];
+  page.on("pageerror", (error) => thrown.push(String(error)));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 0);
+  const seen = await page.evaluate(async () => {
+    const { wrap, draw, frames, tables } = window.ndMany;
+    const judged = async () => {
+      const verdicts = [];
+      for (const width of ["", "320px"]) { // allow-literal: a box width this test asks for, not a step of the scale
+        wrap.style.inlineSize = width;
+        draw(1);
+        await frames();
+        verdicts.push(tables()[0].getAttribute("data-nd-fit"));
+      }
+      draw(0);
+      return verdicts;
+    };
+    Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+    try {
+      return await judged();
+    } finally {
+      delete document.fonts;
+    }
+  });
+  expect(seen, "judged in a box of 1400, and in one of 320").toEqual(["table", "stack"]);
+  expect(thrown, "what the page threw").toEqual([]);
 });
 
 test("a page of tables is laid out three times to draw it, however many it holds, and read nowhere else", async ({ page }) => {
@@ -2269,6 +2407,16 @@ test("a page of tables is laid out three times to draw it, however many it holds
         undo.push(() => Object.defineProperty(owner, name, own));
       };
       let asked = 0;
+      let faces = 0;
+      const set = Object.getPrototypeOf(document.fonts);
+      const each = set[Symbol.iterator];
+      set[Symbol.iterator] = function () {
+        faces += 1;
+        return each.call(this);
+      };
+      undo.push(() => {
+        set[Symbol.iterator] = each;
+      });
       let least = false;
       let back = false;
       let late = 0;
@@ -2309,19 +2457,20 @@ test("a page of tables is laid out three times to draw it, however many it holds
         watch.disconnect();
         for (const one of undo) one();
       }
-      return { asked, back, late, written };
+      return { asked, faces, back, late, written };
     }, count);
     return { ...heard, layouts: (await layouts()) - before };
   };
   await drawn(4);
   for (const count of [4, 24]) {
-    const { layouts, asked, back, late, written } = await drawn(count);
+    const { layouts, asked, faces, back, late, written } = await drawn(count);
     const verdicts = await page.evaluate(() => window.ndMany.tables().map((table) => table.getAttribute("data-nd-fit")));
     const where = `${count} tables`;
     expect(verdicts, `${where}: not judged tables in a box of 1400, so this asks nothing`).toEqual(Array(count).fill("table"));
     expect(back, `${where}: none was laid out at its least, so this asks nothing`).toBe(true);
     expect(layouts, `${where}: the layouts of the page`).toBe(3);
     expect(asked, `${where}: the times the set of faces was asked for its status`).toBeLessThanOrEqual(1);
+    expect(faces, `${where}: the times the page's faces were asked for`).toBe(1);
     expect(late, `${where}: what they were measured in, read once they were taken off their least`).toBe(0);
     expect(written, `${where}: a verdict written on each table, once`).toEqual(
       Array.from({ length: count }, (_, at) => [`many-${at}`, null]),
