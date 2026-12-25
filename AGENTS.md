@@ -1424,8 +1424,12 @@ in full, a box a fraction too narrow for two columns counted them, and its list 
 again at every frame; the page's is its whole pixels. A box that keeps its scrollbar's room,
 `overflow: scroll` or a `scrollbar-gutter` that stays, is left alone: laid out in more columns there,
 the list scrolled nothing for the layout and the box took back a reader's place. Not heard: a box
-whose `overflow` alone changes and a page whose height alone changes, which are drawn in the columns
-their room holds at the next read. `option-list.spec.js` walks the menu in a drawer and in the page
+whose `overflow` alone changes, what else the box that scrolls the list holds growing or shrinking,
+a page whose height alone changes and, where the page scrolls the list, the window's height alone,
+which are drawn in the columns their room holds at the next read: the box is heard for its own size
+alone, since hearing what else it holds or the window would be an observer for each of its children
+and a read at each resize, and a test holds the list beside its scrollbar through both until a name
+written again frees it. `option-list.spec.js` walks the menu in a drawer and in the page
 with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
 with borders among them, and asks that nothing is read again and again once the menu stands; and it
 holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band

@@ -217,20 +217,22 @@ anywhere but in the root's `style`, are measured where you change them between
 An `OptionList` in `columns` with `fit` is drawn in the columns its room holds
 where a scrollbar takes room, whatever brought the scrollbar, in a box that
 scrolls it with `overflow: auto`. A box given `overflow: scroll` or a
-`scrollbar-gutter` that stays keeps it in the columns beside its scrollbar, and
-a box whose `overflow` alone you change, or a page whose height alone changes,
-is followed at the list's next change. It is laid out in more columns only where
-it, and every box between it and the box that scrolls it, takes the whole width
-of what holds it at no cap of its own: a list in a wrapper of a width of its
-own, in a column at its `max-inline-size` or in a fixed box over a page that
-scrolls stays beside the scrollbar, as in 0.4.3. The box taken to scroll it is
-the nearest around it whose `overflow-y` is neither `visible` nor `clip`: a
-wrapper that clips what it holds with `overflow: hidden`, or with
-`overflow-x: hidden`, which turns its `overflow-y` to `auto`, is taken for that
-box, so the list stays beside the scrollbar of the box around the wrapper, as in
-0.4.3. Clip such a wrapper with `overflow: clip` or `overflow-x: clip` instead.
-The room a scrollbar takes is read in whole pixels, so a list whose room holds a
-column more without the scrollbar by less than a pixel may stay beside it.
+`scrollbar-gutter` that stays keeps it in the columns beside its scrollbar. A
+box whose `overflow` alone you change, what else the box that scrolls it holds
+growing or shrinking, a page whose height alone changes and, where the page
+scrolls the list, the window's height alone are followed at the list's next
+change. It is laid out in more columns only where it, and every box between it
+and the box that scrolls it, takes the whole width of what holds it at no cap of
+its own: a list in a wrapper of a width of its own, in a column at its
+`max-inline-size` or in a fixed box over a page that scrolls stays beside the
+scrollbar, as in 0.4.3. The box taken to scroll it is the nearest around it
+whose `overflow-y` is neither `visible` nor `clip`: a wrapper that clips what it
+holds with `overflow: hidden`, or with `overflow-x: hidden`, which turns its
+`overflow-y` to `auto`, is taken for that box, so the list stays beside the
+scrollbar of the box around the wrapper, as in 0.4.3. Clip such a wrapper with
+`overflow: clip` or `overflow-x: clip` instead. The room a scrollbar takes is
+read in whole pixels, so a list whose room holds a column more without the
+scrollbar by less than a pixel may stay beside it.
 
 ## With Tailwind
 
