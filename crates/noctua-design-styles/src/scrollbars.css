@@ -115,6 +115,15 @@
   transition: none;
 }
 
+/* NOR DOES ONE A HELD PRESS REACHES THAT BEGAN OFF THE BARS, as the script
+   says on the element: a selection dragged from what the box holds into the
+   strip of its edge goes on under a bar shown there, as it goes over the
+   engine's own bar, where WebKitGTK moved its end to the box's start on
+   reaching the bar. */
+.nd-scrollbars[data-nd-pressed] > .nd-scrollbar {
+  pointer-events: none;
+}
+
 /* DOWN THE BOX'S END EDGE, the right one where it reads from the left, its full
    height but for the corner where both bars meet. */
 .nd-scrollbar[data-nd-axis="y"] {

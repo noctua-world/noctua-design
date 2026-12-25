@@ -2723,7 +2723,12 @@ is written, and the spec holds both, the slip made in Chromium by an element tha
 A bar shows while its axis moves, while a
 pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
 `IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
-so a box that reads from the right scrolls from 0 at its right to minus its range. It refuses a
+so a box that reads from the right scrolls from 0 at its right to minus its range. **A press held
+that began off the bars goes on under them**, `data-nd-pressed` on the element, until every button
+is let go or the press is cancelled: a selection dragged from what the box holds, or from beside
+it, into the strip reached a bar shown there by the pointer or by the drag's own scroll past the
+foot, and WebKitGTK 2.52.4 moved its end to the box's start, at 96 and 168 dots an inch, where
+Chromium 150 kept it; `scrollbars.spec.js` holds what Chromium finds under that press. It refuses a
 flex, grid or multi-column box, which would make the element an item or put it in a column; a box
 in a vertical writing mode, whose bars stood outside it; a text field or a list box, which draws no
 child, so the box lost the engine's bar to an element never drawn (a textarea's room fell from 12

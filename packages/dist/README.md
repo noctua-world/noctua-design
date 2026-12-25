@@ -168,7 +168,8 @@ for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `scrollbars.js` draws over what it
 scrolls, taking none of its room, shown while it scrolls, while a pointer is at
-its edge and while a thumb is dragged, and gone a second after; its
+its edge and while a thumb is dragged, and gone a second after; a press held
+that began off them, as a selection dragged into one, goes on under them; its
 `enhanceScrollbars(root)` draws them and `releaseScrollbars(root)` gives the
 box the engine's bar back. Those take a block container whose lines run
 across, never flex, grid, columns or a vertical writing mode, nor a text field,

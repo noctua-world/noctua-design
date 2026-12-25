@@ -190,6 +190,8 @@ function enhance(area) {
     pointer: null,
     /** The thumb a pointer drags. */
     drag: null,
+    /** Where the press a pointer holds began, `bars` or `off` them, or none held. */
+    press: null,
     /** Which axes moved since the last frame drew. */
     moved: { x: false, y: false },
     /** Where the box was scrolled to at its last scroll event, or when it was given its bars. */
@@ -363,7 +365,29 @@ function enhance(area) {
     ask();
   }, { signal, passive: true });
 
+  // A PRESS THAT BEGAN OFF THE BARS GOES ON UNDER THEM. A reader who drags a
+  // selection from what the box holds into the strip of its edge, where a bar
+  // shows for the pointer there or for the scroll the drag makes past the
+  // box's foot, reached the bar, and WebKitGTK 2.52.4 moved the selection's
+  // end to the box's start, before the element the bars are in: from then on,
+  // and once let go, it ran from the box's start to where the drag began, at
+  // 96 and 168 dots an inch alike. Chromium 150 kept the selection. So while a
+  // button is held that was pressed off the bars, on what the box holds or
+  // outside the box, they take no pointer (`scrollbars.css`), as the engine's
+  // own bar is never what a drag reaches, and they take it again once every
+  // button is let go. A press that began on a bar keeps it: a thumb's drag
+  // and a middle release the bar cancels are the bar's.
+  function pressed(event) {
+    if (event.buttons === 0) state.press = null;
+    else if (event.type === "pointerdown") state.press = bars.contains(event.target) ? "bars" : "off";
+    else state.press ??= "off";
+    const through = state.press === "off";
+    if (through !== bars.hasAttribute("data-nd-pressed")) bars.toggleAttribute("data-nd-pressed", through);
+  }
+  for (const type of ["pointerdown", "pointerup", "pointercancel"]) area.addEventListener(type, pressed, { signal, passive: true });
+
   area.addEventListener("pointermove", (event) => {
+    pressed(event);
     state.pointer = { x: event.clientX, y: event.clientY };
     ask();
   }, { signal, passive: true });

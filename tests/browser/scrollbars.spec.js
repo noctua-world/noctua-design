@@ -1294,6 +1294,129 @@ test("an overlay bar is drawn only along an axis its box scrolls, and pressed on
   });
 });
 
+test("a selection dragged into an overlay bar's strip goes on under the bar, from what the box holds, from outside it and after its drag scrolls the box, and the bar takes a pointer again once let go", async ({ playwright, browserName, launchOptions }) => {
+  // A PRESS THAT BEGAN OFF THE BARS GOES ON UNDER THEM. A reader drags a
+  // selection from what the box holds into the strip of its edge, where the
+  // bar shows for the pointer there or for the scroll the drag made past the
+  // box's foot. Once the bar took the pointer, WebKitGTK 2.52.4 moved the
+  // selection's end to the box's start, before the element the bars are in,
+  // so the selection ran from the box's start to where the drag began. A
+  // press made outside the box and dragged into the strip did the same.
+  // Chromium kept the selection, so what is held here is what the engine
+  // finds under the held press, which is what WebKitGTK selected to: what the
+  // box holds, never the bar. Let go, with no move after, the bar takes the
+  // pointer again, and so it does once a finger that panned the box is
+  // cancelled, a touch that ends with no release.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    const under = ({ x, y }) =>
+      page.evaluate(([x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return hit?.closest(".nd-scrollbar") ? "the bar" : hit?.closest("#sb-overlay") ? "what the box holds" : "the page";
+      }, [x, y]);
+    const at = (facts) => ({ x: facts.inner.right - sizes.bar / 2, y: facts.inner.top + facts.client[1] / 2 });
+    const content = (facts) => ({ x: facts.inner.left + sizes.bar * 4, y: facts.inner.top + sizes.bar * 3 });
+
+    // From what the box holds, the bar shown by the pointer at the edge.
+    await overlay(page);
+    let rest = await overlayFacts(page);
+    let edge = at(rest);
+    await page.mouse.move(content(rest).x, content(rest).y);
+    await page.mouse.down();
+    await page.mouse.move(edge.x, edge.y, { steps: 4 });
+    await frames(page);
+    expect((await overlayFacts(page)).y.shown, "from what the box holds: the pointer at the edge shows the bar, so this asks something").toBe(true);
+    expect(await under(edge), "from what the box holds: under the held press").toBe("what the box holds");
+    await page.mouse.up();
+    await frames(page);
+    expect(await under(edge), "from what the box holds: let go, under the pointer").toBe("the bar");
+
+    // From what the box holds, the bar shown by the scroll the drag makes past
+    // the box's foot, and the pointer brought back up into the strip.
+    await page.mouse.move(0, 0);
+    await overlay(page);
+    rest = await overlayFacts(page);
+    edge = at(rest);
+    await page.mouse.move(content(rest).x, content(rest).y);
+    await page.mouse.down();
+    await page.mouse.move(content(rest).x, rest.inner.bottom + sizes.bar * 4, { steps: 4 });
+    await expect.poll(async () => (await overlayFacts(page)).scroll[1], { message: "the drag past the foot scrolled the box, so this asks nothing" }).toBeGreaterThan(0);
+    await page.mouse.move(edge.x, edge.y, { steps: 4 });
+    await frames(page);
+    expect((await overlayFacts(page)).y.shown, "after the drag scrolled the box: the bar shows, so this asks something").toBe(true);
+    expect(await under(edge), "after the drag scrolled the box: under the held press").toBe("what the box holds");
+    await page.mouse.up();
+    await frames(page);
+    expect(await under(edge), "after the drag scrolled the box: let go, under the pointer").toBe("the bar");
+
+    // From words outside the box, beside its end edge, dragged straight into
+    // the strip, where the box hears no press begin.
+    await page.mouse.move(0, 0);
+    await overlay(page);
+    rest = await overlayFacts(page);
+    edge = at(rest);
+    await page.evaluate(([left, top]) => {
+      document.querySelector("#sb-outside")?.remove();
+      const words = document.createElement("p");
+      words.id = "sb-outside";
+      words.textContent = "Words beside the box, which a reader selects.";
+      Object.assign(words.style, {
+        position: "fixed",
+        left: `${left}px`,
+        top: `${top}px`,
+        margin: "0",
+        background: "var(--nc-color-surface)",
+        zIndex: "var(--noctua-layer-tooltip)",
+      });
+      document.body.append(words);
+    }, [rest.inner.right + sizes.bar * 4, edge.y - sizes.bar]);
+    await page.mouse.move(rest.inner.right + sizes.bar * 6, edge.y);
+    await page.mouse.down();
+    await page.mouse.move(edge.x, edge.y, { steps: 4 });
+    await frames(page);
+    expect((await overlayFacts(page)).y.shown, "from outside the box: the pointer at the edge shows the bar, so this asks something").toBe(true);
+    expect(await page.evaluate(() => getSelection().toString().length), "from outside the box: the press began a selection, so this asks something").toBeGreaterThan(0);
+    expect(await under(edge), "from outside the box: under the held press").toBe("what the box holds");
+    await page.mouse.up();
+    await frames(page);
+    expect(await under(edge), "from outside the box: let go, under the pointer").toBe("the bar");
+    await context.close();
+
+    // A finger that pans what the box holds is cancelled, and the bar the pan
+    // shows takes a pointer again.
+    const touching = await browser.newContext({
+      deviceScaleFactor: 1,
+      viewport: { width: 1000, height: 700 },
+      colorScheme: "light",
+      locale: "en-US",
+      hasTouch: true,
+    });
+    const tapped = await touching.newPage();
+    await tapped.goto(url(PAGE.drawer));
+    await overlay(tapped);
+    rest = await overlayFacts(tapped);
+    await tapped.evaluate(() => {
+      window.__sbCancelled = 0;
+      document.querySelector("#sb-overlay").addEventListener("pointercancel", () => (window.__sbCancelled += 1));
+    });
+    const cdp = await touching.newCDPSession(tapped);
+    const finger = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y]) => ({ x: Math.round(x), y: Math.round(y), id: 1 })) });
+    const from = content(rest);
+    await finger("touchStart", [[from.x, from.y + sizes.bar * 8]]);
+    for (let step = 1; step <= 6; step += 1) await finger("touchMove", [[from.x, from.y + sizes.bar * (8 - step)]]);
+    await finger("touchEnd", []);
+    await expect.poll(() => tapped.evaluate(() => window.__sbCancelled), { message: "the pan was not cancelled, so this asks nothing" }).toBeGreaterThan(0);
+    await tapped.waitForFunction(() => document.querySelector('#sb-overlay .nd-scrollbar[data-nd-axis="y"][data-nd-shown]'));
+    expect(
+      await tapped.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".nd-scrollbar")), [at(rest).x, at(rest).y]),
+      "after the cancelled pan, the bar takes no pointer",
+    ).toBe(true);
+    await cdp.detach();
+    await touching.close();
+  });
+});
+
 test("an overlay thumb dragged and let go by a lost capture is let go, and a thumb at its least length stays in its track", async ({ playwright, browserName, launchOptions }) => {
   // A DRAG ENDS HOWEVER ITS CAPTURE ENDS. A page that takes the pointer for
   // something else while a thumb is dragged takes its capture with it: the
