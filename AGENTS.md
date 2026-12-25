@@ -1452,7 +1452,9 @@ read it once. So the list is freed only where it and every box up to the one tha
 whole width of what holds them at no cap they stand at (`reaches`), and a free the room reached
 short of a column (a cap the scrollbar's width reaches, or a box centred at a width of its own,
 whose `auto` margins an engine reports as what they come to) puts the reader back where they were
-and is no free. The page's room is the root's, less the root's own margin and border, which the
+and is no free: across too, where the box was a scrollbar wider for that layout, and at once
+(`behavior: "instant"`), since under a page's `scroll-behavior: smooth` a place written is glided to
+and a change on the way took the way for the place. The page's room is the root's, less the root's own margin and border, which the
 width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
 either side kept the menu in one column beside the page's scrollbar where two fit with none. In
 quirks mode the body scrolls the page and says the window's room, so either on the root or the body

@@ -4589,13 +4589,21 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
   // scale of 1 and 1.75, and beside the bar a page asks to be drawn, each
   // against 0.4.3's band and script. The runner hides every scrollbar, so
   // this browser draws them.
-  test.setTimeout(240_000);
+  //
+  // AND PUT BACK AT ONCE, ACROSS TOO, where what scrolls the list glides,
+  // `scroll-behavior: smooth`, and scrolls across: the place was put back by a
+  // glide from the top, a name written again on its way there kept the way for
+  // the place, and the box, a scrollbar wider for the layout, took that much
+  // back of what its reader had scrolled across. So a name is written three
+  // times there, a few frames apart, and the reader stays at every frame.
+  test.setTimeout(300_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
-    for (const [scale, drawn] of [
-      [1, false],
-      [1.75, false],
-      [1, true],
+    for (const [scale, drawn, glides] of [
+      [1, false, false],
+      [1.75, false, false],
+      [1, true, false],
+      [1, false, true],
     ]) {
       const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
       try {
@@ -4608,10 +4616,14 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
               as043,
             );
             const facts = await page.evaluate(
-              async ({ loose, drawn }) => {
-                const frames = (count) =>
+              async ({ loose, drawn, glides }) => {
+                const frames = (count, each = () => {}) =>
                   new Promise((done) => {
-                    const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+                    const next = (left) => {
+                      each();
+                      if (left <= 0) done();
+                      else requestAnimationFrame(() => next(left - 1));
+                    };
                     next(count);
                   });
                 if (drawn) document.documentElement.dataset.ndPageScrollbars = "drawn";
@@ -4637,58 +4649,76 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
                 if (loose.centred) wrap.style.marginInline = "auto";
                 if (loose.fixed) wrap.style.cssText += "position: fixed; inset-block-start: 0; inset-inline-start: 0";
                 let scroller = document.scrollingElement;
+                // Across, a scrollbar more beside what the box shows.
+                const under = glides ? bar : 0;
                 if (loose.box) {
                   box.style.overflowY = "auto";
                   box.style.inlineSize = { band: `${two + bar / 2}px`, narrow: `${two - 2 * bar}px`, wide: "calc(3.5 * var(--noctua-space-64))" }[loose.box];
-                  box.style.blockSize = `${Math.ceil(tall) + 4}px`;
+                  box.style.blockSize = `${Math.ceil(tall) + 4 + under}px`;
                   scroller = box;
                 } else if (loose.fixed) {
                   document.getElementById("nd-probe-after").style.blockSize = `${innerHeight + 30}px`;
                 } else {
-                  document.getElementById("nd-probe-above").style.blockSize = `${Math.floor(innerHeight - tall - 6)}px`;
+                  document.getElementById("nd-probe-above").style.blockSize = `${Math.floor(innerHeight - tall - 6 - under)}px`;
+                }
+                if (glides) {
+                  scroller.style.scrollBehavior = "smooth";
+                  const wide = document.createElement("div");
+                  wide.style.inlineSize = "200vw";
+                  wide.style.blockSize = "1px"; // allow-literal: as little as is laid out, so the box scrolls across for it and no more down
+                  (loose.box ? box : document.getElementById("nd-probe-after")).append(wide);
                 }
                 await frames(10);
                 let measured = 0;
                 new MutationObserver((records) => {
                   measured += records.filter((record) => record.oldValue === null).length;
                 }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
-                scroller.scrollTop = scroller.scrollHeight;
+                scroller.scrollTo({ top: scroller.scrollHeight, left: glides ? scroller.scrollWidth : 0, behavior: "instant" });
                 await frames(2);
-                const scrolledTo = scroller.scrollTop;
+                const { scrollTop: scrolledTo, scrollLeft: across } = scroller;
                 // A name written again as it was, as a framework writes it.
                 const before = measured;
-                label.textContent = `${label.textContent}`;
-                await frames(4);
+                const places = new Set();
+                for (let at = 0; at < (glides ? 3 : 1); at += 1) {
+                  label.textContent = `${label.textContent}`;
+                  await frames(4, () => places.add(`${scroller.scrollTop} ${scroller.scrollLeft}`));
+                }
                 const written = measured - before;
                 const rested = measured;
-                await frames(10);
+                await frames(10, () => places.add(`${scroller.scrollTop} ${scroller.scrollLeft}`));
                 return {
                   bar,
                   columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
                   scrolledTo,
                   top: scroller.scrollTop,
+                  across,
+                  kept: places.size === 1 && places.has(`${scrolledTo} ${across}`),
+                  places: [...places].join(", "),
                   written,
                   idle: measured - rested,
                   errors: window.ndErrors,
                 };
               },
-              { loose, drawn },
+              { loose, drawn, glides },
             );
             await page.close();
             return { ...facts, errors: [...thrown, ...facts.errors] };
           };
           const now = await drive(false);
           const then = await drive(true);
-          const what = `${drawn ? "drawn" : "the engine's bar"}, at ${scale}, ${loose.name}`;
+          const times = glides ? 3 : 1;
+          const what = `${drawn ? "drawn" : "the engine's bar"}, at ${scale}, ${glides ? "gliding and scrolled across, " : ""}${loose.name}`;
           expect(now.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
           expect(then.scrolledTo, `${what}: with 0.4.3 there was nothing to scroll, so this asks nothing`).toBeGreaterThan(0);
-          expect(then, `${what}: 0.4.3 read it once and left it, so this asks nothing`).toMatchObject({ written: 1, idle: 0, top: then.scrolledTo });
+          if (glides) expect(then.across, `${what}: with 0.4.3 there was nothing to scroll across, so this asks nothing`).toBeGreaterThan(0);
+          expect(then, `${what}: 0.4.3 read it once and left it, so this asks nothing`).toMatchObject({ written: times, idle: 0, top: then.scrolledTo, kept: true });
           expect(
-            { columns: now.columns, scrolledTo: now.scrolledTo, top: now.top },
+            { columns: now.columns, scrolledTo: now.scrolledTo, top: now.top, across: now.across },
             `${what}: the columns 0.4.3 drew, a reader scrolled where 0.4.3 let them, and kept there`,
-          ).toEqual({ columns: then.columns, scrolledTo: then.scrolledTo, top: then.scrolledTo });
+          ).toEqual({ columns: then.columns, scrolledTo: then.scrolledTo, top: then.scrolledTo, across: then.across });
+          expect(now.kept, `${what}: the reader at every frame from ${now.scrolledTo} down and ${now.across} across: ${now.places}`).toBe(true);
           expect(now.idle, `${what}: read again and again once nothing changes`).toBe(0);
-          if (!loose.reaches) expect(now.written, `${what}: read once at a change, as 0.4.3 read it`).toBe(1);
+          if (!loose.reaches) expect(now.written, `${what}: read once at a change, as 0.4.3 read it`).toBe(times);
           expect([...now.errors, ...then.errors], `${what}: an observer loop, or a throw`).toEqual([]);
         }
       } finally {

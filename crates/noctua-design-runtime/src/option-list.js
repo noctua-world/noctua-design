@@ -498,7 +498,7 @@ function freeOfBar(state, style) {
   hear(state, kept && scroller !== document.scrollingElement ? scroller : null);
   if (kept || !fewer) return false;
   const across = getComputedStyle(root_).width;
-  const { scrollTop } = scroller;
+  const { scrollTop: top, scrollLeft: left } = scroller;
   laidOutWith(list, columns, () => getComputedStyle(root_).width);
   // FREED WHERE THE ENGINE LAYS IT OUT FREED: given back its own style, the
   // list stands in the columns its room holds as the engine counts them, and
@@ -514,8 +514,11 @@ function freeOfBar(state, style) {
   // frame, and its reader lost their place.
   if (getComputedStyle(root_).width !== across) return true;
   // Less came back than the scrollbar took: the box had nothing to scroll for
-  // that layout, and the reader is put back where they were.
-  scroller.scrollTop = scrollTop;
+  // that layout, and the reader is put back where they were, across too, where
+  // the box was a scrollbar wider for it. AT ONCE, whatever the page asks: under
+  // its `scroll-behavior: smooth` a place written is one the box glides to, and
+  // a change on the way there took the way for the place.
+  scroller.scrollTo({ top, left, behavior: "instant" });
   return false;
 }
 
