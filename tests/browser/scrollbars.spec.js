@@ -1291,8 +1291,9 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
   // leaves. Its thumb, under the pointer, grows to the track's thickness.
   // Dragged, the thumb follows the pointer and the box scrolls as far as the
   // thumb went, in the share its travel is of the box's, held while the
-  // pointer is anywhere; pressed below the thumb, the track scrolls the box
-  // by most of what it shows, as a page key does.
+  // pointer is anywhere; pressed below the thumb or above it, or along the
+  // box's foot right of it or left of it, the track scrolls the box toward
+  // the press by most of what it shows, as a page key does.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     const sizes = await thickness(page);
@@ -1340,6 +1341,18 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
     facts = await overlayFacts(page);
     expect(Math.abs(facts.scroll[1] - before - facts.client[1] * 0.875), `a page down: ${before} to ${facts.scroll[1]}`).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.activeElement?.id ?? ""), "the press took no focus").not.toBe("sb-overlay");
+    // And pressed above the thumb, a page up, back where it was.
+    expect(facts.y.thumb.top - facts.y.track.top, "the thumb is at the top of its track, so this asks nothing").toBeGreaterThan(sizes.bar);
+    const down = facts.scroll[1];
+    await page.mouse.move(edge.x, rest.inner.top + sizes.bar / 2);
+    await frames(page);
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(Math.abs(down - facts.scroll[1] - facts.client[1] * 0.875), `a page up: ${down} to ${facts.scroll[1]}`).toBeLessThanOrEqual(1);
+    await page.mouse.move(edge.x, rest.inner.bottom - sizes.bar);
+    await frames(page);
     // Nor does a press of another button, which the bar does not answer: the
     // focus and the selection stay in a field outside the box that has them,
     // and the middle button's release pastes nothing there, which Linux's
@@ -1425,6 +1438,33 @@ test("an overlay bar shows while a pointer is at the box's edge, and its thumb d
     await frames(page);
     expect((await overlayFacts(page)).y.dragging, "let go over what the box holds").toBe(false);
     await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+
+    // ALONG ITS FOOT THE TRACK PAGES ACROSS: pressed right of the thumb, a
+    // page toward the end, and left of it, a page back.
+    await page.mouse.move(0, 0);
+    await overlay(page, { wide: true });
+    const wide = await overlayFacts(page);
+    const foot = wide.inner.bottom - sizes.bar / 2;
+    await page.mouse.move(wide.inner.left + wide.client[0] / 2, wide.inner.top + wide.client[1] / 2);
+    await page.mouse.move(wide.inner.right - sizes.bar * 2, foot, { steps: 2 });
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(facts.x.shown, "a pointer at the foot shows the bar along it, so this asks nothing").toBe(true);
+    expect(facts.x.thumb.right, "the pointer is right of the thumb, so this asks nothing").toBeLessThan(wide.inner.right - sizes.bar * 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(Math.abs(facts.scroll[0] - facts.client[0] * 0.875), `a page right: 0 to ${facts.scroll[0]}`).toBeLessThanOrEqual(1);
+    const right = facts.scroll[0];
+    expect(facts.x.thumb.left - facts.x.track.left, "the thumb is at the left of its track, so this asks nothing").toBeGreaterThan(sizes.bar);
+    await page.mouse.move(wide.inner.left + sizes.bar / 2, foot);
+    await frames(page);
+    await page.mouse.down();
+    await page.mouse.up();
+    await frames(page);
+    facts = await overlayFacts(page);
+    expect(Math.abs(right - facts.scroll[0] - facts.client[0] * 0.875), `a page left: ${right} to ${facts.scroll[0]}`).toBeLessThanOrEqual(1);
     await context.close();
   });
 });
