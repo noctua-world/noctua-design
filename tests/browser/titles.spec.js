@@ -160,6 +160,44 @@ test("an empty title stays where a page asks for none, as React draws a template
   expect(kept, "an empty title taken off").toBe(before);
 });
 
+test("an empty title beside an empty name, written again where a page asks for none, is written once and the page answers", async ({ page }) => {
+  // AN EMPTY TITLE IS NOT THE NAME AGAIN, and the watcher writes none there.
+  // An icon-only `Button` with an empty `label` writes `title=""` and
+  // `aria-label=""`, and a framework drawing it again writes both again.
+  // Counted as a name repeated, the empty `title` was emptied as it was
+  // heard; a `title` written, even to the value it holds, is a write the
+  // watcher hears, so it wrote it again for ever, and the page never left its
+  // microtasks to draw, to run a timer or to answer.
+  await served(page, "button/");
+  await enhance(page, true);
+  const answered = page
+    .evaluate(async () => {
+      const tick = (wait = 0) => new Promise((resolve) => setTimeout(resolve, wait));
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("title", "");
+      button.setAttribute("aria-label", "");
+      document.querySelector("main").append(button);
+      await tick();
+      let written = 0;
+      new MutationObserver((records) => {
+        written += records.length;
+      }).observe(button, { attributes: true, attributeFilter: ["title"] });
+      button.setAttribute("aria-label", "");
+      button.setAttribute("title", "");
+      await tick(100);
+      return { written, title: button.getAttribute("title") };
+    })
+    .catch((error) => `the page was closed before it answered: ${error.message}`);
+  let wait;
+  const hung = new Promise((resolve) => {
+    wait = setTimeout(() => resolve("the page never answered"), 10_000);
+  });
+  const seen = await Promise.race([answered, hung]);
+  clearTimeout(wait);
+  expect(seen, "the page's own write of the title, and no other").toEqual({ written: 1, title: "" });
+});
+
 test("an ask written later, on an element under a root that is watched, takes the titles under it off", async ({ page }) => {
   // THE ASK IS HEARD AS IT IS WRITTEN where `enhanceTitles()` already watches:
   // a page that asked on one part asks on another after, and the titles

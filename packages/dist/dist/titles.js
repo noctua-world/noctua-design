@@ -76,8 +76,12 @@ const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
 export function repeatsLabel(element) {
   const title = element.getAttribute("title");
   const label = element.getAttribute("aria-label");
-  // An empty `title` is not a hint: it says the hint of an element around
-  // it does not reach this one, and taking it off would let that through.
+  // An empty `title` is not the name again, though the name be empty too: it
+  // is no hint, and says that none of an element around it reaches this one.
+  // And it is what `quiet` writes, so this is what ends the watcher below:
+  // counted as the name, an empty `title` beside an empty `aria-label` was
+  // emptied as it was heard, which is a write the watcher hears, and the page
+  // wrote it again for ever, never leaving its microtasks to draw or answer.
   return title !== null && label !== null && said(title) !== "" && said(title) === said(label);
 }
 
