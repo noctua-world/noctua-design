@@ -450,8 +450,11 @@ function enhance(area) {
       const drag = state.drag;
       if (drag?.id !== event.pointerId) return;
       const moved = ((vertical ? event.clientY : event.clientX) - drag.from) * drag.ratio;
-      if (vertical) area.scrollTop = drag.start + moved;
-      else area.scrollLeft = drag.start + moved;
+      // AT ONCE, AS THE ENGINE'S OWN THUMB GOES. A box that asks for
+      // `scroll-behavior: smooth` glides to a place written, and each move
+      // started the glide again: in Chromium 150 the thumb stood still until
+      // the pointer did.
+      area.scrollTo({ [vertical ? "top" : "left"]: drag.start + moved, behavior: "instant" });
     });
 
     const drop = (event) => {

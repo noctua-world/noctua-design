@@ -515,8 +515,9 @@ while a thumb is dragged. A second after the last of them they fade out over
 `--noctua-duration-slow`, at once for a reader who asks for less motion. The
 engine still scrolls the box: the bars only follow, held at its edges by the
 engine, but in WebKitGTK, where a box that reads from the right is scrolled
-along its line, by the script a frame later. A pointer drags a thumb,
-and a press on a track scrolls the box by most of what it shows, as a page key
+along its line, by the script a frame later. A pointer drags a thumb and the
+box goes with it at once, one that asks for `scroll-behavior: smooth` too, and
+a press on a track scrolls the box by most of what it shows, as a page key
 does. A press that began off the bars, as a selection dragged from what the box
 holds or from beside it, goes on under a bar it reaches, as over the engine's
 own: while it is held the bars take no pointer. They are hidden from assistive

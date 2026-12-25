@@ -2272,17 +2272,19 @@ test("an overlay thumb drags along each axis of a box that scrolls both ways, an
       await page.mouse.down();
       return { facts, at };
     };
-    for (const [dir, axis, by] of [
-      ["ltr", "y", { x: 0, y: 30 }],
-      ["ltr", "x", { x: 30, y: 0 }],
-      ["rtl", "y", { x: 0, y: 30 }],
-      ["rtl", "x", { x: -30, y: 0 }],
+    for (const [dir, axis, by, scrollBehavior] of [
+      ["ltr", "y", { x: 0, y: 30 }, "auto"],
+      ["ltr", "x", { x: 30, y: 0 }, "auto"],
+      ["rtl", "y", { x: 0, y: 30 }, "auto"],
+      ["rtl", "x", { x: -30, y: 0 }, "auto"],
+      ["ltr", "y", { x: 0, y: 30 }, "smooth"],
+      ["rtl", "x", { x: -30, y: 0 }, "smooth"],
     ]) {
       await page.mouse.move(0, 0);
-      await overlay(page, { wide: true, dir });
+      await overlay(page, { wide: true, dir, style: { scrollBehavior } });
       await page.evaluate(() => {
         const box = document.querySelector("#sb-overlay");
-        box.scrollTo({ top: 40, left: box.dir === "rtl" ? -90 : 90 });
+        box.scrollTo({ top: 40, left: box.dir === "rtl" ? -90 : 90, behavior: "instant" });
       });
       await frames(page);
       const { facts, at } = await grab(axis);
@@ -2294,7 +2296,7 @@ test("an overlay thumb drags along each axis of a box that scrolls both ways, an
       const start = axis === "y" ? "top" : "left";
       const travel = facts[axis].track[long] - facts[axis].thumb[long];
       const [index, moved] = axis === "y" ? [1, by.y] : [0, by.x];
-      const label = `${dir}, along ${axis}`;
+      const label = `${dir}, along ${axis}${scrollBehavior === "smooth" ? ", in a box that glides" : ""}`;
       expect(Math.abs(after.scroll[index] - facts.scroll[index] - (moved * facts.range[index]) / travel), `${label}: the box scrolled from ${facts.scroll[index]} to ${after.scroll[index]}`).toBeLessThanOrEqual(1);
       expect(after.scroll[1 - index], `${label}: its other axis`).toBe(facts.scroll[1 - index]);
       expect(Math.abs(after[axis].thumb[start] - facts[axis].thumb[start] - moved), `${label}: the thumb went with the pointer`).toBeLessThanOrEqual(1);
