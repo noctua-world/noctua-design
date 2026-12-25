@@ -1450,7 +1450,8 @@ whose `auto` margins an engine reports as what they come to) puts the reader bac
 and is no free. The page's room is the root's, less the root's own margin and border, which the
 width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
 either side kept the menu in one column beside the page's scrollbar where two fit with none. In
-quirks mode a root says its own width, and one with either keeps the list beside the scrollbar.
+quirks mode the body scrolls the page and says the window's room, so either on the root or the body
+keeps the list beside the scrollbar.
 **The box that scrolls the list is the nearest whose `overflow-y` is neither `visible` nor `clip`**
 (`scrollerOf`), so a wrapper between that clips, `overflow: hidden` or `overflow-x: hidden`, whose
 `overflow-y` computes to `auto`, is taken for it though it scrolls nothing, and the list stays

@@ -98,10 +98,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # read it; one the room reaches short of a column, a cap the scrollbar's width
 # reaches or a box centred at a width of its own, is laid out in them for one
 # layout at each read and put back, its reader where they were. A page in
-# quirks mode whose root has a margin or a border keeps the list beside the
-# page's scrollbar too, since the root says its own room there. The box that
-# scrolls the list is taken to be the nearest around it whose `overflow-y` is
-# neither `visible` nor `clip`, so a wrapper that clips with
+# quirks mode whose root or body has a margin or a border keeps the list beside
+# the page's scrollbar too, since the body says the window's room there. The box
+# that scrolls the list is taken to be the nearest around it whose `overflow-y`
+# is neither `visible` nor `clip`, so a wrapper that clips with
 # `overflow: hidden`, or with `overflow-x: hidden`, whose `overflow-y` an
 # engine computes as `auto`, is taken for it, though it scrolls nothing: the
 # list stays beside the scrollbar of the box around it, as 0.4.3 left it, and

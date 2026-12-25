@@ -237,11 +237,6 @@ function buildList(root_) {
     fits: root_.dataset.ndFit === "true",
     resized: null,
     watched: null,
-    // The faces its column was last measured in.
-    faces: null,
-    // The box that scrolls a list that fits, heard while the list stands
-    // beside its scrollbar in fewer columns than its room holds without it.
-    scroller: null,
   };
 
   // IT READS PRINTABLE KEYS, AND SAYS SO: `search.js` leaves `/` alone on
@@ -326,21 +321,17 @@ function fitColumns(state) {
     attributes: true,
     attributeFilter: ["data-nd-layout", "data-nd-size", "data-nd-fit", "class"],
   });
-  if (fitting.size === 0) {
-    document.fonts?.addEventListener("loading", settle);
-    if (document.fonts?.status === "loading") settle();
-  }
+  // The one listener again: a set of faces that has it hears it once.
+  document.fonts?.addEventListener("loading", settle);
+  if (document.fonts?.status === "loading") settle();
   fitting.add(state);
   measureColumns(state);
 }
 
-/** Whether the lists wait for the document's faces to be ready. */
-let waiting = false;
-
 /**
  * Measures every list that fits and was last measured in other faces than the
  * document has, once they are ready again: told as a face starts loading, and
- * called where one is loading already as the first list is enhanced.
+ * called where one is loading already as a list is enhanced.
  *
  * AS A FACE STARTS LOADING, NOT AS IT ENDS. Once a face starts loading, the
  * set's `ready` is a promise that waits for it, in Chromium 150 and in
@@ -352,9 +343,8 @@ let waiting = false;
  * a column of 381.55 pixels at a zoom of 1.75 where the face that came made it
  * 363.88, and drew one column where its names fit in two; one whose names came
  * wider kept 391.41 where they needed 667, and wrapped them. A list enhanced
- * while a face loads heard none of its `loading`, so it waits for the set
- * then too: the first asks its `status`, and one enhanced later is measured
- * with those that heard it.
+ * while a face loads heard none of its `loading`, so it asks the set's
+ * `status`, and waits for it then too.
  *
  * AND ONLY IN OTHER FACES (`faces`). WebKitGTK 2.52.4 tells `loading` for each
  * face a page draws a zoom after each zoom, with `ready` already resolved and
@@ -362,10 +352,7 @@ let waiting = false;
  * was laid out on one line and back. `table.js` hears faces the same way.
  */
 function settle() {
-  if (waiting) return;
-  waiting = true;
   document.fonts.ready.then(() => {
-    waiting = false;
     const loaded = faces();
     for (const state of fitting) if (state.faces !== loaded) measureColumns(state);
   });
@@ -421,18 +408,17 @@ function measureColumns(state) {
     root_.style.removeProperty(COLUMN);
     return true;
   }
-  // What changed is laid out, and the page keeps its place for it: here, and
-  // again by the read of the block size the list is held at, which comes
-  // before anything is written for the read.
-  list.getBoundingClientRect();
   const style = getComputedStyle(list);
-  // And it keeps the block size it was laid out at through the read.
+  // Held at the block size it was laid out at through the read. Reading that
+  // size lays out what changed before anything is written for the read, so
+  // the page keeps its place for it.
   const width = laidOutWith(list, held(style), () => laidOut(style));
   if (!width) return false;
+  // The faces its column was last measured in (`settle`).
   state.faces = faces();
   const value = `${Math.ceil(width * 64) / 64}px`;
   const wrote = root_.style.getPropertyValue(COLUMN) !== value;
-  if (wrote) root_.style.setProperty(COLUMN, value);
+  root_.style.setProperty(COLUMN, value);
   return freeOfBar(state, style) || wrote;
 }
 
@@ -490,7 +476,7 @@ function freeOfBar(state, style) {
   const { overflowY, scrollbarGutter = "auto" } = getComputedStyle(scroller);
   const bar = overflowY === "scroll" || scrollbarGutter !== "auto" ? 0 : barOf(scroller);
   const column = Number.parseFloat(style.columnWidth);
-  const gap = Number.parseFloat(style.columnGap) || 0;
+  const gap = Number.parseFloat(style.columnGap);
   const room = Number.parseFloat(style.width);
   const count = (width) => Math.max(1, Math.floor((width + gap) / (column + gap)));
   const more = count(room + bar);
@@ -526,7 +512,7 @@ function freeOfBar(state, style) {
   if (getComputedStyle(root_).width !== across) return true;
   // Less came back than the scrollbar took: the box had nothing to scroll for
   // that layout, and the reader is put back where they were.
-  if (scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
+  scroller.scrollTop = scrollTop;
   return false;
 }
 
@@ -560,9 +546,9 @@ function freeOfBar(state, style) {
  * each on either side was read as a room four pixels from reaching the list,
  * and the menu stayed in one column beside the page's scrollbar where two fit
  * with none. That is so of a page in standards mode, which `<!doctype html>`
- * asks for. In quirks mode the root says its own room, so there a root with a
- * margin or a border reads as a room that does not reach the list, and the
- * list is left alone.
+ * asks for. In quirks mode the body scrolls the page and says the window's
+ * room, so there a margin or a border on either reads as a room that does not
+ * reach the list, and the list is left alone.
  *
  * A LIST IN A SHADOW ROOT THAT NO BOX IN IT SCROLLS is left alone too. Nothing
  * there has a parent past the root's own, so the box taken to scroll it is
@@ -570,9 +556,8 @@ function freeOfBar(state, style) {
  * not known to reach the list, which stays beside the scrollbar, as in 0.4.3.
  * Walked past that end, it asked for the style of nothing and threw.
  */
-function reaches(root_, scroller) {
-  const top = scroller === document.scrollingElement ? document.documentElement : scroller;
-  const sides = (style, side) => (Number.parseFloat(style[`${side}Left`]) || 0) + (Number.parseFloat(style[`${side}Right`]) || 0);
+function reaches(root_, top) {
+  const sides = (style, side) => Number.parseFloat(style[`${side}Left`]) + Number.parseFloat(style[`${side}Right`]);
   let taken = 0;
   for (let box = root_; box !== top; box = box.parentElement) {
     if (!box) return false;
@@ -595,12 +580,15 @@ function reaches(root_, scroller) {
  * hair lower than they reach, and a list two columns of which left its box
  * exactly nothing to scroll was read as saving a hair less than the box
  * scrolled, and kept in one column beside its scrollbar. A box drawn under a
- * zoom or a transform is drawn more than a 64th of a pixel from its width.
+ * zoom or a transform is drawn more than a 64th of a pixel from its width. Drawn
+ * at no size, as in a popover that opens from nothing, a list says no number
+ * here, which `freeOfBar` reads as nothing to keep it by: it is laid out in
+ * more columns, and what scrolls it says whether they hold it.
  */
 function lowest(list, style) {
   const box = list.getBoundingClientRect();
   const width = laidOut(style);
-  const scale = Math.abs(box.width - width) < 1 / 64 ? 1 : box.width / width || 1;
+  const scale = Math.abs(box.width - width) < 1 / 64 ? 1 : box.width / width;
   let bottom = 0;
   for (const part of list.children) {
     if (part.getClientRects().length > 0) bottom = Math.max(bottom, part.getBoundingClientRect().bottom - box.top);
@@ -609,9 +597,10 @@ function lowest(list, style) {
 }
 
 /**
- * Hears `scroller` for `state`'s list, or nothing, from the next frame: a box
- * first observed inside a delivery is told at once, at a depth above the
- * list's, and an engine says that one was not delivered.
+ * Hears `scroller` for `state`'s list, the box that scrolls it, or nothing
+ * (`freeOfBar`), from the next frame: a box first observed inside a delivery is
+ * told at once, at a depth above the list's, and an engine says that one was
+ * not delivered.
  */
 function hear(state, scroller) {
   if (state.scroller === scroller) return;
@@ -634,7 +623,7 @@ function hear(state, scroller) {
  */
 function scrollerOf(element) {
   for (let box = element.parentElement; box; box = box.parentElement) {
-    if (box === document.body || box === document.documentElement) break;
+    if (box === document.body) break;
     const { overflowY } = getComputedStyle(box);
     if (overflowY !== "visible" && overflowY !== "clip") return box;
   }
@@ -669,7 +658,7 @@ function scrollerOf(element) {
 function barOf(box) {
   if (box === document.scrollingElement) return innerWidth - document.documentElement.clientWidth;
   const style = getComputedStyle(box);
-  const borders = (Number.parseFloat(style.borderLeftWidth) || 0) + (Number.parseFloat(style.borderRightWidth) || 0);
+  const borders = Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.borderRightWidth);
   const { width } = box.getBoundingClientRect();
   const own = Math.abs(width - box.offsetWidth) < 1 ? width : box.offsetWidth;
   return own - borders - box.clientWidth - 0.5;

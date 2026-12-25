@@ -13205,7 +13205,7 @@ because a specimen of a `needs_name` component must not render a
    it is as tall and as wide to scroll through the read as it was drawn. Where
    scrollbars take room, one that a read brought was drawn beside the list,
    and a column fewer fitted (`dist/option-list.js`). */
-.nd-option-list[data-nd-layout="columns"][data-nd-fit="true"]:has(> .nd-option-list-items[data-nd-measuring]) {
+.nd-option-list:has(> .nd-option-list-items[data-nd-measuring]) {
   overflow: clip;
 }
 
