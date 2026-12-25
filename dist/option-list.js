@@ -587,7 +587,15 @@ function hear(state, scroller) {
   });
 }
 
-/** The box whose scrolling a list's room is laid out in: the nearest that scrolls down, or the page. */
+/**
+ * The box whose scrolling a list's room is laid out in: the nearest that
+ * scrolls down, or the page. A wrapper that clips, `overflow: hidden` or
+ * `overflow-x: hidden`, whose `overflow-y` an engine computes as `auto`, is
+ * taken for it though it scrolls nothing, so the list stays beside the
+ * scrollbar of the box around it, as in 0.4.3 and as
+ * `spec/components/option_list.toml` says; one that clips with `clip` is
+ * passed over.
+ */
 function scrollerOf(element) {
   for (let box = element.parentElement; box; box = box.parentElement) {
     if (box === document.body || box === document.documentElement) break;

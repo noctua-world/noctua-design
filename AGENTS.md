@@ -1444,6 +1444,11 @@ and is no free. The page's room is the root's, less the root's own margin and bo
 width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
 either side kept the menu in one column beside the page's scrollbar where two fit with none. In
 quirks mode a root says its own width, and one with either keeps the list beside the scrollbar.
+**The box that scrolls the list is the nearest whose `overflow-y` is neither `visible` nor `clip`**
+(`scrollerOf`), so a wrapper between that clips, `overflow: hidden` or `overflow-x: hidden`, whose
+`overflow-y` computes to `auto`, is taken for it though it scrolls nothing, and the list stays
+beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
+clip that is passed over.
 **Which the engine says, not a count**: a free stands where the root is at another
 width once the list has its own style again. Counted instead from the room the root took back, in
 the few decimals an engine writes a width in, a bottom drawer whose room held two columns of a
