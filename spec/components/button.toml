@@ -87,7 +87,7 @@ doc = "A name a script can find this button by. Use it where the behaviour is th
 type = "bool"
 default = "false"
 attribute = "data-nd-hide-label"
-doc = "Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role. It is also its `title`, unless a page asks `data-nd-page-titles=\"none\"`."
+doc = "Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` from `dist/titles.js` empties, `title=\"\"`, where a page asks `data-nd-page-titles=\"none\"`: the ask alone changes nothing."
 
 [prop.justify]
 type = "enum"

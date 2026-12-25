@@ -3967,6 +3967,49 @@ mod tests {
         }
     }
 
+    /// Every doc of a prop that tells a page of `data-nd-page-titles` names
+    /// the script that answers it, `enhanceTitles()`: no sheet can change an
+    /// attribute, so the ask alone leaves every `title` a component writes.
+    /// `Button`'s `hide_label` said its label is its `title` "unless a page
+    /// asks" and named no script, in the Dioxus and React docs a consumer
+    /// reads, so a page that wrote the ask and loaded no `titles.js` kept the
+    /// `title` of every icon-only button, and the platform's tooltip with it.
+    #[test]
+    fn every_prop_doc_that_names_the_titles_ask_names_the_script_that_answers_it() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let mut seen = 0;
+        for dir in ["spec/components", "spec/i18n"] {
+            let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
+                .expect(dir)
+                .map(|entry| entry.expect("an entry").path())
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == "toml")
+                })
+                .collect();
+            files.sort();
+            for path in files {
+                let text = std::fs::read_to_string(&path).expect("readable");
+                for line in text
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with('#'))
+                    .filter(|line| line.contains("data-nd-page-titles"))
+                {
+                    seen += 1;
+                    assert!(
+                        line.contains("enhanceTitles()"),
+                        "{} tells a page of `data-nd-page-titles` and not of `enhanceTitles()`: {line}",
+                        path.display()
+                    );
+                }
+            }
+        }
+        assert!(
+            seen > 0,
+            "no prop's doc names the titles ask, so this asks nothing"
+        );
+    }
+
     /// Each README that tells a page to say its zoom tells it what that does
     /// to a breakpoint, nothing: a component's media queries switch where
     /// 0.4.1's did, beside the page's own in `rem`. And it tells the page how
