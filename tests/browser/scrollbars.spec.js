@@ -1953,6 +1953,133 @@ test("a box's bars go with its ask, with release, and stay first among its child
   });
 });
 
+test("a box released as it scrolls and while its bar waits to go keeps no observer, frame or wait of its bars, and draws nothing on them after", async ({ playwright, browserName, launchOptions }) => {
+  // A ROUTER RELEASES A BOX IT KEEPS AND ENHANCES IT AGAIN, page after page.
+  // What release leaves behind piles up with each: an observer of the box's
+  // size and of what it holds, which went on measuring the box at every
+  // resize for bars no longer there; an observer of its ask; a frame asked as
+  // it scrolled, or the wait after which its bar goes, either drawing on bars
+  // that are gone. So the box is released in the scroll that asks its bars
+  // for a frame, while its bar waits to go, and every observer the bars made
+  // is disconnected, no frame or wait of theirs is left, and the box resized,
+  // its child resized, scrolled and asked again past that wait asks for no
+  // frame and writes nothing on the bars it had.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    // What the bars make, told apart by where it is made from.
+    await page.evaluate(() => {
+      const ours = () => new Error().stack.includes("/assets/scrollbars.js");
+      const made = (window.__sbMade = []);
+      for (const name of ["MutationObserver", "ResizeObserver"]) {
+        const Real = window[name];
+        window[name] = class extends Real {
+          constructor(callback) {
+            super(callback);
+            if (ours()) made.push(this);
+          }
+          observe(...rest) {
+            this.watching = true;
+            return super.observe(...rest);
+          }
+          disconnect() {
+            this.watching = false;
+            return super.disconnect();
+          }
+        };
+      }
+      const pending = (window.__sbPending = { frames: new Set(), waits: new Set(), asked: 0 });
+      const [ask, unask, wait, unwait] = [requestAnimationFrame, cancelAnimationFrame, setTimeout, clearTimeout].map((one) => one.bind(window));
+      window.requestAnimationFrame = (callback) => {
+        if (!ours()) return ask(callback);
+        pending.asked += 1;
+        const id = ask((time) => {
+          pending.frames.delete(id);
+          callback(time);
+        });
+        pending.frames.add(id);
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => {
+        pending.frames.delete(id);
+        unask(id);
+      };
+      window.setTimeout = (callback, delay, ...rest) => {
+        if (!ours()) return wait(callback, delay, ...rest);
+        const id = wait(() => {
+          pending.waits.delete(id);
+          callback(...rest);
+        }, delay);
+        pending.waits.add(id);
+        return id;
+      };
+      window.clearTimeout = (id) => {
+        pending.waits.delete(id);
+        unwait(id);
+      };
+    });
+    await overlay(page);
+    const seen = await page.evaluate(async (idle) => {
+      const { releaseScrollbars } = await import("/assets/scrollbars.js");
+      const { frames, waits } = window.__sbPending;
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const box = document.querySelector("#sb-overlay");
+      const bars = box.querySelector(".nd-scrollbars");
+      box.scrollBy({ top: 20 });
+      await frame();
+      const shown = bars.querySelector('[data-nd-axis="y"]').hasAttribute("data-nd-shown");
+      // Heard after the bars' own listener, which asks for their frame.
+      const pendingAtRelease = await new Promise((resolve) => {
+        box.addEventListener(
+          "scroll",
+          () => {
+            const left = { frames: frames.size, waits: waits.size };
+            releaseScrollbars(box);
+            resolve(left);
+          },
+          { once: true },
+        );
+        box.scrollBy({ top: 20 });
+      });
+      const made = window.__sbMade;
+      const left = { frames: frames.size, waits: waits.size, watching: made.filter((one) => one.watching).length };
+      let written = 0;
+      new MutationObserver((records) => {
+        written += records.length;
+      }).observe(bars, { attributes: true, subtree: true, childList: true });
+      const asked = window.__sbPending.asked;
+      box.style.blockSize = "var(--noctua-space-32)";
+      box.querySelector("p").style.blockSize = "calc(5 * var(--noctua-space-48))";
+      await frame();
+      box.scrollBy({ top: 20 });
+      box.setAttribute("data-nd-scrollbars", "overlay");
+      await new Promise((resolve) => setTimeout(resolve, idle * 1.5));
+      await frame();
+      return {
+        shown,
+        pendingAtRelease,
+        made: made.length,
+        left,
+        after: { asked: window.__sbPending.asked - asked, written, bars: box.querySelectorAll(".nd-scrollbars").length },
+      };
+    }, IDLE);
+    expect(seen.shown, "scrolled, the bar was not shown, so this asks nothing").toBe(true);
+    expect(seen.pendingAtRelease.frames, "the scroll asked the bars for no frame, so this asks nothing of one").toBeGreaterThan(0);
+    expect(seen.pendingAtRelease.waits, "the bar was not waiting to go, so this asks nothing of its wait").toBeGreaterThan(0);
+    expect(seen.made, "the bars made no observer, so this asks nothing of one").toBeGreaterThan(0);
+    expect(seen.left, "released: an observer still watching, or a frame or a wait of the bars still to come").toEqual({
+      frames: 0,
+      waits: 0,
+      watching: 0,
+    });
+    expect(seen.after, "released, then resized, scrolled and asked again: a frame asked, or the bars it had written").toEqual({
+      asked: 0,
+      written: 0,
+      bars: 0,
+    });
+    await context.close();
+  });
+});
+
 /**
  * Puts each kind of box over the page twice, once asking for overlay bars and
  * once not, each a scroller of the token's size holding more than it shows,
