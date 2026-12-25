@@ -941,6 +941,34 @@ test("an overlay bar shows while its box scrolls, however it is scrolled, and go
       const fading = (await overlayFacts(page)).y.opacity;
       expect(fading, `${way}: fading out, not gone in a frame`).toBeGreaterThan(0);
     }
+    // ALONG THE AXIS THAT MOVED SINCE THE BOX LAST SCROLLED, not since it was
+    // given its bars: scrolled down, then across alone, it shows the bar along
+    // its foot and not the one down it, and then down alone, the other way
+    // round. A box that scrolls both ways, as one whose `overflow-y` alone is
+    // `auto` does, meets this at its second scroll.
+    for (const [axis, other, by] of [
+      ["x", "y", { left: 40 }],
+      ["y", "x", { top: 40 }],
+    ]) {
+      await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
+      const before = (await overlayFacts(page)).scroll;
+      expect(before[1], "the box was scrolled down, so this asks nothing").toBeGreaterThan(0);
+      await page.evaluate((by) => document.querySelector("#sb-overlay").scrollBy(by), by);
+      await page.waitForFunction(
+        ([left, top]) => {
+          const box = document.querySelector("#sb-overlay");
+          return box.scrollLeft !== left || box.scrollTop !== top;
+        },
+        before,
+      );
+      await frames(page);
+      const facts = await overlayFacts(page);
+      expect({ [axis]: facts[axis].shown, [other]: facts[other].shown }, `scrolled along ${axis} alone, after ${other}: the bars shown`).toEqual({
+        [axis]: true,
+        [other]: false,
+      });
+    }
+    await page.waitForFunction(() => !document.querySelector("#sb-overlay .nd-scrollbar[data-nd-shown]"), null, { timeout: IDLE * 4 });
     await page.evaluate(() => {
       window.__sbFrames = 0;
     });
