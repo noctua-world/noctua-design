@@ -112,7 +112,7 @@ export function releaseTooltips(root = document) {
     bubble?.removeAttribute("aria-hidden");
     // The title is given back, unless something wrote one since: the empty
     // one is the one `enhance` wrote.
-    if (control && titles.has(control)) {
+    if (titles.has(control)) {
       if (!control.getAttribute("title")) control.setAttribute("title", titles.get(control));
       titles.delete(control);
     }

@@ -54,7 +54,7 @@
 /** The ask, on an element around the components. */
 const ASK = '[data-nd-page-titles="none"]';
 
-/** One run of text as a reader hears it: no space at either end, one between words. */
+/** One run of text as a reader hears it: no space at either end, one between words, and nothing where none is written. */
 const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
 
 /**
@@ -64,15 +64,14 @@ const said = (text) => (text ?? "").replace(/\s+/gu, " ").trim();
  * every page, so the two cannot disagree about which titles the system wrote.
  */
 export function repeatsLabel(element) {
-  const title = element.getAttribute("title");
-  const label = element.getAttribute("aria-label");
+  const title = said(element.getAttribute("title"));
   // An empty `title` is not the name again, though the name be empty too: it
   // is no hint, and says that none of an element around it reaches this one.
   // And it is what `quiet` writes, so this is what ends the watcher below:
   // counted as the name, an empty `title` beside an empty `aria-label` was
   // emptied as it was heard, which is a write the watcher hears, and the page
   // wrote it again for ever, never leaving its microtasks to draw or answer.
-  return title !== null && label !== null && said(title) !== "" && said(title) === said(label);
+  return title !== "" && title === said(element.getAttribute("aria-label"));
 }
 
 /** Empties the `title` of an element under the ask that only repeats its name (see the header). */
@@ -98,7 +97,7 @@ const watched = new WeakMap();
 export function enhanceTitles(root = document) {
   if (watched.has(root)) return;
   const top = root === document ? document.documentElement : root;
-  if (!top || (!top.closest(ASK) && !top.querySelector(ASK))) return;
+  if (!top.closest(ASK) && !top.querySelector(ASK)) return;
   sweep(top);
   const observer = new MutationObserver((records) => {
     for (const record of records) {
@@ -109,7 +108,6 @@ export function enhanceTitles(root = document) {
   observer.observe(top, {
     subtree: true,
     childList: true,
-    attributes: true,
     attributeFilter: ["title", "aria-label", "data-nd-page-titles"],
   });
   watched.set(root, observer);
