@@ -35,14 +35,11 @@
    WebKitGTK 2.52.4 at 96 and 168 dots an inch, with GTK's overlay scrolling
    on and off: no room taken while the bars are drawn, and the drawn 8 back
    once they go, released, with the ask taken off or turned into a grid,
-   after `display: none` or not. Under forced colours the page's ask draws
-   the thin bar, which only `none` takes away. */
-@media (forced-colors: none) {
-  @supports selector(::-webkit-scrollbar) {
-    :where([data-nd-page-scrollbars="drawn"] [data-nd-scrollbars="overlay"]:has(> .nd-scrollbars)) {
-      --nd-scrollbars-held: 1;
-      scrollbar-width: auto;
-    }
+   after `display: none` or not. */
+@supports selector(::-webkit-scrollbar) {
+  :where([data-nd-page-scrollbars="drawn"] [data-nd-scrollbars="overlay"]:has(> .nd-scrollbars)) {
+    --nd-scrollbars-held: 1;
+    scrollbar-width: auto;
   }
 }
 
@@ -61,7 +58,7 @@
    is a `translate` where an engine lets it go with what the box holds, as
    WebKitGTK does along the line of a box that reads from the right. Weighed
    with the ask, so a page's own rule for the box's children does not size,
-   space or move it. It takes no pointer: only a bar that shows does.
+   space or move it.
 
    IT STANDS AT THE OVERLAY LAYER of the stacking context the box is in, over
    all the box holds, a header it keeps stuck at the sticky layer among it,
@@ -81,17 +78,14 @@
   z-index: var(--noctua-layer-overlay);
   display: block;
   float: none;
-  box-sizing: content-box;
   inline-size: auto;
   min-inline-size: 0;
   max-inline-size: none;
   block-size: 0;
   min-block-size: 0;
-  max-block-size: none;
   margin: var(--noctua-space-0);
   border: 0;
   padding: var(--noctua-space-0);
-  pointer-events: none;
 }
 
 /* A BAR: a track as thick as the theme's drawn bar, along the edge of what the
@@ -101,11 +95,9 @@
    it lies over is pressed through it. */
 .nd-scrollbar {
   position: absolute;
-  box-sizing: border-box;
   opacity: 0;
   pointer-events: none;
   touch-action: none;
-  user-select: none;
   transition: opacity var(--noctua-duration-slow) var(--noctua-easing-out);
 }
 
@@ -155,13 +147,11 @@
    along a line, which is the same line whichever way the box reads. */
 .nd-scrollbar-thumb {
   position: absolute;
-  box-sizing: border-box;
   border-radius: var(--noctua-radius-pill);
   background: color-mix(in oklab, var(--nc-color-fg) 40%, transparent);
 }
 
 .nd-scrollbar[data-nd-axis="y"] > .nd-scrollbar-thumb {
-  inset-block-start: 0;
   inset-inline: 0;
   margin-inline: auto;
   inline-size: var(--noctua-space-1);
