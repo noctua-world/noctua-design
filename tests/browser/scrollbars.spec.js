@@ -1974,11 +1974,16 @@ test("an overlay thumb in a track shorter than its least length stands at the tr
   });
 });
 
-test("an overlay thumb dragged by one finger follows that finger alone while a second presses its track, and stays dragged once the second lifts", async ({
+test("an overlay thumb held still by a finger keeps its bar, follows that finger alone while a second presses its track, and stays dragged once the second lifts", async ({
   playwright,
   browserName,
   launchOptions,
 }) => {
+  // HELD STILL, A THUMB KEEPS ITS BAR. A finger hovers nothing, so the drag
+  // alone holds the bar shown: past the wait of the scroll that showed it,
+  // a finger that took the thumb and has not moved still has it under it,
+  // where the bar went and stopped taking the pointer until the finger moved.
+  //
   // A DRAG IS ITS POINTER'S. On a touch screen a second finger may press the
   // track while the first drags the thumb: the press pages once, as a press
   // on the track does, and the track holds that finger too, so its moves and
@@ -2021,6 +2026,14 @@ test("an overlay thumb dragged by one finger follows that finger alone while a s
     const first = [rest.y.thumb.left + rest.y.thumb.width / 2, rest.y.thumb.top + rest.y.thumb.height / 2, 1];
     await touch("touchStart", [first]);
     await expect.poll(async () => (await overlayFacts(page)).y.dragging, { message: "the first finger did not take the thumb" }).toBe(true);
+    // It holds still for longer than the bar waits.
+    await page.waitForTimeout(IDLE * 1.5);
+    const held = await overlayFacts(page);
+    expect({ shown: held.y.shown, dragging: held.y.dragging, opacity: held.y.opacity }, "held still under a finger, the thumb's bar").toEqual({
+      shown: true,
+      dragging: true,
+      opacity: 1,
+    });
     const start = await scrolled();
     const travel = rest.y.track.height - rest.y.thumb.height;
 
