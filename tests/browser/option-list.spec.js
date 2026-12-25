@@ -3247,6 +3247,117 @@ test("in columns a list the page scrolls, kept beside its scrollbar where more c
   }
 });
 
+/** The menu in a box that scrolls it, under something else the box holds. */
+const BOXED = `<div id="nd-probe-box" style="overflow-y: auto; display: flow-root"><div id="nd-probe-held"></div>${LEADER}</div>`;
+
+test("in columns a list kept beside its scrollbar is not heard as what else its box holds shrinks or the window alone grows taller, and is drawn in the columns its room holds at its next change", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // WHAT IS NOT HEARD, AS `spec/components/option_list.toml` SAYS. A list
+  // kept beside its scrollbar, because more columns would scroll too, hears
+  // its own size and, in a box, that box's own size: neither changes as what
+  // else the box holds shrinks, nor as the window grows taller over a page
+  // that scrolls the list. So the list stays beside the scrollbar there,
+  // where more columns would now leave nothing to scroll, until its next
+  // change, a name written again, which draws it in them. The page is not
+  // heard because every line a log writes would be a read (above), and a
+  // box's other content would be an observer for each of its children.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      // What a reader sees of the menu, in the box or the page that scrolls it.
+      const facts = (page) =>
+        page.evaluate(async () => {
+          await new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(8);
+          });
+          const items = document.querySelector(".nd-option-list-items");
+          const box = document.getElementById("nd-probe-box");
+          const root = document.documentElement;
+          return {
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            bar: box ? box.offsetWidth - box.clientWidth : innerWidth - root.clientWidth,
+            scrolls: box ? box.scrollHeight > box.clientHeight : root.scrollHeight > root.clientHeight,
+          };
+        });
+      const rewrite = (page) =>
+        page.evaluate(() => {
+          const label = document.querySelector(".nd-option-item-label");
+          label.textContent = `${label.textContent}`;
+        });
+      // Room for two columns with no scrollbar, and for one beside it.
+      const band = (page) =>
+        page.evaluate(() => {
+          const style = getComputedStyle(document.querySelector(".nd-option-list-items"));
+          const probe = document.createElement("div");
+          probe.style.overflowY = "scroll";
+          document.body.append(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          return { wide: Math.ceil(2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0) + bar / 2), bar };
+        });
+      const fits = { columns: 2, bar: 0, scrolls: false };
+      const beside = (seen) => ({ columns: seen.columns, besideABar: seen.bar > 0, scrolls: seen.scrolls });
+      const kept = { columns: 1, besideABar: true, scrolls: true };
+
+      // IN A BOX, two columns tall and a few pixels more.
+      const inBox = await context.newPage();
+      const thrown = await openBare(inBox, BOXED);
+      const { wide, bar } = await band(inBox);
+      expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      const tall = await inBox.evaluate(async (wide) => {
+        const box = document.getElementById("nd-probe-box");
+        box.style.inlineSize = `${wide}px`;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const tall = box.scrollHeight + 4;
+        box.style.blockSize = `${tall}px`;
+        return tall;
+      }, wide);
+      const held = (length) =>
+        inBox.evaluate((length) => {
+          document.getElementById("nd-probe-held").style.blockSize = `${length}px`;
+        }, length);
+      expect(await facts(inBox), "in a box, as first drawn").toEqual(fits);
+      await held(tall);
+      expect(beside(await facts(inBox)), "in a box, what else it holds grown, so two columns scroll too").toEqual(kept);
+      await held(0);
+      expect(beside(await facts(inBox)), "in a box, what else it holds shrunk again: not heard").toEqual(kept);
+      await rewrite(inBox);
+      expect(await facts(inBox), "in a box, there, a name written again").toEqual(fits);
+
+      // IN THE PAGE, a window two columns tall and a few pixels more.
+      const onPage = await context.newPage();
+      const thrownToo = await openBare(onPage, PAGE_SCROLLED);
+      const room = await band(onPage);
+      await onPage.setViewportSize({ width: room.wide, height: 600 });
+      const whole = await onPage.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return Math.ceil(document.getElementById("nd-probe-page").getBoundingClientRect().bottom);
+      });
+      await onPage.setViewportSize({ width: room.wide, height: whole + 4 });
+      expect(await facts(onPage), "in the page, as first drawn").toEqual(fits);
+      await onPage.setViewportSize({ width: room.wide, height: whole - 40 });
+      expect(beside(await facts(onPage)), "in the page, a shorter window, so two columns scroll too").toEqual(kept);
+      await onPage.setViewportSize({ width: room.wide, height: whole + 4 });
+      expect(beside(await facts(onPage)), "in the page, the window as tall again: not heard").toEqual(kept);
+      await rewrite(onPage);
+      expect(await facts(onPage), "in the page, there, a name written again").toEqual(fits);
+
+      const errors = [...(await inBox.evaluate(() => window.ndErrors)), ...(await onPage.evaluate(() => window.ndErrors))];
+      expect([...thrown, ...thrownToo, ...errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a list the page scrolls, on a root with a margin and a border of its own, is drawn in the columns its room holds", async ({
   playwright,
   browserName,
