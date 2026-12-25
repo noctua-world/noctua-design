@@ -1690,18 +1690,12 @@ let around = null;
 
 /** Measures again every `fit` table whose least `moved`, all in one pass (`measureAgain`). */
 function again(moved) {
-  for (const state of fitted.values()) if (state.fit.least !== null && moved(state)) measureAgain(state);
+  for (const state of fitted.values()) if (moved(state)) measureAgain(state);
 }
-
-/** Whether the tables wait for the document's faces to be ready. */
-let waiting = false;
 
 /** Measures every table drawn in other faces than its least was measured in, once the page's are ready. */
 function settle() {
-  if (waiting) return;
-  waiting = true;
   document.fonts.ready.then(() => {
-    waiting = false;
     const loaded = faces();
     again(({ fit }) => fit.faces !== loaded);
   });
@@ -1773,7 +1767,7 @@ function hearPage() {
   if (document.fonts?.status === "loading") settle();
   addEventListener("resize", () => again(({ fit }) => fit.ratio !== devicePixelRatio), { signal });
   const said = new MutationObserver(() => again(({ table, fit }) => fit.font !== fontOf(table)));
-  said.observe(document.documentElement, { attributes: true, attributeFilter: ["data-nd-page-zoom", "style"] });
+  said.observe(document.documentElement, { attributeFilter: ["data-nd-page-zoom", "style"] });
   signal.addEventListener("abort", () => said.disconnect());
 }
 
@@ -1889,7 +1883,7 @@ function gaugeAll(states) {
     // A table stacked again on a least measured again lost to its words, not
     // to a scrollbar it brought.
     fit.turned = null;
-    if (!table.isConnected || table.getClientRects().length === 0) continue;
+    if (table.getClientRects().length === 0) continue;
     // What it is measured in, which a table drawn again is compared with.
     fit.font = fontOf(table);
     fit.ratio = devicePixelRatio;
