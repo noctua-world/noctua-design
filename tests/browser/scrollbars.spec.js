@@ -2185,6 +2185,38 @@ test("a box's bars go with its ask, with release, and stay first among its child
     await page.evaluate(() => document.querySelector("#sb-overlay").prepend(document.createElement("span")));
     await frames(page);
     expect((await overlayFacts(page)).first, "first again").toBe("nd-scrollbars");
+    // AND A RUN OF TEXT, which a framework writes straight into the box. Put
+    // before the bars, it finds them first again; put after them and taken
+    // out, it moves nothing; and nothing throws. What hears the size of the
+    // box's children hears elements alone: given a text, it threw before
+    // the bars were put first again, and they stood where the text ends.
+    const thrown = [];
+    page.on("pageerror", (error) => thrown.push(String(error)));
+    const texts = [];
+    for (const what of ["a text put first", "a text put last", "the last text taken out"]) {
+      await page.evaluate((what) => {
+        const box = document.querySelector("#sb-overlay");
+        if (what === "a text put first") box.prepend(document.createTextNode("Before. "));
+        else if (what === "a text put last") box.append(document.createTextNode(" After."));
+        else box.lastChild.remove();
+      }, what);
+      await frames(page);
+      texts.push([
+        what,
+        await page.evaluate(() => {
+          const box = document.querySelector("#sb-overlay");
+          return box.firstChild === box.querySelector(":scope > .nd-scrollbars");
+        }),
+      ]);
+    }
+    expect({ texts, thrown }, "the bars first among the box's children, text and all, and what the page threw").toEqual({
+      texts: [
+        ["a text put first", true],
+        ["a text put last", true],
+        ["the last text taken out", true],
+      ],
+      thrown: [],
+    });
 
     const engine = await page.evaluate(() => {
       const plain = document.createElement("div");
