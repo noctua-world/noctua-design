@@ -611,6 +611,22 @@ for (const scale of [1, 1.75]) {
           const { context, page } = await open(browser, { scale, scheme, page: path });
           if (prepare) await prepare(page);
           await scrollers(page, [{ id: "plain" }, { id: "both", wide: true }, { id: "third" }]);
+          // BOTH PICTURES COME AFTER AN EDIT OF THE SHEETS, as `asIn043` makes
+          // one for the second. An edit of a sheet through the object model
+          // has Chromium build the page's faces again, and a face that came
+          // after its wait, an `optional` one late on a loaded machine, is
+          // drawn from then on where the face before it was: the prompt
+          // page's code block was laid out in another face for the first
+          // picture and in ours for the second, a pixel shorter, and every
+          // scroller under it stood a pixel higher, with no bar changed. So
+          // the faces are in, the sheets are edited, and the faces are in
+          // again, before the first.
+          await page.evaluate(() => document.fonts.ready);
+          await page.evaluate(() => {
+            const components = [...document.styleSheets].find((sheet) => sheet.href?.endsWith("/components.css"));
+            if (!components) throw new Error("the page links no components.css");
+            components.deleteRule(components.insertRule(".sb-unused {}", components.cssRules.length));
+          });
           // The page settled: its faces in, and two frames with nothing left to lay out.
           await page.evaluate(() => document.fonts.ready);
           await frames(page);
