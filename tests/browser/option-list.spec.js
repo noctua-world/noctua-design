@@ -843,6 +843,133 @@ test("in columns many lists told of a face that has loaded already are measured 
   expect(steps.left.read, "a face came once one list was let go: the lists laid out on one line").toEqual(steps.names.slice(0, -1));
 });
 
+test("in columns a list whose box keeps its width is measured again at another zoom, once for each, as WebKitGTK zooms", async ({ page }) => {
+  // WEBKIT LAYS WORDS OUT AT THE ZOOM IT DRAWS THEM AT, so the widest name
+  // takes another width of the page's own pixels at each: a menu in Russian
+  // took 322.69 at 96 dots an inch and 313.98 at 168 in WebKitGTK 2.52.4,
+  // where Chromium's is one width at every scale. In a dialog of one size at
+  // both nothing resizes, and what tells the list is the `loading`
+  // WebKitGTK says of each face a page draws after a zoom, no face among them
+  // new. Kept in the column of the zoom before, a name wrapped, or a list with
+  // room for two columns stood in one. So the zoom is played by a scale, by
+  // names that take another width at it, which capitals the root gives only
+  // there stand in for, and by faces told of again. The list is held at its
+  // size, so nothing else has it measured.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  const root = list(page, "leader");
+  await root.evaluate(async (one) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const style = document.createElement("style");
+    style.textContent = "[data-nd-probe-zoomed] .nd-option-item-label { text-transform: uppercase; }";
+    document.head.append(style);
+    const { inlineSize, blockSize } = getComputedStyle(one);
+    Object.assign(one.style, { inlineSize, blockSize, overflow: "clip" });
+    await frames();
+    window.ndRead = 0;
+    new MutationObserver((records) => {
+      window.ndRead += records.filter((record) => record.oldValue === null).length;
+    }).observe(one, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-nd-measuring"] });
+  });
+  const cdp = await page.context().newCDPSession(page);
+  const at = async () => ({
+    ratio: await page.evaluate(() => devicePixelRatio),
+    column: await root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column"))),
+    widest: await root.evaluate(widest),
+    read: await page.evaluate(() => window.ndRead),
+  });
+  // Every face the page has now, told of already.
+  await page.evaluate(() => window.ndTell(1));
+  const steps = [await at()];
+  for (const ratio of [1.75, 1]) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 900, deviceScaleFactor: ratio, mobile: false });
+    await page.evaluate((zoomed) => {
+      document.documentElement.toggleAttribute("data-nd-probe-zoomed", zoomed);
+      return window.ndTell(4);
+    }, ratio !== 1);
+    steps.push(await at());
+  }
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  expect(steps.map(({ ratio }) => ratio), "the zooms, or this asks nothing").toEqual([1, 1.75, 1]);
+  expect(steps[1].widest, "the names take no more at the zoom, so this asks nothing").toBeGreaterThan(steps[0].widest + 2);
+  for (const step of steps) expect(step.column, `at a zoom of ${step.ratio}: the column the widest name takes there`).toBeCloseTo(step.widest, 1);
+  expect(steps.map(({ read }) => read), "the reads of the list, one for each zoom however many faces are told").toEqual([0, 1, 2]);
+});
+
+test("in columns many lists enhanced in a closed panel while a face loads are each read as often as one, and measured once they are shown", async ({ page }) => {
+  // A LIST THAT IS NOT DRAWN HAS NO WIDTH TO WRITE, and is measured as its
+  // size is told once it is shown. Left as if it had been read in no face, it
+  // was read again at every wait for the page's faces, and each list enhanced
+  // while one loads starts a wait: 80 lists in a closed panel held WebKitGTK
+  // 2.52.4 for 355 to 370 milliseconds as the page's faces came, where 0.4.3,
+  // which read each of them as often as it read one, took 35 to 37.
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  await page.exposeFunction("ndArrive", () => arrive());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    await new Promise((done) => {
+      arrive = done;
+    });
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  const drawn = (count) =>
+    page.evaluate(async (count) => {
+      const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+      window.ndProbeSource ??= document.querySelector('[data-nd-option-list="leader"]').cloneNode(true);
+      releaseOptionLists(document);
+      const panel = document.createElement("div");
+      panel.hidden = true;
+      panel.append(
+        ...Array.from({ length: count }, (_, at) => {
+          const one = window.ndProbeSource.cloneNode(true);
+          one.removeAttribute("data-nd-enhanced");
+          one.style.removeProperty("--nd-option-column");
+          one.dataset.ndOptionList = `many-${at}`;
+          return one;
+        }),
+      );
+      document.body.replaceChildren(panel);
+      await frames();
+      const reads = new Array(count).fill(0);
+      new MutationObserver((records) => {
+        for (const { target, oldValue } of records) {
+          if (oldValue === null) reads[Number(target.closest("[data-nd-option-list]").dataset.ndOptionList.slice("many-".length))] += 1;
+        }
+      }).observe(panel, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-nd-measuring"] });
+      const late = new FontFace("NdProbeLate", `url("/nd-probe-late-${count}.woff2")`);
+      document.fonts.add(late);
+      const loading = late.load();
+      await frames();
+      const { status } = document.fonts;
+      enhanceOptionLists(panel);
+      await frames();
+      await window.ndArrive();
+      await loading;
+      await document.fonts.ready;
+      await frames();
+      const hidden = [...reads];
+      const columns = () => [...panel.children].map((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+      const unshown = columns();
+      panel.hidden = false;
+      await frames();
+      return { status, hidden, unshown, shown: columns() };
+    }, count);
+  const one = await drawn(1);
+  expect(one.status, "the face loaded before the list was enhanced, so this asks nothing").toBe("loading");
+  expect(one.unshown, "the list is drawn in its closed panel, so this asks nothing").toEqual([Number.NaN]);
+  expect(one.shown[0], "one list, measured once it is shown").toBeGreaterThan(0);
+  const many = await drawn(12);
+  expect(many.status, "the face loaded before the lists were enhanced, so this asks nothing").toBe("loading");
+  expect(many.hidden, "the reads of each of 12 lists in a closed panel, as the page's faces came").toEqual(Array(12).fill(one.hidden[0]));
+  expect(many.shown, "12 lists, measured once they are shown").toEqual(Array(12).fill(one.shown[0]));
+});
+
 test("the page's faces are heard once however many lists fit their columns, and let go with the last", async ({ page }) => {
   // ONE LEFT BY THE LAST IS LEFT AGAIN AT EVERY DRAW, since a page releases
   // what it drew and enhances what it draws in its place.

@@ -56,8 +56,9 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # is as wide as the widest option laid out on one line, and never under the
 # floor, in the list's own pixels whatever transform or zoom draws it. It is
 # read again when the options change, a name changes where it stands, or the
-# list's `size`, `layout`, `fit`, class or width changes, and when a face
-# finishes loading. The list is read where it stands, so nothing is added to
+# list's `size`, `layout`, `fit`, class or width changes, when a face
+# finishes loading, and at another zoom of the window in an engine that lays
+# words out at it. The list is read where it stands, so nothing is added to
 # the page, in layouts of its own, so the rows a reader sees stay put as
 # options above them change, and held at its block size, its least and its
 # most, with what it holds past that and its width on one line clipped, so the

@@ -330,8 +330,9 @@ function fitColumns(state) {
 
 /**
  * Measures every list that fits and was last measured in other faces than the
- * document has, once they are ready again: told as a face starts loading, and
- * called where one is loading already as a list is enhanced.
+ * document has, or at another zoom, once they are ready again: told as a face
+ * starts loading, and called where one is loading already as a list is
+ * enhanced.
  *
  * AS A FACE STARTS LOADING, NOT AS IT ENDS. Once a face starts loading, the
  * set's `ready` is a promise that waits for it, in Chromium 150 and in
@@ -346,15 +347,21 @@ function fitColumns(state) {
  * while a face loads heard none of its `loading`, so it asks the set's
  * `status`, and waits for it then too.
  *
- * AND ONLY IN OTHER FACES (`faces`). WebKitGTK 2.52.4 tells `loading` for each
- * face a page draws a zoom after each zoom, with `ready` already resolved and
- * every face the list was measured in still there, and each time every list
- * was laid out on one line and back. `table.js` hears faces the same way.
+ * AND ONLY IN OTHER FACES (`faces`) OR AT ANOTHER ZOOM. WebKitGTK 2.52.4 tells
+ * `loading` for each face a page draws after each zoom, with `ready` already
+ * resolved and every face the list was measured in still there, and each time
+ * every list was laid out on one line and back. But the first of them is all
+ * that tells a list in a box that keeps its size that the zoom changed, at
+ * which WebKitGTK lays its words out: a menu in Russian needed a column of
+ * 322.69 pixels at 96 dots an inch and of 313.98 at 168, and kept in the
+ * narrower of the two it wrapped its widest name. So the zoom a list was
+ * measured at is compared as the faces are. `table.js` hears faces the same
+ * way, and the zoom by the window's `resize`.
  */
 function settle() {
   document.fonts.ready.then(() => {
     const loaded = faces();
-    for (const state of fitting) if (state.faces !== loaded) measureColumns(state);
+    for (const state of fitting) if (state.faces !== loaded || state.ratio !== devicePixelRatio) measureColumns(state);
   });
 }
 
@@ -413,9 +420,15 @@ function measureColumns(state) {
   // size lays out what changed before anything is written for the read, so
   // the page keeps its place for it.
   const width = laidOutWith(list, held(style), () => laidOut(style));
-  if (!width) return false;
-  // The faces its column was last measured in (`settle`).
+  // The faces and the zoom it was last read in (`settle`), a list that is not
+  // drawn too: it has no width to write and its own size tells it as it is
+  // shown. Left with no faces, it looked read in others at every wait, and
+  // each list enhanced while a face loads starts one: 80 in a closed panel
+  // held WebKitGTK 2.52.4 for 355 to 370 milliseconds as the page's faces
+  // came, where 0.4.3 took 35 to 37.
   state.faces = faces();
+  state.ratio = devicePixelRatio;
+  if (!width) return false;
   const value = `${Math.ceil(width * 64) / 64}px`;
   const wrote = root_.style.getPropertyValue(COLUMN) !== value;
   root_.style.setProperty(COLUMN, value);
