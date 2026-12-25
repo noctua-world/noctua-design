@@ -382,7 +382,9 @@ function measureColumns(state) {
     root_.style.removeProperty(COLUMN);
     return true;
   }
-  // What changed is laid out, and the page keeps its place for it.
+  // What changed is laid out, and the page keeps its place for it: here, and
+  // again by the read of the block size the list is held at, which comes
+  // before anything is written for the read.
   list.getBoundingClientRect();
   const style = getComputedStyle(list);
   // And it keeps the block size it was laid out at through the read.
@@ -660,7 +662,10 @@ function laidOutWith(list, set, then) {
   // before it is taken off: an engine writes it out only when it is read.
   if (bare && list.getAttribute("style") === "") list.removeAttribute("style");
   // And the list as it was, so no change made after this one is laid out
-  // with the way back from the read.
+  // with the way back from the read: the column a measure writes next is
+  // one, and laid out with it, a column written wider moved a reader at the
+  // top of a box by two rows, 51 pixels, in Chromium 150, where 0.4.3 moved
+  // them by none. After the other reads the next statement lays it out too.
   list.getBoundingClientRect();
   return read;
 }

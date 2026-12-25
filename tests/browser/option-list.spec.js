@@ -1637,6 +1637,72 @@ test("in columns an option changed above what a reader sees moves none of the ro
   }
 });
 
+test("in columns a name written wider above what a reader sees, which widens the column, leaves the row they see at the top where it was, as 0.4.3 left it", async ({ page }) => {
+  // THE COLUMN IS WRITTEN AFTER THE READ, AND LAID OUT APART FROM THE WAY BACK
+  // FROM IT. A measure that finds a column wider writes it once the list is
+  // laid out as it was again, and the list is laid out in fewer columns for
+  // it, the row at the top of what scrolls it where it was, as 0.4.3 left it.
+  // Laid out in one layout with the way back from the read, the column moved
+  // a reader at the top of a box by two rows, 51 pixels, in Chromium 150.
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await open(page);
+  const root = list(page, "leader");
+  const seen = await root.evaluate(async (one) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const probe = document.createElement("div");
+    probe.style.inlineSize = "var(--noctua-space-64)";
+    one.append(probe);
+    const floor = probe.getBoundingClientRect().width;
+    probe.remove();
+    one.closest(".nd-frame").after(one);
+    one.style.inlineSize = `${floor * 2.6}px`;
+    const items = one.querySelector(".nd-option-list-items");
+    const model = items.querySelector(".nd-option-item");
+    items.replaceChildren(
+      ...Array.from({ length: 60 }, (_, at) => {
+        const item = model.cloneNode(true);
+        item.removeAttribute("id");
+        item.removeAttribute("data-nd-active");
+        item.dataset.ndValue = `entry-${at}`;
+        item.querySelector(".nd-option-item-label").textContent = `Option ${at + 1}`;
+        return item;
+      }),
+    );
+    await document.fonts.ready;
+    await frame();
+    // A box of its own that scrolls, through which Chromium anchors no
+    // scrolling of the window, scrolled down a quarter of the list's rows.
+    const scroller = document.createElement("div");
+    scroller.style.blockSize = `${window.innerHeight / 2}px`;
+    scroller.style.overflowY = "auto";
+    const above = document.createElement("div");
+    const below = document.createElement("div");
+    above.style.blockSize = below.style.blockSize = `${window.innerHeight}px`;
+    one.before(scroller);
+    scroller.append(above, one, below);
+    await frame();
+    const top = scroller.getBoundingClientRect().top;
+    const rows = [...items.querySelectorAll(".nd-option-item")];
+    scroller.scrollTop += rows[rows.length / 4].getBoundingClientRect().top - top - 4;
+    await frame();
+    const inSight = rows.find((row) => row.getBoundingClientRect().top >= top);
+    const at = rows.indexOf(inSight);
+    const before = { column: one.style.getPropertyValue("--nd-option-column"), row: inSight.getBoundingClientRect().top - top };
+    rows[0].querySelector(".nd-option-item-label").textContent = "Option 1, written again with a name far longer than any other";
+    await frame();
+    return { at, before, after: { column: one.style.getPropertyValue("--nd-option-column"), row: inSight.getBoundingClientRect().top - top } };
+  });
+  expect(seen.before.column, "the list was not measured, so this asks nothing").not.toBe("");
+  expect(
+    Number.parseFloat(seen.after.column),
+    "the column came out no wider, so this asks nothing",
+  ).toBeGreaterThan(Number.parseFloat(seen.before.column) * 2);
+  expect(
+    Math.abs(seen.after.row - seen.before.row),
+    `the row at the top of the box, option ${seen.at + 1}, moved from ${seen.before.row} to ${seen.after.row}`,
+  ).toBeLessThanOrEqual(1);
+});
+
 test("in columns a measure keeps a reader where they scrolled to, where names wrap as drawn", async ({ page }) => {
   // THE LIST IS HELD AT ITS SIZE WHILE IT IS READ. A list whose names wrap
   // where it is drawn is shorter laid out as one column on one line, so for
