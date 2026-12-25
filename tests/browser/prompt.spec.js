@@ -580,7 +580,7 @@ test("the two boxes keep one bar's room under an ask for the drawn bar, the page
       const mirror = root.querySelector(".nd-prompt-mirror");
       return {
         bars: [getComputedStyle(text).scrollbarWidth, getComputedStyle(mirror).scrollbarWidth],
-        colours: getComputedStyle(text).scrollbarColor === getComputedStyle(mirror).scrollbarColor,
+        colours: [getComputedStyle(text).scrollbarColor, getComputedStyle(mirror).scrollbarColor],
         inner: text.clientWidth - mirror.clientWidth,
         scrolls: text.scrollHeight > text.clientHeight,
       };
@@ -603,7 +603,8 @@ test("the two boxes keep one bar's room under an ask for the drawn bar, the page
     expect(now.scrolls, `${ask}: the textarea does not scroll, so this asks nothing`).toBe(true);
     expect(now.bars, `${ask}: the two boxes are not given the thin bar a page has without an ask`).toEqual(before.bars);
     expect(now.bars, `${ask}: a page without an ask gives the prompt no thin bar, so this asks nothing`).toEqual(["thin", "thin"]);
-    expect(now.colours, `${ask}: the two boxes draw their bars in different colours`).toBe(true);
+    expect(now.colours, `${ask}: the two boxes' bars are not in the colours a page has without an ask`).toEqual(before.colours);
+    expect(new Set(now.colours).size, `${ask}: the two boxes draw their bars in different colours`).toBe(1);
     expect(now.inner, `${ask}: the two boxes give their text different widths`).toBe(0);
   }
 });
