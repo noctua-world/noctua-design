@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 
 import { test, expect } from "@playwright/test";
 import { ANY, PAGE, url } from "./pages.js";
+import { charactersOf } from "./woff2.js";
 
 /** The rendered width of a string in a given stack, in CSS pixels. */
 async function widthIn(page, text, family) {
@@ -178,6 +179,14 @@ test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own
   page,
   context,
 }) => {
+  // EACH FACE DRAWN AS IT COMES. The default faces are `optional`, so one that
+  // comes a tenth of a second after the page first asks is never drawn in it:
+  // on a busy machine now and then a whole role was drawn in a face of the
+  // machine's, by a page that supplied its own.
+  await page.route("**/fonts.css", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll("font-display: optional", "font-display: block") });
+  });
   await page.goto(url(PAGE.typography));
   await page.evaluate(
     ([alphabets, roles]) => {
@@ -237,14 +246,16 @@ test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own
 // decomposed with its tone inside the circumflex or the horn, or as another
 // tone: ế as ê, ờ as ở, ẫ as ã, each another word, at a zoom of 1 and of 1.75.
 // 0.4.3's files hold no mark, and the cluster goes to a face that holds the
-// whole letter. Chromium places the marks, so it cannot show the defect; what
-// it can show is whether a file holds one. Each default face is loaded alone,
-// with no range, and each mark is drawn on a letter of its own: a cluster the
-// face cannot draw whole is drawn in another, as every one of them must be.
-test("no default face's file holds a combining mark", async ({ page, context }) => {
+// whole letter. Chromium places the marks, so it cannot show the defect, and
+// what it draws does not say whose the mark was: where the machine has no face
+// for one, it draws it in the first face of the stack, which is this one. So
+// each default face's own table of characters is read (`woff2.js`), and the
+// extended Latin face, which holds the marks, shows that the read finds them.
+test("no default face's file holds a combining mark", async ({ page }) => {
   await page.goto(url(ANY));
-  const count = await page.evaluate(async () => {
+  const { files, other } = await page.evaluate(() => {
     const files = [];
+    let other = null;
     for (const sheet of document.styleSheets) {
       let rules;
       try {
@@ -256,61 +267,32 @@ test("no default face's file holds a combining mark", async ({ page, context }) 
         if (!(rule instanceof CSSFontFaceRule)) continue;
         const range = rule.style.getPropertyValue("unicode-range").toUpperCase();
         const src = /url\("?([^")]+)"?\)/.exec(rule.style.getPropertyValue("src"));
+        if (!src) continue;
+        const file = new URL(src[1], sheet.href).href;
         // The default faces are the ones cut to `latin`, the only range that
         // starts at the space.
-        if (src && /^U\+0*20-0*7E\b/.test(range)) files.push(new URL(src[1], sheet.href).href);
+        if (/^U\+0*20-0*7E\b/.test(range)) files.push(file);
+        else if (file.endsWith("/NotoSans-LatinExt.woff2")) other = file;
       }
     }
-    // The bare letter first: a face draws what it holds. The combining
-    // grapheme joiner, U+034F, is the one that draws nothing, in any face.
-    const marks = [""];
-    for (let code = 0x300; code <= 0x36f; code += 1) {
-      if (code !== 0x34f) marks.push(String.fromCodePoint(code));
-    }
-    const host = document.createElement("div");
-    host.id = "nd-marks";
-    for (const [at, file] of files.entries()) {
-      const face = new FontFace(`nd-marks-${at}`, `url("${file}")`);
-      await face.load();
-      document.fonts.add(face);
-      for (const [index, mark] of marks.entries()) {
-        const span = document.createElement("span");
-        span.id = `nd-marks-${at}-${index}`;
-        span.dataset.file = file.split("/").pop();
-        span.style.fontFamily = `"nd-marks-${at}", "__nothing_at_all__"`;
-        span.textContent = `x${mark}`;
-        host.append(span, " ");
-      }
-    }
-    document.body.append(host);
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return files.length;
+    return { files, other };
   });
   // Six Noto faces and three of Noctua Iosevka.
-  expect(count, "the default faces are not on the page").toBe(9);
-
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("DOM.enable");
-  await cdp.send("CSS.enable");
-  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
-  const drawnBy = async (selector) => {
-    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
-    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
-    return fonts;
+  expect(files.length, "the default faces are not on the page").toBe(9);
+  expect(other, "the extended Latin face is not on the page").not.toBeNull();
+  const held = async (file) => {
+    const response = await page.request.get(file);
+    expect(response.ok(), `${file} is not served`).toBe(true);
+    const characters = charactersOf(await response.body());
+    const marks = [...characters].filter((code) => code >= 0x300 && code <= 0x36f);
+    return { letter: characters.has("x".codePointAt(0)), marks: marks.map((code) => `${file.split("/").pop()} U+0${code.toString(16).toUpperCase()}`) };
   };
+  expect((await held(other)).marks.length, "no mark is read of a face that holds them, so this asks nothing").toBeGreaterThan(0);
   const holding = [];
-  for (let at = 0; at < count; at += 1) {
-    const file = await page.locator(`#nd-marks-${at}-0`).getAttribute("data-file");
-    const letter = await drawnBy(`#nd-marks-${at}-0`);
-    expect(letter.length > 0 && letter.every((font) => font.isCustomFont), `${file} drew no letter`).toBe(true);
-    for (let index = 1; index < 0x70; index += 1) {
-      const span = `#nd-marks-${at}-${index}`;
-      const fonts = await drawnBy(span);
-      if (fonts.some((font) => font.isCustomFont)) {
-        const mark = await page.locator(span).evaluate((one) => one.textContent.codePointAt(1));
-        holding.push(`${file} U+${mark.toString(16).toUpperCase()}`);
-      }
-    }
+  for (const file of files) {
+    const { letter, marks } = await held(file);
+    expect(letter, `${file} holds no letter`).toBe(true);
+    holding.push(...marks);
   }
   expect(holding, "a default face's file holds a combining mark, which WebKitGTK draws off its letter").toEqual([]);
 });

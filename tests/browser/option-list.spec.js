@@ -3944,6 +3944,17 @@ test("in columns a list in a shadow root the page scrolls is left beside the pag
         } catch (error) {
           enhanced = String(error);
         }
+        // The first words the page draws, so the faces they are drawn in start
+        // to load only now, and the column is the one read once they have come:
+        // read before, it was as wide as the machine's own face made it.
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        await frames(3);
+        await document.fonts.ready;
+        await frames(2);
         const style = getComputedStyle(shadow.querySelector(".nd-option-list-items"));
         const probe = document.createElement("div");
         probe.style.overflowY = "scroll";
