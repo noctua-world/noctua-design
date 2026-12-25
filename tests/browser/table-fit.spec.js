@@ -35,7 +35,10 @@
 // is told of a turn of its verdict at most once a turn, and of nothing while
 // the verdict holds or around `auto`. Many tables a change reaches are laid
 // out at their least together, then judged, then measured: as they are first
-// drawn, as they turn and as a cell is written in each.
+// drawn, as they turn, as a cell is written in each, as a face comes and as
+// the window is zoomed. Told of faces they were measured in, they are laid out
+// for nothing; a draw of them is three layouts however many there are; and what
+// is around them is heard once for all, until the last is released.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -50,7 +53,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
-import { TOLD } from "./faces.js";
+import { pageListeners, TOLD, TOLD_ONCE_LOADED } from "./faces.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 
 /** The page's `fit` example. */
@@ -2029,6 +2032,301 @@ test("many tables a change reaches are laid out at their least together, then ju
   expect(Math.max(...judged) < Math.min(...measured), `turned: one table at a time, ${turned.order.join(" ")}`).toBe(
     true,
   );
+});
+
+/**
+ * A page of `count` `fit` tables, the docs example's, each in the page's own
+ * width, and what is asked of it: `watched` runs a change and says every table
+ * set to its least and taken off it, in the order it was, until the page
+ * settles.
+ */
+async function many(page, count) {
+  await page.evaluate(async (count) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+    const source = markup.querySelector('[data-nd-table="invoices-fit"]').closest(".nd-table-frame");
+    releaseTables(document);
+    const wrap = document.createElement("div");
+    document.body.replaceChildren(wrap);
+    const draw = (count) => {
+      releaseTables(wrap);
+      wrap.replaceChildren(
+        ...Array.from({ length: count }, (_, at) => {
+          const frame = document.importNode(source, true);
+          frame.querySelector(".nd-table").setAttribute("data-nd-table", `many-${at}`);
+          return frame;
+        }),
+      );
+      enhanceTables(wrap);
+    };
+    const tables = () => [...wrap.querySelectorAll(".nd-table")];
+    const least = () => {
+      const copy = tables()[0].cloneNode(true);
+      copy.removeAttribute("data-nd-table");
+      copy.setAttribute("data-nd-fit", "table");
+      copy.style.setProperty("inline-size", "min-content", "important");
+      wrap.append(copy);
+      const width = Number.parseFloat(getComputedStyle(copy).inlineSize);
+      copy.remove();
+      return width;
+    };
+    const watched = async (change) => {
+      const order = [];
+      const names = new Map(tables().map((table) => [table.style, table.getAttribute("data-nd-table")]));
+      const style = CSSStyleDeclaration.prototype;
+      const { setProperty, removeProperty } = style;
+      style.setProperty = function (name, value, priority) {
+        if (name === "inline-size" && names.has(this)) order.push([value === "min-content" ? "least" : "back", names.get(this)]);
+        return setProperty.call(this, name, value, priority);
+      };
+      style.removeProperty = function (name) {
+        if (name === "inline-size" && names.has(this)) order.push(["back", names.get(this)]);
+        return removeProperty.call(this, name);
+      };
+      try {
+        await change();
+        await frames();
+        await frames();
+      } finally {
+        Object.assign(style, { setProperty, removeProperty });
+      }
+      return { order, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
+    };
+    window.ndMany = { wrap, frames, draw, tables, least, watched };
+    draw(count);
+    await frames();
+  }, count);
+}
+
+/** Every one of `count` tables set to its least once, all of them before any is taken off it. */
+function inOnePass({ order }, count, where) {
+  const steps = order.map(([step]) => step).join(" ");
+  const least = order.flatMap(([step], at) => (step === "least" ? [at] : []));
+  const back = order.flatMap(([step], at) => (step === "back" ? [at] : []));
+  expect(least.length, `${where}: the tables laid out at their least, ${steps}`).toBe(count);
+  expect(new Set(least.map((at) => order[at][1])).size, `${where}: a table was laid out at its least twice`).toBe(count);
+  expect(Math.max(...least) < Math.min(...back), `${where}: one table at a time, ${steps}`).toBe(true);
+}
+
+test("many tables told of a face that has loaded already are measured in one pass, and none where no face came", async ({
+  page,
+}) => {
+  // AS WEBKITGTK 2.52.4 TELLS A FACE IT TAKES FROM ITS MEMORY (`faces.js`):
+  // one `loading` for each face a page draws, after each change of the
+  // resolution, every one of them there and `ready` resolved. Each table
+  // measured again at each by a listener of its own, one at a time, was a
+  // layout of the page or two for every table at every face: Noctua Central's
+  // page of commands, 166 tables, was drawn next 4 to 9 seconds later.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.exposeFunction("ndArrive", () => arrive());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    if (route.request().url().includes("NdProbeTold")) await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page);
+  await many(page, 8);
+  const steps = await page.evaluate(async () => {
+    const { wrap, frames, draw, least, watched } = window.ndMany;
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const family = getComputedStyle(wrap).fontFamily;
+    const load = async (name, sizeAdjust) => {
+      const face = new FontFace(name, `url("/nd-probe-${name}-${sizeAdjust}.woff2")`, { sizeAdjust });
+      document.fonts.add(face);
+      await face.load();
+      await frames();
+      return face;
+    };
+    // Its least in its own face and in a wider one, and a box between them.
+    const own = least();
+    const probe = await load("NdProbeBefore", "130%");
+    wrap.style.setProperty("font-family", `"NdProbeBefore", ${family}`);
+    const wide = least();
+    document.fonts.delete(probe);
+    wrap.style.setProperty("font-family", `"NdProbeTold", ${family}`);
+    wrap.style.setProperty("inline-size", `${Math.round((own + wide) / 2)}px`);
+    draw(8);
+    await frames();
+    // Every face the page has now, told of already.
+    await window.ndTell(1);
+    const none = await watched(() => window.ndTell(4));
+    // AND ONE DRAWN AGAIN WHILE THE FACE LOADS, beside those told that it
+    // does, is measured with them once it has.
+    let told;
+    let status;
+    const came = await watched(async () => {
+      const coming = load("NdProbeTold", "130%");
+      await window.ndTell(1);
+      ({ status } = document.fonts);
+      releaseTables(wrap.lastElementChild);
+      enhanceTables(wrap.lastElementChild);
+      await window.ndArrive();
+      told = await coming;
+      await window.ndTell(4);
+    });
+    // THE FACES, NOT HOW MANY: one taken off and another loaded under its
+    // name leave as many loaded as before.
+    const loaded = () => [...document.fonts].filter((face) => face.status === "loaded").length;
+    const before = loaded();
+    const swapped = await watched(async () => {
+      document.fonts.delete(told);
+      await load("NdProbeTold", "60%");
+      await window.ndTell(4);
+    });
+    return { own, wide, none, status, came, swapped, counted: [before, loaded()] };
+  });
+  expect(steps.wide, "the face is no wider, so this asks nothing").toBeGreaterThan(steps.own + 2);
+  expect(steps.none.order, "told of faces it was measured in, a table was laid out at its least").toEqual([]);
+  expect(steps.none.verdicts, "the tables do not fit in their own face, so this asks nothing").toEqual(
+    Array(8).fill("table"),
+  );
+  expect(steps.status, "the face loaded before a table was drawn again, so this asks less").toBe("loading");
+  inOnePass(steps.came, 8, "a face came");
+  expect(steps.came.verdicts, "measured in the face that came").toEqual(Array(8).fill("stack"));
+  expect(steps.counted[1], "another number of faces is loaded, so this asks nothing").toBe(steps.counted[0]);
+  inOnePass(steps.swapped, 8, "a face came in place of another");
+  expect(steps.swapped.verdicts, "measured in the face that came in place of another").toEqual(Array(8).fill("table"));
+});
+
+test("a zoom of the window lays every table out at its least in one pass", async ({ page }) => {
+  // A ZOOM IS A `resize` AT ANOTHER `devicePixelRatio`, which reaches every
+  // table. Heard by a listener of each table's own, they were measured one at
+  // a time, since an engine empties the microtasks after each listener: 166
+  // tables of the docs example took 0.75 seconds to zoom to 1.5 in WebKitGTK
+  // 2.52.4, and take 0.45 in one pass.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 8);
+  const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    const { watched } = window.ndMany;
+    window.ndZoomed = watched(() => new Promise((done) => addEventListener("resize", done, { once: true })));
+  });
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 933, height: 600, deviceScaleFactor: 1.5, mobile: false });
+  const zoomed = await page.evaluate(() => window.ndZoomed);
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  inOnePass(zoomed, 8, "zoomed to 1.5");
+});
+
+test("the page around the tables is heard once however many there are, and let go with the last", async ({ page }) => {
+  // WHAT ONE LISTENER OF EACH TABLE'S OWN COST is the two cases above; and one
+  // the last table leaves is left again at every draw, since a page releases
+  // what it drew and enhances what it draws in its place.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 0);
+  const without = await pageListeners(page);
+  const drawn = async (count) => {
+    await page.evaluate(async (count) => {
+      const { draw, frames } = window.ndMany;
+      draw(count);
+      await frames();
+    }, count);
+    return pageListeners(page);
+  };
+  const once = { loading: without.loading + 1, resize: without.resize + 1 };
+  for (const count of [1, 8, 24]) expect(await drawn(count), `${count} tables`).toEqual(once);
+  expect(await drawn(0), "every table released").toEqual(without);
+});
+
+test("a page of tables is laid out three times to draw it, however many it holds, and read nowhere else", async ({ page }) => {
+  // AS IT IS DRAWN, AT THEIR LEAST AND AS THEY ARE JUDGED. Each table's box
+  // read as it was enhanced, before any verdict and after its own writes,
+  // laid the page out for every table; the font and the faces they were
+  // measured in, read once they were taken off their least, worked its style
+  // out once more; the set of faces asked for its `status` by every table does
+  // so each time in WebKitGTK; and a table that fits, taken off the verdict it
+  // was measured in and given it again, had its cells styled twice to stand
+  // as they stood. A draw of Noctua Central's page of commands, 166 tables,
+  // took half as long again for them. The layouts are the engine's own count.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 4);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const layouts = async () =>
+    (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "LayoutCount").value;
+  const drawn = async (count) => {
+    const before = await layouts();
+    const heard = await page.evaluate(async (count) => {
+      const { wrap, draw, frames } = window.ndMany;
+      const undo = [];
+      const getter = (owner, name, note) => {
+        const own = Object.getOwnPropertyDescriptor(owner, name);
+        Object.defineProperty(owner, name, {
+          ...own,
+          get() {
+            note();
+            return own.get.call(this);
+          },
+        });
+        undo.push(() => Object.defineProperty(owner, name, own));
+      };
+      let asked = 0;
+      let least = false;
+      let back = false;
+      let late = 0;
+      getter(Object.getPrototypeOf(document.fonts), "status", () => {
+        asked += 1;
+      });
+      getter(FontFace.prototype, "status", () => {
+        if (back) late += 1;
+      });
+      const { getComputedStyle } = window;
+      window.getComputedStyle = (element, ...rest) => {
+        if (back && element.matches(".nd-table")) late += 1;
+        return getComputedStyle.call(window, element, ...rest);
+      };
+      const { setProperty, removeProperty } = CSSStyleDeclaration.prototype;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (name === "inline-size" && value === "min-content") least = true;
+        return setProperty.call(this, name, value, priority);
+      };
+      CSSStyleDeclaration.prototype.removeProperty = function (name) {
+        if (name === "inline-size" && least) back = true;
+        return removeProperty.call(this, name);
+      };
+      undo.push(() => {
+        window.getComputedStyle = getComputedStyle;
+        Object.assign(CSSStyleDeclaration.prototype, { setProperty, removeProperty });
+      });
+      const written = [];
+      const watch = new MutationObserver((records) => {
+        for (const { target, oldValue } of records) written.push([target.getAttribute("data-nd-table"), oldValue]);
+      });
+      watch.observe(wrap, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-nd-fit"] });
+      try {
+        draw(count);
+        await frames();
+        await frames();
+      } finally {
+        watch.disconnect();
+        for (const one of undo) one();
+      }
+      return { asked, back, late, written };
+    }, count);
+    return { ...heard, layouts: (await layouts()) - before };
+  };
+  await drawn(4);
+  for (const count of [4, 24]) {
+    const { layouts, asked, back, late, written } = await drawn(count);
+    const verdicts = await page.evaluate(() => window.ndMany.tables().map((table) => table.getAttribute("data-nd-fit")));
+    const where = `${count} tables`;
+    expect(verdicts, `${where}: not judged tables in a box of 1400, so this asks nothing`).toEqual(Array(count).fill("table"));
+    expect(back, `${where}: none was laid out at its least, so this asks nothing`).toBe(true);
+    expect(layouts, `${where}: the layouts of the page`).toBe(3);
+    expect(asked, `${where}: the times the set of faces was asked for its status`).toBeLessThanOrEqual(1);
+    expect(late, `${where}: what they were measured in, read once they were taken off their least`).toBe(0);
+    expect(written, `${where}: a verdict written on each table, once`).toEqual(
+      Array.from({ length: count }, (_, at) => [`many-${at}`, null]),
+    );
+  }
 });
 
 test("a table enhanced or changed while it is not drawn is judged once it is shown", async ({ page }) => {

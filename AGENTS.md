@@ -2405,9 +2405,12 @@ enhancement, as rows, words or `hidden` change inside it (a `MutationObserver`),
 `open` is all a reader's click changes, and not heard, a table judged a table scrolled sideways once
 a fold holding a fragment of code was opened, and one drawn with it open stayed stacked once it was
 closed, in WebKitGTK 2.52.4 and Chromium 150; and as a face loads, once the face set is `ready`
-again: WebKitGTK 2.52.4
-fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
-in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
+again, where a face came or went: WebKitGTK 2.52.4 fires `loading` and never `loadingdone`, so a
+table that waited for that kept the least it measured in the face before, and it fires `loading` for
+each face a page draws at every change of its resolution, taken from its memory, `ready` already
+resolved, so the faces loaded are compared, not counted, since one taken off and another loaded
+under its name leave as many; and as the zoom changes, a window's `resize` at another
+`devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
 zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as its
 page says another zoom on its root (`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every
@@ -2449,17 +2452,34 @@ nothing walks the document. **One observer, so a delivery lays the page out once
 in it**: every box is read, every table whose least is not known is laid out at it and read back
 together, every verdict is written, and then every box is measured; and a change that reaches many
 tables in one task, a face that loads or a cell a page writes in each, measures them together in a
-microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out
-at its least after the one before had written its verdict, a layout of the page for each: 200
-tables of the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s
-0.3 to 0.4, and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150
-draws them first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to
-210 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at
-1.75 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to
-0.6 by hand. What is left is the layout at their least and the layout of a stack, which `auto` does
-not draw. `table-fit.spec.js` holds the order of that work: every table set to its least before
-any is taken off it, as it is first drawn and as a cell is written in each, and every verdict
-written before any box is measured. Where it writes, the box is not heard
+microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out at
+its least after the one before had written its verdict, a layout of the page for each: 200 tables of
+the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s 0.3 to 0.4,
+and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150 draws them
+first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to 210
+milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at 1.75
+draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to 0.6 by
+hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
+draw. **A draw reads nothing it does not need**: no `fit` table's box is measured as it is enhanced,
+before its verdict, the faces' `status` is asked once and not for each table, the font and the faces
+a least was measured in are read before the tables are taken off it, each of which worked the page's
+style out again, and a table not judged yet is left the table it was measured as. So the 200 are
+drawn first in 0.26 to 0.34 seconds against `auto`'s 0.27 to 0.3 in Chromium 150, and in 0.85 to 1
+against 0.8 to 0.9 in WebKitGTK at 1.75, and a draw of Noctua Central's page of commands takes 0.39
+to 0.44 seconds to be drawn, where it took 0.53 to 0.63 and the same page with no `fit` asked takes
+about 0.3, a layout of the page less. **What is around the tables is heard once for all of them**,
+from the first enhanced to the last released (`hearPage`): the faces, the window's `resize` and the
+root. An engine empties the microtasks after each listener it calls, so tables that each heard them
+by a listener of their own were measured one at a time at every one: Noctua Central's page of
+commands, 166 tables, opened first in a fresh window at 96 dots an inch, was drawn after 4.3 to 4.6
+seconds and answered a key 1 to 2 seconds late, and moved to 144 and back it was drawn next after
+3.8 to 4 and answered one 1 to 1.1 late; heard once, 0.9 and 0.6 to 0.9 seconds, and a key within
+0.02 and 0.16 (WebKitGTK 2.52.4, debug builds, three windows of each). `table-fit.spec.js` holds the
+order of that work: every table set to its least before any is taken off it, as it is first drawn,
+as a cell is written in each, as a face comes and as the window is zoomed, and every verdict written
+before any box is measured; and that no table is laid out at its least where a page is told of faces
+it was measured in, as WebKitGTK tells them, that a draw is three layouts however many tables it
+holds, and that the page is let go with the last. Where it writes, the box is not heard
 again until the next frame, since the verdict changes the box's height inside the delivery that
 heard it, and the window would hear an undelivered notification; and so it is where the table is
 laid out at its least there, which may resize the box too (a fresh table under a `height` in a
