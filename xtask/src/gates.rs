@@ -3869,15 +3869,22 @@ mod tests {
     /// extended Latin face for any letter typed decomposed; and in Chromium,
     /// where a default face cannot be used on a machine with no face of its
     /// family's name, the role's alphabet faces for any letter typed
-    /// decomposed. None drawn with, and none asked for by 0.4.3. They said
-    /// only that a face is fetched where a page draws a character in its
-    /// range. Then they said Chromium's first case alone, where `WebKitGTK`
+    /// decomposed. None asked for by 0.4.3, and drawn with only where Chromium
+    /// draws a letter whole in the face that holds the letter it composes
+    /// into: a Vietnamese ạ or ờ typed decomposed in the extended Latin face,
+    /// where 0.4.3 drew a face of the machine's. They said only that a face is
+    /// fetched where a page draws a character in its range. Then they said Chromium's first case alone, where `WebKitGTK`
     /// 2.52.4 fetched 645,016 bytes for a line of Café typed decomposed in
     /// four roles; and then not Chromium's last, where a page of every role
     /// and style, on a machine with only `DejaVu` and Liberation faces,
     /// fetched 1,040,232 bytes in Chromium 150 for such a line with its five
     /// preloaded faces late, and 2,586,024 with every default face answered
-    /// 404.
+    /// 404. And they said Chromium drew nothing with the faces for Vietnamese
+    /// typed decomposed, and each line as 0.4.3 drew it, where Chromium 151
+    /// drew a serif line of thirty such letters, ạ to ự, 410.83 pixels wide
+    /// with 0.4.3's sheet and 464.25 with this one, in Noto Serif's faces
+    /// alone, where with 0.4.3's it drew 30 of the line's 61 glyphs in Times
+    /// New Roman.
     #[test]
     fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3899,10 +3906,21 @@ mod tests {
                 "on a machine with no face of that family's name",
                 "the same line makes Chromium fetch the role's three alphabet faces of its style",
                 "1,040,232 bytes",
+                "Chromium draws a letter typed so whole in the face that holds the letter it composes into",
+                "where 0.4.3 drew it in a face of the machine's",
             ] {
                 assert!(
                     told.contains(said),
                     "{readme} does not say `{said}` of a mark typed after its letter"
+                );
+            }
+            for unsaid in [
+                "draw nothing on the line with them",
+                "Each line is drawn as 0.4.3 drew it",
+            ] {
+                assert!(
+                    !told.contains(unsaid),
+                    "{readme} says `{unsaid}`, where Chromium draws a Vietnamese letter typed decomposed in the extended Latin face"
                 );
             }
         }

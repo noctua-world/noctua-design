@@ -310,7 +310,10 @@ And WebKitGTK lays such a line out on the face of the stack's next family: named
 right after the default family, these made it lay inline code out 20 pixels
 tall where 0.4.3 laid it out 34, on Noto Sans Arabic's face. Where the machine
 has no face of the name, a line with a mark typed after its letter fetches
-them as it looks for the mark, and is drawn with none.
+them as it looks for the mark, and is drawn with none, but for a letter the
+mark composes into one they hold, a Vietnamese ạ or ờ typed decomposed, which
+Chromium draws whole in the extended Latin face, where 0.4.3 drew it in a face
+of the machine's.
 
 None is preloaded and every one is `swap`, as for the script faces below: in
 Chromium a Latin page fetches none of them, and a page fetches only the alphabet

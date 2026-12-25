@@ -275,7 +275,10 @@ preload = true
 # family keeps the faces 0.4.3 gave it, and falls back as it did
 # (`tests/browser/scripts.spec.js`). Where the machine has no face of the
 # name, a line with a mark typed after its letter fetches these three as it
-# looks for the mark, and is drawn with none of them, as 0.4.3 drew it.
+# looks for the mark, and is drawn with none of them, as 0.4.3 drew it, but
+# for a letter the mark composes into one they hold, a Vietnamese ạ or ờ
+# typed decomposed, which Chromium draws whole in the extended Latin face,
+# where 0.4.3 drew it in a face of the machine's.
 #
 # AFTER THE OTHER SCRIPTS, NOT NEXT TO THE DEFAULT FAMILY. WebKitGTK 2.52.4
 # lays a line whose default face it cannot use out on the face of the next

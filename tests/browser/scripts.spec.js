@@ -156,6 +156,10 @@ const ALPHABETS = [
   ["vietnamese", "Tiếng Việt ơư"],
   ["romanian", "Română șț"],
   ["decomposed", "ac\u0327a\u0303o Bjo\u0308rn A\u030Angstro\u0308m"],
+  // Chromium draws a letter typed decomposed whole in the face that holds the
+  // letter it composes into, so these are drawn in the extended Latin face,
+  // where 0.4.3 drew them in a face of the machine's.
+  ["vietnamese decomposed", "Việt ơư ạ ờ ự".normalize("NFD")],
 ];
 const ROLES = [
   ["sans", "var(--noctua-font-sans)", "normal", "400", "Noto Sans"], // allow-literal: the family each role's faces declare — the assertion itself
@@ -526,10 +530,12 @@ const LATIN = `The quick brown fox jumps over the lazy dog 0123456789 — “quo
 
 /**
  * Latin whose marks the default faces compose into none of their letters: a
- * word struck through and one underlined, a mark after each letter, and four
- * letters no alphabet has whole.
+ * word struck through and one underlined, a mark after each letter, four
+ * letters no alphabet has whole, and four Vietnamese vowels with a circumflex
+ * or a breve and a tone over it, typed decomposed, which Chromium draws in a
+ * face of the machine's though the extended Latin face holds each whole.
  */
-const UNCOMPOSED = "s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336 u\u0332n\u0332d\u0332e\u0332r\u0332 x\u0303 n\u0308 q\u0301 v\u0300";
+const UNCOMPOSED = `s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336 u\u0332n\u0332d\u0332e\u0332r\u0332 x\u0303 n\u0308 q\u0301 v\u0300 ${"ấ ằ ể ỗ".normalize("NFD")}`;
 
 /**
  * The page `ANY` is, its head as the site serves it and a line of `text` in
