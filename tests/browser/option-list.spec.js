@@ -616,16 +616,21 @@ for (const [told, engine] of Object.entries(TOLD)) {
       const held = await heldFace(page, engine);
       const { root, arrive } = held;
       let { before } = held;
+      let script = "../../assets/option-list.js";
       const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
       if (when === "while the face loads") {
-        // Measured in the face that stands in for the one that loads.
-        before = await root.evaluate(async (one) => {
-          const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
-          releaseOptionLists(one.parentElement);
+        // Measured in the face that stands in for the one that loads, by a
+        // script the page has only now: the page's own, told that the face
+        // loads, would measure every list it has once it comes.
+        script = "../../assets/option-list.js?late";
+        before = await root.evaluate(async (one, script) => {
+          const { releaseOptionLists } = await import("../../assets/option-list.js");
+          const { enhanceOptionLists } = await import(script);
+          releaseOptionLists(document);
           enhanceOptionLists(one.parentElement);
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           return Number.parseFloat(one.style.getPropertyValue("--nd-option-column"));
-        });
+        }, script);
         expect(before, "the list enhanced while the face loads is not measured, so this asks nothing").toBeGreaterThan(0);
         expect(await page.evaluate(() => document.fonts.status), "the face loaded before the list was enhanced").toBe(
           "loading",
@@ -659,13 +664,13 @@ for (const [told, engine] of Object.entries(TOLD)) {
       // AND THE COLUMN IS THE ONE A LIST ENHANCED IN THAT FACE IS GIVEN:
       // released and enhanced again where it stands, it writes what it kept.
       const kept = await column();
-      const fresh = await root.evaluate(async (one) => {
-        const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+      const fresh = await root.evaluate(async (one, script) => {
+        const { enhanceOptionLists, releaseOptionLists } = await import(script);
         releaseOptionLists(one.parentElement);
         enhanceOptionLists(one.parentElement);
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         return Number.parseFloat(one.style.getPropertyValue("--nd-option-column"));
-      });
+      }, script);
       expect(kept, "the column a late face left is not the one the list is given enhanced in it").toBe(fresh);
     });
   }
@@ -808,7 +813,20 @@ test("in columns many lists told of a face that has loaded already are measured 
     releaseOptionLists(wrap);
     enhanceOptionLists(wrap);
     await frames();
-    return { names, none, status, came, more, swapped, counted, fresh: columns() };
+    const fresh = columns();
+    // AND ONE THAT WENT, with none in its place: the names are drawn in the
+    // face behind it.
+    const gone = await read(async () => {
+      for (const face of [...document.fonts]) if (face.family.includes("NdProbeTold")) document.fonts.delete(face);
+      await window.ndTell(1);
+    });
+    // AND THOSE LEFT, once one of them is let go for good.
+    releaseOptionLists(wrap.lastElementChild);
+    const left = await read(async () => {
+      await load("60%");
+      await window.ndTell(1);
+    });
+    return { names, none, status, came, more, swapped, counted, fresh, gone, left };
   });
   const [own] = steps.none.columns;
   expect(own, "the lists were not measured, so this asks nothing").toBeGreaterThan(0);
@@ -820,6 +838,9 @@ test("in columns many lists told of a face that has loaded already are measured 
   expect(steps.counted[1], "another number of faces is loaded, so this asks nothing").toBe(steps.counted[0]);
   expect(steps.swapped.read, "a face came in place of another: the lists laid out on one line").toEqual(steps.names);
   expect(steps.swapped.columns, "not the columns a list enhanced in the face that came is given").toEqual(steps.fresh);
+  expect(steps.gone.read, "a face went: the lists laid out on one line").toEqual(steps.names);
+  expect(steps.gone.columns, "not the columns of the face behind it").toEqual(steps.none.columns);
+  expect(steps.left.read, "a face came once one list was let go: the lists laid out on one line").toEqual(steps.names.slice(0, -1));
 });
 
 test("the page's faces are heard once however many lists fit their columns, and let go with the last", async ({ page }) => {
@@ -848,6 +869,40 @@ test("the page's faces are heard once however many lists fit their columns, and 
   const without = await drawn(0);
   for (const count of [1, 6, 12]) expect(await drawn(count), `${count} lists`).toBe(without + 1);
   expect(await drawn(0), "every list released").toBe(without);
+});
+
+test("in columns a list in a document that has no set of faces is measured, and let go, as 0.4.3 measured it", async ({ page }) => {
+  // NO FACES TO WAIT FOR IS NO REASON TO THROW. A document an engine or a
+  // host gives no `document.fonts` draws its names in the faces it has, and
+  // 0.4.3 measured its lists in them.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await open(page);
+  await page.evaluate(() => document.fonts.ready);
+  const root = list(page, "leader");
+  await expect(root, "the list does not ask to fit, so this asks nothing").toHaveAttribute("data-nd-fit", "true");
+  const seen = await page.evaluate(async () => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { enhanceOptionLists, releaseOptionLists } = await import("../../assets/option-list.js");
+    const one = document.querySelector('[data-nd-option-list="leader"]');
+    const column = () => one.style.getPropertyValue("--nd-option-column");
+    const drawn = async () => {
+      enhanceOptionLists();
+      await frames();
+      const measured = column();
+      releaseOptionLists();
+      return [measured, column()];
+    };
+    releaseOptionLists();
+    const withFaces = await drawn();
+    Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+    try {
+      return { withFaces, without: await drawn() };
+    } finally {
+      delete document.fonts;
+    }
+  });
+  expect(seen.withFaces[0], "the list is not measured, so this asks nothing").not.toBe("");
+  expect(seen.without, "the column written with no set of faces, and once released").toEqual(seen.withFaces);
 });
 
 /** 0.4.2's `dist/option-list.js`, copied byte for byte from the release. */
@@ -2099,6 +2154,8 @@ test("in columns a measure leaves what the options hold as it was, and counts th
     root.evaluate((one) => {
       const items = one.querySelector(".nd-option-list-items");
       const heights = [...items.querySelectorAll(".nd-option-item")].map((item) => item.getBoundingClientRect().height);
+      // An attribute this empties is the page's own, and stays.
+      const style = items.getAttribute("style");
       items.style.columnWidth = "auto";
       items.style.inlineSize = "max-content";
       const most = items.getBoundingClientRect().width;
@@ -2109,6 +2166,7 @@ test("in columns a measure leaves what the options hold as it was, and counts th
         second: one.querySelector('input[value="second"]').checked,
         connected: window.ndProbeConnected,
         added: window.ndProbeAdded,
+        style,
         column: Number.parseFloat(one.style.getPropertyValue("--nd-option-column")),
         most,
         tallest: Math.max(...heights),
@@ -2132,6 +2190,7 @@ test("in columns a measure leaves what the options hold as it was, and counts th
     expect(now.second, `${when}: a radio the page did not check is checked`).toBe(false);
     expect(now.connected, `${when}: an element of the page's own was connected again`).toBe(1);
     expect(now.added, `${when}: a measure added to the page or took off it`).toEqual([]);
+    expect(now.style, `${when}: the list's own style, none at first and an empty one after, is not as the page left it`).toBe(when === "enhanced again" ? "" : null);
     expect(now.column, `${when}: the column is not the widest option, words in a shadow root counted`).toBeCloseTo(now.most, 1);
     expect(now.tallest - now.line, `${when}: an option wraps in a column`).toBeLessThanOrEqual(1);
   }
@@ -2536,6 +2595,30 @@ test("with the script blocked a list in columns has columns at the floor, as man
   await context.close();
 });
 
+test("in columns a list that fits clips what hangs out of it only while it is read", async ({ page }) => {
+  // THE ROOT CLIPS FOR THE MOMENT OF A READ, so what a page hangs on an
+  // option past the list's edge, a mark in the margin or a panel beside it,
+  // is drawn and pressed there as it was on a list 0.4.3 measured.
+  await open(page);
+  const seen = await list(page, "leader").evaluate(async (one) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const option = one.querySelector(".nd-option-item");
+    option.style.position = "relative";
+    const mark = document.createElement("span");
+    Object.assign(mark.style, { position: "absolute", insetBlockStart: "0", insetInlineEnd: "calc(100% + var(--noctua-space-4))", inlineSize: "var(--noctua-space-2)", blockSize: "var(--noctua-space-2)" });
+    option.append(mark);
+    mark.scrollIntoView({ block: "center" });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { left, right, top, bottom } = mark.getBoundingClientRect();
+    return {
+      measured: one.style.getPropertyValue("--nd-option-column") !== "",
+      past: right <= one.getBoundingClientRect().left + 0.5,
+      hit: document.elementFromPoint((left + right) / 2, (top + bottom) / 2) === mark,
+    };
+  });
+  expect(seen, "a mark in the list's margin").toEqual({ measured: true, past: true, hit: true });
+});
+
 test("in columns a measure reaches nothing that scrolls the list, down or across", async ({ page }) => {
   // THE READ STAYS IN THE LIST'S OWN BOX. A list that fits is read as one
   // column as wide as its widest name, and one column is taller than two: held
@@ -2657,12 +2740,19 @@ const WINDOW = `<main id="nd-probe-window" style="display: flex; flex-direction:
 /**
  * `WINDOW` with the menu in a wrapper that clips with `clip`, as a card that
  * clips its corners does, and as the frame each of the site's examples sits
- * in does. The box that scrolls the menu is looked for past it, so the menu
- * is freed beside the drawer's scrollbar as it is with no wrapper.
+ * in does, with a margin, a border and a padding of its own, and no wider than
+ * what holds it, `max-inline-size: 100%`, a cap in per cent, which is no width
+ * the wrapper stands at. The box that scrolls the menu is looked for past it,
+ * so the menu is freed beside the drawer's scrollbar as it is with no wrapper.
+ * And that box has a margin, a border and a padding too, and the menu's root
+ * a padding outside its width.
  */
-const WINDOW_CLIPPED = WINDOW.replace(
+const WINDOW_CLIPPED = `<style>
+#nd-probe-content { margin-inline: var(--noctua-space-1); border-inline: medium solid; padding-inline: var(--noctua-space-2) }
+#nd-probe-content .nd-option-list { box-sizing: content-box; inline-size: auto; padding-inline: var(--noctua-space-1) }
+</style>${WINDOW}`.replace(
   `<div id="nd-probe-content">${LEADER}</div>`,
-  `<div id="nd-probe-content"><div style="overflow: clip">${LEADER}</div></div>`,
+  `<div id="nd-probe-content"><div style="overflow: clip; max-inline-size: 100%; margin-inline: var(--noctua-space-2); border-inline: medium solid; padding-inline: var(--noctua-space-1)">${LEADER}</div></div>`,
 );
 
 /** The menu where the page scrolls it, under a box the page keeps above it, in a box its note's margins stay inside. */
@@ -2671,10 +2761,11 @@ const PAGE_SCROLLED = `<div id="nd-probe-above"></div><div id="nd-probe-page" st
 /**
  * Opens a page that links the site's own sheets, holds `body` in the type
  * Noctua's own window gives its body and enhances its lists, with 0.4.3's option-list band and script in place of this release's
- * where `as043`, its faces waited for and drawn when they come, and every
- * error the window says kept in `ndErrors`.
+ * where `as043`, with no `<!doctype html>` where `quirks`, its faces waited
+ * for and drawn when they come, and every error the window says kept in
+ * `ndErrors`.
  */
-async function openBare(page, body, as043 = false) {
+async function openBare(page, body, as043 = false, quirks = false) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.route("**/fonts.css", async (route) => {
@@ -2711,11 +2802,11 @@ async function openBare(page, body, as043 = false) {
       route.fulfill({
         status: 200,
         contentType: "text/html",
-        body: `<!DOCTYPE html><html${root}><head><meta charset="utf-8">${head}</head><body style="margin: 0; font-family: var(--noctua-font-ui); font-size: var(--noctua-size-body); line-height: var(--noctua-leading-body)">${body}<script>window.ndErrors = []; addEventListener("error", (event) => window.ndErrors.push(String(event.message)));</script><script type="module">const { enhanceOptionLists } = await import("/assets/option-list.js"); enhanceOptionLists(); window.ndEnhanced = true;</script></body></html>`,
+        body: `${quirks ? "" : "<!DOCTYPE html>"}<html${root}><head><meta charset="utf-8">${head}</head><body style="margin: 0; font-family: var(--noctua-font-ui); font-size: var(--noctua-size-body); line-height: var(--noctua-leading-body)">${body}<script>window.ndErrors = []; addEventListener("error", (event) => window.ndErrors.push(String(event.message)));</script><script type="module">const { enhanceOptionLists } = await import("/assets/option-list.js"); enhanceOptionLists(); window.ndEnhanced = true;</script></body></html>`,
       }),
   );
   await page.goto(BARE);
-  await page.waitForFunction(() => window.ndEnhanced === true);
+  await page.waitForFunction(() => window.ndEnhanced === true || window.ndErrors.length > 0);
   await page.evaluate(() => document.fonts.ready);
   return errors;
 }
@@ -2759,8 +2850,16 @@ function walkWindow(page, kind) {
     const style = getComputedStyle(items);
     const column = Number.parseFloat(style.columnWidth);
     const gap = Number.parseFloat(style.columnGap) || 0;
+    // What the boxes around the menu take of the window, and the borders of
+    // the one that scrolls it.
+    const around = frame.getBoundingClientRect().width - items.getBoundingClientRect().width;
+    const borders = () => {
+      const { borderLeftWidth, borderRightWidth } = getComputedStyle(content);
+      return Number.parseFloat(borderLeftWidth) + Number.parseFloat(borderRightWidth);
+    };
+    const own = borders();
     // IN THE BAND: room for two columns with no scrollbar, and for one beside it.
-    const wide = 2 * column + gap + bar / 2;
+    const wide = around + 2 * column + gap + bar / 2;
     frame.style.inlineSize = `${wide}px`;
     let scrolledTo = null;
     let idle = 0;
@@ -2788,7 +2887,7 @@ function walkWindow(page, kind) {
       }
       return {
         name,
-        bar: content.offsetWidth - content.clientWidth,
+        bar: Math.round(content.offsetWidth - borders() - content.clientWidth),
         scrolls: content.scrollHeight > content.clientHeight,
         columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
         scrolledTo,
@@ -2847,14 +2946,14 @@ function walkWindow(page, kind) {
       frame.style.blockSize = "100vh";
     });
     await step("a narrower window, then a wider one", async () => {
-      frame.style.inlineSize = `${column + gap}px`;
+      frame.style.inlineSize = `${around + column + gap}px`;
       await settle();
       frame.style.inlineSize = `${wide}px`;
     });
     // A FRACTION TOO NARROW FOR TWO COLUMNS, NO SCROLLBAR OR ONE, by less
     // than the box rounds the room inside it down by, so a scrollbar read in
     // full would count a column more.
-    const two = 2 * column + gap;
+    const two = around + 2 * column + gap;
     const fraction = two - Math.floor(two);
     const short = (Math.max(0, fraction - 0.5) + fraction / 2) / 2;
     await step("a box a fraction too narrow for two columns, with no scrollbar or one", async () => {
@@ -2863,10 +2962,11 @@ function walkWindow(page, kind) {
       rewrite();
     });
     // And a box whose borders are no scrollbar's.
-    await step("a box with borders, too narrow inside them for two columns, with no scrollbar or one", () => {
+    await step("a box with borders, too narrow inside them for two columns, with no scrollbar or one", async () => {
       content.style.borderInline = "medium solid";
-      const { borderLeftWidth, borderRightWidth } = getComputedStyle(content);
-      frame.style.inlineSize = `${two + Number.parseFloat(borderLeftWidth) + Number.parseFloat(borderRightWidth) - 0.75}px`;
+      frame.style.inlineSize = `${two + borders() - own - 0.75}px`;
+      await settle();
+      rewrite();
     });
     await step("a box that always shows its scrollbar, scrolled to the end, a name written again", async () => {
       content.style.borderInline = "";
@@ -3060,10 +3160,12 @@ function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
     // stands in the columns its room holds with the scrollbar read as it is:
     // in a box that keeps its scrollbar's room whatever it holds, which
     // frees nothing, and in a box a fraction too narrow for a column more,
-    // whose scrollbar read past its width would count one. Freed there, the
-    // list was put back at once, two layouts more at every change.
+    // whose scrollbar read past its width, or its borders read as one, would
+    // count one. Freed there, the list was put back at once, two layouts more
+    // at every change.
     if (
       one.name === "a box a fraction too narrow for two columns, with no scrollbar or one" ||
+      one.name === "a box with borders, too narrow inside them for two columns, with no scrollbar or one" ||
       one.name === "a box that always shows its scrollbar, scrolled to the end, a name written again" ||
       one.name === "a box whose gutter stays, scrolled to the end, a name written again"
     ) {
@@ -3150,7 +3252,11 @@ test("in columns a list in a wrapper that clips with clip is drawn in the column
   // examples is clipped by the frame it sits in. Taken for that box, the
   // wrapper read a scrollbar of less than none, nothing was freed, and a
   // drawer given its share again, or shut and opened, left the menu in one
-  // column beside the drawer's scrollbar where two fitted with none.
+  // column beside the drawer's scrollbar where two fitted with none. So did
+  // its `max-inline-size: 100%`, read as a cap of 100 pixels it stood past,
+  // its margin, its border or its padding left out of the room it takes, or
+  // the menu's own padding, and the drawer's own, counted in it or taken from
+  // it twice.
   test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
@@ -3172,6 +3278,76 @@ test("in columns a list in a wrapper that clips with clip is drawn in the column
   } finally {
     await browser.close();
   }
+});
+
+test("in columns a list the page scrolls is drawn in the columns its room holds in an engine that says nothing of `scrollbar-gutter`", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // AN ENGINE THAT READS NO `scrollbar-gutter`, a WebKit of a system a year or
+  // two old, has no such computed value, and a box there keeps no gutter: its
+  // scrollbar comes and goes with what it scrolls. Read as a gutter that
+  // stays, no list there was ever freed. Chromium reads it, so it is taken
+  // out of what the page is told.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const computed = window.getComputedStyle;
+      window.getComputedStyle = (...asked) =>
+        new Proxy(computed.apply(window, asked), {
+          get(style, name) {
+            if (name === "scrollbarGutter") return undefined;
+            const value = Reflect.get(style, name);
+            return typeof value === "function" ? value.bind(style) : value;
+          },
+        });
+    });
+    const thrown = await openBare(page, PAGE_SCROLLED);
+    const { bar, out, errors } = await walkPage(page, "facts");
+    expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+    const seen = Object.fromEntries(out.map(({ name, columns, bar, scrolls }) => [name, { columns, scrollbar: bar > 0, scrolls }]));
+    const fits = { columns: 2, scrollbar: false, scrolls: false };
+    expect(seen).toEqual({
+      "as the page first draws it": fits,
+      "a narrower window": { columns: 1, scrollbar: true, scrolls: true },
+      "a wider window again": fits,
+      "a window two columns fill to a pixel of, made narrower and wide again": fits,
+    });
+    expect([...thrown, ...errors], "an observer loop, or a throw").toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list in a page in quirks mode whose body scrolls is measured, and nothing throws", async ({ page }) => {
+  // NO ELEMENT SCROLLS SUCH A PAGE. With no `<!doctype html>`, under a root
+  // that hides what runs past it and over a body that scrolls it, as an old
+  // page lays itself out, the engine names no scrolling element, and the
+  // list's scrollbar is looked for on the root. Its style asked of nothing
+  // threw, and no list of the page after it was enhanced.
+  const thrown = await openBare(
+    page,
+    `<style>html { overflow: hidden } body { overflow: auto; block-size: 100vh }</style>${PAGE_SCROLLED}`,
+    false,
+    true,
+  );
+  const facts = await page.evaluate(() => ({
+    mode: document.compatMode,
+    scrolling: document.scrollingElement,
+    measured: document.querySelector(".nd-option-list").style.getPropertyValue("--nd-option-column") !== "",
+    errors: window.ndErrors,
+  }));
+  expect({ mode: facts.mode, scrolling: facts.scrolling }, "the engine names what scrolls the page, so this asks nothing").toEqual({
+    mode: "BackCompat",
+    scrolling: null,
+  });
+  expect({ measured: facts.measured, errors: [...thrown, ...facts.errors] }, "the column measured, and what the page threw").toEqual({
+    measured: true,
+    errors: [],
+  });
 });
 
 test("in columns a list the page scrolls under a body that hides what runs past its width is drawn in the columns its room holds", async ({
@@ -3549,6 +3725,48 @@ test("in columns a list the page scrolls, on a root with a margin and a border o
       expect([...thrown, ...errors], "an observer loop, or a throw").toEqual([]);
     } finally {
       await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list a page in quirks mode scrolls is drawn in the columns its room holds, and left beside the scrollbar where the root or the body has a margin of its own", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE BODY SCROLLS SUCH A PAGE, and says the window's room whatever margin
+  // it or the root has: a list in a page with neither is read as one in any
+  // box, and one short of that room by a margin is left beside a scrollbar the
+  // window brought, as 0.4.3 left it and as the contract says.
+  test.setTimeout(120_000);
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const [of, columns] of [
+      [null, 2],
+      ["the root", 1],
+      ["the body", 1],
+    ]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, PAGE_SCROLLED, false, true);
+        const scrolling = await page.evaluate((of) => {
+          const own = { "the root": document.documentElement, "the body": document.body }[of];
+          if (own) own.style.marginInline = "1px"; // allow-literal: a pixel of its own, within the half scrollbar the walk leaves
+          return document.scrollingElement === document.body;
+        }, of);
+        expect(scrolling, "the body does not scroll the page, so this asks nothing").toBe(true);
+        const { out, errors } = await walkPage(page, "facts");
+        expect(out.map((one) => one.measured), `${of}: read again and again once nothing changes`).toEqual([0, 0, 0, 0]);
+        // Drawn first with no scrollbar beside it, then in a narrower window,
+        // which brings one, and in the window as wide as before, twice.
+        expect(out.map((one) => one.columns), `${of}: its columns through the walk`).toEqual([2, 1, columns, columns]);
+        expect([...thrown, ...errors], `${of}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
     }
   } finally {
     await browser.close();
@@ -4171,12 +4389,21 @@ test("in columns a box heard beside a list in fewer columns than its room holds 
  * reaches it short of a column: a wrapper around the list whose `size` is two
  * columns and their gap and `bar` times the scrollbar's width, centred or not,
  * in a box that scrolls it (`box`, 900 pixels wide or, `band`, two columns,
- * their gap and half the scrollbar), or where the page does, in the page or
+ * their gap and half the scrollbar or, `narrow`, two scrollbars less than
+ * them, so it scrolls the wrapper across too), or where the page does, in the
+ * page or
  * fixed over it. A list the room does not reach is never laid out in more
  * columns (`reaches`); one it reaches short of them is, and is put back.
  */
 const LOOSE = [
   { name: "a wrapper of a width of its own, in a box that scrolls it", reaches: false, box: "wide", size: "inline-size", bar: -1 / 2 },
+  {
+    name: "a wrapper of a width of its own, wider than the box that scrolls it",
+    reaches: false,
+    box: "narrow",
+    size: "inline-size",
+    bar: -1 / 2,
+  },
   {
     name: "a wrapper of a width of its own centred in a box that scrolls it",
     reaches: true,
@@ -4285,7 +4512,7 @@ test("in columns a list the room a scrollbar gives back does not reach stays whe
                 let scroller = document.scrollingElement;
                 if (loose.box) {
                   box.style.overflowY = "auto";
-                  box.style.inlineSize = loose.box === "band" ? `${two + bar / 2}px` : "calc(3.5 * var(--noctua-space-64))";
+                  box.style.inlineSize = { band: `${two + bar / 2}px`, narrow: `${two - 2 * bar}px`, wide: "calc(3.5 * var(--noctua-space-64))" }[loose.box];
                   box.style.blockSize = `${Math.ceil(tall) + 4}px`;
                   scroller = box;
                 } else if (loose.fixed) {
@@ -4428,6 +4655,163 @@ test("in columns a list released in the frame its box is first heard in is not h
         measured: 0,
         column: "",
       });
+      expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list drawn in more columns in the frame its box is first heard in is not heard through that box", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // AND ONLY WHILE IT STANDS BESIDE THE SCROLLBAR. A menu's drawer made wide
+  // and the menu filtered as one task is a list read twice in it: beside its
+  // scrollbar in one column where two would scroll too, so its box is heard
+  // from the next frame, and with less than half its options, which two
+  // columns hold with nothing to scroll. Heard through that box all the same,
+  // it was read at every height the drawer took afterwards. The runner hides
+  // every scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, UNDER(""));
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        const stood = () => ({
+          columns: new Set([...items.children].filter((item) => !item.hidden).map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          bar: box.offsetWidth - box.clientWidth,
+        });
+        box.style.overflowY = "scroll";
+        const bar = box.offsetWidth - box.clientWidth;
+        box.style.overflowY = "auto";
+        await frames(4);
+        const style = getComputedStyle(items);
+        const column = Number.parseFloat(style.columnWidth);
+        const gap = Number.parseFloat(style.columnGap) || 0;
+        // IN THE BAND: two columns with no scrollbar, one beside it.
+        const wide = 2 * column + gap + bar / 2;
+        box.style.inlineSize = `${wide}px`;
+        box.style.blockSize = "auto";
+        await frames(6);
+        const two = box.clientHeight;
+        box.style.blockSize = `${two - 20}px`;
+        box.style.inlineSize = `${column + gap}px`;
+        await frames(6);
+        // Wide again and a name written, which is read as the task's own
+        // changes are, and then all but two of its options filtered out.
+        box.style.inlineSize = `${wide}px`;
+        const label = items.querySelector(".nd-option-item-label");
+        label.textContent = `${label.textContent}`;
+        await Promise.resolve();
+        const beside = stood();
+        for (const option of [...items.children].slice(2)) option.hidden = true;
+        await Promise.resolve();
+        const filtered = stood();
+        await frames(6);
+        let measured = 0;
+        new MutationObserver((records) => {
+          measured += records.filter((record) => record.oldValue === null).length;
+        }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+        box.style.blockSize = `${two + 10}px`;
+        await frames(6);
+        return { bar, beside, filtered, measured, errors: window.ndErrors };
+      });
+      expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      expect(read.beside, "the list stood beside the scrollbar in one column, so this asks nothing").toEqual({ columns: 1, bar: read.bar });
+      expect(read.filtered, "the options left stood in two columns with no scrollbar").toEqual({ columns: 2, bar: 0 });
+      expect(read.measured, "a list in two columns read as its box changed").toBe(0);
+      expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list in a box a tenth of a pixel too narrow for a column more is read once at a change, where a scrollbar takes a fraction of one", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A BOX SAYS ITS OWN WIDTH IN WHOLE PIXELS TOO, rounded, as it says the room
+  // inside it. On a screen of 1.25 pixels to the page's one the engine's wide
+  // scrollbar takes 15.2 of the page's, and the one less the other says 15 or 16. So a box's
+  // width is read where it is drawn: read in whole pixels, a box a tenth of a
+  // pixel too narrow for two columns without its scrollbar was read as holding
+  // them, and its list was laid out in two and put back at every change. The
+  // runner hides every scrollbar and says a scale to the page alone, so this
+  // browser draws them, on a screen of that scale.
+  const browser = await playwright[browserName].launch({
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), "--force-device-scale-factor=1.25"],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  try {
+    const context = await browser.newContext({ viewport: null, deviceScaleFactor: undefined });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, UNDER(""));
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        await frames(4);
+        const style = getComputedStyle(items);
+        const two = 2 * Number.parseFloat(style.columnWidth) + Number.parseFloat(style.columnGap);
+        // A box beside it, always with its scrollbar, to find the width by: a
+        // tenth of a pixel under two columns and its padding, where the whole
+        // pixels say two columns fit.
+        const probe = document.createElement("div");
+        const inside = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        for (const one of [probe, box]) one.style.scrollbarWidth = "auto";
+        probe.append(inside);
+        box.before(probe);
+        let found = null;
+        for (let padding = 0; !found && padding < 1; padding += 0.1) {
+          const width = two + padding - 0.1;
+          Object.assign(probe.style, { boxSizing: "border-box", paddingInlineEnd: `${padding}px`, inlineSize: `${width}px` });
+          const room = Number.parseFloat(getComputedStyle(inside).width);
+          if (room + probe.offsetWidth - probe.clientWidth - 0.5 >= two + 0.05) found = { padding, width };
+        }
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        if (!found) return { found };
+        Object.assign(box.style, { boxSizing: "border-box", paddingInlineEnd: `${found.padding}px`, inlineSize: `${found.width}px` });
+        await frames(6);
+        const columns = () => new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size;
+        const seen = { columns: columns(), bar: box.scrollHeight > box.clientHeight };
+        let measured = 0;
+        new MutationObserver((records) => {
+          measured += records.filter((record) => record.oldValue === null).length;
+        }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+        const label = items.querySelector(".nd-option-item-label");
+        label.textContent = `${label.textContent}`;
+        await frames(6);
+        return { found, bar, seen, measured, after: columns(), errors: window.ndErrors };
+      });
+      expect(read.found, "no width here is said in whole pixels as holding two columns, so this asks nothing").not.toBeNull();
+      expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      expect(read.seen, "the list stands in one column beside the box's scrollbar, so this asks nothing").toEqual({ columns: 1, bar: true });
+      expect({ measured: read.measured, after: read.after }, "read once, and left in one column").toEqual({ measured: 1, after: 1 });
       expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
     } finally {
       await context.close();
