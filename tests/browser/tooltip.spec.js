@@ -434,6 +434,26 @@ test("a title written on the control after it is enhanced stays through release"
   expect(titles.released, "release wrote the old title over the one the page wrote since").toBe("Close the report");
 });
 
+test("a title given back once is not given back again on a control whose title a page empties after", async ({ page }) => {
+  // RELEASED, A TOOLTIP KEEPS NOTHING OF ITS CONTROL. A page that empties the
+  // title itself once the Tooltip is released, so its control has no hint, and
+  // enhances it again finds it empty after the next release too, and is not
+  // handed the title of the time before.
+  await tooltips(page);
+  const titles = await page.evaluate(async () => {
+    const { enhanceTooltips, releaseTooltips } = await import("/assets/tooltip.js");
+    const control = document.querySelector('[data-nd-tooltip="tooltip-name"] button');
+    releaseTooltips();
+    const first = control.getAttribute("title");
+    control.setAttribute("title", "");
+    enhanceTooltips();
+    releaseTooltips();
+    return { first, second: control.getAttribute("title") };
+  });
+  expect(titles.first, "the first release gave no title back, so this asks nothing").toBe("Close the page");
+  expect(titles.second, "the second release gave back a title the page had emptied").toBe("");
+});
+
 test("a control whose title is emptied is given no hint of an element around it, and release gives its own back", async ({ page }) => {
   // EMPTIED, NOT TAKEN OFF. A control with no `title` is given the hint of
   // the nearest element around it that has one: a Tooltip's control in a row

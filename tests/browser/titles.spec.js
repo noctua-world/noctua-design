@@ -314,6 +314,78 @@ test("enhanced twice, the titles are watched once, and released once they watch 
   expect(again, "released once, a title written again stays").toBe(true);
 });
 
+test("a root released that nothing watched throws nothing, and one enhanced again after its release is watched again", async ({ page }) => {
+  // A ROUTER RELEASES EVERY PAGE IT LEAVES AND ENHANCES THE ONE IT DRAWS,
+  // whatever each asked. A page that asked nothing has no watcher to stop;
+  // the next, which asks, is watched, and so is the one after it, though a
+  // watcher of the same root was stopped between them.
+  await served(page, "button/");
+  const release = () =>
+    page.evaluate(async () => {
+      const { releaseTitles } = await import("/assets/titles.js");
+      try {
+        releaseTitles();
+        return "";
+      } catch (error) {
+        return String(error);
+      }
+    });
+  const made = [await enhance(page, false)];
+  const threw = [await release()];
+  made.push(await enhance(page, true));
+  threw.push(await release());
+  made.push(await enhance(page, true));
+  const title = await page.evaluate(async () => {
+    const button = document.querySelector('.nd-example-stage button.nd-button[data-nd-hide-label="true"]');
+    button.setAttribute("title", button.getAttribute("aria-label"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return button.getAttribute("title");
+  });
+  expect({ made, threw, title }, "the watchers each call made, what each release threw, and a title written again at the end").toEqual({
+    made: [0, 1, 1],
+    threw: ["", ""],
+    title: "",
+  });
+});
+
+test("a page that asks for none is told of no attribute but a title, a name and the ask", async ({ page }) => {
+  // EVERY OTHER WRITE COSTS NOTHING. The watcher hears the whole page, and a
+  // page that runs writes classes and styles on it all day: told of each, it
+  // read all that the written element holds, at every frame of a transition.
+  await served(page, "button/");
+  const told = await page.evaluate(async () => {
+    const Real = window.MutationObserver;
+    let told = 0;
+    window.MutationObserver = class extends Real {
+      constructor(callback) {
+        super((...args) => {
+          told += 1;
+          callback(...args);
+        });
+      }
+    };
+    document.documentElement.setAttribute("data-nd-page-titles", "none");
+    const { enhanceTitles } = await import("/assets/titles.js");
+    enhanceTitles();
+    window.MutationObserver = Real;
+    const after = async (write) => {
+      told = 0;
+      write(document.querySelector("main"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return told;
+    };
+    return {
+      other: await after((main) => {
+        main.classList.add("probe");
+        main.style.setProperty("--probe", "1");
+        main.setAttribute("data-probe", "");
+      }),
+      title: await after((main) => main.setAttribute("title", "")),
+    };
+  });
+  expect(told, "the deliveries a class, a style and a data attribute made, and a title").toEqual({ other: 0, title: 1 });
+});
+
 test("a control whose title is emptied under the ask is given no hint of an element around it", async ({ page }) => {
   // EMPTIED, NOT TAKEN OFF. An element with no `title` is given the hint of
   // the nearest element around it that has one: an icon-only button in a row
