@@ -37,7 +37,7 @@ export interface ButtonProps {
   labelAlt?: string;
   /** A name a script can find this button by. Use it where the behaviour is the caller's own code, such as a toggle. A button that submits a form or follows a link needs no hook. `Disclosure`, `MenuItem` and `Search` spell it the same way. */
   action?: string;
-  /** Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` from `dist/titles.js` empties, `title=""`, where a page asks `data-nd-page-titles="none"`: the ask alone changes nothing. */
+  /** Hides the label and renders the icon alone. `label` is still required and names the control, as an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` empties under `data-nd-page-titles="none"`. */
   hideLabel?: boolean;
   /** Where the content sits when the button is wider than its content: `center`, `start` or `between`. That happens with `fill` or in a stretched row. `start` suits a compound button, and `between` pushes the trailing icon to the far edge. */
   justify?: ButtonJustify;

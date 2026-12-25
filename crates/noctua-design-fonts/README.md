@@ -47,8 +47,8 @@ letter typed so whole in the face that holds the letter it composes into: a
 Vietnamese ạ or ờ in the extended Latin face, where 0.4.3 drew it in a face of
 the machine's, so the line may be wider or narrower than 0.4.3 drew it. A vowel
 with a circumflex or a breve and a tone over it, as ấ or ằ, and a mark that
-composes into no letter, as x̃ or a word struck through, are drawn in a face of
-the machine's, as 0.4.3 drew them, with none of the faces fetched. A line with
+composes into no letter, as x̃ or a word struck through, are drawn in none of
+those faces but in a face of the machine's, as 0.4.3 drew them. A line with
 any letter typed decomposed, as Café with its accent typed after the e, makes
 WebKitGTK fetch the extended Latin face of the line's role and style, 193,948
 bytes for Noto Sans, and draw nothing with it: with every role and style on a

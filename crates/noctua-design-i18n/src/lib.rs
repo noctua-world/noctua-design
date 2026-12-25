@@ -18080,7 +18080,7 @@ impl Locale {
                     "A name a script can find this button by. Use it where the behaviour is the caller's own code, such as a toggle. A button that submits a form or follows a link needs no hook. `Disclosure`, `MenuItem` and `Search` spell it the same way."
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` from `dist/titles.js` empties, `title=\"\"`, where a page asks `data-nd-page-titles=\"none\"`: the ask alone changes nothing."
+                    "Hides the label and renders the icon alone. `label` is still required and names the control, as an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` empties under `data-nd-page-titles=\"none\"`."
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "Where the content sits when the button is wider than its content: `center`, `start` or `between`. That happens with `fill` or in a stretched row. `start` suits a compound button, and `between` pushes the trailing icon to the far edge."
@@ -25985,7 +25985,7 @@ impl Locale {
                     "Um nome pelo qual um script encontra este botão. Use quando o comportamento é código de quem chama, como um alternador. Um botão que envia um formulário ou segue um link não precisa de gancho."
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "Esconde o rótulo e renderiza só o ícone. `label` continua obrigatório e continua nomeando o controle, porque um botão só de ícone sem nome anuncia apenas o papel dele. Ele é também o `title`, que `enhanceTitles()` de `dist/titles.js` esvazia, `title=\"\"`, onde a página pede `data-nd-page-titles=\"none\"`: o pedido sozinho não muda nada."
+                    "Esconde o rótulo e renderiza só o ícone. `label` continua obrigatório e nomeia o controle, pois um botão só de ícone sem nome anuncia apenas o papel dele. Ele é também o `title`, que `enhanceTitles()` esvazia sob `data-nd-page-titles=\"none\"`."
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "Onde o conteúdo fica quando sobra largura no botão: `center`, `start` ou `between`. Isso acontece com `fill` ou numa linha esticada. `start` serve ao botão composto, e `between` empurra o ícone final para a borda."
@@ -34038,7 +34038,7 @@ impl Locale {
                     "⟦AA naamee aa scriipt caan fiind thiis buuttoon by. UUsee iit wheeree thee beehaaviioouur iis thee caalleer's oown coodee, suuch aas aa toogglee. AA buuttoon thaat suubmiits aa foorm oor foolloows aa liink neeeeds noo hooook. `Diiscloosuuree`, `MeenuuIIteem` aand `Seeaarch` speell iit thee saamee waay.⟧"
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "⟦Hiidees thee laabeel aand reendeers thee iicoon aaloonee. `laabeel` iis stiill reequuiireed aand stiill naamees thee coontrool, beecaauusee aan iicoon-oonly buuttoon wiith noo naamee aannoouuncees oonly iits roolee. IIt iis aalsoo iits `tiitlee`, whiich `eenhaanceeTiitlees()` froom `diist/tiitlees.js` eemptiiees, `tiitlee=\"\"`, wheeree aa paagee aasks `daataa-nd-paagee-tiitlees=\"noonee\"`: thee aask aaloonee chaangees noothiing.⟧"
+                    "⟦Hiidees thee laabeel aand reendeers thee iicoon aaloonee. `laabeel` iis stiill reequuiireed aand naamees thee coontrool, aas aan iicoon-oonly buuttoon wiith noo naamee aannoouuncees oonly iits roolee. IIt iis aalsoo iits `tiitlee`, whiich `eenhaanceeTiitlees()` eemptiiees uundeer `daataa-nd-paagee-tiitlees=\"noonee\"`.⟧"
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "⟦Wheeree thee coonteent siits wheen thee buuttoon iis wiideer thaan iits coonteent: `ceenteer`, `staart` oor `beetweeeen`. Thaat haappeens wiith `fiill` oor iin aa streetcheed roow. `staart` suuiits aa coompoouund buuttoon, aand `beetweeeen` puushees thee traaiiliing iicoon too thee faar eedgee.⟧"
