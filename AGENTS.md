@@ -2486,15 +2486,16 @@ first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 
 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at 1.75
 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to 0.6 by
 hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
-draw. **A draw reads nothing it does not need**: the `fit` tables' boxes are measured together once
-every table is enhanced, before any verdict, and not each after its own writes, the faces' `status`
-is asked once and not for each table, the font and the faces a least was measured in are read before
-the tables are taken off it, each of which worked the page's
-style out again, and a table not judged yet is left the table it was measured as. So the 200 are
-drawn first in 0.26 to 0.34 seconds against `auto`'s 0.27 to 0.3 in Chromium 150, and in 0.85 to 1
-against 0.8 to 0.9 in WebKitGTK at 1.75, and a draw of Noctua Central's page of commands takes 0.39
-to 0.44 seconds to be drawn, where it took 0.53 to 0.63 and the same page with no `fit` asked takes
-about 0.3, a layout of the page less. **What is around the tables is heard once for all of them**,
+draw. **A draw reads nothing it does not need**: every table's box is measured together once every
+table is enhanced, before any `fit` one's verdict, and not each after its own writes, the faces'
+`status` is asked once and not for each table, the font and the faces a least was measured in are
+read before the tables are taken off it, each of which worked the page's style out again, and a
+table not judged yet is left the table it was measured as. So the 200 are
+drawn first in 0.26 to 0.34 seconds in Chromium 150, and in 0.85 to 1 in WebKitGTK at 1.75, and a
+draw of Noctua Central's page of commands takes 0.39 to 0.44 seconds to be drawn, where it took
+0.53 to 0.63. `auto` is drawn sooner for the one read too: the 200 in 0.13 to 0.2 seconds in
+Chromium 150 at 1.75 where 0.4.3 took 0.27 to 0.36, and first in 0.73 where it took 1.05 in
+WebKitGTK there. **What is around the tables is heard once for all of them**,
 from the first enhanced to the last released (`hearPage`): the faces, the window's `resize` and the
 root. An engine empties the microtasks after each listener it calls, so tables that each heard them
 by a listener of their own were measured one at a time at every one: Noctua Central's page of
