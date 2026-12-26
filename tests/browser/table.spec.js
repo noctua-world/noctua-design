@@ -822,6 +822,53 @@ test("a table that does not fit itself to its box is measured in the call that e
   expect(said).toEqual(said.map(() => true));
 });
 
+test("every total is written again once the last table's box was read, as 0.4.3 wrote it", async ({ page }) => {
+  // THE WRITE IS WHAT IS HELD, AND WEBKITGTK IS WHAT NEEDS IT. With scrollbars
+  // that take room, WebKitGTK 2.52.4 lays a box narrower than its table out for
+  // the read with the scrollbar along its foot and no height for it, and draws
+  // a second scrollbar over the table's last row; a total written after the
+  // read lays the table out again and the box takes that height. Written before
+  // the read alone, every table with a total was drawn so. Chromium draws both
+  // alike, so what is asked is the order.
+  await page.goto(url(PAGE.tables));
+  await showParts(page);
+  const told = await page.evaluate(async () => {
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const totals = [...document.querySelectorAll('[data-nd-table]:not([data-nd-layout="fit"]) [data-nd-aggregate]')]
+      .filter((cell) => cell.getAttribute("data-nd-aggregate") !== "none")
+      .map((cell) => cell.querySelector(".nd-table-value") ?? cell);
+    releaseTables(document);
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+    const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+    let read = 0;
+    const written = new Map();
+    Object.defineProperty(Element.prototype, "scrollWidth", {
+      ...width,
+      get() {
+        if (this.matches(".nd-table-scroll")) read += 1;
+        return width.get.call(this);
+      },
+    });
+    Object.defineProperty(Node.prototype, "textContent", {
+      ...text,
+      set(value) {
+        written.set(this, read);
+        text.set.call(this, value);
+      },
+    });
+    try {
+      enhanceTables(document);
+    } finally {
+      Object.defineProperty(Element.prototype, "scrollWidth", width);
+      Object.defineProperty(Node.prototype, "textContent", text);
+    }
+    return { read, totals: totals.map((value) => written.get(value) ?? null) };
+  });
+  expect(told.read, "no table's box was read, so this asks nothing").toBeGreaterThan(1);
+  expect(told.totals.length, "the page has no total, so this asks nothing").toBeGreaterThan(1);
+  expect(told.totals, "the boxes read before each total was last written").toEqual(told.totals.map(() => told.read));
+});
+
 test("every part of every table carries its role", async ({ page }) => {
   await page.goto(url(PAGE.tables));
   await showParts(page);

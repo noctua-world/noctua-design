@@ -2495,7 +2495,14 @@ drawn first in 0.26 to 0.34 seconds in Chromium 150, and in 0.85 to 1 in WebKitG
 draw of Noctua Central's page of commands takes 0.39 to 0.44 seconds to be drawn, where it took
 0.53 to 0.63. `auto` is drawn sooner for the one read too: the 200 in 0.13 to 0.2 seconds in
 Chromium 150 at 1.75 where 0.4.3 took 0.27 to 0.36, and first in 0.73 where it took 1.05 in
-WebKitGTK there. **What is around the tables is heard once for all of them**,
+WebKitGTK there. **And a table's totals are written again after that one read**, as 0.4.3 wrote
+them after each: where scrollbars take room, WebKitGTK 2.52.4 lays a box out for the read with the
+scrollbar along its foot and no height for it, so a table wider than its box was drawn with a second
+scrollbar, down, over its last row, and only a write after the read lays it out again. With the
+totals written before it, a table with one was drawn so in 30 widths of 34 from 60 pixels under its
+least, at 96, 120, 144 and 168 dots an inch, and in none in 0.4.3 or now; a table with no total is
+drawn so in all three. `table.spec.js` holds the order. **What is around the tables is heard once
+for all of them**,
 from the first enhanced to the last released (`hearPage`): the faces, the window's `resize` and the
 root. An engine empties the microtasks after each listener it calls, so tables that each heard them
 by a listener of their own were measured one at a time at every one: Noctua Central's page of

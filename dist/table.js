@@ -151,7 +151,16 @@ export function enhanceTables(root = document) {
   // table's box is read together, once every table is written: one layout for
   // all of them, where each read after its own writes worked the page's style
   // out again for each.
-  measure(fresh.map((element) => tables.get(element)));
+  const states = fresh.map((element) => tables.get(element));
+  measure(states);
+  // THE TOTALS ARE WRITTEN AGAIN ONCE THE BOXES WERE READ, as 0.4.3 wrote them.
+  // Where scrollbars take room, WebKitGTK 2.52.4 lays a box out for the read
+  // with the scrollbar along its foot and no height for it, so a table wider
+  // than its box is drawn with a second scrollbar, down, over its last row. A
+  // total written after the read lays the table out again, and the box takes
+  // that height: with the totals written before it, every box narrower than its
+  // table's least, down to 60 pixels under it, was drawn so, and none in 0.4.3.
+  for (const state of states) recount(state);
 }
 
 /**
@@ -326,7 +335,6 @@ function enhance(table, binding, kept = null) {
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
   wireFit(state, kept);
-  recount(state);
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
   // with the first. A `fit` table's box is heard with every other `fit` box
