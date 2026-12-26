@@ -2039,10 +2039,10 @@ done goes on to the next in order rather than staying put, as this site's does.
 because the root draws them twice and a Dioxus component cannot look inside its children. `current`
 and `done` say where the reader is, and the children are the current task's controls, drawn with
 the values the caller kept. `dist/task-flow.js` says every change and makes none:
-`nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
-place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
-file, nor a password or a one-time code the flow tells for a secret, so what a caller keeps across
-a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
+`nd-task-flow-draft` whenever a control changes, a letter an input method is composing once it is
+finished or left, `nd-task-flow-finish` with the whole `FormData` in place of the post, and
+`nd-task-flow-go` for a done task or the back control. A draft never holds a file, nor a password
+or a one-time code the flow tells for a secret, so what a caller keeps across a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
 component that draws it.** `Input`'s reveal control turns its box into `type="text"`, and an
 `OtpField` with `autocomplete` off draws boxes of `type="text"` with no token. A secret the flow
 tells is therefore the box of an `Input` that draws a reveal control, every box of an `OtpField`,

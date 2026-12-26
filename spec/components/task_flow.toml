@@ -30,7 +30,8 @@ summary = "Let users enter several pieces of data as small tasks, one at a time,
 # a half-finished flow back after a reload:
 #
 # - `nd-task-flow-draft`, with `name`, `task` and `draft`, whenever a control of
-#   the current task changes. `draft` is the form's entries as `[name, value]`
+#   the current task changes, a letter an input method is composing once it is
+#   finished or left. `draft` is the form's entries as `[name, value]`
 #   pairs. A file is never in it, nor a password or a one-time code the flow
 #   tells for a secret, one the reader revealed included, so what a caller
 #   keeps across a reload holds none of them. A secret the flow tells is the
