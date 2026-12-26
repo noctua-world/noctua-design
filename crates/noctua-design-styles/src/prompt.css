@@ -176,8 +176,8 @@
 
 /* WITH THE FOCUS IN THE TEXT: FILLED, THE LETTER DRAWN AGAIN IN THE COLOUR
  * MADE FOR IT, AND BLINKING. `step-end` holds each half of the turn, so the
- * block is there or not and never fading. A new block starts the turn again,
- * so it is there while a reader types.
+ * block is there or not and never fading. The script starts the turn again as
+ * it moves the block, so it is there while a reader types.
  *
  * The textarea's own focus, and not the prompt's: with the focus on the send
  * control, typing goes nowhere near the text, and the block says so. The

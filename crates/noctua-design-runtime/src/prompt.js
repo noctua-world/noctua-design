@@ -161,6 +161,10 @@ function buildPrompt(root_) {
     input,
     mirror,
     name: root_.dataset.ndPrompt,
+    // What the mirror holds: the text before the block, the block, the rest.
+    before: new Text(),
+    cursor: document.createElement("span"),
+    rest: new Text(),
     // What the mirror was last drawn from. `null` is "never".
     value: null,
     start: -1,
@@ -177,6 +181,7 @@ function buildPrompt(root_) {
     sizes: null,
     unwatch: () => {},
   };
+  state.cursor.className = "nd-prompt-cursor";
 
   const redraw = () => draw(state);
   // `input` is the text changing, and an edit leaves the caret where the
@@ -310,10 +315,10 @@ function follow(state) {
  * engine's highlight is what shows. The mirror is still drawn, because it is
  * also what sizes the prompt.
  *
- * NOTHING IS REBUILT THAT DID NOT CHANGE. Several events report one keystroke,
- * and a new span restarts the blink: rebuilt on each of them, the block would
- * never be seen to blink while a reader typed, and rebuilt on none, it would
- * blink out in the middle of a word.
+ * NOTHING IS DRAWN AGAIN THAT DID NOT CHANGE. Several events report one
+ * keystroke, and drawing restarts the blink: restarted on each of them, the
+ * block would never be seen to blink while a reader typed, and on none, it
+ * would blink out in the middle of a word.
  *
  * `ended` is the click that ends a press, which spends the press even where
  * the offset did not move.
@@ -323,8 +328,6 @@ function draw(state, ended = false) {
   const value = input.value;
   const start = input.selectionStart ?? value.length;
   const end = input.selectionEnd ?? start;
-  if (start === end) delete root.dataset.ndSelecting;
-  else root.dataset.ndSelecting = "";
 
   // A press can put the caret at the other end of the offset it was at, so a
   // press is drawn again where the offset did not move. It is spent only by a
@@ -340,45 +343,48 @@ function draw(state, ended = false) {
     if (after) place(state, value, start, true);
     state.after = after;
     if (moved || ended) state.press = null;
-    follow(state);
     state.line = lineOf(state);
+    for (const turn of state.cursor.getAnimations()) turn.currentTime = 0;
     hold(state);
-    return;
   }
   follow(state);
+  // SAID ONCE THE BLOCK HAS MOVED: WebKitGTK leaves one that is hidden and
+  // moved in one layout drawn where it was, beside the selection.
+  if (start === end) delete root.dataset.ndSelecting;
+  else root.dataset.ndSelecting = "";
 }
 
 /**
  * Writes the mirror: the text, with the block before the caret's cluster, or
  * with `after`, at the end of the line above a turn.
+ *
+ * ONE BLOCK, MOVED, AND NEVER ONE MADE ANEW. WebKitGTK with compositing off,
+ * as an application's window may run it, does not paint again the place of a
+ * visible box taken out of a hidden one, so a new block for every place left
+ * the last one drawn wherever the caret had been.
  */
 function place(state, value, start, after) {
-  const { mirror } = state;
-  const cursor = document.createElement("span");
-  cursor.className = "nd-prompt-cursor";
-  if (after) {
-    // EMPTY, AND NOT A ZERO-WIDTH SPACE: a character here is somewhere the
-    // line may turn, and the engine turns it before a space that hangs, which
-    // puts the block on the line below. An empty box stays with what it
-    // follows and still has the height of the text.
-    cursor.dataset.ndAt = "end";
-    orient(cursor, value, start);
-    mirror.replaceChildren(value.slice(0, start), cursor, value.slice(start) + LAST);
-    return;
-  }
-  const [from, to] = cluster(value, start);
+  const { mirror, before, cursor, rest } = state;
+  if (cursor.parentNode !== mirror) mirror.replaceChildren(before, cursor, rest);
+  const [from, to] = after ? [start, start] : cluster(value, start);
   const under = value.slice(from, to);
-  if (under === "" || under === "\n") {
-    // Before no character: the block takes no room, and the line break it
-    // stands before stays where it was.
+  // Before no character: the block takes no room, and the line break it stands
+  // before stays where it was.
+  const none = under === "" || under === "\n";
+  if (none) {
     cursor.dataset.ndAt = "end";
     orient(cursor, value, from);
-    cursor.textContent = LAST;
-    mirror.replaceChildren(value.slice(0, from), cursor, value.slice(from) + LAST);
   } else {
-    cursor.textContent = under;
-    mirror.replaceChildren(value.slice(0, from), cursor, value.slice(to) + LAST);
+    delete cursor.dataset.ndAt;
+    cursor.style.removeProperty("direction");
   }
+  // EMPTY AT THE END OF A LINE THAT TURNS, AND NOT A ZERO-WIDTH SPACE: a
+  // character here is somewhere the line may turn, and the engine turns it
+  // before a space that hangs, which puts the block on the line below. An empty
+  // box stays with what it follows and still has the height of the text.
+  cursor.textContent = after ? "" : none ? LAST : under;
+  before.data = value.slice(0, from);
+  rest.data = value.slice(none ? from : to) + LAST;
 }
 
 /**
@@ -416,10 +422,8 @@ function orient(cursor, value, at) {
  */
 function turned(state, value, start, moved, was) {
   if (start === 0 || start >= value.length || value[start - 1] === "\n") return false;
-  const { mirror } = state;
-  const before = mirror.firstChild;
-  const cursor = mirror.querySelector(".nd-prompt-cursor");
-  if (!cursor || before?.nodeType !== Node.TEXT_NODE || before.length === 0) return false;
+  const { mirror, before, cursor } = state;
+  if (before.length === 0) return false;
   const range = document.createRange();
   range.setStart(before, cluster(value, before.length - 1)[0]);
   range.setEnd(before, before.length);
@@ -448,8 +452,8 @@ function turned(state, value, start, moved, was) {
 
 /** The top of the block's line, from the top of the mirror's text. */
 function lineOf(state) {
-  const { mirror } = state;
-  const box = mirror.querySelector(".nd-prompt-cursor")?.getClientRects()[0];
+  const { mirror, cursor } = state;
+  const box = cursor.getClientRects()[0];
   if (!box) return null;
   return box.top - mirror.getBoundingClientRect().top + mirror.scrollTop;
 }
@@ -462,9 +466,7 @@ function lineOf(state) {
  * box's on either side, so a line written from the right is held at its left.
  */
 function hold(state) {
-  const { mirror } = state;
-  const cursor = mirror.querySelector(".nd-prompt-cursor");
-  if (!cursor) return;
+  const { mirror, cursor } = state;
   cursor.style.removeProperty("left");
   const box = cursor.getClientRects()[0];
   if (!box) return;

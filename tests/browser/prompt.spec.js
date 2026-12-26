@@ -848,6 +848,70 @@ test("the block blinks, and for a reader who asked for less movement it stays", 
   expect(await differing(page, still, none), "under reduced motion there is no block at all").toBeGreaterThan(0);
 });
 
+// WebKitGTK with compositing off leaves a block drawn where it was when it is
+// taken out of the mirror, and when it is hidden in the layout that moves it.
+// No engine here paints so, so this holds what the pictures taken there need:
+// one block, moved, and hidden only after.
+test("the block is one element that moves, and is hidden only once it has", async ({ page }) => {
+  await open(page);
+  await put(page, "one two\nthree four", 12);
+  await prompt(page).evaluate((root) => {
+    window.block = root.querySelector(".nd-prompt-cursor");
+    window.moves = [];
+    new MutationObserver((records) => {
+      for (const record of records) window.moves.push(record.type);
+    }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-nd-selecting"] });
+  });
+  const same = () =>
+    prompt(page).evaluate((root) => {
+      const all = root.querySelectorAll(".nd-prompt-cursor");
+      return all.length === 1 && all[0] === window.block;
+    });
+  const box = input(page);
+  // THE TURN OF THE BLINK STARTS AGAIN WITH EVERY MOVE. Set to an hour, a turn
+  // that was not started again is still past it.
+  const hour = 3_600_000;
+  const act = {
+    "the left arrow": () => page.keyboard.press("ArrowLeft"),
+    "a letter": () => page.keyboard.type("x"),
+    "the up arrow": () => page.keyboard.press("ArrowUp"),
+    "End": () => page.keyboard.press("End"),
+    "a click": () => box.click({ position: { x: 12, y: 12 } }),
+    "a value written": () => box.evaluate((el) => { el.value = "another text"; }),
+  };
+  for (const [what, move] of Object.entries(act)) {
+    await block(page).evaluate((span, at) => {
+      for (const turn of span.getAnimations()) turn.currentTime = at;
+    }, hour);
+    await move();
+    await settle(page);
+    expect(await same(), `${what} made another block`).toBe(true);
+    const turns = await block(page).evaluate((span) => span.getAnimations().map((turn) => turn.currentTime));
+    expect(turns.length, `${what}: the block does not blink`).toBe(1);
+    expect(turns[0], `${what} left the blink where it was`).toBeLessThan(hour);
+  }
+
+  await put(page, "one two three", 5);
+  await page.evaluate(() => {
+    window.moves = [];
+  });
+  await page.keyboard.press("Shift+ArrowLeft");
+  await settle(page);
+  await expect(prompt(page)).toHaveAttribute("data-nd-selecting", "");
+  const moves = await page.evaluate(() => window.moves);
+  expect(moves, "the selection moved no block").toContain("characterData");
+  expect(moves.indexOf("attributes"), "the block was hidden before it moved").toBeGreaterThan(moves.lastIndexOf("characterData"));
+  expect(await same()).toBe(true);
+
+  // A MIRROR SOMEBODY EMPTIED, as a renderer that draws the prompt again does,
+  // is drawn again.
+  await page.keyboard.press("ArrowLeft");
+  await prompt(page).locator(".nd-prompt-mirror").evaluate((mirror) => mirror.replaceChildren());
+  await page.keyboard.press("ArrowRight");
+  await settle(page);
+  expect(await drawn(page)).toMatchObject({ before: "one t", under: "w" });
+});
+
 test("the block is filled with the focus, an outline without it, and gone when disabled", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);

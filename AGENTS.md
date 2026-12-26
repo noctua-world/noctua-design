@@ -1759,6 +1759,14 @@ nothing. The block is filled and blinking with the focus in the text, an outline
 the focus on the send control, or in a read-only prompt, and absent in a disabled one. It blinks on `--noctua-duration-blink`, and under `prefers-reduced-motion` the stylesheet
 says `animation: none`: a repeating animation has no zero-length form.
 
+**The block is one element, moved, and never one made anew.** WebKitGTK with compositing off, as
+Noctua's window runs it on Linux, does not paint again the place of a visible box taken out of a
+hidden one, nor of one hidden and moved in the same layout: a new block for every place left a
+filled one wherever the caret had been, and one beside every selection. The script moves the one
+block, starts its blink again through `getAnimations()`, and says `data-nd-selecting` once it has
+moved. Nothing the suite runs paints so: `tests/browser/prompt.spec.js` holds the element and the
+order, and the pictures were taken in WebKitGTK, at 96 and 168 dots an inch.
+
 **It sends nothing itself.** Enter and the send control say `nd-prompt-send`, with the prompt's
 name and text, and the text afterwards is the caller's to set. A value the caller writes is drawn
 like one that was typed, because the script wraps the element's `value`. A prompt that names a
