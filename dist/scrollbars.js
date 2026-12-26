@@ -30,6 +30,12 @@
 // stylesheet over `--noctua-duration-slow`, which is none for a reader who
 // asks for less motion. It comes back at once.
 //
+// A BOX MOVED IN THE DOCUMENT WHILE ITS BAR SHOWS keeps that bar as it stood
+// until it goes. The engine puts such a box back at its start and says nothing
+// of it, no `scroll` and no size, where a page takes it out and puts it back in
+// one task, as a framework does that sorts a list; the next scroll, or a
+// pointer over the box, draws its bars where it stands.
+//
 // WHAT IS DRAWN, AND WHERE. One element is put first in the box, `.nd-scrollbars`,
 // `aria-hidden="true"` and with nothing in it that takes the focus: the bars
 // are a picture of where the box is scrolled, and the box itself is what a
@@ -78,11 +84,18 @@
 // first cell, moved every child a cell on and drew the bar down it in its
 // middle, with the engine's bar still away. What tells is a change of size, of
 // the box, a child or the element, which is heard after the layout that makes
-// it and before that layout is drawn. A size is told in the box's own writing
-// mode, so a box whose lines turn to run down changes none, and every frame
-// the bars are drawn in asks too: such a box lets them go as it next scrolls
-// or a pointer moves over it, and a layout that changes no size and draws no
-// frame, a grid of one column as wide, keeps them. A box hidden by
+// it and before that layout is drawn. SO THE ENGINE'S BAR IS BACK IN IT AS
+// WELL, and where that bar takes room, a child of the box that anything hears
+// for its size, a list that fits among them, is given its new one too late to
+// be told: turned to flex, or to a grid of columns, the box has the window say
+// `ResizeObserver loop completed with undelivered notifications`, once a turn,
+// in both engines. Put off to the next frame, as `option-list.js` puts off the
+// scrollbar it frees, a box would be drawn that frame with no bar of either
+// kind. A size is told in the box's own writing mode, so a box whose lines turn
+// to run down changes none, and every frame the bars are drawn in asks too:
+// such a box lets them go as it next scrolls or a pointer moves over it, and a
+// layout that changes no size and draws no frame, a grid of one column as wide,
+// keeps them. A box hidden by
 // `display: none`, or taken out of the document as a page keeps a pane it does
 // not show, keeps its bars, and one hidden or out of the document when it is
 // given them is given them all the same, read as it is shown: a box that is
@@ -295,11 +308,12 @@ function enhance(area) {
       width: area.clientWidth,
       tall: area.scrollHeight,
       wide: area.scrollWidth,
-      // THE HEIGHT IT SHOWS AS IT IS LAID OUT, to the fraction of a pixel. A
-      // box says its own rounded, up as well as down: a track as tall as the
-      // 74 pixels a box of 73.6 said ran past its foot. No number in a box the
-      // page does not draw, whose height is no length, and which is read again
-      // as it is shown.
+      // THE HEIGHT IT SHOWS AS IT IS LAID OUT, to the fraction of a pixel, so
+      // the bar down it ends at its foot and the one along its foot stands
+      // there. A box says its own rounded, up as well as down: placed by the 74
+      // pixels a box of 73.6 says, both ran past the foot, where the box cuts
+      // them. No number in a box the page does not draw, whose height is no
+      // length, and which is read again as it is shown.
       foot: style.boxSizing === "border-box"
         ? add("height") - add("borderTopWidth", "borderBottomWidth")
         : add("height", "paddingTop", "paddingBottom"),

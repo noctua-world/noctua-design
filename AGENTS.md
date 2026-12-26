@@ -2825,8 +2825,13 @@ scroller's bar**: written on the root or on a box already laid out, neither chan
 stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out again from `display: none`,
 and taking the page's ask off left the drawn 8; Chromium draws the bar afresh at once, and
 `scrollbar-width: none`, so `overlay`, was read at once in both. So the READMEs say to write the
-asks in the markup a page serves. A box given overlay bars under the page's `drawn` ask has its
-drawn bar read again by a property its bars turn, `--nd-scrollbars-held`, registered as not
+asks in the markup a page serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws
+a page that reads from the right as far left of where it answers the pointer as that bar is wide**:
+8 beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay
+scrolling off, on a page with no sheet of ours too. It draws none so beside an overlay bar, nor a
+box that scrolls inside such a page. Nothing a stylesheet says mends it, so the READMEs have such a
+page scroll in a box or ask on its boxes. A box given overlay bars under the page's `drawn` ask has
+its drawn bar read again by a property its bars turn, `--nd-scrollbars-held`, registered as not
 inherited: inherited, a box inside another that had its bars kept the drawn 8 beside its own. Under
 forced colours the drawn thumb was the window's white on the window's white, a fill the system
 forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
@@ -2887,16 +2892,21 @@ so a box that reads from the right scrolls from 0 at its right to minus its rang
 the bars of every box that asked**, each read before any is written, so boxes given their bars or
 resized together are one layout of the page and not one each. **A bar is drawn where more than one
 pixel is hidden, and its track is as tall as the box is laid out**, to the fraction of a pixel: a box
-rounds what it holds and what it shows apart, and up as well as down, so in WebKitGTK 2.52.4 at 120
-dots an inch a bar as tall as the box showed on 12 of 36 boxes that fit, and a track past the foot
-of one gave 9 of them, and 30 of 96 that scroll across alone, a pixel to scroll; 6, 6 and 9 at 144,
-3, 10 and 33 at 168, and none now at any. The height is read from the box's style, to the fraction
-it is laid out at. The track cuts its thumb, whose least is longer than a box of one line.
+rounds what it holds and what it shows apart, and up as well as down, so in WebKitGTK 2.52.4 a bar
+as tall as the box showed on 12 of 36 boxes that fit at 120 dots an inch, 6 at 144 and 3 at 168, and
+on none now. The height is read from the box's style, to the fraction it is laid out at: the bar
+down the box ends at its foot and the one along the foot stands there, and placed by the 74 pixels a
+box of 73.6 says, both ran past it, where the box cuts them. What runs past gives the box nothing to
+scroll, since the element is `contain: layout`. The track cuts its thumb, whose least is longer than
+a box of one line.
 **A long list goes in one child of the box**, as
 the READMEs say: each child is heard for its size, and WebKitGTK looks through all it hears at each
 one more, so a box with 20,000 rows of its own took 270 milliseconds to be given its bars, 75 with
-half as many, and one with them in one child lost no frame. **A drag moves
-the box at once**, whatever `scroll-behavior` it asks for, as the engine's own thumb does; a press
+half as many, and one with them in one child lost no frame. **A box moved in the document in one
+task while a bar shows keeps that bar where it stood**: both engines put the box back at its start
+and say nothing of it, no `scroll` and no size, so the bar is drawn right by the next scroll, a
+pointer over the box or its own going, a second later, and the README says so. **A drag moves the
+box at once**, whatever `scroll-behavior` it asks for, as the engine's own thumb does; a press
 on the track goes a page as the box asks. **A press held
 that began off the bars goes on under them**, `data-nd-pressed` on the element, until every button
 is let go or the press is cancelled: a selection dragged from what the box holds, or from beside
@@ -2910,8 +2920,13 @@ to the 2 of its border in Chromium); a box a reader edits, where select-all and 
 words into a thumb and took a track away; and the root and the body. A box that turns into one of
 those after its bars are drawn lets them go: its observer hears the size of the element too, which a
 flex, grid or column layout changes where the box's children keep theirs, and lets them go in that
-layout, before it is drawn, where a box turned into a grid had given the element its first cell
-and the bar down it stood in its middle; a size is told in the box's own writing mode, so lines
+layout, before it is drawn, where a box turned into a grid had given the element its first cell and
+the bar down it stood in its middle. The engine's bar is back in that layout too, so where it takes
+room and something hears a child of the box for its size, a list that fits among them, a turn to
+flex or to a grid of columns has the window say `ResizeObserver loop completed with undelivered
+notifications` once, in Chromium 150 and WebKitGTK 2.52.4 alike: a limit the README says, since put
+off to the next frame the box is drawn once with no bar of either kind; a size is told in the box's
+own writing mode, so lines
 turned to run down are found by the next frame that draws the bars; `display: none` is not a turn,
 nor is a box taken out of the document, as a page keeps a pane it does not show, which has no
 `display` to read: its bars went, and it came back with the engine's until the next call. And

@@ -485,6 +485,15 @@ off later, an ask reaches there only a scroller laid out after it, or one shown
 again after `display: none`. Chromium draws a bar afresh whenever an ask
 changes, and `overlay` is answered whenever it is written.
 
+On a page that reads from the right, `<html dir="rtl">`, WebKitGTK 2.52.4 draws
+a window that scrolls beside a bar that takes room as far left of where it
+answers the pointer as that bar is wide, so a press lands beside what it was
+aimed at: by 8 pixels beside the drawn bar, and beside its own, in 0.4.3 as now,
+by 21 at 96 dots an inch and 12 at 168 with overlay scrolling off. A window
+beside an overlay bar is not drawn so, nor is a box that scrolls inside such a
+page, whatever its bar. So a page that reads from the right scrolls in a box and
+not in its window, or asks for `drawn` on its boxes and not on its root.
+
 Nor may anything lay the page out before its stylesheets have loaded. WebKitGTK
 runs a module before the stylesheets in the page's head have loaded, inline or
 not, and a script that reads a size or a place then, as `enhanceOptionLists()`
@@ -549,19 +558,30 @@ drawn, by a query, a class or a sheet that came late, or is given
 taken away, until a later call finds it a block: in the layout that turns it
 where that changes a size, of the box, of what it holds or of the element, and
 otherwise, as for lines turned to run down, when it next scrolls or a pointer
-moves over it. Hidden by `display: none`, or taken out of the document and put
-back, it keeps them, and a box hidden or out of the document when the script
-runs is given them all the same, drawn once it is shown. A box that hides a
-single pixel shows none, since a box rounds what it holds and what it shows
-apart. A long list goes in one element inside the box and not as the box's own
-children: the script hears each child for its size, which in WebKitGTK costs
-with the square of how many there are, 75 milliseconds as a box with 10,000 rows
-of its own is given its bars, 270 with 20,000 and a second with 40,000, and no
-frame lost with the 20,000 in one element. A page cannot ask for overlay bars
-everywhere: finding every scroller means reading the style of every element, and
-on this documentation's pages, 4,500 to 13,000 elements, one such pass took 70
-to 133 milliseconds in Chromium and 24 to 83 in WebKitGTK after a change to the
-page's styles, a pass that would have to run again whenever a style or the page
+moves over it. The engine's bar is back in that same layout: where it takes
+room, a box turned to flex or to a grid of columns whose children something else
+hears for their size, as an `OptionList` that fits does, has the window say
+`ResizeObserver loop completed with undelivered notifications` once, an `error`
+event that stops nothing. Hidden by `display: none`, or taken out of the
+document and put back, it keeps them, and a box hidden or out of the document
+when the script runs is given them all the same, drawn once it is shown. Moved
+to another place in the document in one task while a bar shows, a box is back at
+its start and says nothing of it, so that bar stands where it was until the box
+next scrolls, a pointer comes over it or the bar fades. Do not ask for these
+bars on a box that reads from the right under a rotation, a mirror or a skew:
+what the script reads to hold them in WebKitGTK is where they are drawn, and
+there it moves them away from the box, in every engine. A selection that runs
+through a box takes its words and not its bars. A box that hides a single pixel
+shows none, since a box rounds what it holds and what it shows apart. A long
+list goes in one element inside the box and not as the box's own children: the
+script hears each child for its size, which in WebKitGTK costs with the square
+of how many there are, 75 milliseconds as a box with 10,000 rows of its own is
+given its bars, 270 with 20,000 and a second with 40,000, and no frame lost with
+the 20,000 in one element. A page cannot ask for overlay bars everywhere:
+finding every scroller means reading the style of every element, and on this
+documentation's pages, 4,500 to 13,000 elements, one such pass took 70 to 133
+milliseconds in Chromium and 24 to 83 in WebKitGTK after a change to the page's
+styles, a pass that would have to run again whenever a style or the page
 changed.
 
 The bars stand at the overlay layer, `--noctua-layer-overlay`, of the stacking
