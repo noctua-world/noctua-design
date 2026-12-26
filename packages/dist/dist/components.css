@@ -15389,6 +15389,12 @@ because a specimen of a `needs_name` component must not render a
    layer passes over the box stacks an element around it apart, as the README
    says.
 
+   NOR IS IT ANYTHING A READER SELECTS: a selection that runs from above the box
+   into it, or takes the whole page, held the bars as it held the words, and
+   copied, it pasted a grey thumb into the reader's letter, in Chromium 150 and
+   WebKitGTK 2.52.4 alike, and in Chromium an empty line before the box's words.
+   WebKitGTK reads the prefixed name alone.
+
    AND NOTHING IN IT IS ANYTHING THE BOX SCROLLS: `contain: layout`, by which
    what runs out of the element is drawn and counts in no box's length. Its
    bars are placed for the box a frame read, and counted, they held the next
@@ -15418,6 +15424,8 @@ because a specimen of a `needs_name` component must not render a
   margin: var(--noctua-space-0);
   border: 0;
   padding: var(--noctua-space-0);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* A BAR: a track as thick as the theme's drawn bar, along the edge of what the

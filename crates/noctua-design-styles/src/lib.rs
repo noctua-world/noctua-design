@@ -415,6 +415,25 @@ mod tests {
         assert!(drawer.contains("--nd-drawer-share: var(--noctua-shell-drawer-share-max);"));
     }
 
+    /// The bars drawn over a box are nothing a selection takes, under each name
+    /// an engine reads: `WebKitGTK` reads the prefixed one alone, and the
+    /// browser suite runs Chromium, which reads either.
+    #[test]
+    fn a_selection_takes_no_overlay_bar_in_any_engine() {
+        let sheet = include_str!("scrollbars.css");
+        let head = "[data-nd-scrollbars=\"overlay\"] > .nd-scrollbars {";
+        let (_, rule) = sheet.split_once(head).expect("the element's own rule");
+        let (rule, _) = rule.split_once('}').expect("the rule closes");
+        for name in ["-webkit-user-select", "user-select"] {
+            let declared = format!("{name}: none;");
+            assert!(
+                rule.lines().any(|line| line.trim() == declared),
+                "`.nd-scrollbars` does not say `{declared}`, so a selection \
+                 through the box copies its bars"
+            );
+        }
+    }
+
     #[test]
     fn no_stylesheet_is_empty() {
         for (path, text) in sources() {

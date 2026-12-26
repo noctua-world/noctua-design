@@ -3622,6 +3622,62 @@ test("the bars of a box that reads from the left stay on it, turned, mirrored or
   });
 });
 
+test("a selection that runs through a box with overlay bars copies its words alone, and no bar with them", async ({ playwright, browserName, launchOptions }) => {
+  // WHAT IS COPIED IS WHAT A READER SELECTED. Dragged from a heading above the
+  // box into it, or all of the page, a selection held the element the bars are
+  // in: pasted into a letter, it left a grey thumb there for good, and an empty
+  // line stood before the box's own words where it began at the box. Both the
+  // drag and the keys, with a bar shown as it is copied.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // The page holds a heading, the box and nothing else.
+    const lay = (heading) =>
+      page.evaluate(async (heading) => {
+        const box = document.querySelector("#sb-overlay");
+        box.querySelector("p").style.blockSize = "auto";
+        for (const words of ["Second.", "Third.", "Fourth.", "Fifth.", "Sixth."]) box.append(Object.assign(document.createElement("p"), { textContent: words }));
+        document.body.replaceChildren(box);
+        if (heading) box.before(Object.assign(document.createElement("h2"), { id: "sb-above", textContent: "A heading above it." }));
+        Object.assign(box.style, { position: "static", blockSize: "var(--noctua-space-24)" });
+        box.scrollTo({ top: 1, behavior: "instant" });
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, heading);
+    const copied = async () => {
+      await page.keyboard.press("Control+c");
+      return page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read();
+        const html = await (await item.getType("text/html")).text();
+        return {
+          shown: document.querySelectorAll("#sb-overlay .nd-scrollbar[data-nd-shown]").length > 0,
+          bars: html.match(/class="nd-scrollbar/g)?.length ?? 0,
+          text: (await (await item.getType("text/plain")).text()).split("\n").filter((line, at) => line !== "" || at === 0),
+        };
+      });
+    };
+    const words = ["What the box scrolls.", "Second.", "Third.", "Fourth.", "Fifth.", "Sixth."];
+    await overlay(page);
+    await lay(false);
+    await page.keyboard.press("Control+a");
+    expect(await copied(), "all of a page that starts at the box").toEqual({ shown: true, bars: 0, text: words });
+
+    await overlay(page);
+    await lay(true);
+    const from = await page.locator("#sb-above").boundingBox();
+    const into = await page.locator("#sb-overlay").boundingBox();
+    await page.mouse.move(from.x + 1, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(into.x + 40, into.y + into.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.evaluate(() => document.querySelector("#sb-overlay").scrollBy({ top: 1, behavior: "instant" }));
+    await frames(page);
+    const dragged = await copied();
+    expect(dragged.text.slice(0, 2), "dragged from the heading into the box").toEqual(["A heading above it.", words[0]]);
+    expect({ shown: dragged.shown, bars: dragged.bars }, "dragged from the heading into the box").toEqual({ shown: true, bars: 0 });
+    await context.close();
+  });
+});
+
 for (const mode of ["as a reader finds it", "under more contrast", "under forced colours"]) {
   test(`a second seat's hover and drag on an overlay bar are drawn as the pointer's, along each axis, ${mode}`, async ({ playwright, browserName, launchOptions }) => {
     // `NOCTUA.md §9.7`: a state another seat brings arrives as an attribute and
