@@ -18,7 +18,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { LOCALES, PAGE, forceColours, showParts, url } from "./pages.js";
+import { LOCALES, PAGE, forceColours, leftComposing, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
 
 // THE ENGINE'S SCROLLBARS ARE LEFT ON. The runner hides every scrollbar, so
@@ -701,6 +701,97 @@ test("an input method composes in the textarea, and Enter that confirms it sends
 
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => window.sent)).toEqual([{ name: "example-prompt", value }]);
+});
+
+// WHAT WEBKITGTK TELLS OF A COMPOSITION THE PAGE LEAVES, and no Chromium does:
+// no `compositionend`, every key after it marked `isComposing` with its own
+// code, the line broken in spite of an Enter that was prevented, and a next
+// composition that begins with an update. Told here in that order.
+test("a composition the page leaves by moving the focus ends there, and the prompt hears its keys", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.sent = [];
+    document.addEventListener("nd-prompt-send", (event) => window.sent.push(event.detail.value));
+  });
+  const root = prompt(page);
+  const box = input(page);
+  await box.focus();
+  await page.keyboard.type("caf");
+  const compose = (type, data = "\u00B4") =>
+    box.evaluate((el, [what, letter]) => {
+      el.dispatchEvent(new CompositionEvent(what, { bubbles: true, data: letter }));
+    }, [type, data]);
+  await compose("compositionstart");
+  await compose("compositionupdate");
+  await expect(root).toHaveAttribute("data-nd-composing", "");
+  await expect(block(page)).toBeHidden();
+
+  await root.locator(".nd-prompt-send").focus();
+  await expect(root, "a composition the keyboard left is still under way").not.toHaveAttribute("data-nd-composing");
+  await expect(block(page)).toBeVisible();
+
+  // BACK IN THE TEXT, THE READER'S ENTER IS THE READER'S, and breaks no line.
+  await box.focus();
+  await leftComposing(page);
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => window.sent), "Enter sent nothing").toEqual(["caf"]);
+  const broken = () =>
+    box.evaluate((el) => {
+      const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertLineBreak" });
+      el.dispatchEvent(event);
+      return !event.defaultPrevented;
+    });
+  expect(await broken(), "the Enter that sent broke the line too").toBe(false);
+  // Shift with Enter still breaks it.
+  await page.keyboard.press("Shift+Enter");
+  await expect(box).toHaveValue("caf\n");
+  expect(await broken()).toBe(true);
+  // A KEY THE INPUT METHOD TOOK is still its own, with nothing composing.
+  await box.evaluate((el) => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, keyCode: 229 }));
+  });
+  expect(await page.evaluate(() => window.sent)).toEqual(["caf"]);
+
+  // THE NEXT COMPOSITION BEGINS WITH AN UPDATE, and hides the block as one
+  // does. Its Enter is the input method's until it ends.
+  await compose("compositionupdate");
+  await expect(root).toHaveAttribute("data-nd-composing", "");
+  await expect(block(page)).toBeHidden();
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => window.sent), "Enter sent a composition that was not finished").toEqual(["caf"]);
+  await compose("compositionend", "\u00E9");
+  await expect(root).not.toHaveAttribute("data-nd-composing");
+  await expect(block(page)).toBeVisible();
+});
+
+// WebKitGTK composes the next letter in the text that went, where the value was
+// written after the page left a composition, and leaves the page with no
+// selection. What is typed with none goes nowhere there. Chromium types it all
+// the same, so the selection is what is read here.
+test("a caret the engine drops after a composition the page left is put back where it was", async ({ page }) => {
+  await open(page);
+  const box = input(page);
+  const drop = () => page.evaluate(() => document.getSelection().removeAllRanges());
+  const ranges = () => page.evaluate(() => document.getSelection().rangeCount);
+  await put(page, "caf", 3);
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await drop();
+  await settle(page);
+  expect(await ranges(), "the caret was moved under a composition").toBe(0);
+  await prompt(page).locator(".nd-prompt-send").focus();
+  await put(page, "written", 4);
+  await drop();
+  await settle(page);
+  expect(await ranges(), "the text has the focus and no caret").toBe(1);
+  expect(await box.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([4, 4]);
+  await page.keyboard.type("xy");
+  await expect(box).toHaveValue("writxyten");
+
+  // AND ONLY THEN. A page that takes its own selection away keeps it away.
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true })));
+  await drop();
+  await settle(page);
+  expect(await ranges()).toBe(0);
 });
 
 test("the clipboard is the engine's: copy, cut and paste go through the textarea", async ({ browser }) => {

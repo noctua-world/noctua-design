@@ -2492,15 +2492,16 @@ test("an empty list shows its sentence in every locale, and a group with nothing
 test("a key an input method is using walks nothing and chooses nothing", async ({ page }) => {
   await open(page);
   await listen(page);
-  // THE KEYS AS AN INPUT METHOD SENDS THEM: marked as composing, or with the
-  // code an engine reports for a key the input method took. WebKit, the
+  // THE KEYS AS AN INPUT METHOD SENDS THEM: with the code an engine reports for
+  // a key the input method took, marked as composing or not. WebKit, the
   // engine of the interface's window, sends the Enter that commits a
-  // composition after `compositionend`, not composing, with that code.
+  // composition after `compositionend`, not composing, with that code. The mark
+  // alone is not one: `composition.spec.js`.
   const composed = (el) => {
     let prevented = 0;
     for (const init of [
       { key: "Enter", keyCode: 229 },
-      { key: "Enter", isComposing: true },
+      { key: "Enter", keyCode: 229, isComposing: true },
       { key: "ArrowDown", keyCode: 229 },
     ]) {
       const event = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true });

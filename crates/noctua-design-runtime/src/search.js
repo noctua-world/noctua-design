@@ -867,7 +867,9 @@ function hotkeyOwner() {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.isComposing || event.defaultPrevented) return;
+  // A key an input method took, which comes as 229. Not `isComposing`, which
+  // WebKitGTK says of every key after a composition the page left.
+  if (event.keyCode === 229 || event.defaultPrevented) return;
   const state = hotkeyOwner();
   if (!state) return;
 
@@ -889,6 +891,13 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
     if (isTyping(event.target)) return;
     event.preventDefault();
+    // AND IT IS NOT TYPED. After a composition the page left, WebKitGTK types a
+    // key that was prevented all the same, into the box this gives the focus.
+    if (event.isComposing) {
+      state.box.addEventListener("beforeinput", (typed) => {
+        if (typed.data === event.key) typed.preventDefault();
+      }, { once: true });
+    }
     openSearch(state);
     state.box.focus();
   }

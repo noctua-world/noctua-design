@@ -177,6 +177,12 @@ function buildPrompt(root_) {
     cause: null,
     press: null,
     composing: false,
+    // Whether one began and the engine has not said that it ended, which it
+    // never says of one the page left.
+    open: false,
+    // Whether the last key sent the prompt with a composition open by the
+    // engine's account, which breaks the line all the same.
+    sent: false,
     observer: null,
     sizes: null,
     unwatch: () => {},
@@ -210,17 +216,32 @@ function buildPrompt(root_) {
   }, { signal });
   input.addEventListener("scroll", () => follow(state), { signal, passive: true });
 
-  root_.addEventListener("compositionstart", () => {
-    state.composing = true;
-    root_.dataset.ndComposing = "";
-  }, { signal });
-  root_.addEventListener("compositionend", () => {
-    state.composing = false;
-    delete root_.dataset.ndComposing;
-    draw(state);
-  }, { signal });
+  // A COMPOSITION ENDS AS THE KEYBOARD LEAVES IT, TOO. WebKitGTK tells no
+  // `compositionend` for one the page left by moving the focus, and the prompt
+  // waited for it for ever. Nor does it tell a start of the next one, which
+  // goes on with the one left: its first word is an update.
+  for (const type of ["compositionstart", "compositionupdate"]) {
+    root_.addEventListener(type, () => {
+      state.composing = true;
+      state.open = true;
+      root_.dataset.ndComposing = "";
+    }, { signal });
+  }
+  for (const type of ["compositionend", "focusout"]) {
+    root_.addEventListener(type, () => {
+      state.composing = false;
+      if (type === "compositionend") state.open = false;
+      delete root_.dataset.ndComposing;
+      draw(state);
+    }, { signal });
+  }
 
   input.addEventListener("keydown", (event) => onKey(state, event), { signal });
+  // THE ENTER THAT SENT BREAKS NO LINE. After a composition the page left,
+  // WebKitGTK goes on to break the line though the key was prevented.
+  input.addEventListener("beforeinput", (event) => {
+    if (state.sent && event.inputType === "insertLineBreak") event.preventDefault();
+  }, { signal });
   root_.addEventListener("click", (event) => {
     if (event.target.closest?.(".nd-prompt-send")) send(state);
   }, { signal });
@@ -325,6 +346,15 @@ function follow(state) {
  */
 function draw(state, ended = false) {
   const { input, root } = state;
+  // THE CARET WEBKITGTK LOSES. A composition the page left is still open there,
+  // and where the value was written since, the next letter composed goes to the
+  // text that went: it is lost, and the caret with it, so every key after it
+  // would type nothing. One under way is the input method's, and is left alone:
+  // an engine may count no range in the document for a caret in a text field.
+  const left = state.open && !state.composing;
+  if (left && document.activeElement === input && document.getSelection().rangeCount === 0) {
+    input.setSelectionRange(state.start, state.start);
+  }
   const value = input.value;
   const start = input.selectionStart ?? value.length;
   const end = input.selectionEnd ?? start;
@@ -510,15 +540,18 @@ function heading(event) {
 
 function onKey(state, event) {
   state.cause = heading(event);
+  state.sent = false;
   if (event.key !== "Enter" || event.defaultPrevented) return;
-  // THE INPUT METHOD'S ENTER. `isComposing` is the standard's word for it, 229
-  // is what an engine reports for a key the input method took before the
-  // event was made, and the flag covers an engine that says neither.
-  if (event.isComposing || event.keyCode === 229 || state.composing) return;
+  // THE INPUT METHOD'S ENTER. 229 is what an engine reports for a key the
+  // input method took, and the flag covers a composition under way in one that
+  // reports the key. NOT `isComposing`, which WebKitGTK says of every key
+  // pressed after a composition the page left, until another one ends.
+  if (event.keyCode === 229 || state.composing) return;
   // Shift breaks the line, and a chord with another modifier is somebody's
   // shortcut.
   if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
   event.preventDefault();
+  state.sent = event.isComposing;
   send(state);
 }
 

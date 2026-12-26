@@ -91,9 +91,10 @@ function enhance(drawer) {
 
   drawer.addEventListener("keydown", (event) => {
     // An input method's Escape cancels its composition and is not the
-    // reader's: `isComposing`, or 229, which WebKit reports for the key that
-    // ends one after `compositionend`, not composing.
-    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) {
+    // reader's: 229, which an engine reports for a key the method took. Not
+    // `isComposing`, which WebKitGTK says of every key after a composition the
+    // page left.
+    if (event.key !== "Escape" || event.defaultPrevented || event.keyCode === 229) {
       return;
     }
     // A surface open inside the drawer answers first and stops the key, as

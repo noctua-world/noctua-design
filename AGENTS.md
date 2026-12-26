@@ -1337,9 +1337,8 @@ that names the list in `aria-controls` and goes on being typed in. The active op
 `data-nd-active` on the option and `aria-activedescendant` on whatever holds the focus, and
 `dist/option-list.js` answers the keys from either. The list's `name` is its listbox's id, for
 `Menu`'s reason: the caller writes it on one component and `controls` on the other. A key with
-Shift or Alt held, a key an input method is using (`isComposing`, or `keyCode` 229, which is how
-WebKit sends the key that commits a composition), and Enter or an arrow with Control or Command
-are the control's and never the list's. **It moves the page only as far as the active option
+Shift or Alt held, a key an input method took (`keyCode` 229), and Enter or an arrow with Control
+or Command are the control's and never the list's. **It moves the page only as far as the active option
 needs**: a move scrolls the box that holds the option and, where the option would otherwise leave
 the window, the page, each the least way, because with the focus held elsewhere the active option
 is the only sign of where the keyboard is. An option already active when the list is enhanced is
@@ -3328,6 +3327,17 @@ anything.
   element's own ground in WebKit and in Chromium before 134, which has `:host-context()` too and
   draws a transparent ground as no selection. `selection.spec.js` holds the condition, since the
   suite has no Chromium that old.
+- **`isComposing` does not say an input method has the key.** It says a composition is open, and
+  WebKitGTK tells no `compositionend` for one the page left by moving the focus: every key pressed
+  anywhere on the page after it is marked `isComposing`, until another composition ends, and that
+  one starts with a `compositionupdate`. A handler that turned those away left the page deaf to its
+  own keys. A key an input method took is `keyCode` 229, in every engine, and that is all a handler
+  asks; one that must know a composition is open in its own field ends it at `focusout` as well.
+  Where the composition left was a dead key's, `preventDefault` on such a key does not keep it from
+  being typed either: a handler that answers a key that writes, a prompt's Enter, a tag's comma or
+  the search's `/`, refuses its `beforeinput` too. And a value written since loses the next letter
+  composed, and the caret with it: `dist/prompt.js` puts its caret back, and a field of the
+  caller's own gets it back when the focus leaves and returns.
 - **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
   element's own ink, and Chromium the ink of the parent's highlight, which is black where no
   ancestor names one. In a `::selection`'s background, it is the selection's own `color` in

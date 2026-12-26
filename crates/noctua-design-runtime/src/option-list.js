@@ -998,13 +998,14 @@ function walk(state, event) {
 }
 
 /**
- * Whether an input method has the key. `isComposing` is the standard's word
- * for it, and 229 is what an engine reports for a key the input method took
- * before the event was made: WebKit sends the Enter that commits a
- * composition after `compositionend`, not composing, with that code.
+ * Whether an input method has the key: 229 is what an engine reports for a key
+ * the input method took, the Enter that commits a composition included, which
+ * WebKit sends after `compositionend`. NOT `isComposing`, which says that a
+ * composition is open: WebKitGTK says it of every key pressed on the page after
+ * a composition the page left by moving the focus, until another one ends.
  */
 function composing(event) {
-  return event.isComposing || event.keyCode === 229;
+  return event.keyCode === 229;
 }
 
 function onListKey(state, event) {

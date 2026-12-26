@@ -382,6 +382,17 @@ export async function showParts(page) {
 }
 
 /**
+ * Marks every key pressed on the page from now on as WebKitGTK does once the
+ * page left a composition by moving the focus: `isComposing`, with the key's
+ * own code, until another composition ends. No Chromium does it.
+ */
+export async function leftComposing(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(KeyboardEvent.prototype, "isComposing", { configurable: true, get: () => true });
+  });
+}
+
+/**
  * Puts one frame's stage at a named width.
  *
  * THE WIDTH IS A MENU NOW, not a row of five stops. Five stops side by side is

@@ -331,8 +331,10 @@ function enhance(capture) {
 
   control.addEventListener("keydown", (event) => {
     if (!listening) return;
-    // An input method composing is not a key pressed, and its keys are its own.
-    if (event.isComposing || event.keyCode === 229) return;
+    // A key an input method took is its own, and comes as 229. Not
+    // `isComposing`, which WebKitGTK says of every key after a composition the
+    // page left.
+    if (event.keyCode === 229) return;
     // THE KEY PRESSES NOTHING. Enter presses a button on its way down and
     // Space on its way up, and a way down that was refused presses neither, so
     // the key that records a chord is not also a press that stops listening.
