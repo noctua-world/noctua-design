@@ -82,6 +82,16 @@
   background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);
 }
 
+/* No shorter than a page or a box that asks for this bar says, below, and
+   the engine's own least where none does. */
+::-webkit-scrollbar-thumb:vertical {
+  min-height: var(--nd-scrollbar-least);
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: var(--nd-scrollbar-least);
+}
+
 /* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.
  
    WebKitGTK draws its own scrollbar in the screen's pixels whatever it
@@ -101,29 +111,27 @@
    nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a
    page writes it in the markup it serves. */
 @supports selector(::-webkit-scrollbar) {
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-
-  /* Where both bars are drawn, the corner between them is the box's own
-     ground, and not the white square an engine fills it with. */
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
   /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the
      overlay thumb is. Left to the engine, it is as long as the engine's own
      bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so
      on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and
      168 dots an inch, and in Chromium 17 of the page's. A track shorter
-     than it draws no thumb, as each engine does under its own least. */
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:vertical {
-    min-height: var(--noctua-space-8);
+     than it draws no thumb, as each engine does under its own least. Said
+     here, and read by the thumbs' own rules above: a rule that names the
+     ask on every element's thumb is one a page that asks nothing pays for. */
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
+    --nd-scrollbar-least: var(--noctua-space-8);
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:horizontal {
-    min-width: var(--noctua-space-8);
+  /* Where both bars are drawn, the corner between them is the box's own
+     ground, and not the white square an engine fills it with. The window's
+     is the body's first. A selector for each ask, which costs a page that
+     asks neither less than both in one `:where()`. */
+  :where([data-nd-page-scrollbars="drawn"]) ::-webkit-scrollbar-corner,
+  :where([data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 

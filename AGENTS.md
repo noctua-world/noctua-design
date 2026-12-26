@@ -2748,7 +2748,12 @@ screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the
 120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the page's in
 Chromium 150. With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at a scale
 of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no
-thumb, as each engine does under its own.
+thumb, as each engine does under its own. The ask sets a length the thumbs' plain rules read,
+`--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any element's bar
+is tried on every element an engine styles, and with the ask on both thumbs' and the corner's, each
+climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK 2.52.4 124
+milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the corner's rule a
+selector for each ask, and a test in `appearance.rs` holds both.
 `data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
 thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
 reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,

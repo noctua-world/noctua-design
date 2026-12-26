@@ -213,6 +213,14 @@ fn scrollbars(out: &mut String, prefix: &str) {
         }}\n\n\
         ::-webkit-scrollbar-thumb:hover {{\n\
         \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
+        }}\n\n\
+        /* No shorter than a page or a box that asks for this bar says, below, and\n\
+        \x20  the engine's own least where none does. */\n\
+        ::-webkit-scrollbar-thumb:vertical {{\n\
+        \x20 min-height: var(--nd-scrollbar-least);\n\
+        }}\n\n\
+        ::-webkit-scrollbar-thumb:horizontal {{\n\
+        \x20 min-width: var(--nd-scrollbar-least);\n\
         }}\n"
     )
     .expect("write");
@@ -234,6 +242,13 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// with the zoom, and in Chromium 17 of the page's. The physical
 /// `min-height` and `min-width`, on the thumb of each axis: a logical
 /// `min-block-size` once left a box at 168 dots an inch with GTK's own bar.
+///
+/// THE ASK SETS A LENGTH THE PLAIN RULES READ, and repeats itself on no thumb:
+/// a rule for a pseudo-element of any element is one an engine tries on every
+/// element it styles, and one that names the ask climbs to the root at each.
+/// With the ask on both thumbs' rules and the corner's, a page of 166 tables
+/// that asks nothing took `WebKitGTK` 2.52.4 124 milliseconds to lay out at
+/// another width, where 0.4.3 took 116 and this takes 119.
 fn drawn(out: &mut String, prefix: &str) {
     const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"]";
     writeln!(
@@ -257,29 +272,27 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20  nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a\n\
         \x20  page writes it in the markup it serves. */\n\
         @supports selector(::-webkit-scrollbar) {{\n\
-        \x20 :where({DRAWN}) {{\n\
-        \x20   scrollbar-width: auto;\n\
-        \x20   scrollbar-color: auto;\n\
-        \x20 }}\n\
-        \n\
-        \x20 /* Where both bars are drawn, the corner between them is the box's own\n\
-        \x20    ground, and not the white square an engine fills it with. */\n\
-        \x20 :where({DRAWN})::-webkit-scrollbar-corner {{\n\
-        \x20   background: transparent;\n\
-        \x20 }}\n\
-        \n\
         \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the\n\
         \x20    overlay thumb is. Left to the engine, it is as long as the engine's own\n\
         \x20    bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so\n\
         \x20    on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and\n\
         \x20    168 dots an inch, and in Chromium 17 of the page's. A track shorter\n\
-        \x20    than it draws no thumb, as each engine does under its own least. */\n\
-        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:vertical {{\n\
-        \x20   min-height: var(--{prefix}-space-8);\n\
+        \x20    than it draws no thumb, as each engine does under its own least. Said\n\
+        \x20    here, and read by the thumbs' own rules above: a rule that names the\n\
+        \x20    ask on every element's thumb is one a page that asks nothing pays for. */\n\
+        \x20 :where({DRAWN}) {{\n\
+        \x20   --nd-scrollbar-least: var(--{prefix}-space-8);\n\
+        \x20   scrollbar-width: auto;\n\
+        \x20   scrollbar-color: auto;\n\
         \x20 }}\n\
         \n\
-        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:horizontal {{\n\
-        \x20   min-width: var(--{prefix}-space-8);\n\
+        \x20 /* Where both bars are drawn, the corner between them is the box's own\n\
+        \x20    ground, and not the white square an engine fills it with. The window's\n\
+        \x20    is the body's first. A selector for each ask, which costs a page that\n\
+        \x20    asks neither less than both in one `:where()`. */\n\
+        \x20 :where([data-nd-page-scrollbars=\"drawn\"]) ::-webkit-scrollbar-corner,\n\
+        \x20 :where([data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-corner {{\n\
+        \x20   background: transparent;\n\
         \x20 }}\n\
         }}\n\
         \n\
@@ -1270,6 +1283,38 @@ mod tests {
             root.contains(&format!("--noctua-glass-blur: {blur}")),
             "the unscoped default is not the default level: {root}"
         );
+    }
+
+    /// A PAGE THAT ASKS FOR NO DRAWN BAR DOES NOT PAY FOR THE ASK.
+    ///
+    /// A rule for a part of any element's scrollbar is one an engine tries on
+    /// every element it styles, and one whose subject may sit anywhere under
+    /// the ask climbs to the root at each. Three of them made `WebKitGTK`
+    /// 2.52.4 lay a page of 166 tables out in 124 milliseconds where 0.4.3's
+    /// sheet took 116. What only a reader who asks for more contrast is
+    /// matched by is not read here.
+    #[test]
+    fn no_part_of_a_scrollbar_climbs_for_the_ask_on_every_element() {
+        let css = bare(&css());
+        let always = css
+            .find("@media (prefers-contrast: more)")
+            .map(|at| &css[..at])
+            .expect("the drawn thumb has no contrast of its own any more");
+        let parts: Vec<String> = selectors(always)
+            .into_iter()
+            .filter(|one| one.contains("::-webkit-scrollbar"))
+            .collect();
+        assert!(parts.len() >= 7, "the sheet draws no scrollbar: {parts:?}");
+        for one in &parts {
+            assert!(
+                !one.contains(" *"),
+                "`{one}` climbs from every element it is tried on"
+            );
+            assert!(
+                !one.contains("-thumb") || !one.contains("data-nd-"),
+                "`{one}` names an ask that a length the plain rule reads can carry"
+            );
+        }
     }
 
     #[test]
