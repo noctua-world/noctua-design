@@ -543,28 +543,18 @@ function freeOfBar(state, style, told) {
     });
     return;
   }
-  const across = getComputedStyle(root_).width;
   const { scrollTop: top, scrollLeft: left } = scroller;
   laidOutWith(list, columns, () => getComputedStyle(root_).width);
-  // FREED WHERE THE ENGINE LAYS IT OUT FREED: given back its own style, the
-  // list stands in the columns its room holds as the engine counts them, and
-  // its root at another width. Counted here instead, as the room its root took
-  // back, a list was judged by what it might have been given. In WebKitGTK
-  // 2.52.4 at 168 dots an inch, a room that held two columns to the engine's
-  // own step was, in the few decimals the engine writes a width in, a few
-  // thousandths of a pixel short of them, so a list freed into two was taken
-  // for one that was not. And a list its page caps itself, which `reaches` does
-  // not read, was taken for freed as it was put back, and its reader lost their
-  // place.
-  if (getComputedStyle(root_).width !== across) {
-    hear(state, null);
-    return;
-  }
-  // Less came back than the scrollbar took: the box had nothing to scroll for
-  // that layout, and the reader is put back where they were, across too, where
-  // the box was a scrollbar wider for it. AT ONCE, whatever the page asks: under
-  // its `scroll-behavior: smooth` a place written is one the box glides to, and
-  // a change on the way there took the way for the place.
+  // FREED WHERE THE ENGINE LAYS IT OUT FREED, and nothing here says whether it
+  // did: given back its own style, the list stands in the columns its room
+  // holds as the engine counts them, the box has nothing to scroll, and its
+  // root, at another width, tells the list of it. Where less came back than the
+  // scrollbar took, a list its page caps itself for one, which `reaches` does
+  // not read, the box had nothing to scroll for that layout, and the reader is
+  // put back where they were, across too, where the box was a scrollbar wider
+  // for it. AT ONCE, whatever the page asks: under its `scroll-behavior:
+  // smooth` a place written is one the box glides to, and a change on the way
+  // there took the way for the place.
   scroller.scrollTo({ top, left, behavior: "instant" });
 }
 

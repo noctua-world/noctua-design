@@ -1507,15 +1507,15 @@ keeps the list beside the scrollbar.
 `overflow-y` computes to `auto`, is taken for it though it scrolls nothing, and the list stays
 beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
 clip that is passed over.
-**Which the engine says, not a count**: a free stands where the root is at another
-width once the list has its own style again. Counted instead from the room the root took back, in
-the few decimals an engine writes a width in, a bottom drawer whose room held two columns of a
-Russian menu to WebKitGTK 2.52.4's own step at 168 dots an inch read a few thousandths of a pixel
-short of them, and the window said `ResizeObserver loop completed with undelivered notifications`
-at that one width, measured there by hand; and a list whose items its page caps, which `reaches`
-does not read, was freed again at every frame, and its reader could not scroll. At that one width
-the count still finds a column more than the list stands in, so each later change there lays it out
-twice more for nothing. `option-list.spec.js` holds six such boxes, that list among them, to
+**Whether it was freed nothing asks**: given its own style back, the list stands in the columns its
+room holds as the engine counts them, and its own new size, told in that frame, has it read again and
+its box let go; a list that was not freed has its reader put back and no size to be told. Counted
+instead from the room the root took back, in the few decimals an engine writes a width in, a bottom
+drawer whose room held two columns of a Russian menu to WebKitGTK 2.52.4's own step at 168 dots an
+inch read a few thousandths of a pixel short of them; and a list whose items its page caps, which
+`reaches` does not read, was freed again at every frame, and its reader could not scroll. At that one
+width the count still finds a column more than the list stands in, so each later change there lays it
+out twice more for nothing. `option-list.spec.js` holds six such boxes, that list among them, to
 0.4.3's script beside the engine's bar and the drawn one.
 **A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
