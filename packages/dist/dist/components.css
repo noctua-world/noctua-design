@@ -15366,10 +15366,10 @@ because a specimen of a `needs_name` component must not render a
    inside the box's padding, so at no inset it stays where it starts, at the
    top and the start of the box's content. The padding and the height the box
    shows are written on it by the script, over the none declared here, and so
-   is a `translate` where an engine lets it go with what the box holds, as
-   WebKitGTK does along the line of a box that reads from the right. Weighed
-   with the ask, so a page's own rule for the box's children does not size,
-   space or move it.
+   is a `translate`, while a bar shows, where an engine lets it go with what
+   the box holds, as WebKitGTK does along the line of a box that reads from the
+   right. Weighed with the ask, so a page's own rule for the box's children does
+   not size, space or move it.
 
    IT STANDS AT THE OVERLAY LAYER of the stacking context the box is in, over
    all the box holds, a header it keeps stuck at the sticky layer among it,

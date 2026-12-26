@@ -40,9 +40,11 @@
 // one engine, along one line: WebKitGTK lets it go with what the box holds
 // where the box reads from the right and is scrolled along its line, so each
 // frame reads where the engine leaves it, and where that is not where it is
-// held it is moved back, a frame behind that scroll. In it are
+// held it is moved back, a frame behind that scroll, while a bar shows and no
+// longer (`rest`). In it are
 // the two bars, `.nd-scrollbar` with `data-nd-axis` `y` and `x`, each a track
-// with one `.nd-scrollbar-thumb`, placed against the box's edges by the
+// with one `.nd-scrollbar-thumb`,
+// placed against the box's edges by the
 // stylesheet from four lengths written on the element as custom properties:
 // the box's padding at its top, its start and its end, and the height it
 // shows. The thumb's length and place are written as the box scrolls.
@@ -98,7 +100,8 @@
 // NO WORK ON A FRAME WHERE NOTHING MOVED. A scroll, a pointer moving over the
 // box and a change of the box's size or of what it holds each ask for one
 // frame, and that frame reads the box once: a length written again as it stood
-// changes nothing in the engine. A box at rest costs nothing but its listeners.
+// changes nothing in the engine. One that places a track and changed asks for
+// one frame more (`write`). A box at rest costs nothing but its listeners.
 // AND ONE FRAME FOR EVERY BOX THAT ASKED (`draw`), however many a page draws or
 // resizes together: each is read before any is written, so the page is laid out
 // once for all of them and not once for each.
@@ -123,7 +126,7 @@ const PAGE = 0.875;
 /** Every enhanced area's teardown, so a subtree can be released. */
 const areas = new WeakMap();
 
-/** What reads and what writes each area that asked for the next frame. */
+/** What reads and what writes each area that asked for the next frame, by its bars. */
 const due = new Map();
 
 /** That frame, while an area waits for it. */
@@ -137,9 +140,20 @@ let frame = 0;
  * held WebKitGTK 2.52.4 for 64 to 68 milliseconds, and read together for 40.
  */
 function draw() {
-  const asked = [...due];
+  const asked = [...due.values()];
+  // A BOX IS READ WITH ITS BARS WHERE THE ENGINE LEAVES THEM. Moved back
+  // (`write`) in a box whose lines got shorter since, a log emptied or a list
+  // filtered, they were all that still stood where the box was scrolled to:
+  // the engine held the box there, scrolled off its own words over nothing, and
+  // moved back again they stayed there, in WebKitGTK 2.52.4 at 96 and 168 dots
+  // an inch. Unmoved, the engine puts the box back within what it holds as it
+  // lays it out. EVERY MOVE IS TAKEN OFF BEFORE ANY BOX IS READ: taken off as
+  // each was read, it laid the page out again for each, and 200 such boxes
+  // made narrower together held that engine for 140 to 164 milliseconds, where
+  // it takes 55 to 59.
+  for (const bars of due.keys()) bars.style.translate = "";
   due.clear();
-  for (const [write, read] of asked.map(([measure, write]) => [write, measure()])) write(read);
+  for (const [write, read] of asked.map(({ measure, write }) => [write, measure()])) write(read);
 }
 
 /** The boxes that draw what they hold themselves, and not their children. */
@@ -238,22 +252,20 @@ function enhance(area) {
     moved: { x: false, y: false },
   };
 
-  /** Everything a frame needs, read before anything is written but a move taken off. */
+  /** Everything a frame needs, read before anything is written but a move taken off (`draw`). */
   function measure() {
-    // THE BOX IS READ WITH THE ELEMENT WHERE THE ENGINE LEAVES IT. Moved back
-    // in a box whose lines got shorter since, a log emptied or a list filtered,
-    // it was all that still stood where the box was scrolled to: the engine
-    // held the box there, scrolled off its own words over nothing, and moved
-    // back again it stayed there, in WebKitGTK 2.52.4 at 96 and 168 dots an
-    // inch. Off, the engine puts the box back within what it holds as it lays
-    // it out. A layout more for such a box, and nothing for one never moved.
-    bars.style.translate = "";
     const style = getComputedStyle(area);
     const rtl = style.direction === "rtl";
     const box = area.getBoundingClientRect();
-    // The box's own scale, where a transform around it draws it larger or smaller.
-    const scale = box.width / area.offsetWidth;
     const add = (...lengths) => lengths.reduce((sum, length) => sum + parseFloat(style[length]), 0);
+    // THE BOX'S OWN SCALE, where a transform around it draws it larger or
+    // smaller, over the width it is laid out at and not in whole pixels.
+    // Over the whole pixels `offsetWidth` says, a box 320.5 wide had a scale of
+    // its own, and in WebKitGTK 2.52.4 one that reads from the right, scrolled
+    // 6,863 pixels along its line, had its bar moved back 6,874: out of sight.
+    const scale = box.width / (style.boxSizing === "border-box"
+      ? add("width")
+      : add("width", "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"));
     const read = {
       stops: stops(style),
       top: area.scrollTop,
@@ -305,8 +317,8 @@ function enhance(area) {
     const { box, scale } = read;
     const across = pointer.x - (box.left + parseFloat(style.borderLeftWidth) * scale);
     const down = pointer.y - (box.top + parseFloat(style.borderTopWidth) * scale);
-    const width = read.width * scale;
-    const height = read.height * scale;
+    const width = box.width - (parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)) * scale;
+    const height = box.height - (parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)) * scale;
     const thick = read.thick * scale;
     if (across < 0 || down < 0 || across > width || down > height) return null;
     if (read.y && (read.rtl ? across <= thick : across >= width - thick)) return "y";
@@ -337,16 +349,16 @@ function enhance(area) {
     bars.style.setProperty("--nd-scrollport-block", `${read.foot}px`);
     const corner = read.y && read.x;
     bars.toggleAttribute("data-nd-corner", corner);
-
-    // WHERE THE ENGINE LETS IT SLIP, IT IS MOVED BACK. WebKitGTK does not hold
-    // a sticky element along the line of a box that reads from the right and is
-    // scrolled along it: the element goes with what the box holds. It is moved
-    // back by as far as it went, a frame after the scroll that moved it, and
-    // again in each frame, which reads it unmoved. Where the engine holds it,
-    // as every engine does in a box that reads from the left, it is where it
-    // should be and nothing is written.
-    const { slip } = read;
-    if (Math.abs(slip.x) >= 0.5 || Math.abs(slip.y) >= 0.5) bars.style.translate = `${slip.x}px ${slip.y}px`;
+    // AND THE BOX IS READ ONCE MORE WHERE ONE OF THEM CHANGED that places a
+    // track further than the box shows. This frame read it with the bars still
+    // placed for the box it was: made shorter as its words were, a box 200
+    // pixels tall with 250 of words said it held the 300 its bar still ran to,
+    // and its thumb stood short and out of place until the next scroll; and in
+    // WebKitGTK 2.52.4 a box that reads from the right, scrolled both ways as
+    // its list was filtered, stayed scrolled past what was left of it.
+    const placed = `${read.padTop} ${read.padEnd} ${read.foot}`;
+    if (placed !== state.placed) ask();
+    state.placed = placed;
 
     // EACH BAR: shown while its axis moves or a pointer holds it, and kept a
     // while after. The wait starts again when either moves or is let go.
@@ -359,6 +371,19 @@ function enhance(area) {
       if (moved || (one.holding && !holding)) wake = true;
       one.holding = holding;
       if (one.shown) place(one, read, corner);
+    }
+
+    // WHERE THE ENGINE LETS THEM SLIP, THEY ARE MOVED BACK. WebKitGTK does not
+    // hold a sticky element along the line of a box that reads from the right
+    // and is scrolled along it: the bars go with what the box holds. They are
+    // moved back by as far as they went, a frame after the scroll that moved
+    // them, and again in each frame, which reads them unmoved. Where the
+    // engine holds them, as every engine does in a box that reads from the
+    // left, they are where they should be and nothing is written. AND ONLY
+    // WHILE ONE SHOWS (`rest`).
+    const { slip } = read;
+    if ((y.shown || x.shown) && (Math.abs(slip.x) >= 0.5 || Math.abs(slip.y) >= 0.5)) {
+      bars.style.translate = `${slip.x}px ${slip.y}px`;
     }
     state.moved.x = state.moved.y = false;
     if (wake) rest();
@@ -397,12 +422,21 @@ function enhance(area) {
     clearTimeout(state.timer);
     state.timer = setTimeout(() => {
       for (const one of [y, x]) if (!one.holding) show(one, false);
+      if (y.shown || x.shown || !bars.style.translate) return;
+      // NOTHING MOVED BACK IS LEFT IN A BOX AT REST. It holds open what the box
+      // scrolls, and a box whose rows are written shorter where they stand, a
+      // name changed or a page put in another language, asks for no frame: no
+      // child of it changes size. It stayed scrolled off its words, blank, for
+      // as long as nobody touched it. They go with no fade there, since from
+      // here on they stand where the engine left them.
+      for (const fade of bars.getAnimations({ subtree: true })) fade.finish();
+      bars.style.translate = "";
     }, IDLE);
   }
 
   function ask() {
     if (due.size === 0) frame = requestAnimationFrame(draw);
-    due.set(measure, write);
+    due.set(bars, { measure, write });
   }
 
   // AN AXIS MOVED IF THE BOX STANDS ELSEWHERE ALONG IT THAN AT ITS LAST SCROLL
@@ -479,8 +513,6 @@ function enhance(area) {
       if (event.target === one.thumb) {
         // THE THUMB FOLLOWS THE POINTER: as far along the box as the pointer
         // moved along the track, in the share the thumb's travel is of it.
-        const box = area.getBoundingClientRect();
-        const scale = box.width / area.offsetWidth;
         const corner = read.x && read.y ? read.thick : 0;
         const track = (vertical ? read.foot : read.width) - corner;
         const range = vertical ? read.tall - read.height : read.wide - read.width;
@@ -492,7 +524,7 @@ function enhance(area) {
           id: event.pointerId,
           from: vertical ? event.clientY : event.clientX,
           start: vertical ? area.scrollTop : area.scrollLeft,
-          ratio: range / (Math.max(track - one.length, 1) * scale),
+          ratio: range / (Math.max(track - one.length, 1) * read.scale),
         };
         one.track.setAttribute("data-nd-dragging", "");
         ask();
@@ -593,7 +625,7 @@ function enhance(area) {
     edged.disconnect();
     kept.disconnect();
     turned.disconnect();
-    due.delete(measure);
+    due.delete(bars);
     if (due.size === 0) cancelAnimationFrame(frame);
     clearTimeout(state.timer);
     bars.remove();

@@ -1194,6 +1194,167 @@ test("a box scrolled across whose words get shorter goes back within them where 
   });
 });
 
+test("a box at rest goes back within its words when its rows are written shorter where they stand, and its bars go where they were seen", async ({ playwright, browserName, launchOptions }) => {
+  // A ROW WRITTEN SHORTER WHERE IT STANDS TELLS NOBODY. A name changed, or a
+  // page put in another language, changes no child's size, each a block as
+  // wide as the box, so no frame is asked for. Left moved back over a slip in a
+  // box at rest, the bars held it where it was scrolled to: WebKitGTK 2.52.4
+  // kept a box that reads from the right off its own words, blank, until a
+  // reader scrolled it. So they are moved back only while one shows, and the
+  // box is asked where it stands, beside one like it with no bars, once they
+  // have gone, and once a pointer went over its words since, which draws a
+  // frame and shows none. The slip is made as in the test above. And they are
+  // nowhere but at the box's edge while a reader sees one, as they go too.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    for (const when of ["while a bar shows", "once none does", "once none does, a pointer over its words since"]) {
+      await overlay(page, { wide: true, dir: "rtl" });
+      const facts = await page.evaluate(
+        async ({ idle, when }) => {
+          const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+          const wait = () => new Promise((resolve) => setTimeout(resolve, idle * 1.6));
+          const box = document.querySelector("#sb-overlay");
+          const bars = box.querySelector(".nd-scrollbars");
+          bars.style.position = "relative";
+          Object.assign(box.querySelector("p").style, { inlineSize: "auto", whiteSpace: "nowrap" });
+          const write = (one, text) => (one.querySelector("p").firstChild.data = text);
+          write(box, "What the box scrolls. ".repeat(40));
+          const twin = box.cloneNode(true);
+          twin.removeAttribute("id");
+          twin.removeAttribute("data-nd-scrollbars");
+          twin.querySelector(".nd-scrollbars").remove();
+          twin.style.scrollbarWidth = "none";
+          document.body.append(twin);
+          const both = [box, twin];
+          const stand = () => both.map((one) => [one.scrollLeft, one.scrollWidth - one.clientWidth]);
+          // Every frame from the scroll until the bars have gone.
+          const seen = { shown: 0, off: [] };
+          const [down, across] = [...bars.children];
+          let looking = true;
+          (async () => {
+            while (looking) {
+              await frame();
+              const edge = box.getBoundingClientRect();
+              for (const [track, off] of [[down, () => down.getBoundingClientRect().left - edge.left], [across, () => across.getBoundingClientRect().right - edge.right]]) {
+                if (Number(getComputedStyle(track).opacity) === 0) continue;
+                seen.shown += 1;
+                if (Math.abs(off()) > 1) seen.off.push([track.dataset.ndAxis, off()]);
+              }
+            }
+          })();
+          for (const one of both) one.scrollTo({ left: -600, top: 40, behavior: "instant" });
+          await frame();
+          await frame();
+          const before = stand();
+          const moved = bars.style.translate;
+          if (when !== "while a bar shows") await wait();
+          // A pointer over the words asks for a frame and shows no bar.
+          if (when.includes("pointer")) {
+            const { left, top, width, height } = box.getBoundingClientRect();
+            box.dispatchEvent(new PointerEvent("pointermove", { clientX: left + width / 2, clientY: top + height / 2, pointerType: "mouse", bubbles: true }));
+            await frame();
+            await frame();
+          }
+          for (const one of both) write(one, "Less.");
+          await frame();
+          await frame();
+          if (when === "while a bar shows") await wait();
+          looking = false;
+          const after = stand();
+          twin.remove();
+          return { before, moved, after, seen };
+        },
+        { idle: IDLE, when },
+      );
+      expect(facts.before, `${when}: the box and its twin were not scrolled across, so this asks nothing`).toEqual([[-600, facts.before[1][1]], [-600, facts.before[1][1]]]);
+      expect(facts.moved, `${when}: its bars were not moved back, so this asks nothing`).not.toBe("");
+      expect(facts.after, `${when}: where the box stands and what it scrolls, and its twin with no bars`).toEqual([[0, 0], [0, 0]]);
+      expect(facts.seen.shown, `${when}: no bar was seen, so this asks nothing`).toBeGreaterThan(20);
+      expect(facts.seen.off, `${when}: a bar seen away from the box's edge, and by how much`).toEqual([]);
+    }
+    // ONE A POINTER HOLDS STAYS WHERE IT IS SEEN, once the other's wait is over
+    // and past it.
+    await overlay(page, { wide: true, dir: "rtl" });
+    await page.evaluate(() => {
+      const box = document.querySelector("#sb-overlay");
+      box.querySelector(".nd-scrollbars").style.position = "relative";
+      box.scrollTo({ left: -200, top: 40, behavior: "instant" });
+    });
+    await frames(page);
+    const { inner } = await overlayFacts(page);
+    await page.mouse.move(inner.left + 40, inner.top + 60);
+    await page.mouse.move(inner.left + 2, inner.top + 60, { steps: 2 });
+    await page.waitForFunction(() => !document.querySelector('#sb-overlay [data-nd-axis="x"]').hasAttribute("data-nd-shown"));
+    await frames(page);
+    const { y } = await overlayFacts(page);
+    expect(y.shown, "a pointer at the box's edge holds the bar down it").toBe(true);
+    expect(Math.abs(y.track.left - inner.left), `the bar held, ${y.track.left - inner.left} off the box's edge`).toBeLessThanOrEqual(1);
+    await context.close();
+  });
+});
+
+test("an overlay bar moved back in a box of any width stands at its edge at the end of the longest line, and shows to the box's last fraction of a pixel", async ({ playwright, browserName, launchOptions }) => {
+  // A BOX'S SCALE IS READ OVER THE WIDTH IT IS LAID OUT AT. A share of a window
+  // is seldom a whole number of pixels, and a box says its own width rounded:
+  // the rounding was taken for a scale, and the further along a line the box
+  // was scrolled the further off its edge the bar was moved back, 10.6 pixels
+  // past it at the end of a line of 7,184 in WebKitGTK 2.52.4. With a scale of
+  // its own around it too, and with the padding in the width and out of it. The
+  // slip is made as in the tests above.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const off = {};
+    for (const boxSizing of ["border-box", "content-box"]) {
+      for (const transform of ["none", "scale(1.5)"]) {
+        for (const inlineSize of ["calc(80.1 * var(--noctua-space-1))", "calc(80.15 * var(--noctua-space-1))"]) {
+          await overlay(page, { wide: true, dir: "rtl", style: { inlineSize, boxSizing, transform, transformOrigin: "0 0", insetInline: "0 auto", border: "var(--noctua-space-1) solid", padding: "var(--noctua-space-2)" } });
+          const read = await page.evaluate(async () => {
+            const box = document.querySelector("#sb-overlay");
+            box.querySelector(".nd-scrollbars").style.position = "relative";
+            box.querySelector("p").style.inlineSize = "calc(120 * var(--noctua-space-64))";
+            const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await frames();
+            box.scrollLeft = -1e6;
+            await frames();
+            const scale = new DOMMatrix(getComputedStyle(box).transform).a || 1;
+            const edge = box.getBoundingClientRect();
+            const track = box.querySelector('[data-nd-axis="y"]');
+            const along = (track.getBoundingClientRect().left - edge.left) / scale - parseFloat(getComputedStyle(box).borderLeftWidth);
+            return { scrolled: box.scrollLeft, whole: box.offsetWidth - edge.width / scale, along };
+          });
+          const label = `${boxSizing}, ${transform}, ${inlineSize}`;
+          expect(read.scrolled, `${label}: scrolled far along, or this asks nothing`).toBeLessThan(-20000);
+          expect(Math.abs(read.whole), `${label}: a width that is no whole number of pixels, or this asks nothing`).toBeGreaterThan(0.2);
+          off[label] = Math.abs(read.along) < 1 ? "at its edge" : read.along;
+        }
+      }
+    }
+    expect(off, "where the bar down the box stands").toEqual(Object.fromEntries(Object.keys(off).map((label) => [label, "at its edge"])));
+
+    // AND THE STRIP OF ITS EDGE GOES TO THE EDGE. What a box says it shows is
+    // rounded down as well as up, and a pointer pushed to the end of a window
+    // is past it by less than a pixel.
+    for (const [axis, style] of [
+      ["y", { inlineSize: "calc(80.1 * var(--noctua-space-1))" }],
+      ["x", { blockSize: "calc(48.1 * var(--noctua-space-1))" }],
+    ]) {
+      await overlay(page, { wide: true, style });
+      const shown = await page.evaluate(async (axis) => {
+        const box = document.querySelector("#sb-overlay");
+        const edge = box.getBoundingClientRect();
+        const past = axis === "y" ? edge.width - box.clientWidth : edge.height - box.clientHeight;
+        const at = axis === "y" ? [edge.right - 0.1, edge.top + 40] : [edge.left + 40, edge.bottom - 0.1];
+        box.dispatchEvent(new PointerEvent("pointermove", { clientX: at[0], clientY: at[1] }));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return { past, shown: box.querySelector(`[data-nd-axis="${axis}"]`).hasAttribute("data-nd-shown") };
+      }, axis);
+      expect(shown.past, `${axis}: the box is a fraction larger than it says, or this asks nothing`).toBeGreaterThan(0.2);
+      expect(shown.shown, `${axis}: a pointer a tenth of a pixel in from the box's end`).toBe(true);
+    }
+    await context.close();
+  });
+});
+
 test("a scroller laid out as a flow root, an inline block or a list item, or one that always scrolls, is given overlay bars", async ({ playwright, browserName, launchOptions }) => {
   // A BLOCK CONTAINER IS MORE THAN `display: block`. A list whose rows scroll
   // is a `list-item`, a pane that holds its floats a `flow-root`, a box set in
@@ -3142,6 +3303,54 @@ test("an overlay bar follows its box as it is given another height and other pad
   });
 });
 
+test("an overlay thumb is drawn for what its box holds once the box and its words get shorter in one frame, or its padding goes to its other side", async ({ playwright, browserName, launchOptions }) => {
+  // THE BARS STAND IN WHAT THE BOX SCROLLS UNTIL THEY ARE PLACED AGAIN. The
+  // frame that follows a box made shorter reads it with its bar still as tall
+  // as the box was, so where its words got shorter too the box says it holds
+  // what the bar runs to: its thumb was short and out of place, or a bar showed
+  // on a box that fits, until the next scroll. So does a box whose padding at
+  // its top grew, or at its end shrank, by the difference. Nothing scrolls
+  // after the change, and each thumb is as long and as far along its track as
+  // the box is scrolled through what it holds.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const px = (count) => `calc(${count} * var(--noctua-space-1))`;
+    const box = { boxSizing: "border-box", inlineSize: px(50), blockSize: px(75), padding: "0" };
+    for (const [what, axis, before, words, after, less] of [
+      ["made shorter", "y", {}, [40, 250], { blockSize: px(50) }, [40, 62]],
+      ["padded at its top", "y", {}, [40, 250], { paddingBlockStart: px(8) }, [40, 70]],
+      ["no longer padded at its end", "x", { paddingInlineEnd: px(8) }, [250, 60], { paddingInlineEnd: "0" }, [53, 60]],
+    ]) {
+      await overlay(page, { style: { ...box, ...before } });
+      const size = ([wide, tall]) => {
+        const inside = document.querySelector("#sb-overlay p");
+        inside.textContent = "";
+        const calc = (count) => `calc(${count} * var(--noctua-space-1))`;
+        Object.assign(inside.style, { margin: "0", inlineSize: calc(wide), blockSize: calc(tall) });
+      };
+      await page.evaluate(size, words);
+      await frames(page, 3);
+      await page.evaluate((axis) => document.querySelector("#sb-overlay").scrollBy(axis === "y" ? { top: 8 } : { left: 8 }), axis);
+      await frames(page);
+      const shown = (await overlayFacts(page))[axis].shown;
+      expect(shown, `${what}: its bar shows, or this asks nothing`).toBe(true);
+      await page.evaluate(`(${size})(${JSON.stringify(less)}); Object.assign(document.querySelector("#sb-overlay").style, ${JSON.stringify(after)});`);
+      await frames(page, 4);
+      const facts = await overlayFacts(page);
+      const at = axis === "y" ? 1 : 0;
+      const [along, start] = axis === "y" ? ["height", "top"] : ["width", "left"];
+      const { track, thumb } = facts[axis];
+      expect(facts.range[at], `${what}: it scrolls still, or this asks nothing`).toBeGreaterThan(1);
+      const length = (track[along] * facts.client[at]) / (facts.client[at] + facts.range[at]);
+      const place = ((track[along] - length) * facts.scroll[at]) / facts.range[at];
+      const near = (read, meant, of) => expect(Math.abs(read - meant), `${what}: ${of}, ${read} where ${meant} is meant`).toBeLessThanOrEqual(1);
+      near(thumb[along], length, "how long the thumb is");
+      near(thumb[start] - track[start], place, "how far along its track");
+    }
+    await context.close();
+  });
+});
+
 test("the bars of many boxes given them or resized together are drawn in as many layouts of the page as two boxes' are", async ({ playwright, browserName, launchOptions }) => {
   // ONE FRAME FOR EVERY BOX THAT ASKED, EACH READ BEFORE ANY IS WRITTEN. A
   // page asks for the bars of each of its code blocks as it opens, and a window
@@ -3201,6 +3410,37 @@ test("the bars of many boxes given them or resized together are drawn in as many
     expect(few.stands, "the bars of a box are read as it stands, so this asks something").toBe(true);
     expect(few.given, "no layout is counted, so this asks nothing").toBeGreaterThan(0);
     expect(await drawn(12), "12 boxes, as 2").toEqual(few);
+
+    // AND WHERE THEIR BARS WERE MOVED BACK, as WebKitGTK's are in boxes that
+    // read from the right and are scrolled along their line (made here by an
+    // element that does not stick). The move is taken off to read a box, which
+    // is a layout more; taken off as each was read, it was one for each box,
+    // and 200 of them made narrower together held that engine for 140 to 164
+    // milliseconds, where it takes 55 to 59.
+    const slipped = async (count) => {
+      const { stands } = await drawn(count);
+      await page.evaluate(() => {
+        for (const box of document.querySelectorAll(".sb-many")) {
+          box.dir = "rtl";
+          box.querySelector("p").style.inlineSize = "calc(4 * var(--noctua-space-64))";
+          box.querySelector(".nd-scrollbars").style.position = "relative";
+          box.scrollLeft = -40;
+        }
+      });
+      await frames(page, 4);
+      const before = await layouts();
+      await page.evaluate(() => {
+        for (const box of document.querySelectorAll(".sb-many")) box.style.inlineSize = "var(--noctua-space-48)";
+      });
+      await frames(page, 4);
+      const resized = (await layouts()) - before;
+      const moved = await page.evaluate(() => [...document.querySelectorAll(".sb-many > .nd-scrollbars")].filter((bars) => bars.style.translate !== "").length);
+      return { stands, resized, moved: moved === count };
+    };
+    const two = await slipped(2);
+    expect(two.moved, "the bars of each were moved back, or this asks nothing").toBe(true);
+    expect(await slipped(12), "12 boxes whose bars were moved back, as 2").toEqual(two);
+    await drawn(12);
 
     // AND ONE RELEASED WHILE THEY WAIT FOR THAT FRAME leaves it to the others,
     // whichever of them asked for it.
