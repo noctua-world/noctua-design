@@ -1181,26 +1181,42 @@ const SCROLLBARS_SECTIONS: [(&str, Key, Key, &str, Option<&str>); 3] = [
         Some("drawn"),
     ),
     (
-        "scrollbars-overlay",
-        Key::ScrollbarsOverlayTitle,
-        Key::ScrollbarsOverlayBody,
-        r#"<div class="pane" data-nd-scrollbars="overlay" tabindex="0">…</div> · enhanceScrollbars()"#,
-        Some("overlay"),
+        "scrollbars-hide",
+        Key::ScrollbarsHideTitle,
+        Key::ScrollbarsHideBody,
+        r#"<div class="pane" data-nd-scrollbars="auto-hide">…</div> · enhanceScrollbars()"#,
+        Some("auto-hide"),
     ),
 ];
 
+/// A theme that is predominantly red, on the box it paints: the contract's own
+/// names, given the colour system's danger ramp. Not the frozen colour
+/// `gates::frozen_color_indirection` refuses, which is a name of the page's
+/// own read somewhere else.
+const RED_THEME: &str = concat!(
+    "--nc-color-fg: var(--nc-danger-text-strong); ",
+    "--nc-color-fg-muted: var(--nc-danger-text-muted); ",
+    "--nc-color-border: var(--nc-danger-border-subtle); ",
+    "--nc-color-surface: var(--nc-danger-bg-element-hover); ",
+    "background: var(--nc-color-surface); color: var(--nc-color-fg);",
+);
+
+/// What a page writes for it, one name of the four.
+const RED_SOURCE: &str = r#"<div class="pane" data-nd-scrollbars="drawn" style="--nc-color-fg: var(--nc-danger-text-strong); …">…</div>"#;
+
 /// The bar every scroller draws, and the two a box may ask for, each in a box
-/// of its own that scrolls.
+/// of its own that scrolls, and the two in a red theme.
 ///
 /// The page asks nothing on its root, so each box asks for itself, as one
-/// scroller of a page's may. The `overlay` box is given its bars by the shell,
-/// which enhances every example with every behaviour the system ships, last of
-/// all `enhanceScrollbars`.
+/// scroller of a page's may. The shell hears the `auto-hide` ones, with every
+/// other behaviour the system ships.
 #[component]
 fn Scrollbars(context: Context) -> Element {
     let marks = SCROLLBARS_SECTIONS
         .iter()
-        .map(|(id, heading, ..)| Jump::section((*id).to_owned(), context.t(*heading)))
+        .map(|(id, heading, ..)| (*id, *heading))
+        .chain([("scrollbars-theme", Key::ScrollbarsThemeTitle)])
+        .map(|(id, heading)| Jump::section(id.to_owned(), context.t(heading)))
         .collect();
     rsx! {
         DocIndex { context, marks }
@@ -1216,6 +1232,19 @@ fn Scrollbars(context: Context) -> Element {
                 }
             }
         }
+        section { class: "nd-doc-section", id: "scrollbars-theme",
+            Heading { level: HeadingLevel::_2, size: HeadingSize::H2,
+                "{context.t(Key::ScrollbarsThemeTitle)}"
+            }
+            ExampleFrame { context, name: "scrollbars-theme", label: Key::ScrollbarsThemeTitle,
+                Example { context, source: RED_SOURCE, note: Key::ScrollbarsThemeBody,
+                    div { class: "nd-example-row",
+                        ScrollDemo { context, ask: "drawn", theme: RED_THEME }
+                        ScrollDemo { context, ask: "auto-hide", theme: RED_THEME }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1223,7 +1252,7 @@ fn Scrollbars(context: Context) -> Element {
 /// box shows. A region with a name and a tab stop, so a keyboard scrolls it as
 /// a pointer does, whatever bar it draws.
 #[component]
-fn ScrollDemo(context: Context, ask: Option<&'static str>) -> Element {
+fn ScrollDemo(context: Context, ask: Option<&'static str>, theme: Option<&'static str>) -> Element {
     rsx! {
         div {
             class: "nd-scroll-demo",
@@ -1231,6 +1260,7 @@ fn ScrollDemo(context: Context, ask: Option<&'static str>) -> Element {
             tabindex: "0",
             "aria-label": context.t(Key::ScrollbarsDemoLabel),
             "data-nd-scrollbars": ask,
+            style: theme,
             for name in tokens::space::NAMES {
                 div { class: "nd-scroll-demo-line", Code { "{name}" } }
             }

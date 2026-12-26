@@ -161,7 +161,7 @@ import { enhanceSplits, releaseSplits } from "./split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "./key-capture.js";
 import { enhanceLogs, releaseLogs } from "./log.js";
 import { enhanceFooterLines, releaseFooterLines } from "./footer-line.js";
-import { enhanceScrollbars, releaseScrollbars } from "./scrollbars.js";
+import { enhanceScrollbars } from "./scrollbars.js";
 import { enhanceTaskFlows, isSecret, releaseTaskFlows } from "./task-flow.js";
 import { enhanceTabs, releaseTabs } from "./tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "./date-input.js";
@@ -1698,9 +1698,6 @@ export function enhanceAll(root = document) {
   enhanceLineages(root);
   enhanceModels(root);
   enhanceIconGallery(root);
-  // LAST: a box is given its bars once every enhancer above has written what
-  // it holds, and is asked then whether it lays its children out as blocks.
-  enhanceScrollbars(root);
 }
 
 // --- The icon gallery -------------------------------------------------------
@@ -2200,7 +2197,6 @@ function releaseDrawerWindows(root = document) {
  * including one whose control has already left the document.
  */
 export function releaseAll(root = document) {
-  releaseScrollbars(root);
   releaseChoices(root);
   releaseModels(root);
   releaseLineages(root);
@@ -2249,6 +2245,9 @@ export function releaseAll(root = document) {
 }
 
 enhanceAll();
+// ONCE, FOR THE DOCUMENT, and so in neither list: it hears a box that arrives
+// later too.
+enhanceScrollbars();
 /**
  * The example rail's axis, kept true at both widths.
  *

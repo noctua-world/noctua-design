@@ -3695,7 +3695,7 @@ mod tests {
     ///
     /// AND SO IS EACH ASK A PAGE MAKES OF ONE BOX OF ITS OWN, `data-nd-scrollbars`
     /// on a scroller, and each value a sheet reads either ask with, as the
-    /// sheet writes it: `data-nd-scrollbars="overlay"` is the ask a page
+    /// sheet writes it: `data-nd-scrollbars="auto-hide"` is the ask a page
     /// writes, and a README that told the attribute and not the value would
     /// leave a reader guessing it.
     #[test]
@@ -3739,7 +3739,7 @@ mod tests {
             "data-nd-page-scrollbars=\"drawn\"",
             "data-nd-scrollbars=\"drawn\"",
             "data-nd-scrollbars=\"engine\"",
-            "data-nd-scrollbars=\"overlay\"",
+            "data-nd-scrollbars=\"auto-hide\"",
         ] {
             assert!(asks.contains(told), "the reading missed {told}: {asks:?}");
         }
@@ -3785,7 +3785,6 @@ mod tests {
                 "as `enhanceOptionLists()`",
                 "a classic script, external or written inline and neither `async` nor `defer`",
                 "wait for each sheet's `load`",
-                "reads nothing laid out until its first frame",
             ] {
                 let at = told.find(said).unwrap_or_else(|| {
                     panic!("{readme} does not say `{said}` of a page that asks for the drawn bar")
@@ -5323,16 +5322,17 @@ mod tests {
     }
 
     /// The component sheet is the only shipped sheet with a state rule in it,
-    /// but for two the rule cannot reach.
+    /// but for three the rule cannot reach.
     ///
     /// [`seat_twin`] reads the component sources, and the other sheets in
     /// `dist/` are written by emitters it never sees. One of them does hold
     /// state rules: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`,
-    /// and the same hover where a page or a box asks for the drawn bar and a
-    /// reader for more contrast. That is a part the engine draws, with no
-    /// element behind it to carry an attribute, so no seat can be shown there
-    /// and the two are the named exception. Anything else arriving in an
-    /// emitted sheet would be a state no gate held to the rule.
+    /// the same hover where a page or a box asks for the drawn bar and a
+    /// reader for more contrast, and the one that shows the thumb of a bar
+    /// that hides itself. That is a part the engine draws, with no element
+    /// behind it to carry an attribute, so no seat can be shown there and the
+    /// three are the named exception. Anything else arriving in an emitted
+    /// sheet would be a state no gate held to the rule.
     #[test]
     fn no_other_shipped_sheet_holds_a_state_a_seat_could_reach() {
         let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
@@ -5361,7 +5361,12 @@ mod tests {
             [
                 "::-webkit-scrollbar-thumb:hover",
                 ":where([data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, \
-                 [data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-thumb:hover",
+                 [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"])\
+                 ::-webkit-scrollbar-thumb:hover",
+                ":where([data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]\
+                 :not([data-nd-bar-shown]), :host([data-nd-bars-heard]) \
+                 [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]))\
+                 ::-webkit-scrollbar-thumb:not(:hover)",
             ]
         );
     }

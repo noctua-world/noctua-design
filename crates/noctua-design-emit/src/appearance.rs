@@ -228,6 +228,7 @@ fn scrollbars(out: &mut String, prefix: &str) {
     )
     .expect("write");
     drawn(out, prefix);
+    auto_hide(out);
 }
 
 /// The scrollbar drawn here, where a page or a box asks for it.
@@ -239,13 +240,12 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// `auto`: that is what the asks below set, with the thumb's least length.
 /// Nothing changes for a page that asks nothing.
 ///
-/// The thumb's least length is the token's, as the overlay thumb's is. Left
-/// to the engine it is its own bar's thickness, in the screen's pixels in
-/// `WebKitGTK`: 21 of them at every zoom, so on a long box the thumb shrank
-/// with the zoom, and in Chromium 17 of the page's. The physical
-/// `min-height` and `min-width`, of which an engine reads the one along the
-/// bar: a logical `min-block-size` once left a box at 168 dots an inch with
-/// GTK's own bar.
+/// The thumb's least length is the token's. Left to the engine it is its own
+/// bar's thickness, in the screen's pixels in `WebKitGTK`: 21 of them at every
+/// zoom, so on a long box the thumb shrank with the zoom, and in Chromium 17 of
+/// the page's. The physical `min-height` and `min-width`, of which an engine
+/// reads the one along the bar: a logical `min-block-size` once left a box at
+/// 168 dots an inch with GTK's own bar.
 ///
 /// A PAGE'S OWN LENGTH FOR ITS THUMB WINS. A page written for 0.4.3 may set
 /// both standard properties to `auto` and give its thumb a least of its own,
@@ -265,7 +265,7 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// that asks nothing took `WebKitGTK` 2.52.4 124 milliseconds to lay out at
 /// another width, where 0.4.3 took 116 and this takes 119.
 fn drawn(out: &mut String, prefix: &str) {
-    const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"]";
+    const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"]";
     writeln!(
         out,
         "/* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.\n\
@@ -276,25 +276,24 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20  the page's pixels, only where both standard properties are `auto`, and\n\
         \x20  that is all these asks set: on the root, `data-nd-page-scrollbars=\"drawn\"`\n\
         \x20  for every scroller in the page, and on one scroller,\n\
-        \x20  `data-nd-scrollbars=\"drawn\"` for it alone. The bar takes its room\n\
-        \x20  beside what it scrolls, as a bar that is not an overlay does. A box's\n\
-        \x20  own ask wins over the page's: `engine` gives it the thin bar back, and\n\
-        \x20  `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A\n\
-        \x20  rule of the page's own for a scroller, and a component's that draws no\n\
-        \x20  bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes\n\
-        \x20  keep the thin bar, which `components.css` gives them after this. An\n\
-        \x20  engine that draws no such bar keeps the thin one, as a page that asks\n\
-        \x20  nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a\n\
-        \x20  page writes it in the markup it serves. */\n\
+        \x20  `data-nd-scrollbars=\"drawn\"` for it alone, or `auto-hide` for the same\n\
+        \x20  bar that hides itself, below. The bar takes its room beside what it\n\
+        \x20  scrolls. A box's own ask wins over the page's: `engine` gives it the\n\
+        \x20  thin bar back. A rule of the page's own for a scroller, and a\n\
+        \x20  component's that draws no bar, a drawer's rail, weigh more and win, and\n\
+        \x20  a `Prompt`'s two boxes keep the thin bar, which `components.css` gives\n\
+        \x20  them after this. An engine that draws no such bar keeps the thin one, as\n\
+        \x20  a page that asks nothing does. WebKitGTK reads an ask as it makes a\n\
+        \x20  scroller's bar, so a page writes it in the markup it serves. */\n\
         @supports selector(::-webkit-scrollbar) {{\n\
-        \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the\n\
-        \x20    overlay thumb is. Left to the engine, it is as long as the engine's own\n\
-        \x20    bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so\n\
-        \x20    on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and\n\
-        \x20    168 dots an inch, and in Chromium 17 of the page's. A track shorter\n\
-        \x20    than it draws no thumb, as each engine does under its own least. Said\n\
-        \x20    here, and read by the thumb's own rule above: a rule that names the\n\
-        \x20    ask on every element's thumb is one a page that asks nothing pays for. */\n\
+        \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels. Left to\n\
+        \x20    the engine, it is as long as the engine's own bar is thick: in WebKitGTK\n\
+        \x20    21 of the screen's pixels at every zoom, so on a long box 21, 16.8, 14\n\
+        \x20    and 12 of the page's at 96, 120, 144 and 168 dots an inch, and in\n\
+        \x20    Chromium 17 of the page's. A track shorter than it draws no thumb, as\n\
+        \x20    each engine does under its own least. Said here, and read by the thumb's\n\
+        \x20    own rule above: a rule that names the ask on every element's thumb is\n\
+        \x20    one a page that asks nothing pays for. */\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   --nd-scrollbar-least: var(--{prefix}-space-8);\n\
         \x20   scrollbar-width: auto;\n\
@@ -306,7 +305,8 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20    is the body's first. A selector for each ask, which costs a page that\n\
         \x20    asks neither less than both in one `:where()`. */\n\
         \x20 :where([data-nd-page-scrollbars=\"drawn\"]) ::-webkit-scrollbar-corner,\n\
-        \x20 :where([data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-corner {{\n\
+        \x20 :where([data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-corner,\n\
+        \x20 :where([data-nd-scrollbars=\"auto-hide\"])::-webkit-scrollbar-corner {{\n\
         \x20   background: transparent;\n\
         \x20 }}\n\
         }}\n\
@@ -337,6 +337,61 @@ fn drawn(out: &mut String, prefix: &str) {
         @media (forced-colors: active) {{\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   scrollbar-width: thin;\n\
+        \x20 }}\n\
+        }}\n"
+    )
+    .expect("write");
+}
+
+/// The drawn bar that hides itself, on a box that asks for it.
+///
+/// `dist/scrollbars.js` writes both marks, one on the root it hears and one on
+/// a box whose thumb shows. THE BOX SAYS IT RESTS, by a property nothing reads:
+/// `WebKitGTK` 2.52.4 reads a bar's own rules again only as its box's own style
+/// changes, and on the attribute alone it painted the thumb neither as the mark
+/// came nor as it went. AND THE PROPERTY IS REGISTERED AS NOT INHERITED, or
+/// each mark styled all the box holds again.
+///
+/// `visibility` and not a clear fill, so it hides a thumb a page draws in its
+/// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
+/// keeps `:hover` on a thumb that is not painted, and on a pressed one its
+/// pointer has left.
+///
+/// THE THUMB'S RULE NAMES THE ASK ON THE BOX ITSELF, so an element that asks
+/// nothing is passed over there and climbs to no root. AND ALL OF IT LEFT OF
+/// THE THUMB IS IN ONE `:where()`: past a `:not(:hover)` on a thumb both
+/// engines take an `:is()` or a `:host()` on an element around the box for a
+/// state of the thumb's, which it is not, and the rule reached no box. The two
+/// roots are two selectors and not one with an `:is()`, in which `WebKitGTK`
+/// heard no change of a shadow root's host. The box's own rule is in none: an
+/// engine tries a `:where()` on every element it styles, and that one more
+/// took `WebKitGTK` 2 milliseconds of the 72 it styles 22,000 in.
+fn auto_hide(out: &mut String) {
+    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]), \
+         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown])";
+    writeln!(
+        out,
+        "/* THE DRAWN BAR THAT HIDES ITSELF, on a box that asks for `auto-hide`: its\n\
+        \x20  thumb is not painted at rest, and the room it takes is kept, so nothing\n\
+        \x20  moves as it shows. `dist/scrollbars.js` marks the root it hears and each\n\
+        \x20  box whose thumb shows, so with no script it is the drawn bar. A thumb\n\
+        \x20  under a pointer shows, and so does one a pointer drags. For a reader who\n\
+        \x20  asks for more contrast it never hides, nor under forced colours, where\n\
+        \x20  the engine draws its own. */\n\
+        @property --nd-bar-rests {{\n\
+        \x20 syntax: \"*\";\n\
+        \x20 inherits: false;\n\
+        }}\n\
+        \n\
+        @media not (prefers-contrast: more) {{\n\
+        \x20 /* Read by nothing: WebKitGTK reads a bar's rules again only as its box's\n\
+        \x20    own style changes. */\n\
+        \x20 {RESTS} {{\n\
+        \x20   --nd-bar-rests: 1;\n\
+        \x20 }}\n\
+        \n\
+        \x20 :where({RESTS})::-webkit-scrollbar-thumb:not(:hover) {{\n\
+        \x20   visibility: hidden;\n\
         \x20 }}\n\
         }}\n"
     )
@@ -1307,26 +1362,31 @@ mod tests {
     /// the ask climbs to the root at each. Three of them made `WebKitGTK`
     /// 2.52.4 lay a page of 166 tables out in 124 milliseconds where 0.4.3's
     /// sheet took 116. What only a reader who asks for more contrast is
-    /// matched by is not read here.
+    /// matched by is not read here. A thumb's rule may name an ask of a box on
+    /// that box alone, where an element that does not ask is passed over.
     #[test]
     fn no_part_of_a_scrollbar_climbs_for_the_ask_on_every_element() {
         let css = bare(&css());
         let always = css
-            .find("@media (prefers-contrast: more)")
-            .map(|at| &css[..at])
+            .split_once("@media (prefers-contrast: more) {")
+            .and_then(|(before, more)| Some(before.to_owned() + more.split_once("\n}\n")?.1))
             .expect("the drawn thumb has no contrast of its own any more");
-        let parts: Vec<String> = selectors(always)
+        let parts: Vec<String> = selectors(&always)
             .into_iter()
             .filter(|one| one.contains("::-webkit-scrollbar"))
             .collect();
-        assert!(parts.len() >= 7, "the sheet draws no scrollbar: {parts:?}");
+        assert!(parts.len() >= 8, "the sheet draws no scrollbar: {parts:?}");
         for one in &parts {
             assert!(
                 !one.contains(" *"),
                 "`{one}` climbs from every element it is tried on"
             );
             assert!(
-                !one.contains("-thumb") || !one.contains("data-nd-"),
+                !one.contains("-thumb")
+                    || !one.contains("data-nd-")
+                    || compounds(one)
+                        .last()
+                        .is_some_and(|own| own.starts_with("[data-nd-scrollbars=")),
                 "`{one}` names an ask that a length the plain rule reads can carry"
             );
         }

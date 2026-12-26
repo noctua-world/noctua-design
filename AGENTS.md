@@ -424,7 +424,7 @@ of these carries measured rules, not description:
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
-| a scroller's bars: the drawn bar a page or a box asks for, and the bars drawn over what a box scrolls | `crates/noctua-design-emit/src/appearance.rs` (`drawn`), `crates/noctua-design-runtime/src/scrollbars.js` |
+| a scroller's bars: the drawn bar a page or a box asks for, and the one that hides itself | `crates/noctua-design-emit/src/appearance.rs` (`drawn`, `auto_hide`), `crates/noctua-design-runtime/src/scrollbars.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -1160,10 +1160,9 @@ anything else is refused.
 **Two things are outside the rule, and they are the whole list.** The documentation site's own
 chrome in `docs-site/assets/shell.css` is not held to it. And `::-webkit-scrollbar-thumb:hover`
 in `dist/theme.css` has no twin, nor does the same hover where a page or a box asks for the drawn
-bar and a reader for more contrast, because a scrollbar thumb is a part the engine draws and no
-element is there to carry an attribute; a test beside the gate fails on any other state rule in a
-shipped sheet that is not `components.css`. The bars `dist/scrollbars.js` draws are elements, and
-their state rules are twinned like any other.
+bar and a reader for more contrast, nor the one a hidden thumb shows under, because a scrollbar
+thumb is a part the engine draws and no element is there to carry an attribute; a test beside the
+gate fails on any other state rule in a shipped sheet that is not `components.css`.
 
 **The source gates do not walk the compiler crates.** They are about component and styling
 source: a component hardcoding `13px` sits between two steps for ever, while a compiler that
@@ -2785,169 +2784,78 @@ moves. The ask is told in the three READMEs and, in both languages, in the docs 
 **A scroller's bar is the engine's unless a page or the box asks.** `dist/theme.css` gives every
 scroller the thin bar in the page's colours, as 0.4.3 did, and `scrollbars.spec.js` holds a page
 that asks nothing to 0.4.3's rules (`tests/browser/theme-0.4.3.css`). WebKitGTK draws that bar in
-the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it took 21, 17, 14
-and 12 of the page's pixels with overlay scrolling off, and its overlay thumb was 3 device pixels
-at all four. An engine draws `::-webkit-scrollbar` only where both standard properties are
-`auto`, so `data-nd-page-scrollbars="drawn"` on the root, or `data-nd-scrollbars="drawn"` on one
-scroller, sets exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar
-is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
-WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
-**Its thumb is never shorter than `--noctua-space-8`**, the overlay thumb's least, set with the
-physical `min-height` and `min-width`, of which an engine reads the one along the bar. Left to the
-engine, the thumb of a box whose content is many times its size was as long as the engine's own bar
-is thick: 21 of the screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the
-page's at 96, 120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the
-page's in Chromium 150. With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at
-a scale of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least
-draws no thumb, as each engine does under its own. **A page's own length for its thumb wins.** A
-page written for 0.4.3 may set both standard properties to `auto` and give
-`::-webkit-scrollbar-thumb` a least of its own, asking nothing: a rule of the system's for each
-axis's thumb outweighed that one and, with nothing to read, computed to `auto`, so a thumb of 60
-pixels fell to 17 in Chromium 150 and to 21 and 12 in WebKitGTK 2.52.4 at 96 and 168 dots an inch.
-So the least is one rule in a layer, whose value where nothing asks is `revert-layer`: a page that
-asks nothing draws the length it gives its thumb wherever it writes it, and under the ask a page's
-own wins but in a layer named before the system's sheets. `scrollbars.spec.js` holds each case. The
-ask sets a length the thumb's plain rule reads, `--nd-scrollbar-least`, and names itself in no
-thumb's rule: a rule for a part of any element's bar is tried on every element an engine styles, and
-with the ask on both thumbs' and the corner's, each climbing to the root for it, a page of 166
-tables that asks nothing took WebKitGTK 2.52.4 124 milliseconds to lay out at another width where
-0.4.3 took 116. It takes 119 now, the corner's rule a selector for each ask, and a test in
-`appearance.rs` holds both.
-`data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
-thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
-reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
-so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its
-text ran past its height, the mirror's did not, and at 168 the two broke a line apart at 163 words
-and drew the caret a line off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0
-with overlay scrolling on, and no line broke apart; `prompt.spec.js` holds both boxes at the thin
-bar under the page's ask and a box's. **And WebKitGTK reads `drawn` and `engine` only as it makes a
-scroller's bar**: written on the root or on a box already laid out, neither changed its bar (21
-stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out again from `display: none`,
-and taking the page's ask off left the drawn 8; Chromium draws the bar afresh at once, and
-`scrollbar-width: none`, so `overlay`, was read at once in both. So the READMEs say to write the
-asks in the markup a page serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws
-a page that reads from the right as far left of where it answers the pointer as that bar is wide**:
-8 beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay
-scrolling off, on a page with no sheet of ours too. It draws none so beside an overlay bar, nor a
-box that scrolls inside such a page. Nothing a stylesheet says mends it, so the READMEs have such a
-page scroll in a box or ask on its boxes. A box given overlay bars under the page's `drawn` ask has
-its drawn bar read again by a property its bars turn, `--nd-scrollbars-held`, registered as not
-inherited: inherited, a box inside another that had its bars kept the drawn 8 beside its own. Under
-forced colours the drawn thumb was the window's white on the window's white, a fill the system
-forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
-`data-nd-scrollbars="overlay"` is the third ask of a box, and the only one a script answers:
-`dist/scrollbars.js` puts one sticky, `aria-hidden` element first in the box, two tracks in it
-placed from four lengths it writes (the box's padding at its top, start and end, and the height it
-shows; Chromium and WebKitGTK both hold a sticky child inside the scroller's padding, so the element
-stays at the content's corner and the tracks stand off it by the padding), and only then does
-`components.css` take the engine's bar away, so with no script the box scrolls as it did. **A track
-is an `<nd-scrollbar>` and its thumb an `<nd-scrollbar-thumb>`**, names no page gives an element of
-its own: as `div`s, a page's `.pane div { padding: … }` outweighed the sheet's rules, drew the bar 32
-pixels wide and gave the box 16 to scroll; a rule for every element in the box, `.pane *`, still
-reaches them, as the READMEs say. **One register for every copy of the script a page runs**, on the
-global object under `Symbol.for("noctua-design/scrollbars")`: two copies with one each, two bundles
-or one address with and without a version, each put its own bars first in the box as the other did,
-without end, and the page stood still. A mark in the markup would do too, but a page's copy of a box
-would carry it with no script behind it. **Nor are the bars anything a reader selects**: the element
-is `user-select: none`, under the prefixed name as well, the only one WebKitGTK reads, or a
-selection that ran through the box copied a grey thumb with its words, which `scrollbars.spec.js`
-holds in Chromium and `lib.rs` for both names. **A press on a bar is no click**: `click`, `auxclick`
-and `dblclick` on the bars are cancelled and go no further, since a box in a link followed it and
-one in a label turned its checkbox as its bar was used, where neither engine sends any of the three
-for its own bar. **And the track holds the pointer of every press on it**, whichever button: let go
-off its eight pixels, over the words, a press was a click there all the same, and a middle one
-pasted the primary selection into the field that had the focus. WebKitGTK
-2.52.4 does not hold that element along the line of a box that reads from the right once the box is
-scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
-with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So
-in a box that reads from the right each frame reads where the element stands along the line against
-the box's content and, where they differ by half a pixel or more, writes a `translate` that moves it
-back by as much, a frame behind that scroll; where the engine holds it, in Chromium either way and
-in WebKitGTK from the left, nothing is written, and the spec holds both, the slip made in Chromium
-by an element that does not stick along the line. **A box that reads from the left is not asked**,
-nor is any down its height, where no engine measured lets the element go: where it stands is read
-off where it is drawn, so what a rotation, a mirror, a skew or an uneven scale draws elsewhere was
-taken for a slip, and moved back by it, twice as far at each scroll, the bars of a box turned upside
-down were thousands of pixels off after five, with the engine's own bar away. A box that reads from
-the right under a rotation, a mirror or a skew still has them moved away: a limit the READMEs say,
-since where the element would stand but for the transform is read off `offsetLeft` alone, whole
-pixels that left the bars off by up to half of one at 168 dots an inch and that WebKitGTK gives
-otherwise under a CSS `zoom`. **Nothing the element holds or does counts in what the box
-scrolls**: `contain: layout` on it, one declaration, which makes what runs out of it ink. Counted, a
-`translate` left on in a box whose lines got shorter, a log emptied, a list filtered, rows written
-shorter where they stand with the pointer at rest on a bar, was all that still stood where the box had
-been scrolled to, and WebKitGTK 2.52.4 kept the box there, scrolled off its own words, blank; and a
-track still placed for a taller box had the box say it held what the track ran to, so the thumb stood
-short and out of place in every engine until the next scroll. **The move is made along the line
-alone**: in a box drawn under a scale the element is read a millionth of a pixel off down it too,
-and moved by that, as tall as nothing, it was taller than nothing to WebKitGTK, whose box stayed
-scrolled off words that got shorter all the same. **The scale of a box is
-its rectangle over the width it is laid out at**, to the fraction: over the whole pixels
-`offsetWidth` rounds to, a box 320.5 pixels wide at the end of a line of 7,184 had its bar moved
-back ten pixels too far.
-A bar shows while its axis moves, while a
-pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
-`IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
-so a box that reads from the right scrolls from 0 at its right to minus its range. **One frame draws
-the bars of every box that asked**, each read before any is written, so boxes given their bars or
-resized together are one layout of the page and not one each. **A bar is drawn where more than one
-pixel is hidden, and its track is as tall as the box is laid out**, to the fraction of a pixel: a box
-rounds what it holds and what it shows apart, and up as well as down, so in WebKitGTK 2.52.4 a bar
-as tall as the box showed on 12 of 36 boxes that fit at 120 dots an inch, 6 at 144 and 3 at 168, and
-on none now. The height is read from the box's style, to the fraction it is laid out at: the bar
-down the box ends at its foot and the one along the foot stands there, and placed by the 74 pixels a
-box of 73.6 says, both ran past it, where the box cuts them. What runs past gives the box nothing to
-scroll, since the element is `contain: layout`. The track cuts its thumb, whose least is longer than
-a box of one line.
-**A long list goes in one child of the box**, as
-the READMEs say: each child is heard for its size, and WebKitGTK looks through all it hears at each
-one more, so a box with 20,000 rows of its own took 270 milliseconds to be given its bars, 75 with
-half as many, and one with them in one child lost no frame. **A box moved in the document in one
-task while a bar shows keeps that bar where it stood**: both engines put the box back at its start
-and say nothing of it, no `scroll` and no size, so the bar is drawn right by the next scroll, a
-pointer over the box or its own going, a second later, and the README says so. **A drag moves the
-box at once**, whatever `scroll-behavior` it asks for, as the engine's own thumb does; a press
-on the track goes a page as the box asks. **A press held
-that began off the bars goes on under them**, `data-nd-pressed` on the element, until every button
-is let go or the press is cancelled: a selection dragged from what the box holds, or from beside
-it, into the strip reached a bar shown there by the pointer or by the drag's own scroll past the
-foot, and WebKitGTK 2.52.4 moved its end to the box's start, at 96 and 168 dots an inch, where
-Chromium 150 kept it; `scrollbars.spec.js` holds what Chromium finds under that press. It refuses a
-flex, grid or multi-column box, which would make the element an item or put it in a column; a box
-in a vertical writing mode, whose bars stood outside it; a text field or a list box, which draws no
-child, so the box lost the engine's bar to an element never drawn (a textarea's room fell from 12
-to the 2 of its border in Chromium); a box a reader edits, where select-all and typing wrote the
-words into a thumb and took a track away; and the root and the body. A box that turns into one of
-those after its bars are drawn lets them go: its observer hears the size of the element too, which a
-flex, grid or column layout changes where the box's children keep theirs, and lets them go in that
-layout, before it is drawn, where a box turned into a grid had given the element its first cell and
-the bar down it stood in its middle. The engine's bar is back in that layout too, so where it takes
-room and something hears a child of the box for its size, a list that fits among them, a turn to
-flex or to a grid of columns has the window say `ResizeObserver loop completed with undelivered
-notifications` once, in Chromium 150 and WebKitGTK 2.52.4 alike: a limit the README says, since put
-off to the next frame the box is drawn once with no bar of either kind; a size is told in the box's
-own writing mode, so lines
-turned to run down are found by the next frame that draws the bars; `display: none` is not a turn,
-nor is a box taken out of the document, as a page keeps a pane it does not show, which has no
-`display` to read: its bars went, and it came back with the engine's until the next call. And
-`contenteditable` written on the box is heard with the ask. **The box is heard to its borders as
-well as to its content**, by an observer of its own, since one observer hears one of the two: a box
-whose size a page gives without its padding keeps its content's size as the padding changes, and its
-bars stood where the padding had been and gave a box that fits 16 pixels to scroll each way.
-**The element stands at `--noctua-layer-overlay` in the stacking context the box is in**, over a
-header the box keeps stuck at the sticky layer, as a table's is, which a lower layer drew over the
-bar; the box is not stacked apart, which would keep the fixed panels and tooltips it holds under a
-page's own header, so a page whose header at a lower layer passes over the box stacks an element
-around it apart, as the README says and as the site's `.nd-body` is, and `scrollbars.spec.js` holds
-the three.
-**The call reads the style of each box it gives bars to**, and nothing laid out: a style read brings
-the whole document's up to date, so a page that draws itself region by region calls
-`enhanceScrollbars()` once after the last of them, as the READMEs say: called after each, a small
-region given its bars had WebKitGTK work out the styles of 166 tables the same draw was replacing.
-There is no page-wide overlay ask: finding every scroller is a style read
-of every element, 70 to 133 milliseconds on this site's pages after a change to their styles in
-Chromium and 24 to 83 in WebKitGTK, again on every change. The asks are told in the three
-READMEs, which `gates.rs` holds for every ask and value the shipped sheets read.
+the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it took 21, 17, 14 and
+12 of the page's pixels with overlay scrolling off, and its overlay thumb was 3 device pixels at all
+four. An engine draws `::-webkit-scrollbar` only where both standard properties are `auto`, so
+`data-nd-page-scrollbars="drawn"` on the root, or `data-nd-scrollbars="drawn"` on one scroller, sets
+exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar is
+`--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
+WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4). **Its
+thumb is never shorter than `--noctua-space-8`**, set with the physical `min-height` and
+`min-width`, of which an engine reads the one along the bar. Left to the engine, the thumb of a box
+whose content is many times its size was as long as the engine's own bar is thick: 21 of the
+screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the page's at 96, 120,
+144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the page's in Chromium 150.
+With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at a scale of 1 and 1.75;
+`scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no thumb, as each
+engine does under its own. **A page's own length for its thumb wins.** A page written for 0.4.3 may
+set both standard properties to `auto` and give `::-webkit-scrollbar-thumb` a least of its own,
+asking nothing: a rule of the system's for each axis's thumb outweighed that one and, with nothing
+to read, computed to `auto`, so a thumb of 60 pixels fell to 17 in Chromium 150 and to 21 and 12 in
+WebKitGTK 2.52.4 at 96 and 168 dots an inch. So the least is one rule in a layer, whose value where
+nothing asks is `revert-layer`: a page that asks nothing draws the length it gives its thumb
+wherever it writes it, and under the ask a page's own wins but in a layer named before the system's
+sheets. `scrollbars.spec.js` holds each case. The ask sets a length the thumb's plain rule reads,
+`--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any element's bar
+is tried on every element an engine styles, and with the ask on both thumbs' and the corner's, each
+climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK 2.52.4 124
+milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the corner's rule a
+selector for each ask, and a test in `appearance.rs` holds both. `data-nd-scrollbars="engine"` gives
+one box the thin bar back. **A `Prompt`'s two boxes keep the thin bar under every ask**
+(`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4 reserves a box that scrolls
+nothing at its own bar's width and one that scrolls at the drawn bar's, so under `drawn` the
+textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text ran past its height,
+the mirror's did not, and at 168 the two broke a line apart at 163 words and drew the caret a line
+off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0 with overlay scrolling on,
+and no line broke apart; `prompt.spec.js` holds both boxes at the thin bar under the page's ask and
+a box's. **And WebKitGTK reads an ask only as it makes a scroller's bar**: `drawn` or `engine`
+written on the root or on a box already laid out, neither changed its bar (21 stayed 21 at 96 dots
+an inch, 12 at 168) until the box was laid out again from `display: none`, and taking the page's ask
+off left the drawn 8; Chromium draws the bar afresh at once. So the READMEs say to write the asks in
+the markup a page serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws a page
+that reads from the right as far left of where it answers the pointer as that bar is wide**: 8
+beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling
+off, on a page with no sheet of ours too. It draws none so beside an overlay bar, nor a box that
+scrolls inside such a page. Nothing a stylesheet says mends it, so the READMEs have such a page
+scroll in a box or ask on its boxes. Under forced colours the drawn thumb was the window's white on
+the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and the
+engine draws its own bar.
+
+**`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
+selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,
+and `dist/scrollbars.js` says when a box is not at rest and nothing else: no element, no observer,
+no style or layout read. It writes two marks, and the sheet hides a thumb under the first alone:
+`data-nd-bars-heard` on the root it hears, a shadow root's host for a shadow root, and
+`data-nd-bar-shown` on a box whose thumb shows. So the bar is the drawn one with no script; one call
+for the document hears a box drawn after it, which is hidden from its first paint, and a page that
+draws itself region by region calls nothing for a region. Where the body asks, a window's bar is
+drawn by the body's rules and its scroll is told of the document, so the script takes that scroll
+for the body's. **A mark changes a registered property of the box, `--nd-bar-rests`, that nothing
+reads**: WebKitGTK 2.52.4 reads a bar's rules again only where the box's own style changes, and a
+mark that changed none repainted nothing. **It is not inherited**: over a box of 22,000 elements a
+mark took 0.02 milliseconds of styling there and 72 with it inherited. A fade needs a property the
+thumb inherits in transition, which styles the whole box at each frame, so the bar comes and goes at
+once. **The thumb is hidden by `visibility`, not by its fill**: a page's own thumb, its borders
+among them, is hidden whatever it weighs, and `opacity: 0` hides none in Chromium 150. It shows
+under `:hover`, which both engines keep on a pressed thumb the pointer has left, so a drag needs no
+`:active`. **The whole of the selector left of the part is one `:where()`**: after a state on a
+scrollbar's part both engines read an `:is()`, a `:where()` or a `:host()` on an ancestor as another
+state of the bar, and the rule never matches. **And `:host()` is a selector of its own in the
+list**: within an `:is()` WebKitGTK does not read it again as the host's mark changes. It never
+hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours
+and in Firefox. What only WebKitGTK shows was measured by hand and is written in
+`scrollbars.spec.js`, which holds the rest. The asks are told in the three READMEs, which `gates.rs`
+holds for every ask and value the shipped sheets read.
 
 ## The documentation site
 

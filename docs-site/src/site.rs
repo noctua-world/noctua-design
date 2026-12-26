@@ -181,9 +181,9 @@ pub(crate) const SPACING: Page = Page {
     component: None,
 };
 /// The bar a scroller draws, and the two a page or a box may ask for: the
-/// theme's, at one size at every zoom, and the ones `dist/scrollbars.js` draws
-/// over what a box scrolls. Live, each in its own box, so the page is the
-/// three bars and not a description of them.
+/// theme's, at one size at every zoom, and the same one hiding itself. Live,
+/// each in its own box, and both again in a red theme, so the page is the bars
+/// and not a description of them.
 pub(crate) const SCROLLBARS: Page = Page {
     slug: "scrollbars",
     title: Title::Message(Key::PageScrollbarsTitle),

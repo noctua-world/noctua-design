@@ -15,7 +15,7 @@
 //! | `dist/key-capture.js` | `enhanceKeyCaptures()` — the shortcut a `KeyCapture` records, and `nd-key-capture-change` |
 //! | `dist/log.js` | `enhanceLogs()` — the end a `Log` follows, and `nd-log-follow` |
 //! | `dist/footer-line.js` | `enhanceFooterLines()` — `data-nd-cut` on a `FooterLine` that holds more than it shows, and `data-nd-gives-way` on the part of it that gives way |
-//! | `dist/scrollbars.js` | `enhanceScrollbars()` — the bars a box that asks with `data-nd-scrollbars="overlay"` draws over what it scrolls |
+//! | `dist/scrollbars.js` | `enhanceScrollbars()` — when the drawn bar of a box that asks with `data-nd-scrollbars="auto-hide"` shows |
 //! | `dist/task-flow.js` | `enhanceTaskFlows()` — `nd-task-flow-draft`, `nd-task-flow-finish` and `nd-task-flow-go`, and the focus on a new task |
 //! | `dist/seats.js` | a host showing a second pointer or keyboard in the same window |
 //! | `dist/titles.js` | a host that names its controls elsewhere, and asks for no platform hint that repeats a name |

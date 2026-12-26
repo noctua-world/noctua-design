@@ -4193,28 +4193,25 @@ test("in columns a list whose columns leave its box exactly nothing to scroll is
   }
 });
 
-test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and under bars a box asks for over it", async ({
+test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and beside one that hides itself", async ({
   playwright,
   browserName,
   launchOptions,
 }) => {
-  // TWO ASKS OF 0.4.4 MEET A LIST IN COLUMNS. A page that asks for the drawn
-  // scrollbar, `data-nd-page-scrollbars="drawn"`, gives every scroller a bar
-  // that takes room, the theme's, at one size: beside it the menu is held, step
-  // for step, to what it is held to beside the engine's own bar above. A box
-  // that asks for bars over what it scrolls, `data-nd-scrollbars="overlay"`
-  // with `dist/scrollbars.js`, gives up none of its room to them: there the
-  // menu is in as many columns as the box is wide for at every step, whether
-  // they scroll or not, beside the element the script puts first in the box,
-  // a reader stays where they scrolled to, and nothing is read again and
-  // again. The runner hides every scrollbar, so this browser draws them.
+  // THE DRAWN BAR MEETS A LIST IN COLUMNS. A page that asks for it,
+  // `data-nd-page-scrollbars="drawn"`, gives every scroller a bar that takes
+  // room, the theme's, at one size: beside it the menu is held, step for step,
+  // to what it is held to beside the engine's own bar above. In a box that asks
+  // for one that hides itself, `data-nd-scrollbars="auto-hide"` with
+  // `dist/scrollbars.js`, it is held to the same, whether the thumb shows or
+  // not. The runner hides every scrollbar, so this browser draws them.
   test.setTimeout(180_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     for (const scale of [1, 1.75]) {
       const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
       try {
-        const asked = async (body) => {
+        const asked = async (body, hides = false) => {
           const page = await context.newPage();
           const thrown = await openBare(page, body);
           const token = await page.evaluate(async () => {
@@ -4229,6 +4226,15 @@ test("in columns a list keeps the columns its room holds beside the bar a page a
             return drawn;
           });
           expect(token.bar, `drawn, at ${scale}: the bar is the theme's, as wide as its token`).toBe(token.token);
+          if (hides) {
+            const rests = await page.evaluate(async () => {
+              const content = document.getElementById("nd-probe-content");
+              content.dataset.ndScrollbars = "auto-hide";
+              (await import("/assets/scrollbars.js")).enhanceScrollbars();
+              return getComputedStyle(content).getPropertyValue("--nd-bar-rests");
+            });
+            expect(rests, `auto-hide, at ${scale}: the box's bar is one that hides`).toBe("1");
+          }
           return { page, thrown };
         };
         const inDrawer = await asked(WINDOW);
@@ -4237,37 +4243,8 @@ test("in columns a list keeps the columns its room holds beside the bar a page a
         const inPage = await walkPage(onPage.page, "facts");
         holdsTheColumnsItsRoomHolds(`drawn, at ${scale}`, inWindow, inPage, [...inDrawer.thrown, ...onPage.thrown]);
 
-        const page = await context.newPage();
-        const thrown = await openBare(page, WINDOW);
-        const first = await page.evaluate(async () => {
-          const content = document.getElementById("nd-probe-content");
-          content.dataset.ndScrollbars = "overlay";
-          const { enhanceScrollbars } = await import("/assets/scrollbars.js");
-          enhanceScrollbars(content);
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
-          return content.firstElementChild.className;
-        });
-        expect(first, `overlay, at ${scale}: the bars are first in the box`).toBe("nd-scrollbars");
-        const over = await walkWindow(page, "facts");
-        const narrow = [
-          "a box a fraction too narrow for two columns, with no scrollbar or one",
-          "a box with borders, too narrow inside them for two columns, with no scrollbar or one",
-        ];
-        expect(over.out.some((one) => one.scrolls), `overlay, at ${scale}: some step scrolls the menu`).toBe(true);
-        for (const one of over.out) {
-          const what = `overlay, at ${scale}, ${one.name}`;
-          expect(one.measured, `${what}: read again and again once nothing changes`).toBe(0);
-          // What the walk reads as the box's bar is its borders as well, on
-          // the step that gives it some.
-          expect({ columns: one.columns, bar: one.bar }, `${what}: the columns the box is wide for, and no room given to a bar`).toEqual({
-            columns: narrow.includes(one.name) ? 1 : 2,
-            bar: one.name === narrow[1] ? one.bar : 0,
-          });
-          if (one.scrolledTo !== null && one.scrolledTo !== undefined) {
-            expect(one.top, `${what}: the reader where they scrolled to`).toBe(one.scrolledTo);
-          }
-        }
-        expect([...thrown, ...over.errors], `overlay, at ${scale}: an observer loop, or a throw`).toEqual([]);
+        const hides = await asked(WINDOW, true);
+        holdsTheColumnsItsRoomHolds(`auto-hide, at ${scale}`, await walkWindow(hides.page, "facts"), null, hides.thrown);
       } finally {
         await context.close();
       }

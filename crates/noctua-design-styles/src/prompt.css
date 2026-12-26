@@ -97,8 +97,8 @@
 }
 
 /* AND IT IS ONE BAR'S ROOM IN BOTH, THE THIN BAR'S, WHATEVER A PAGE ASKS.
-   Under `data-nd-page-scrollbars="drawn"`, or a box's own `drawn`, WebKitGTK
-   2.52.4 keeps the gutter at its own bar's width for a box that scrolls
+   Under `data-nd-page-scrollbars="drawn"`, or a box's own ask for the drawn
+   bar, WebKitGTK 2.52.4 keeps the gutter at its own bar's width for a box that scrolls
    nothing, the mirror always and the textarea until it scrolls, and at the
    drawn bar's once a box scrolls: the textarea's room grew by 4 to 13 pixels
    as its text ran past the limit (21 against 8 at 96 dots an inch, overlay

@@ -443,7 +443,7 @@ each `title` emptied, is not: it would bring a wait, a held touch and a
 description to every icon-only control. Any other value is a page that asks
 nothing.
 
-### Scrollbars at one size, or over what they scroll
+### Scrollbars at one size, and one that hides itself
 
 Every scroller draws the engine's own scrollbar, thin and in the page's
 colours, as it did in 0.4.3. WebKitGTK draws that bar in the screen's pixels
@@ -478,12 +478,11 @@ scrolls nothing its own bar's room and one that scrolls the drawn bar's, so the
 field and the copy of its text that draws the caret would break their lines
 apart once the text ran past the field's height.
 
-WebKitGTK reads `drawn` and `engine` as it makes a scroller's bar, when the box
-is first laid out to scroll, and keeps that bar. So write the page's ask in the
-`<html>` the page serves, and a box's in its markup: written, changed or taken
-off later, an ask reaches there only a scroller laid out after it, or one shown
-again after `display: none`. Chromium draws a bar afresh whenever an ask
-changes, and `overlay` is answered whenever it is written.
+WebKitGTK reads an ask as it makes a scroller's bar, when the box is first laid
+out to scroll, and keeps that bar. So write the page's ask in the `<html>` the
+page serves, and a box's in its markup: written, changed or taken off later, an
+ask reaches there only a scroller laid out after it, or one shown again after
+`display: none`. Chromium draws a bar afresh whenever an ask changes.
 
 On a page that reads from the right, `<html dir="rtl">`, WebKitGTK 2.52.4 draws
 a window that scrolls beside a bar that takes room as far left of where it
@@ -500,100 +499,43 @@ not, and a script that reads a size or a place then, as `enhanceOptionLists()`
 does for a list that fits, lays out every scroller there is, the window's too:
 each makes its bar before it can read the ask, and keeps the engine's for the
 life of the page. That is so wherever a sheet comes after such a module runs,
-from a cold cache or a slow server. A page that asks for `drawn`, on its root
-or on a box, runs its modules only once its sheets have loaded: put a classic
-script, external or written inline and neither `async` nor `defer`, after the
-sheets and before the modules, which WebKit runs only once the sheets before it
-have loaded and the modules only after it; or have a module wait for each
-sheet's `load` before it enhances anything. `enhanceScrollbars()` itself reads
-nothing laid out until its first frame, which WebKitGTK draws only once the
-sheets have come. It does read a style, that of each box it gives bars to,
-which brings the whole page's up to date: a page that draws itself region by
-region calls it once, after the last of them, as in its next animation frame,
-and not after each. A call that finds every box with its bars reads nothing.
+from a cold cache or a slow server. A page that asks for the drawn bar, on its
+root or on a box, runs its modules only once its sheets have loaded: put a
+classic script, external or written inline and neither `async` nor `defer`,
+after the sheets and before the modules, which WebKit runs only once the sheets
+before it have loaded and the modules only after it; or have a module wait for
+each sheet's `load` before it enhances anything.
 
 One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
 `data-nd-scrollbars="engine"` for the thin one under a page that asks for the
-drawn one, and `data-nd-scrollbars="overlay"` for bars drawn over what it
-scrolls, which take none of its room. Those need `dist/scrollbars.js`:
+drawn one, and `data-nd-scrollbars="auto-hide"` for the drawn bar with its thumb
+hidden while nothing scrolls. That one needs `dist/scrollbars.js`:
 
 ```html
-<div class="pane" data-nd-scrollbars="overlay" tabindex="0">…</div>
+<div class="pane" data-nd-scrollbars="auto-hide" tabindex="0">…</div>
 <script type="module">
   import { enhanceScrollbars } from "./static/dist/scrollbars.js";
   enhanceScrollbars();
 </script>
 ```
 
-The box keeps the engine's bar until the script has drawn its own, and gets it
-back with `releaseScrollbars(root)` or when its ask changes. Its bars show while
-it scrolls, by a wheel, a finger, a key or a script, along the axis that moved;
-while a pointer is over the strip of its edge a bar is drawn in; and while a
-thumb is dragged. A second after the last of them they fade out over
-`--noctua-duration-slow`, at once for a reader who asks for less motion. The
-engine still scrolls the box: the bars only follow, held at its edges by the
-engine, but in WebKitGTK, where a box that reads from the right is scrolled
-along its line, by the script a frame later. A pointer drags a thumb and the box
-goes with it at once, one that asks for `scroll-behavior: smooth` too, and a
-press on a track scrolls the box by most of what it shows, as a page key does.
-No such press is a click: a link, a label or a card around the box hears none,
-as with the engine's own bar. A press that began off the bars, as a selection
-dragged from what the box holds or from beside it, goes on under a bar it
-reaches, as over the engine's own: while it is held the bars take no pointer.
-They are hidden from assistive technology and take no focus, so the box itself
-is what a keyboard reaches: give it `tabindex="0"` where nothing in it takes the
-focus. The script puts one element first in the box, `.nd-scrollbars`, so a rule
-of the page's for the box's first child, or for every child after the first,
-reaches it one place later. The tracks and thumbs in it are elements of names of
-their own, so a rule for every `div` in the box reaches none of them; one for
-every element in it, `.pane *`, does, and is better written for what the box
-holds. A box has one set of bars however many copies of the script a page runs.
-The script asks the box to be a block container whose lines run across: a box
-laid out as flex, as grid or in columns, or in a vertical writing mode, is left
-with the engine's bar, as are a text field, a list box, a box a reader edits,
-the root and the body. A box that turns into one of them after its bars are
-drawn, by a query, a class or a sheet that came late, or is given
-`contenteditable`, lets them go and has the engine's bar again, as with its ask
-taken away, until a later call finds it a block: in the layout that turns it
-where that changes a size, of the box, of what it holds or of the element, and
-otherwise, as for lines turned to run down, when it next scrolls or a pointer
-moves over it. The engine's bar is back in that same layout: where it takes
-room, a box turned to flex or to a grid of columns whose children something else
-hears for their size, as an `OptionList` that fits does, has the window say
-`ResizeObserver loop completed with undelivered notifications` once, an `error`
-event that stops nothing. Hidden by `display: none`, or taken out of the
-document and put back, it keeps them, and a box hidden or out of the document
-when the script runs is given them all the same, drawn once it is shown. Moved
-to another place in the document in one task while a bar shows, a box is back at
-its start and says nothing of it, so that bar stands where it was until the box
-next scrolls, a pointer comes over it or the bar fades. Do not ask for these
-bars on a box that reads from the right under a rotation, a mirror or a skew:
-what the script reads to hold them in WebKitGTK is where they are drawn, and
-there it moves them away from the box, in every engine. A selection that runs
-through a box takes its words and not its bars. A box that hides a single pixel
-shows none, since a box rounds what it holds and what it shows apart. A long
-list goes in one element inside the box and not as the box's own children: the
-script hears each child for its size, which in WebKitGTK costs with the square
-of how many there are, 75 milliseconds as a box with 10,000 rows of its own is
-given its bars, 270 with 20,000 and a second with 40,000, and no frame lost with
-the 20,000 in one element. A page cannot ask for overlay bars everywhere:
-finding every scroller means reading the style of every element, and on this
-documentation's pages, 4,500 to 13,000 elements, one such pass took 70 to 133
-milliseconds in Chromium and 24 to 83 in WebKitGTK after a change to the page's
-styles, a pass that would have to run again whenever a style or the page
-changed.
+It is the drawn bar in every other respect, and keeps its room while the thumb
+is hidden, so nothing moves as it comes and goes. The thumb shows while the box
+scrolls, whatever scrolls it, while a pointer moves over the box, and while one
+is on the thumb or drags it. It goes a second after the last of them, at once.
+Before the script runs, or without it, the thumb always shows, and so it does
+for a reader who asks for more contrast and under forced colours. Firefox draws
+its thin bar, always shown. The ask is a box's: on the root it is the drawn bar,
+always shown too.
 
-The bars stand at the overlay layer, `--noctua-layer-overlay`, of the stacking
-context the box is in: over all the box holds, a header it keeps stuck at the
-sticky layer, as a table's is, among it, and over what of the page's stands at
-a lower layer in that context. A page whose own header at a lower layer passes
-over the box, as a sticky header does over a box scrolled under it, stacks the
-box apart, with `isolation: isolate` on an element around it or a `z-index` on
-a positioned one, as this documentation's body is: the bars then go under that
-header with all the box holds, a floating panel it opens too. The box is not
-stacked apart by the system, which would keep every panel and tooltip in it,
-each at a layer above the overlay, under such a header.
+`enhanceScrollbars(root)` hears `scroll` and `pointermove` once each on the root
+it is given, the document where it is given none. So one call covers every box
+in it, one a page draws later too, and none is needed after a region is drawn
+again; a shadow root is given a call of its own. It reads no style and nothing
+laid out. `releaseScrollbars(root)` stops it, and the thumbs under that root show
+again. The script writes two marks of its own, `data-nd-bars-heard` on the root,
+or on what holds it, and `data-nd-bar-shown` on a box while its thumb shows.
 
 WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
 the same rules draws the drawn bar where both standard properties are `auto`;

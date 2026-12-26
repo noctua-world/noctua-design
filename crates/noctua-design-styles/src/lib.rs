@@ -87,7 +87,7 @@ pub const SOURCE_DIR: &str = "crates/noctua-design-styles/src/";
     clippy::too_many_lines,
     reason = "one line per stylesheet, and the order is the point"
 )]
-pub fn sources() -> [(&'static str, &'static str); 61] {
+pub fn sources() -> [(&'static str, &'static str); 60] {
     [
         (
             "crates/noctua-design-styles/src/base.css",
@@ -329,10 +329,6 @@ pub fn sources() -> [(&'static str, &'static str); 61] {
             "crates/noctua-design-styles/src/task-flow.css",
             include_str!("task-flow.css"),
         ),
-        (
-            "crates/noctua-design-styles/src/scrollbars.css",
-            include_str!("scrollbars.css"),
-        ),
     ]
 }
 
@@ -413,25 +409,6 @@ mod tests {
         let drawer = include_str!("drawer.css");
         assert!(drawer.contains("var(--nd-drawer-share)"));
         assert!(drawer.contains("--nd-drawer-share: var(--noctua-shell-drawer-share-max);"));
-    }
-
-    /// The bars drawn over a box are nothing a selection takes, under each name
-    /// an engine reads: `WebKitGTK` reads the prefixed one alone, and the
-    /// browser suite runs Chromium, which reads either.
-    #[test]
-    fn a_selection_takes_no_overlay_bar_in_any_engine() {
-        let sheet = include_str!("scrollbars.css");
-        let head = "[data-nd-scrollbars=\"overlay\"] > .nd-scrollbars {";
-        let (_, rule) = sheet.split_once(head).expect("the element's own rule");
-        let (rule, _) = rule.split_once('}').expect("the rule closes");
-        for name in ["-webkit-user-select", "user-select"] {
-            let declared = format!("{name}: none;");
-            assert!(
-                rule.lines().any(|line| line.trim() == declared),
-                "`.nd-scrollbars` does not say `{declared}`, so a selection \
-                 through the box copies its bars"
-            );
-        }
     }
 
     #[test]

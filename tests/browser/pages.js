@@ -39,7 +39,7 @@ export const PAGE = {
   // for when it asserts that a scrollable element carries no radius.
   codeBlock: "code-block/",
   // The scrollbars page: a box that asks nothing, one that asks for the drawn
-  // bar and one that asks for bars over what it scrolls, each live.
+  // bar and one that asks for it to hide itself, and both in a red theme, live.
   scrollbars: "scrollbars/",
   // The scene. On this list because the width x locale sweep and the no-shadow
   // sweep only cover the pages named here — and this is the one page that

@@ -102,26 +102,25 @@
    the page's pixels, only where both standard properties are `auto`, and
    that is all these asks set: on the root, `data-nd-page-scrollbars="drawn"`
    for every scroller in the page, and on one scroller,
-   `data-nd-scrollbars="drawn"` for it alone. The bar takes its room
-   beside what it scrolls, as a bar that is not an overlay does. A box's
-   own ask wins over the page's: `engine` gives it the thin bar back, and
-   `overlay` the bars `dist/scrollbars.js` draws over what it scrolls. A
-   rule of the page's own for a scroller, and a component's that draws no
-   bar, a drawer's rail, weigh more and win, and a `Prompt`'s two boxes
-   keep the thin bar, which `components.css` gives them after this. An
-   engine that draws no such bar keeps the thin one, as a page that asks
-   nothing does. WebKitGTK reads an ask as it makes a scroller's bar, so a
-   page writes it in the markup it serves. */
+   `data-nd-scrollbars="drawn"` for it alone, or `auto-hide` for the same
+   bar that hides itself, below. The bar takes its room beside what it
+   scrolls. A box's own ask wins over the page's: `engine` gives it the
+   thin bar back. A rule of the page's own for a scroller, and a
+   component's that draws no bar, a drawer's rail, weigh more and win, and
+   a `Prompt`'s two boxes keep the thin bar, which `components.css` gives
+   them after this. An engine that draws no such bar keeps the thin one, as
+   a page that asks nothing does. WebKitGTK reads an ask as it makes a
+   scroller's bar, so a page writes it in the markup it serves. */
 @supports selector(::-webkit-scrollbar) {
-  /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels, as the
-     overlay thumb is. Left to the engine, it is as long as the engine's own
-     bar is thick: in WebKitGTK 21 of the screen's pixels at every zoom, so
-     on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and
-     168 dots an inch, and in Chromium 17 of the page's. A track shorter
-     than it draws no thumb, as each engine does under its own least. Said
-     here, and read by the thumb's own rule above: a rule that names the
-     ask on every element's thumb is one a page that asks nothing pays for. */
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
+  /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels. Left to
+     the engine, it is as long as the engine's own bar is thick: in WebKitGTK
+     21 of the screen's pixels at every zoom, so on a long box 21, 16.8, 14
+     and 12 of the page's at 96, 120, 144 and 168 dots an inch, and in
+     Chromium 17 of the page's. A track shorter than it draws no thumb, as
+     each engine does under its own least. Said here, and read by the thumb's
+     own rule above: a rule that names the ask on every element's thumb is
+     one a page that asks nothing pays for. */
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"], [data-nd-scrollbars="auto-hide"]) {
     --nd-scrollbar-least: var(--noctua-space-8);
     scrollbar-width: auto;
     scrollbar-color: auto;
@@ -132,7 +131,8 @@
      is the body's first. A selector for each ask, which costs a page that
      asks neither less than both in one `:where()`. */
   :where([data-nd-page-scrollbars="drawn"]) ::-webkit-scrollbar-corner,
-  :where([data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner {
+  :where([data-nd-scrollbars="drawn"])::-webkit-scrollbar-corner,
+  :where([data-nd-scrollbars="auto-hide"])::-webkit-scrollbar-corner {
     background: transparent;
   }
 }
@@ -148,11 +148,11 @@
 /* MORE CONTRAST, WHERE A READER ASKS FOR IT: the drawn thumb in the muted
    ink, and in the ink itself under a pointer. */
 @media (prefers-contrast: more) {
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"], [data-nd-scrollbars="auto-hide"])::-webkit-scrollbar-thumb {
     background: var(--nc-color-fg-muted);
   }
 
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"])::-webkit-scrollbar-thumb:hover {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"], [data-nd-scrollbars="auto-hide"])::-webkit-scrollbar-thumb:hover {
     background: var(--nc-color-fg);
   }
 }
@@ -161,8 +161,32 @@
    colours: a thumb drawn here is a fill, which the system paints as the
    window. */
 @media (forced-colors: active) {
-  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
+  :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"], [data-nd-scrollbars="auto-hide"]) {
     scrollbar-width: thin;
+  }
+}
+
+/* THE DRAWN BAR THAT HIDES ITSELF, on a box that asks for `auto-hide`: its
+   thumb is not painted at rest, and the room it takes is kept, so nothing
+   moves as it shows. `dist/scrollbars.js` marks the root it hears and each
+   box whose thumb shows, so with no script it is the drawn bar. A thumb
+   under a pointer shows, and so does one a pointer drags. For a reader who
+   asks for more contrast it never hides, nor under forced colours, where
+   the engine draws its own. */
+@property --nd-bar-rests {
+  syntax: "*";
+  inherits: false;
+}
+
+@media not (prefers-contrast: more) {
+  /* Read by nothing: WebKitGTK reads a bar's rules again only as its box's
+     own style changes. */
+  [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]) {
+    --nd-bar-rests: 1;
+  }
+
+  :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {
+    visibility: hidden;
   }
 }
 
