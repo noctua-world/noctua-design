@@ -1137,6 +1137,31 @@ test("an overlay bar an engine lets go with what the box holds is moved back to 
         else near(facts.x.track.left, facts.inner.left, "from its left edge");
         near(facts.x.track.width, facts.client[0] - sizes.bar, "as wide as the box but for the corner");
       }
+
+      // AND ALONG THE WAY IT SLIPPED ALONE. A box under a scale reads it a
+      // fraction of a pixel off the other way too, and moved by that the
+      // element, as tall as nothing, was taller than nothing to WebKitGTK,
+      // whose box it then held open, scrolled off words that got shorter.
+      await overlay(page, { wide: true, dir });
+      await page.evaluate(() => {
+        Object.assign(document.querySelector("#sb-overlay > .nd-scrollbars").style, { position: "relative", top: "calc(var(--noctua-space-1) / 10)" });
+      });
+      await scroll("the end across");
+      const [across, down = "0px"] = (await moved()).split(" ");
+      expect(Math.abs(Number.parseFloat(across)), `${dir}: slipped across, so moved back across: ${across}`).toBeGreaterThan(20);
+      expect(down, `${dir}: slipped across alone, so moved back that way alone`).toBe("0px");
+
+      // And by a number after a frame that read none: one the page does not
+      // draw has no place, and its bars are moved back again as it is shown.
+      const display = (value) => page.evaluate((value) => (document.querySelector("#sb-overlay").style.display = value), value);
+      await display("none");
+      // The frame its hiding asks for is the one after the frame that hides it.
+      await frames(page, 4);
+      await display("");
+      await frames(page);
+      const { y, inner } = await scroll("the start");
+      const off = dir === "rtl" ? y.track.left - inner.left : y.track.right - inner.right;
+      expect(Math.abs(off), `${dir}: hidden, shown again and scrolled back, the bar down the box, ${off} off its edge`).toBeLessThanOrEqual(1);
     }
     await context.close();
   });
@@ -1194,20 +1219,22 @@ test("a box scrolled across whose words get shorter goes back within them where 
   });
 });
 
-test("a box at rest goes back within its words when its rows are written shorter where they stand, and its bars go where they were seen", async ({ playwright, browserName, launchOptions }) => {
+test("a box goes back within its words when its rows are written shorter where they stand, while its bars show, while one is held and at rest, and its bars go where they were seen", async ({ playwright, browserName, launchOptions }) => {
   // A ROW WRITTEN SHORTER WHERE IT STANDS TELLS NOBODY. A name changed, or a
   // page put in another language, changes no child's size, each a block as
-  // wide as the box, so no frame is asked for. Left moved back over a slip in a
-  // box at rest, the bars held it where it was scrolled to: WebKitGTK 2.52.4
-  // kept a box that reads from the right off its own words, blank, until a
-  // reader scrolled it. So they are moved back only while one shows, and the
-  // box is asked where it stands, beside one like it with no bars, once they
-  // have gone, and once a pointer went over its words since, which draws a
-  // frame and shows none. The slip is made as in the test above. And they are
-  // nowhere but at the box's edge while a reader sees one, as they go too.
+  // wide as the box, so no frame is asked for. Counted in what the box scrolls,
+  // bars moved back over a slip held it where it was scrolled to: WebKitGTK
+  // 2.52.4 kept a box that reads from the right off its own words, blank, for
+  // as long as they stood there, with the pointer at rest on one of them too.
+  // So the box is asked where it stands, beside one like it with no bars, in
+  // the frame after the words are written: while its bars show, while a pointer
+  // holds one, once they have gone, and once a pointer went over its words
+  // since, which draws a frame and shows none. The slip is made as in the test
+  // above. And they are nowhere but at the box's edge while a reader sees one,
+  // as they go too.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
-    for (const when of ["while a bar shows", "once none does", "once none does, a pointer over its words since"]) {
+    for (const when of ["while a bar shows", "while a pointer holds one", "once none does", "once none does, a pointer over its words since"]) {
       await overlay(page, { wide: true, dir: "rtl" });
       const facts = await page.evaluate(
         async ({ idle, when }) => {
@@ -1227,13 +1254,12 @@ test("a box at rest goes back within its words when its rows are written shorter
           document.body.append(twin);
           const both = [box, twin];
           const stand = () => both.map((one) => [one.scrollLeft, one.scrollWidth - one.clientWidth]);
-          // Every frame from the scroll until the bars have gone.
+          // Every frame from the scroll until the words are written.
           const seen = { shown: 0, off: [] };
           const [down, across] = [...bars.children];
           let looking = true;
           (async () => {
-            while (looking) {
-              await frame();
+            for (await frame(); looking; await frame()) {
               const edge = box.getBoundingClientRect();
               for (const [track, off] of [[down, () => down.getBoundingClientRect().left - edge.left], [across, () => across.getBoundingClientRect().right - edge.right]]) {
                 if (Number(getComputedStyle(track).opacity) === 0) continue;
@@ -1247,29 +1273,37 @@ test("a box at rest goes back within its words when its rows are written shorter
           await frame();
           const before = stand();
           const moved = bars.style.translate;
+          const point = async (across) => {
+            const { left, top, height } = box.getBoundingClientRect();
+            box.dispatchEvent(new PointerEvent("pointermove", { clientX: left + across, clientY: top + height / 2, pointerType: "mouse", bubbles: true }));
+            await frame();
+            await frame();
+          };
+          // At the bar down the box, on its left: it holds that bar and no other.
+          if (when === "while a pointer holds one") await point(2);
           if (when !== "while a bar shows") await wait();
           // A pointer over the words asks for a frame and shows no bar.
-          if (when.includes("pointer")) {
-            const { left, top, width, height } = box.getBoundingClientRect();
-            box.dispatchEvent(new PointerEvent("pointermove", { clientX: left + width / 2, clientY: top + height / 2, pointerType: "mouse", bubbles: true }));
-            await frame();
-            await frame();
-          }
+          if (when.includes("over its words")) await point(box.clientWidth / 2);
+          const showing = [down, across].filter((track) => track.hasAttribute("data-nd-shown")).length;
+          // Until here: the box going back is a scroll, which they are a frame behind.
+          looking = false;
           for (const one of both) write(one, "Less.");
           await frame();
           await frame();
-          if (when === "while a bar shows") await wait();
-          looking = false;
           const after = stand();
+          await frame();
+          const off = down.getBoundingClientRect().left - box.getBoundingClientRect().left;
           twin.remove();
-          return { before, moved, after, seen };
+          return { before, moved, showing, after, off, seen };
         },
         { idle: IDLE, when },
       );
       expect(facts.before, `${when}: the box and its twin were not scrolled across, so this asks nothing`).toEqual([[-600, facts.before[1][1]], [-600, facts.before[1][1]]]);
       expect(facts.moved, `${when}: its bars were not moved back, so this asks nothing`).not.toBe("");
+      expect(facts.showing, `${when}: the bars that showed as the words were written`).toBe({ "while a bar shows": 2, "while a pointer holds one": 1 }[when] ?? 0);
       expect(facts.after, `${when}: where the box stands and what it scrolls, and its twin with no bars`).toEqual([[0, 0], [0, 0]]);
-      expect(facts.seen.shown, `${when}: no bar was seen, so this asks nothing`).toBeGreaterThan(20);
+      if (facts.showing) expect(Math.abs(facts.off), `${when}: the bar down the box, once it has gone back`).toBeLessThanOrEqual(1);
+      expect(facts.seen.shown, `${when}: no bar was seen, so this asks nothing`).toBeGreaterThan(when === "while a bar shows" ? 0 : 20);
       expect(facts.seen.off, `${when}: a bar seen away from the box's edge, and by how much`).toEqual([]);
     }
     // ONE A POINTER HOLDS STAYS WHERE IT IS SEEN, once the other's wait is over
@@ -3312,14 +3346,15 @@ test("an overlay bar follows its box as it is given another height and other pad
 });
 
 test("an overlay thumb is drawn for what its box holds once the box and its words get shorter in one frame, or its padding goes to its other side", async ({ playwright, browserName, launchOptions }) => {
-  // THE BARS STAND IN WHAT THE BOX SCROLLS UNTIL THEY ARE PLACED AGAIN. The
-  // frame that follows a box made shorter reads it with its bar still as tall
-  // as the box was, so where its words got shorter too the box says it holds
-  // what the bar runs to: its thumb was short and out of place, or a bar showed
-  // on a box that fits, until the next scroll. So does a box whose padding at
-  // its top grew, or at its end shrank, by the difference. Nothing scrolls
-  // after the change, and each thumb is as long and as far along its track as
-  // the box is scrolled through what it holds.
+  // A BAR STILL PLACED FOR THE BOX THAT WAS COUNTS IN NOTHING. The frame that
+  // follows a box made shorter reads it with its bar still as tall as the box
+  // was: counted in what the box scrolls, it had the box say, where its words
+  // got shorter too, that it holds what the bar runs to, and its thumb was
+  // short and out of place, or a bar showed on a box that fits, until the next
+  // scroll. So did a box whose padding at its top grew, or at its end shrank,
+  // by the difference. Nothing scrolls after the change, and each thumb is as
+  // long and as far along its track as the box is scrolled through what it
+  // holds.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     const px = (count) => `calc(${count} * var(--noctua-space-1))`;
@@ -3421,10 +3456,9 @@ test("the bars of many boxes given them or resized together are drawn in as many
 
     // AND WHERE THEIR BARS WERE MOVED BACK, as WebKitGTK's are in boxes that
     // read from the right and are scrolled along their line (made here by an
-    // element that does not stick). The move is taken off to read a box, which
-    // is a layout more; taken off as each was read, it was one for each box,
-    // and 200 of them made narrower together held that engine for 140 to 164
-    // milliseconds, where it takes 55 to 59.
+    // element that does not stick). Taken off as each was read, a move laid the
+    // page out again for each box, and 200 of them made narrower together held
+    // that engine for 140 to 164 milliseconds, where it takes 55 to 59.
     const slipped = async (count) => {
       const { stands } = await drawn(count);
       await page.evaluate(() => {

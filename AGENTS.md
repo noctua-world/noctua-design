@@ -2842,28 +2842,23 @@ selection into the field that had the focus. WebKitGTK
 2.52.4 does not hold that element along the line of a box that reads from the right once the box is
 scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
 with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So
-each frame reads where the engine leaves the element against the corner of the box's content and,
-where they differ by half a pixel or more, writes a `translate` that moves it back, a frame behind
-that scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left,
+each frame reads where the element stands against the corner of the box's content and,
+where they differ by half a pixel or more, writes a `translate` that moves it back by as much, a frame
+behind that scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left,
 nothing is written, and the spec holds both, the slip made in Chromium by an element that does not
-stick. **The `translate` is taken off before a frame reads the box**: left on in a box whose lines
-got shorter, a log emptied or a list filtered, the moved element was all that still stood where the
-box had been scrolled to, and WebKitGTK 2.52.4 kept the box there, scrolled 500 pixels off its own
-words with nothing to scroll back to. Off, the engine puts the box within what it holds, as it does
-a box with no bars. It is taken off every box that asked before any is read (`draw`), one layout for
-all of them: off as each was read, 200 boxes made narrower together held WebKitGTK for 140 to 164
-milliseconds, and hold it for 55 to 59. **And none is left on a box at rest** (`rest`): rows written
-shorter where they stand change no child's size and ask for no frame, so a box that reads from the
-right stayed scrolled off its words, blank, until a reader scrolled it. It is written only while a
-bar shows and taken off as they go, their fade ended at once in such a box. **The scale of a box is
+stick. **Nothing the element holds or does counts in what the box
+scrolls**: `contain: layout` on it, one declaration, which makes what runs out of it ink. Counted, a
+`translate` left on in a box whose lines got shorter, a log emptied, a list filtered, rows written
+shorter where they stand with the pointer at rest on a bar, was all that still stood where the box had
+been scrolled to, and WebKitGTK 2.52.4 kept the box there, scrolled off its own words, blank; and a
+track still placed for a taller box had the box say it held what the track ran to, so the thumb stood
+short and out of place in every engine until the next scroll. **The move is made along the way the
+element slipped alone**: in a box drawn under a scale it is read a millionth of a pixel off the other
+way too, and moved by that the element, as tall as nothing, was taller than nothing to WebKitGTK, whose
+box stayed scrolled off words that got shorter all the same. **The scale of a box is
 its rectangle over the width it is laid out at**, to the fraction: over the whole pixels
 `offsetWidth` rounds to, a box 320.5 pixels wide at the end of a line of 7,184 had its bar moved
 back ten pixels too far.
-**And a frame that writes another padding or height than stood asks for one more** (`placed`), since
-it read the box with the bars still placed for the box it was: with the box and its words made
-shorter in one frame, a list filtered in a panel that shrinks with it, the thumb stood short and out
-of place in every engine until the next scroll, and in WebKitGTK the box that reads from the right
-stayed scrolled past its last word.
 A bar shows while its axis moves, while a
 pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
 `IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
@@ -2875,8 +2870,8 @@ rounds what it holds and what it shows apart, and up as well as down, so in WebK
 dots an inch a bar as tall as the box showed on 12 of 36 boxes that fit, and a track past the foot
 of one gave 9 of them, and 30 of 96 that scroll across alone, a pixel to scroll; 6, 6 and 9 at 144,
 3, 10 and 33 at 168, and none now at any. The height is read from the box's style, to the fraction
-it is laid out at. The track cuts its thumb, whose least is longer than a box of one line, which gave
-such a box four pixels to scroll in either engine. **A long list goes in one child of the box**, as
+it is laid out at. The track cuts its thumb, whose least is longer than a box of one line.
+**A long list goes in one child of the box**, as
 the READMEs say: each child is heard for its size, and WebKitGTK looks through all it hears at each
 one more, so a box with 20,000 rows of its own took 270 milliseconds to be given its bars, 75 with
 half as many, and one with them in one child lost no frame. **A drag moves
