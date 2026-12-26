@@ -402,8 +402,9 @@ it either. The name stays where it was, and the description that repeated it
 goes. Ask before `enhanceTitles()` runs: on a
 page that asks nothing it watches nothing, and every `title` but a `Tooltip`'s
 control's stays as 0.4.3 wrote it. A `title` the page is served with is drawn
-until the module runs, and where no script runs it stays; the ask does not
-reach into a shadow root. `releaseTitles()` stops the watching and gives no
+until the module runs, and where no script runs it stays. The ask does not reach
+into a shadow root, which asks for itself: an ask on an element inside it, and
+`enhanceTitles(shadowRoot)`. `releaseTitles()` stops the watching and gives no
 `title` back.
 
 These are the `title`s the components write, the same in Dioxus and in React,

@@ -79,10 +79,10 @@ function quiet(element) {
   if (repeatsLabel(element) && element.closest(ASK)) element.setAttribute("title", "");
 }
 
+/** Quiets `node`, where it is an element and not a shadow root or a fragment, and every element in it. */
 function sweep(node) {
-  if (node.nodeType !== Node.ELEMENT_NODE) return;
-  quiet(node);
-  for (const one of node.querySelectorAll("[title][aria-label]")) quiet(one);
+  if (node.nodeType === Node.ELEMENT_NODE) quiet(node);
+  for (const one of node.querySelectorAll?.("[title][aria-label]") ?? []) quiet(one);
 }
 
 /** Each watched root's observer, so it can be released. */
@@ -92,12 +92,13 @@ const watched = new WeakMap();
  * Empties the repeated titles under every ask in `root`, and keeps them empty.
  *
  * A root with no ask in it or around it is left alone and costs nothing: no
- * observer is made. Say the ask before calling this.
+ * observer is made. Say the ask before calling this. A shadow root is a root
+ * of its own, whose ask is one written inside it: `closest` stops at its edge.
  */
 export function enhanceTitles(root = document) {
   if (watched.has(root)) return;
   const top = root === document ? document.documentElement : root;
-  if (!top.closest(ASK) && !top.querySelector(ASK)) return;
+  if (!top.closest?.(ASK) && !top.querySelector(ASK)) return;
   sweep(top);
   const observer = new MutationObserver((records) => {
     for (const record of records) {

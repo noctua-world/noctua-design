@@ -314,6 +314,54 @@ test("enhanced twice, the titles are watched once, and released once they watch 
   expect(again, "released once, a title written again stays").toBe(true);
 });
 
+test("a shadow root and a fragment are roots as a document is: an ask inside one empties the titles under it, and keeps them empty", async ({ page }) => {
+  // AN APPLICATION DRAWS IN A SHADOW ROOT and calls every `enhanceX()` on it.
+  // Neither root is an element, and asked what an element is asked, whether it
+  // stands under the ask, this one threw, and every call after it was lost. A
+  // page's ask outside does not reach into one, as the README says, so one
+  // that asks nothing inside is left alone.
+  await served(page, "button/");
+  const seen = await page.evaluate(async () => {
+    const { enhanceTitles, releaseTitles } = await import("/assets/titles.js");
+    document.documentElement.setAttribute("data-nd-page-titles", "none");
+    const out = {};
+    for (const [what, make] of Object.entries({
+      "a shadow root": () => document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" }),
+      "a fragment": () => document.createDocumentFragment(),
+    })) {
+      for (const ask of [true, false]) {
+        const root = make();
+        const holder = document.createElement("div");
+        if (ask) holder.setAttribute("data-nd-page-titles", "none");
+        const button = document.createElement("button");
+        for (const name of ["title", "aria-label"]) button.setAttribute(name, "Close");
+        holder.append(button);
+        root.append(holder);
+        const said = [];
+        enhanceTitles(root);
+        said.push(button.getAttribute("title"));
+        button.setAttribute("title", "Close");
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        said.push(button.getAttribute("title"));
+        releaseTitles(root);
+        button.setAttribute("title", "Close");
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        said.push(button.getAttribute("title"));
+        out[`${what}, ${ask ? "asking" : "asking nothing"}`] = said;
+      }
+    }
+    return out;
+  });
+  const asking = ["", "", "Close"];
+  const nothing = ["Close", "Close", "Close"];
+  expect(seen, "a title once its root is enhanced, written again, and written once its root is released").toEqual({
+    "a shadow root, asking": asking,
+    "a shadow root, asking nothing": nothing,
+    "a fragment, asking": asking,
+    "a fragment, asking nothing": nothing,
+  });
+});
+
 test("a root released that nothing watched throws nothing, and one enhanced again after its release is watched again", async ({ page }) => {
   // A ROUTER RELEASES EVERY PAGE IT LEAVES AND ENHANCES THE ONE IT DRAWS,
   // whatever each asked. A page that asked nothing has no watcher to stop;
