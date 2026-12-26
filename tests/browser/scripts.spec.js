@@ -235,6 +235,77 @@ test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own
   expect(strays, "a word was drawn in a face the page did not supply").toEqual([]);
 });
 
+// The 24 Vietnamese letters with a tone over a circumflex or a breve are drawn
+// alike whatever language the page says it is in: each the face's own letter,
+// whole.
+//
+// A face may hold other forms of a letter for one language (`locl`), and
+// Iosevka's for Vietnamese take each of these apart into the letter and a tone
+// placed beside the accent. Chromium places it, so its picture is another one;
+// WebKitGTK 2.52.4 does not, and drew the tone into the accent in every page
+// that says `lang="vi"`, where 0.4.3 drew the letter whole in a face of the
+// machine's. Its extended Latin faces are cut without them
+// (`assets/fonts/ATTRIBUTION.md`), so a page in Vietnamese is drawn as one in
+// English is.
+const TONED = "Ấấ Ầầ Ẩẩ Ắắ Ằằ Ẳẳ Ếế Ềề Ểể Ốố Ồồ Ổổ";
+
+test("a Vietnamese letter with a tone over its accent is drawn whole on a page that says it is in Vietnamese", async ({ page }) => {
+  const fetched = new Set();
+  page.on("request", (request) => {
+    const name = request.url().split("/").pop();
+    if (name.endsWith("-LatinExt.woff2")) fetched.add(name);
+  });
+  await page.goto(url(PAGE.typography));
+  await page.evaluate(
+    async ([text, roles]) => {
+      const host = document.createElement("div");
+      host.id = "nd-toned";
+      Object.assign(host.style, {
+        position: "fixed",
+        insetBlockStart: "0",
+        insetInlineStart: "0",
+        background: "var(--nc-color-surface)",
+        zIndex: "var(--noctua-layer-tooltip)",
+      });
+      roles.forEach(([, fontFamily, fontStyle, fontWeight]) => {
+        const row = document.createElement("div");
+        Object.assign(row.style, { fontFamily, fontStyle, fontWeight, fontSize: "var(--noctua-size-h3)", paddingBlock: "var(--noctua-space-2)", whiteSpace: "nowrap" });
+        row.textContent = text;
+        host.append(row);
+      });
+      document.body.append(host);
+      // Every face the rows are drawn in is here before the first picture.
+      await Promise.all(
+        [...host.children].map((row) => {
+          const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(row);
+          return document.fonts.load(`${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`, text);
+        }),
+      );
+    },
+    [TONED, ROLES],
+  );
+  const rows = page.locator("#nd-toned > div");
+  const drawn = async (lang) => {
+    await page.evaluate((lang) => {
+      document.querySelector("#nd-toned").lang = lang;
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, lang);
+    const pictures = [];
+    for (const row of await rows.all()) pictures.push((await row.screenshot()).toString("base64"));
+    return pictures;
+  };
+  const { y, height } = await page.locator("#nd-toned").boundingBox();
+  expect(y + height, "a row is out of the window, so it is no picture").toBeLessThanOrEqual(page.viewportSize().height);
+  const english = await drawn("en");
+  const vietnamese = await drawn("vi");
+  // Six Noto faces and three of Noctua Iosevka: the letters are in no other.
+  expect(fetched.size, "the letters were not drawn in the extended Latin faces, so this asks nothing").toBe(9);
+  expect(
+    ROLES.filter((_, r) => english[r] !== vietnamese[r]).map(([role]) => role),
+    "a letter is drawn in another form on a page in Vietnamese",
+  ).toEqual([]);
+});
+
 // No default face's file holds a combining mark, as `latin` holds none
 // (`spec/fonts.toml`).
 //

@@ -3991,7 +3991,8 @@ mod tests {
     /// and style, on a machine with only `DejaVu` and Liberation faces,
     /// fetched 1,040,232 bytes in Chromium 150 for such a line with its five
     /// preloaded faces late, and 2,586,024 with every default face answered
-    /// 404. And they said Chromium drew nothing with the faces for Vietnamese
+    /// 404, 5,260 more than Noctua Iosevka's extended Latin now weighs. And
+    /// they said Chromium drew nothing with the faces for Vietnamese
     /// typed decomposed, and each line as 0.4.3 drew it, where Chromium 151
     /// drew a serif line of thirty such letters, ạ to ự, 410.83 pixels wide
     /// with 0.4.3's sheet and 464.25 with this one, in Noto Serif's faces
@@ -4010,14 +4011,14 @@ mod tests {
                 "Three things a page written for 0.4.3 may see change",
                 "a mark typed after its letter",
                 "Greek, Cyrillic and extended Latin faces of the line's style",
-                "2,586,024 bytes, which 0.4.3 never asked for",
+                "2,580,764 bytes, which 0.4.3 never asked for",
                 "any letter typed decomposed",
                 "makes WebKitGTK fetch the extended Latin face of the line's role and style",
-                "1,451,868 bytes",
+                "1,446,608 bytes",
                 "where a default face cannot be used",
                 "on a machine with no face of that family's name",
                 "the same line makes Chromium fetch the role's three alphabet faces of its style",
-                "1,040,232 bytes",
+                "1,034,972 bytes",
                 "Chromium draws a letter typed so whole in the face that holds the letter it composes into",
                 "where 0.4.3 drew it in a face of the machine's",
             ] {

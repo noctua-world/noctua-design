@@ -95,7 +95,7 @@ ui = "var(--noctua-font-sans)"
 # Chromium draws each as 0.4.3 did, its mark in a face of the machine's, and a
 # Latin line holding one fetches the role's extended Latin, Cyrillic and Greek
 # faces of the line's style, none of which draws it. With every role and style
-# on the page, that is all 27, 2.6 MB (2,586,024 bytes), which 0.4.3 never
+# on the page, that is all 27, 2.6 MB (2,580,764 bytes), which 0.4.3 never
 # asked for; a stressed Cyrillic vowel fetches the extended Latin face of its
 # role. Typed composed, each Vietnamese letter is drawn in ours; what such a
 # line is drawn in and fetches is held by a test (`tests/browser/scripts.spec.js`,

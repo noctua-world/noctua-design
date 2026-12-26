@@ -180,9 +180,10 @@ done
 # The rest of group A: three more faces from each of the nine files above, cut
 # to one alphabet each. Every block whole, as an on-demand face is never
 # subset to a repertoire (NOCTUA.md §7.5); `locl` kept for the Serbian,
-# Macedonian and Bulgarian forms. The combining marks go with Greek and
-# Cyrillic too: a mark is drawn with the face of the letter under it, so a
-# stressed Cyrillic vowel needs them in the Cyrillic face.
+# Macedonian and Bulgarian forms, but in Iosevka's extended Latin, below. The
+# combining marks go with Greek and Cyrillic too: a mark is drawn with the face
+# of the letter under it, so a stressed Cyrillic vowel needs them in the
+# Cyrillic face.
 GREEK="U+0300-036F,U+0370-03FF,U+1F00-1FFF"
 CYRILLIC="U+0300-036F,U+0400-052F,U+1C80-1C8F,U+2116,U+2DE0-2DFF,U+A640-A69F"
 LATINEXT="U+0180-024F,U+0250-02FF,U+0300-036F,U+1D00-1DFF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F"
@@ -199,9 +200,11 @@ for f in NotoSans NotoSans-Italic NotoSerif NotoSerif-Italic \
 done
 for f in Regular Bold Italic; do
   for a in Greek:$GREEK Cyrillic:$CYRILLIC LatinExt:$LATINEXT; do
+    # `locl` left out of the extended Latin: "Iosevka's extended Latin", below.
+    case $a in LatinExt:*) cut=${ON_DEMAND/,locl/} ;; *) cut=$ON_DEMAND ;; esac
     pyftsubset "$F/noctua-iosevka/WOFF2/NoctuaIosevka-${f}.woff2" \
       --output-file="$OUT/NoctuaIosevka-${f}-${a%%:*}.woff2" \
-      --unicodes="${a#*:}" $ON_DEMAND
+      --unicodes="${a#*:}" $cut
   done
 done
 
@@ -319,10 +322,10 @@ None is preloaded and every one is `swap`, as for the script faces below: in
 Chromium a Latin page fetches none of them, and a page fetches only the alphabet
 and style it draws, but for a Latin line with a mark the default face composes
 into none of its letters, which fetches all three of its role and style, above.
-On a page that draws one in every role and style, that is all 27, 2,586,024
+On a page that draws one in every role and style, that is all 27, 2,580,764
 bytes. WebKitGTK fetches the extended Latin face of the role and style for a
 line with any letter typed decomposed, and draws nothing with it: all nine on
-such a page, 1,451,868 bytes. No range meets `latin` but in the combining marks,
+such a page, 1,446,608 bytes. No range meets `latin` but in the combining marks,
 which all four share. The numero sign, `U+2116` (№), is in the Cyrillic range:
 Russian and Ukrainian number with it, and `latin` does not carry it, so a Latin
 page that draws one fetches the Cyrillic face of its style.
@@ -335,9 +338,20 @@ page that draws one fetches the Cyrillic face of its style.
 | `NotoSerif-Italic` | 55,032 | 152,256 | 274,044 |
 | `NotoSansDisplay` | 56,636 | 92,104 | 181,536 |
 | `NotoSansDisplay-Italic` | 60,628 | 103,772 | 193,412 |
-| `NoctuaIosevka-Regular` | 15,704 | 31,408 | 56,260 |
-| `NoctuaIosevka-Bold` | 15,676 | 31,224 | 55,744 |
-| `NoctuaIosevka-Italic` | 17,744 | 37,768 | 65,296 |
+| `NoctuaIosevka-Regular` | 15,704 | 31,408 | 54,500 |
+| `NoctuaIosevka-Bold` | 15,676 | 31,224 | 54,020 |
+| `NoctuaIosevka-Italic` | 17,744 | 37,768 | 63,520 |
+
+**Iosevka's extended Latin is cut without `locl`.** In a page that says it is
+in Vietnamese, that feature takes the 24 letters with a tone over a circumflex
+or a breve, ấ ầ ẩ ắ ằ ẳ ế ề ể ố ồ ổ and their capitals, apart into the letter
+and a tone the font then places beside the accent. WebKitGTK 2.52.4 does not
+place it, and drew the tone into the accent, where 0.4.3 drew the letter whole
+in a face of the machine's. Without the feature each is the font's own composed
+glyph in both engines, the one every other page draws. What it also held here
+is the phonetic alphabets' forms of a few letters, a superscript i with its dot
+for the Turkic languages, a superscript z for Polish and a letter's for
+Bulgarian. No other extended Latin face has the Vietnamese one.
 
 They are under their family's licence, which is already here.
 
