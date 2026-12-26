@@ -137,10 +137,11 @@ export function enhanceTables(root = document) {
   // control in the same task focused the box, whose stop went a frame later
   // and took the focus to nowhere, and a dialog opened so held no focus. Nor
   // is a box in skipped content (`content-visibility: auto`) heard until a
-  // reader is near it, so it stayed a stop with nothing to scroll. Read
-  // together, once every table is written: one layout for all of them, where
-  // each read after its own writes worked the page's style out again for each.
-  measure(fresh.map((element) => tables.get(element)).filter((state) => state.fit));
+  // reader is near it, so it stayed a stop with nothing to scroll. Every
+  // table's box is read together, once every table is written: one layout for
+  // all of them, where each read after its own writes worked the page's style
+  // out again for each.
+  measure(fresh.map((element) => tables.get(element)));
 }
 
 /**
@@ -315,8 +316,6 @@ function enhance(table, binding, kept = null) {
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
   wireFit(state, kept);
-  // A `fit` table's box is measured with every other's (`enhanceTables`).
-  if (!state.fit) measure([state]);
   recount(state);
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
