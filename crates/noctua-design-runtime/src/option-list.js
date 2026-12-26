@@ -136,11 +136,12 @@
 // scrollbars take room, a list beside one in fewer columns than its room holds
 // without it, in which what scrolls it would have nothing to scroll, is laid
 // out in those columns for one layout, which drops the scrollbar, and given
-// back its style in the same task (`freeOfBar`). The box that scrolls it is
-// heard while the list stands beside its scrollbar that way. Only where the
-// room the scrollbar gives back reaches the list (`reaches`): a list in a
-// wrapper of a width of its own, a column at its cap or a fixed box is read
-// as 0.4.3 read it, and stays beside the scrollbar.
+// back its style in the same task (`freeOfBar`). The box that scrolls it, and
+// the end of a transition around the list, are heard while the list stands
+// beside its scrollbar that way. Only where the room the scrollbar gives back
+// reaches the list (`reaches`): a list in a wrapper of a width of its own, a
+// column at its cap or a fixed box is read as 0.4.3 read it, and stays beside
+// the scrollbar.
 //
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the
@@ -226,6 +227,8 @@ function buildList(root_) {
     // Whether the list asked for its columns to be measured, read once, here.
     fits: root_.dataset.ndFit === "true",
     resized: null,
+    // The box that scrolls it, while that one is heard (`hear`).
+    scroller: null,
     watched: null,
   };
 
@@ -306,6 +309,14 @@ function fitColumns(state) {
     });
   });
   state.resized.observe(root_);
+  // AND A SLIDE THAT ENDS WITH NO SIZE CHANGED IN IT, while the box that
+  // scrolls the list is heard (`freeOfBar`). A drawer whose share is a ceiling
+  // reaches it a frame or more before its slide ends, and until then is still
+  // a share of what it holds: the last size heard was one that did not free
+  // the list.
+  document.addEventListener("transitionend", (event) => {
+    if (state.scroller && event.target.contains(root_)) measureColumns(state);
+  }, { signal: state.signal });
   state.watched = new MutationObserver(() => measureColumns(state));
   state.watched.observe(root_, {
     attributes: true,
@@ -492,10 +503,13 @@ function freeOfBar(state, style) {
   // THE BOX THAT SCROLLS IT IS HEARD while the list stands beside its
   // scrollbar in fewer columns than its room holds without it: a drawer given
   // a larger share changes that box's height and not the list's size, and a
-  // list heard for its own size alone stayed in one column there. And let go
-  // before the list is laid out in more, which takes the scrollbar from it:
-  // heard, its new width was one an engine says it did not deliver.
-  hear(state, kept && scroller !== document.scrollingElement ? scroller : null);
+  // list heard for its own size alone stayed in one column there. WHATEVER
+  // KEEPS IT THERE, the read above or a layout below that did not free it. A
+  // drawer that slides open as tall as a share of what it holds is shorter
+  // with the list in more columns, so its scrollbar stays through that layout
+  // until it has grown; let go there, it opened to its height with nothing to
+  // read the list again, in one column beside its scrollbar where two fit.
+  hear(state, fewer && scroller !== document.scrollingElement ? scroller : null);
   if (kept || !fewer) return false;
   const across = getComputedStyle(root_).width;
   const { scrollTop: top, scrollLeft: left } = scroller;
@@ -512,7 +526,12 @@ function freeOfBar(state, style) {
   // itself, which `reaches` does not read, was told to be freed each time it
   // was put back, so the next frame read and freed it again, three reads a
   // frame, and its reader lost their place.
-  if (getComputedStyle(root_).width !== across) return true;
+  if (getComputedStyle(root_).width !== across) {
+    // And the box heard no more, in the same delivery: it is wider now by its
+    // scrollbar, which an engine would say it did not deliver.
+    hear(state, null);
+    return true;
+  }
   // Less came back than the scrollbar took: the box had nothing to scroll for
   // that layout, and the reader is put back where they were, across too, where
   // the box was a scrollbar wider for it. AT ONCE, whatever the page asks: under

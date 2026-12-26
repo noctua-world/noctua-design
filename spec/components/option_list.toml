@@ -68,10 +68,12 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # the box that scrolls it would have nothing to scroll, is drawn in them,
 # whatever brought the scrollbar: a narrower window made wide again, a drawer
 # given a smaller share and its own again, or shut and opened. The box's own
-# size is heard while the list stands beside its scrollbar that way, and the
-# list is read held at its size in those columns and laid out in them only
-# where they leave nothing to scroll, so a reader who scrolled stays there, and
-# a list that would scroll in them too is read once and left alone.
+# size, and the end of a transition of a box around the list, are heard while
+# the list stands beside its scrollbar that way, so a drawer that slides open
+# is read as it stops. The list is read held at its size in those columns and
+# laid out in them only where they leave nothing to scroll, so a reader who
+# scrolled stays there, and a list that would scroll in them too is read once
+# and left alone.
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it
@@ -110,9 +112,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # further than a shadow root the list is in, so a list in a shadow root that
 # no box in it scrolls stays beside the scrollbar, as 0.4.3 left it. A box
 # whose `overflow` alone changes, what else the box that scrolls the list
-# holds growing or shrinking, a page whose height alone changes and, where
-# the page scrolls the list, the window's height alone are not heard: the
-# list is drawn in the columns its room holds at its next read. And the room
+# holds growing or shrinking, a slide that is no CSS transition and ends at a
+# size its box had already, a page whose height alone changes and, where the
+# page scrolls the list, the window's height alone are not heard: the list is
+# drawn in the columns its room holds at its next read. And the room
 # a scrollbar takes is read in the whole pixels a box says the room inside it
 # in, half a pixel short, so a list whose room holds a column more without
 # the scrollbar by less than a pixel or so may stay beside it.

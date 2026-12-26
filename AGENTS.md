@@ -1427,14 +1427,22 @@ list's drawn width over the one an engine says in six digits, so a list 731.7187
 two columns kept it in one beside the scrollbar. A width within a 64th of a pixel of the drawn one
 is no scale. The box that scrolls the list is heard while the list
 stands beside its scrollbar that way, from the next frame, since a drawer given a larger share
-changes that box and not the list, and let go before the list is laid out in more, since heard
-through it, the box's new width was one WebKitGTK said it did not deliver; the page is not heard. A
-box's scrollbar is read off the whole pixels it says the room inside it in, half a pixel short: read
-in full, a box a fraction too narrow for two columns counted them, and its list was laid out in them
-again at every frame; the page's is its whole pixels. A box that keeps its scrollbar's room,
+changes that box and not the list, and let go once the list is laid out in more, in the same
+delivery, since the box's new width was one WebKitGTK said it did not deliver; the page is not
+heard. Heard whatever keeps the list there, **and the end of a transition around it as well**: a
+drawer that opens is, until its slide ends, a share of what it holds, so it is shorter with the list
+in two columns and its scrollbar stays through the layout in them. Let go before that layout, the
+menu stood in one column, scrolled, in a drawer shut and opened, at five widths of 136 walked in
+WebKitGTK 2.52.4 at 96 dpi and at three at 168; heard for the box's size alone, still at the three,
+where the drawer was at its share a frame before its slide ended. It is none at either now, and no
+loop message is said as the drawer shuts and opens. A box's scrollbar is read off the whole pixels
+it says the room inside it in, half a pixel short: read in full, a box a fraction too narrow for two
+columns counted them, and its list was laid out in them again at every frame; the page's is its
+whole pixels. A box that keeps its scrollbar's room,
 `overflow: scroll` or a `scrollbar-gutter` that stays, is left alone: laid out in more columns there,
 the list scrolled nothing for the layout and the box took back a reader's place. Not heard: a box
 whose `overflow` alone changes, what else the box that scrolls the list holds growing or shrinking,
+a slide that is no CSS transition and ends at a size its box had already,
 a page whose height alone changes and, where the page scrolls the list, the window's height alone,
 which are drawn in the columns their room holds at the next read: the box is heard for its own size
 alone, since hearing what else it holds or the window would be an observer for each of its children
@@ -1443,9 +1451,12 @@ written again frees it. `option-list.spec.js` walks the menu in a drawer and in 
 with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
 with borders among them, and asks that nothing is read again and again once the menu stands; and it
 holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band
-and script. It holds the order too, in Chromium: a box heard is let go, then the list is laid out in
-more; what that order prevents, a width WebKitGTK says it did not deliver, was measured there by
-hand. **And only a list the room reaches is freed**: one in a wrapper of a width of its own, a
+and script. It holds the box let go with the free as well, in Chromium, where a box heard on is a
+loop message, and a slide that ends with no size changed in it. **And a reader's glide goes on**: a
+list that would scroll in more columns too is read held at its size, and one the room does not reach
+is left alone, so a name written while the box glides to its end leaves the glide its way, as in
+0.4.3; with either laid out in more columns and put back, the glide stopped where it was. **And only
+a list the room reaches is freed**: one in a wrapper of a width of its own, a
 centred column at its cap or a fixed box over a page that scrolls was laid out in more columns all
 the same, the box dropped its scrollbar for that layout and took back the reader's place, and the
 list stood beside the scrollbar again as wide as before, so the next frame freed it again: three

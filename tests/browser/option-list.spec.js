@@ -4427,21 +4427,21 @@ test("in columns a list in a box drawn under a zoom or a transform is drawn in t
   }
 });
 
-test("in columns a box heard beside a list in fewer columns than its room holds is let go before the list is laid out in more", async ({
+test("in columns a box heard beside a list in fewer columns than its room holds is let go as the list is laid out in more", async ({
   playwright,
   browserName,
   launchOptions,
 }) => {
-  // THE BOX LET GO BEFORE THE FREE. A box that scrolls a list beside its
+  // THE BOX LET GO WITH THE FREE. A box that scrolls a list beside its
   // scrollbar in fewer columns than its room holds without it is heard, so a
   // box made taller, which changes no size of the list's, frees the list. And
-  // let go before the list is laid out in more columns, which take the
-  // scrollbar from it: still heard, its new width was one WebKitGTK 2.52.4
-  // said it did not deliver, "ResizeObserver loop completed with undelivered
-  // notifications", as a drawer was given its share again and as it slid. So
-  // the box is heard no more, then the list is laid out in more columns, held
-  // at no size, which is the free and not a read. The runner hides every
-  // scrollbar, so this browser draws them, as a window does.
+  // let go in the same delivery, once the list stands in more columns, which
+  // take the scrollbar from it: still heard, its new width was one WebKitGTK
+  // 2.52.4 said it did not deliver, "ResizeObserver loop completed with
+  // undelivered notifications", as a drawer was given its share again and as
+  // it slid. So the list is laid out in more columns, held at no size, which
+  // is the free and not a read, once, and the box is let go, once. The runner
+  // hides every scrollbar, so this browser draws them, as a window does.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     for (const scale of [1, 1.75]) {
@@ -4510,8 +4510,246 @@ test("in columns a box heard beside a list in fewer columns than its room holds 
         const what = `at ${scale}`;
         expect(read.drawn, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
         expect(read.beside, `${what}: shorter than two columns, one beside the scrollbar`).toEqual({ columns: 1, bar: read.drawn });
-        expect(read.order, `${what}: the box let go, then the list laid out in more columns`).toEqual(["let go", "laid out in more"]);
+        expect(read.order, `${what}: the list laid out in more columns, and the box let go`).toEqual(["laid out in more", "let go"]);
         expect(read.freed, `${what}: two columns, no scrollbar and nothing to scroll`).toEqual({ columns: 2, bar: 0, scrolls: false });
+        expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list whose drawer opens to a share of what it holds stands in as many columns as before it was shut", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // HEARD UNTIL IT IS FREED. A drawer whose share is a ceiling is as tall as
+  // what it holds and no taller, so as it opens it is shorter with the list in
+  // more columns than with it in fewer: laid out in more there, its scrollbar
+  // stays, and the list is put back beside it. Its box let go before that
+  // layout, the drawer opened to its height with nothing to read the list
+  // again, in one column, scrolled, where two had stood with nothing to
+  // scroll before it was shut. A box as tall as three quarters of what it
+  // holds is one frame of that slide, stood still. The runner hides every
+  // scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, UNDER(""));
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        const probe = document.createElement("div");
+        probe.style.overflowY = "scroll";
+        box.before(probe);
+        const bar = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        await frames(4);
+        const style = getComputedStyle(items);
+        const column = Number.parseFloat(style.columnWidth);
+        const gap = Number.parseFloat(style.columnGap) || 0;
+        const stood = async () => {
+          await frames(8);
+          return {
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            bar: box.offsetWidth - box.clientWidth,
+            scrolls: box.scrollHeight > box.clientHeight,
+          };
+        };
+        // IN THE BAND: two columns with no scrollbar, one beside it.
+        box.style.inlineSize = `${2 * column + gap + bar / 2}px`;
+        box.style.blockSize = "auto";
+        const before = await stood();
+        const two = box.clientHeight;
+        // Shorter than two columns: they would scroll too.
+        box.style.blockSize = `${two - 20}px`;
+        const short = await stood();
+        // On its way: three quarters of what it holds, whatever that is.
+        box.style.blockSize = "calc-size(max-content, size * 0.75)";
+        const sliding = await stood();
+        // Open: as tall as two columns, and shorter than one.
+        box.style.blockSize = `${two + 10}px`;
+        return { bar, before, short, sliding, open: await stood(), errors: window.ndErrors };
+      });
+      expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      expect(read.before, "two columns fit with nothing to scroll").toEqual({ columns: 2, bar: 0, scrolls: false });
+      expect(read.short, "shorter than two columns, one beside the scrollbar").toEqual({ columns: 1, bar: read.bar, scrolls: true });
+      expect(read.sliding, "two columns scroll a box a share of them tall").toEqual({ columns: 1, bar: read.bar, scrolls: true });
+      expect(read.open, "as tall as two columns, the list as it stood before").toEqual({ columns: 2, bar: 0, scrolls: false });
+      expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list whose box is at its cap before its slide ends stands in as many columns as before it was shut", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // AND HEARD WHERE NO SIZE CHANGES. A box that opens to what it holds, up to
+  // a cap a little taller than two columns, is at its cap with the list in one
+  // before its slide ends, and until it ends is a share of what it holds:
+  // shorter than two columns with the list in two. Read at the last size the
+  // box took and not at the end of the slide, the list stayed in one column,
+  // scrolled, once the box stood still. So did one in a drawer whose share is
+  // a ceiling, in WebKitGTK 2.52.4 at 168 dots an inch, at each of the three
+  // widths walked where a scrollbar takes a column: the drawer was at its
+  // share, to the engine's own step, a frame before its slide ended. The
+  // runner hides every scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      const page = await context.newPage();
+      const thrown = await openBare(page, UNDER(""));
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+            next(count);
+          });
+        const box = document.getElementById("nd-probe-box");
+        const items = box.querySelector(".nd-option-list-items");
+        const slid = async () => {
+          await frames(2);
+          await Promise.all(box.getAnimations().map((slide) => slide.finished));
+          await frames(6);
+        };
+        box.style.overflowY = "scroll";
+        const bar = box.offsetWidth - box.clientWidth;
+        box.style.overflowY = "auto";
+        await frames(4);
+        const style = getComputedStyle(items);
+        const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+        const stood = () => ({
+          columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+          bar: box.offsetWidth - box.clientWidth,
+          scrolls: box.scrollHeight > box.clientHeight,
+        });
+        // IN THE BAND: two columns with no scrollbar, one beside it.
+        box.style.inlineSize = `${two + bar / 2}px`;
+        const open = "calc-size(max-content, size)";
+        box.style.blockSize = open;
+        await frames(6);
+        const before = stood();
+        const cap = box.clientHeight + 10;
+        box.style.maxBlockSize = `${cap}px`;
+        box.style.transition = "block-size 400ms linear"; // allow-literal: a slide long enough to be seen at its cap, which no token names
+        box.style.blockSize = "calc-size(max-content, size * 0)";
+        await slid();
+        box.style.blockSize = open;
+        // The frames it stood at its cap in, one column beside the scrollbar,
+        // as it slid on.
+        let early = 0;
+        do {
+          await frames(1);
+          if (box.getAnimations().length > 0 && box.clientHeight === cap && stood().columns === 1) early += 1;
+        } while (box.getAnimations().length > 0);
+        await frames(6);
+        return { bar, before, early, after: stood(), errors: window.ndErrors };
+      });
+      expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+      expect(read.before, "two columns fit with nothing to scroll").toEqual({ columns: 2, bar: 0, scrolls: false });
+      expect(read.early, "the box was never at its cap as it slid, so this asks nothing").toBeGreaterThan(1);
+      expect(read.after, "open again, the list as it stood before").toEqual(read.before);
+      expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a name written as a reader glides down the box lets the glide go on, where more columns would scroll too or would not come back", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // READ, NOT LAID OUT, WHERE IT WOULD NOT BE FREED. A list laid out in more
+  // columns takes its box's scrollbar for that layout, and the box is written
+  // back where its reader was, which ends a glide they had begun: a wheel's, a
+  // key's or a `scrollTo`'s. So a list that would scroll in more columns too is
+  // read held at its size and no more, and one the scrollbar's room does not
+  // reach is left alone: a name written as the box glides down leaves the
+  // glide its way to the end, as in 0.4.3. The runner hides every scrollbar,
+  // so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const own of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, reducedMotion: "no-preference" });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, UNDER(""));
+        const read = await page.evaluate(async (own) => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const root = box.querySelector(".nd-option-list");
+          const items = box.querySelector(".nd-option-list-items");
+          box.style.overflowY = "scroll";
+          const bar = box.offsetWidth - box.clientWidth;
+          box.style.overflowY = "auto";
+          // Six menus long, so there is a way to glide, and two columns of it
+          // scroll the box too.
+          const menu = [...items.children];
+          for (let more = 1; more < 6; more += 1) items.append(...menu.map((item) => item.cloneNode(true)));
+          await frames(4);
+          const style = getComputedStyle(items);
+          const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+          if (own) {
+            // A wrapper of a width of its own, which the scrollbar's room does
+            // not reach, in a box two columns of it would not scroll.
+            const wrap = document.createElement("div");
+            wrap.style.inlineSize = `${two - bar / 2}px`;
+            root.replaceWith(wrap);
+            wrap.append(root);
+            box.style.inlineSize = "100%";
+            await frames(4);
+            box.style.blockSize = `${0.6 * root.offsetHeight}px`;
+          } else {
+            box.style.inlineSize = `${two + bar / 2}px`;
+          }
+          await frames(10);
+          const columns = new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size;
+          const end = box.scrollHeight - box.clientHeight;
+          box.scrollTo({ top: end, behavior: "smooth" });
+          for (let left = 60; left > 0 && box.scrollTop < end / 4; left -= 1) await frames(1);
+          const begun = box.scrollTop;
+          const label = items.querySelector(".nd-option-item-label");
+          label.textContent = `${label.textContent}`;
+          await Promise.resolve();
+          let last = -1;
+          for (let left = 200; left > 0 && last !== box.scrollTop; left -= 1) {
+            last = box.scrollTop;
+            await frames(4);
+          }
+          return { bar, columns, beside: box.offsetWidth - box.clientWidth, end, begun, stopped: box.scrollTop, errors: window.ndErrors };
+        }, own);
+        const what = own ? "in a wrapper of a width of its own" : "where two columns scroll too";
+        expect(read.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect({ columns: read.columns, beside: read.beside }, `${what}: one column beside the scrollbar`).toEqual({ columns: 1, beside: read.bar });
+        expect(read.begun, `${what}: the box had glided nowhere, so this asks nothing`).toBeGreaterThan(0);
+        expect(read.begun, `${what}: the box was at its end already, so this asks nothing`).toBeLessThan(read.end);
+        expect(Math.abs(read.stopped - read.end), `${what}: the glide stopped short of the end`).toBeLessThan(1);
         expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
       } finally {
         await context.close();
