@@ -241,17 +241,15 @@ function enhance(area) {
       width: area.clientWidth,
       tall: area.scrollHeight,
       wide: area.scrollWidth,
-      // THE HEIGHT IT SHOWS AS IT IS LAID OUT, in whole pixels that fit in it.
-      // A box says its own rounded, up as well as down: a track as tall as the
+      // THE HEIGHT IT SHOWS AS IT IS LAID OUT, to the fraction of a pixel. A
+      // box says its own rounded, up as well as down: a track as tall as the
       // 74 pixels a box of 73.6 said ran past its foot, and in WebKitGTK 2.52.4
       // at 120, 144 and 168 dots an inch a box with nothing to scroll down
       // scrolled by a pixel for it. No number in a box the page does not draw,
       // whose height is no length, and which is read again as it is shown.
-      foot: Math.floor(
-        style.boxSizing === "border-box"
-          ? add("height") - add("borderTopWidth", "borderBottomWidth")
-          : add("height", "paddingTop", "paddingBottom"),
-      ),
+      foot: style.boxSizing === "border-box"
+        ? add("height") - add("borderTopWidth", "borderBottomWidth")
+        : add("height", "paddingTop", "paddingBottom"),
       padTop: style.paddingTop,
       padStart: rtl ? style.paddingRight : style.paddingLeft,
       padEnd: rtl ? style.paddingLeft : style.paddingRight,
