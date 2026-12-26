@@ -2836,7 +2836,9 @@ without end, and the page stood still. A mark in the markup would do too, but a 
 would carry it with no script behind it. **A press on a bar is no click**: `click`, `auxclick` and
 `dblclick` on the bars are cancelled and go no further, since a box in a link followed it and one in
 a label turned its checkbox as its bar was used, where neither engine sends any of the three for
-its own bar. WebKitGTK
+its own bar. **And the track holds the pointer of every press on it**, whichever button: let go off its
+eight pixels, over the words, a press was a click there all the same, and a middle one pasted the primary
+selection into the field that had the focus. WebKitGTK
 2.52.4 does not hold that element along the line of a box that reads from the right once the box is
 scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
 with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So

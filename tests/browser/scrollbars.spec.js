@@ -3788,12 +3788,16 @@ test("a page's rule for every div a box holds neither sizes, spaces nor moves it
   });
 });
 
-test("a press on an overlay bar is no click: no link, label or card around its box hears one, whichever button, once or twice", async ({ playwright, browserName, launchOptions }) => {
+test("a press on an overlay bar is no click: no link, label or card around its box hears one, whichever button, once or twice, let go on the bar or off it", async ({ playwright, browserName, launchOptions }) => {
   // AS OVER THE ENGINE'S OWN BAR, for which Chromium 150 and WebKitGTK 2.52.4
   // send no `click`, `auxclick` or `dblclick`. They sent all three from these
   // bars, so a reader who scrolled a preview by its bar followed the link the
   // preview is in, turned the checkbox of the label it is in, or opened the
-  // card. A press on what the box holds is a click as before.
+  // card. A press on what the box holds is a click as before. AND WHEREVER IT
+  // IS LET GO: the bar is eight pixels wide, and a pointer that drifts off it
+  // before the button comes up let it go over the words, which was a click
+  // there, and for the middle button a release nobody cancelled, on which Linux
+  // pastes the primary selection into the field that has the focus.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     let opened = 0;
@@ -3816,6 +3820,9 @@ test("a press on an overlay bar is no click: no link, label or card around its b
         outer.append(box);
         window.__sbHeard = [];
         for (const type of ["click", "auxclick", "dblclick"]) outer.addEventListener(type, () => window.__sbHeard.push(type));
+        outer.addEventListener("mouseup", (event) => {
+          if (event.button === 1 && !event.defaultPrevented) window.__sbHeard.push("a middle release");
+        });
       }, around);
       await frames(page);
       const did = () =>
@@ -3837,6 +3844,13 @@ test("a press on an overlay bar is no click: no link, label or card around its b
       }
       await page.mouse.dblclick(x, inner.bottom - 20);
       expect(await did(), `${around}: two presses soon after each other`).toEqual(nothing);
+      for (const button of ["left", "middle", "right"]) {
+        await page.mouse.move(x, inner.bottom - 20);
+        await page.mouse.down({ button });
+        await page.mouse.move(x - 4 * sizes.bar, inner.bottom - 20, { steps: 2 });
+        await page.mouse.up({ button });
+        expect(await did(), `${around}: a press of the ${button} button on the track, let go over the words`).toEqual(nothing);
+      }
       const { thumb } = (await overlayFacts(page)).y;
       const from = thumb.top + thumb.height / 2;
       await page.mouse.move(x, from);

@@ -535,6 +535,12 @@ function enhance(area) {
     // press reaches one only once a frame has read the box and shown it.
     one.track.addEventListener("pointerdown", (event) => {
       const read = state.read;
+      // HELD BY THE TRACK PRESSED, whichever button and wherever on it, so it
+      // hears this pointer until it is let go and no other track does, and the
+      // release is on the bar though the pointer has left its strip. Let go
+      // over the words, a press on the track was a click on what is around the
+      // box, and a middle one pasted: neither reached the bar to be cancelled.
+      one.track.setPointerCapture(event.pointerId);
       if (event.button !== 0) return;
       event.preventDefault();
       if (event.target === one.thumb) {
@@ -543,9 +549,6 @@ function enhance(area) {
         const corner = read.x && read.y ? read.thick : 0;
         const track = (vertical ? read.foot : read.width) - corner;
         const range = vertical ? read.tall - read.height : read.wide - read.width;
-        // HELD BY THE TRACK PRESSED, so no other track hears this pointer
-        // again until it is let go; and a drag starts only once it is held.
-        one.track.setPointerCapture(event.pointerId);
         state.drag = {
           axis: one.axis,
           id: event.pointerId,
