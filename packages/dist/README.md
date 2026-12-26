@@ -60,7 +60,8 @@ of its own (the `AILabel` a solid `Button` or an alert line holds, the note a
 solid or pressed `Tag` holds), and the words of a solid fill, which keep the
 fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s
 mark, an alert line, the active option of a `Select` or a `DateInput`, the
-chosen one of a `TagPicker` and a `Log`'s resume control). WebKit draws it on
+chosen one of a `TagPicker` and a `Log`'s resume control), and the days chosen
+in a `DatePicker` where a reader asks for more contrast. WebKit draws it on
 the box's own words alone, as it always has, and so does Chromium before 135, as
 it did before
 134. So name `.x ::selection` as well as `.x::selection`: the two reach

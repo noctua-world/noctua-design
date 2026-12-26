@@ -571,7 +571,7 @@ test("a subtree that names its mode alone draws a selection in its own ink and w
  * `find` is the element copied off `path`, `set` the attributes written on
  * the copy (`null` takes one away), `words` the run of words read inside it
  * and `fill` the box that draws the fill, the copy itself where it is not
- * named. `across` is what the board lays the copies out over: every palette in
+ * named, and `loses` an attribute taken off what `words` names. `across` is what the board lays the copies out over: every palette in
  * both modes, or every tone in one mode.
  */
 const SITES = [
@@ -708,6 +708,22 @@ const SITES = [
     words: ".nd-log-resume > span",
     set: { hidden: null },
   },
+  {
+    // A CHOSEN DAY IS THE ACCENT'S BORDER COLOUR UNDER THE PAGE'S INK, which
+    // the page's own wash, the accent, moves toward that ink, further the
+    // heavier it is.
+    name: "a day between the ends of a date picker's range",
+    path: PAGE.datePicker,
+    find: '.nd-date-picker-cell[data-nd-in-range="between"]',
+  },
+  {
+    name: "a day chosen in a date picker with no range",
+    path: PAGE.datePicker,
+    find: ".nd-date-picker-slot:has(> .nd-date-picker-input:checked)",
+    words: ".nd-date-picker-cell",
+    fill: ".nd-date-picker-cell",
+    loses: "data-nd-in-range",
+  },
 ];
 
 /**
@@ -719,7 +735,7 @@ const SITES = [
  */
 async function board(page, site, cells) {
   return page.evaluate(
-    ([{ find, words, fill, set, note, straight }, wanted, palette]) => {
+    ([{ find, words, fill, set, note, straight, loses }, wanted, palette]) => {
       const source = document.querySelector(find);
       if (!source) throw new Error(`nothing on the page is ${find}`);
       const root = document.createElement("div");
@@ -744,6 +760,7 @@ async function board(page, site, cells) {
           if (value === null) copy.removeAttribute(name);
           else copy.setAttribute(name, value);
         }
+        if (loses) copy.querySelector(words).removeAttribute(loses);
         // The button a pressed tag holds stays: it is what says it is pressed.
         if (straight) copy.replaceChildren("Words straight in it", ...copy.querySelectorAll(":scope > [aria-pressed]"));
         if (note) {
@@ -1179,6 +1196,35 @@ test.describe("where a reader asks for more contrast", () => {
       expect(contrast(seen.chosen.ground, seen.rest.ground)).toBeGreaterThan(contrast(rest, seen.rest.ground));
     });
   }
+
+  test("a day chosen in a date picker names its own ink with its own wash, in a box a page draws a selection of its own on", async ({
+    page,
+  }) => {
+    // BOTH OR NEITHER. A page's selection on a box is carried down in this
+    // engine to whatever no rule matches, and a colour a rule leaves out is
+    // still the page's: the page's ink on this wash is one nobody solved.
+    await page.goto(url(PAGE.datePicker));
+    const [day, words] = await page.evaluate(() => {
+      const sheet = document.createElement("style");
+      sheet.textContent = ".nd-probe-own::selection { background-color: var(--nc-color-danger); color: var(--nc-color-on-danger); }";
+      document.head.append(sheet);
+      const cell = document.querySelector('.nd-date-picker-cell[data-nd-in-range="between"]');
+      cell.closest(".nd-date-picker").classList.add("nd-probe-own");
+      const plain = document.querySelector(".nd-date-picker-cell:not([data-nd-in-range])");
+      // Each colour painted, and read as the levels it is painted in.
+      const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+      const painted = (style) => {
+        canvas.clearRect(0, 0, 1, 1);
+        canvas.fillStyle = style.getPropertyValue("color");
+        canvas.fillRect(0, 0, 1, 1);
+        return [...canvas.getImageData(0, 0, 1, 1).data];
+      };
+      const ink = painted(getComputedStyle(cell));
+      return [cell, plain].map((one) => ({ ink, own: painted(getComputedStyle(one, "::selection")) }));
+    });
+    expect(words.own, "the page's selection reaches no day, so this asks nothing").not.toEqual(words.ink);
+    expect(day.own, "the chosen day's ink").toEqual(day.ink);
+  });
 
   test.describe("on a solid fill", () => {
     fillTests();

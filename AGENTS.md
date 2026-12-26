@@ -743,9 +743,11 @@ accent, a `color-mix()` with `transparent` at `--nd-veil-selection` (32%, and 40
 `prefers-contrast: more`), under the page's ink. The nine sheets that draw words on a solid fill
 keep the fill's own ink there, and darken the fill in light mode and lighten it in dark with the
 page's ink at the same share; the neutral tone, whose fill is the page's ink, with the surface at
-half of it, which moves that fill toward its ink. **Name the ink in every `::selection` rule**: one
-that names only a background leaves each word in the ink it had, and the muted line read 4.04:1 on a
-wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
+half of it, which moves that fill toward its ink. A `DatePicker`'s chosen days, filled with the
+accent's own border colour, keep the 32% under `more` too: at 40% the numeral fell to 4.26:1 to
+4.49:1 in dark mode in 26 of the 39 palettes, and at 32% it reads 4.56:1 or better in all. **Name
+the ink in every `::selection` rule**: one that names only a background leaves each word in the ink
+it had, and the muted line read 4.04:1 on a wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
 slot in a button or a line and the note a tag's AI mark opens are, or it is drawn in an ink that was
 never solved against it. **Where an engine carries a selection down, the wash is written where
 colours change and carried from there**: Chromium 134 and later draw an element in its parent's
