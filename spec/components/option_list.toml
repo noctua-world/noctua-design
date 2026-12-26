@@ -73,7 +73,9 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # is read as it stops. The list is read held at its size in those columns and
 # laid out in them only where they leave nothing to scroll, so a reader who
 # scrolled stays there, and a list that would scroll in them too is read once
-# and left alone.
+# and left alone: its box growing or shrinking alone, as a drawer that slides
+# does at every frame, reads nothing while it has more to scroll than the list
+# would save.
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it
@@ -115,7 +117,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # holds growing or shrinking, a slide that is no CSS transition and ends at a
 # size its box had already, a page whose height alone changes and, where the
 # page scrolls the list, the window's height alone are not heard: the list is
-# drawn in the columns its room holds at its next read. And the room
+# drawn in the columns its room holds at its next read. Each list is read by
+# itself, so several in one box stay beside a scrollbar that no one of them
+# could free alone, though all of them in more columns would, as 0.4.3 left
+# them. And the room
 # a scrollbar takes is read in the whole pixels a box says the room inside it
 # in, half a pixel short, so a list whose room holds a column more without
 # the scrollbar by less than a pixel or so may stay beside it.

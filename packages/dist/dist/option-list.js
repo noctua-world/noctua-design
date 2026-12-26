@@ -148,7 +148,10 @@
 // out in those columns for one layout, which drops the scrollbar, and given
 // back its style in the same task (`freeOfBar`). The box that scrolls it, and
 // the end of a transition around the list, are heard while the list stands
-// beside its scrollbar that way. Only where the room the scrollbar gives back
+// beside its scrollbar that way, and it is read for either only once the box
+// has no more to scroll than the list would save (`scrollsStill`). EACH LIST IS
+// READ BY ITSELF: several in one box stay beside a scrollbar that no one of
+// them could free alone. Only where the room the scrollbar gives back
 // reaches the list (`reaches`): a list in a wrapper of a width of its own, a
 // column at its cap or a fixed box is read as 0.4.3 read it, and stays beside
 // the scrollbar.
@@ -237,7 +240,9 @@ function buildList(root_) {
     // Whether the list asked for its columns to be measured, read once, here.
     fits: root_.dataset.ndFit === "true",
     resized: null,
-    // The box that scrolls it, while that one is heard (`hear`).
+    // The box that scrolls it, while that one is heard (`hear`), and from then
+    // on `saves`, how much shorter it is in the columns its room holds with no
+    // scrollbar (`freeOfBar`).
     scroller: null,
     watched: null,
   };
@@ -311,7 +316,14 @@ function buildList(root_) {
  */
 function fitColumns(state) {
   const { root: root_ } = state;
-  state.resized = new ResizeObserver(() => {
+  state.resized = new ResizeObserver((entries) => {
+    // ITS BOX ALONE CHANGED SIZE, and has more to scroll still than the list
+    // would save in more columns: what the list was read at stands, and nothing
+    // is laid out. Each list beside a scrollbar was read again at every frame
+    // its box slid, one after the other, four layouts for each: a panel of
+    // eight opened over 200 milliseconds in WebKitGTK 2.52.4 drew 13 to 16 of
+    // 18 frames, and one of sixteen 7 or 8, where 0.4.3 drew them all.
+    if (entries.every(({ target }) => target !== root_ && scrollsStill(state, target))) return;
     if (!measureColumns(state)) return;
     state.resized.unobserve(root_);
     requestAnimationFrame(() => {
@@ -325,7 +337,8 @@ function fitColumns(state) {
   // a share of what it holds: the last size heard was one that did not free
   // the list.
   document.addEventListener("transitionend", (event) => {
-    if (state.scroller && event.target.contains(root_)) measureColumns(state);
+    if (!state.scroller || !event.target.contains(root_) || scrollsStill(state, state.scroller)) return;
+    measureColumns(state);
   }, { signal: state.signal });
   state.watched = new MutationObserver(() => measureColumns(state));
   state.watched.observe(root_, {
@@ -506,10 +519,10 @@ function freeOfBar(state, style) {
   const more = count(room + bar);
   const columns = { "column-count": String(more) };
   const fewer = more > count(room) && reaches(root_, scroller);
-  const kept =
-    fewer &&
-    Number.parseFloat(style.blockSize) - laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)) <
-      scroller.scrollHeight - scroller.clientHeight;
+  if (fewer) {
+    state.saves = Number.parseFloat(style.blockSize) - laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style));
+  }
+  const kept = fewer && scrollsStill(state, scroller);
   // THE BOX THAT SCROLLS IT IS HEARD while the list stands beside its
   // scrollbar in fewer columns than its room holds without it: a drawer given
   // a larger share changes that box's height and not the list's size, and a
@@ -549,6 +562,11 @@ function freeOfBar(state, style) {
   // a change on the way there took the way for the place.
   scroller.scrollTo({ top, left, behavior: "instant" });
   return false;
+}
+
+/** Whether a box has more to scroll than the list saves in the columns its room holds with no scrollbar (`freeOfBar`). */
+function scrollsStill({ saves }, box) {
+  return saves < box.scrollHeight - box.clientHeight;
 }
 
 /**

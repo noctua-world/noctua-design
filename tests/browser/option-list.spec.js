@@ -4648,9 +4648,16 @@ test("in columns a list whose box is at its cap before its slide ends stands in 
         await frames(6);
         const before = stood();
         const cap = box.clientHeight + 10;
-        // SHORT, so the list stands beside the scrollbar, and a transition that
-        // ends beside the box, which moves nothing of it: a button's colour.
-        box.style.blockSize = `${box.clientHeight - 20}px`;
+        // BESIDE THE SCROLLBAR, where two columns would leave it none again: what
+        // else the box held is gone, which nothing tells the list. And a
+        // transition that ends beside the box, which moves nothing of it: a
+        // button's colour.
+        const more = document.createElement("div");
+        more.style.blockSize = "var(--noctua-space-8)";
+        box.style.blockSize = `${box.clientHeight}px`;
+        box.append(more);
+        await frames(6);
+        more.remove();
         await frames(6);
         const short = stood();
         const beside = document.createElement("div");
@@ -4681,11 +4688,116 @@ test("in columns a list whose box is at its cap before its slide ends stands in 
       });
       expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
       expect(read.before, "two columns fit with nothing to scroll").toEqual({ columns: 2, bar: 0, scrolls: false });
-      expect(read.short, "shorter than two columns, one beside the scrollbar").toEqual({ columns: 1, bar: read.bar, scrolls: true });
+      expect(read.short, "what else the box held gone, one column beside the scrollbar").toEqual({ columns: 1, bar: read.bar, scrolls: true });
       expect(read.read, "a transition beside the box ended, and the list was read").toBe(0);
       expect(read.early, "the box was never at its cap as it slid, so this asks nothing").toBeGreaterThan(1);
       expect(read.after, "open again, the list as it stood before").toEqual(read.before);
       expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns lists beside one scrollbar are not laid out as the box they share changes height, while it has more to scroll than each would save", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // WHAT A LIST WAS READ AT STANDS while its box alone changes height. A panel
+  // that slides open tells every list in it at every frame, and each was laid
+  // out four times at each, one after the other: eight in one panel took half
+  // its frames in WebKitGTK 2.52.4 with scrollbars that take room, where 0.4.3
+  // drew them all. So a list is read again only once the box has no more to
+  // scroll than the list saves in more columns, and not as each part of a
+  // slide around it ends; and one alone is freed there, as every other test of
+  // this holds. The runner hides every scrollbar, so this browser draws them.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    try {
+      for (const count of [1, 8]) {
+        const page = await context.newPage();
+        const lists = Array.from({ length: count }, (_, at) => LEADER.replace('id="nd-probe"', `id="nd-probe-${at}"`).replace('"probe"', `"probe-${at}"`));
+        const thrown = await openBare(page, UNDER("").replace(LEADER, lists.join("")));
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const items = [...box.querySelectorAll(".nd-option-list-items")];
+          box.style.overflowY = "scroll";
+          const bar = box.offsetWidth - box.clientWidth;
+          box.style.overflowY = "auto";
+          await frames(4);
+          const style = getComputedStyle(items[0]);
+          const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+          const columns = () => items.map((list) => new Set([...list.children].map((item) => Math.round(item.getBoundingClientRect().left))).size);
+          // IN THE BAND: two columns with no scrollbar, one beside it.
+          box.style.inlineSize = `${two + bar / 2}px`;
+          box.style.blockSize = "auto";
+          await frames(6);
+          const open = box.clientHeight;
+          box.style.blockSize = `${open / 4}px`;
+          await frames(8);
+          const beside = { columns: columns(), bar: box.offsetWidth - box.clientWidth };
+          let laid = 0;
+          const reads = new MutationObserver((records) => {
+            laid += records.length;
+          });
+          for (const list of items) reads.observe(list, { attributes: true, attributeFilter: ["data-nd-measuring"] });
+          let steps = 0;
+          for (; steps < 10; steps += 1) {
+            box.style.blockSize = `${open / 4 + ((open / 2) * (steps + 1)) / 10}px`;
+            await frames(2);
+          }
+          const slid = laid;
+          for (const property of ["block-size", "opacity", "transform"]) box.dispatchEvent(new TransitionEvent("transitionend", { propertyName: property, bubbles: true }));
+          await frames(2);
+          const ended = laid - slid;
+          // Read still where its own words change.
+          items[0].querySelector(".nd-option-item-label").firstChild.data += ".";
+          await frames(2);
+          const written = laid - slid - ended;
+          box.style.blockSize = `${open}px`;
+          await frames(8);
+          reads.disconnect();
+          const freed = { columns: columns(), scrolls: box.scrollHeight > box.clientHeight };
+          const errors = [...window.ndErrors];
+          // ITS OWN SIZE IS ALWAYS READ, one its page holds shorter than its
+          // options too, which has more to scroll itself than it would save: in
+          // three columns or two, then in one step in two or one and as tall as
+          // two. Its root clips what runs out of it for a read, so the box
+          // drops its scrollbar in it, before this as well, and the engine says
+          // a size was not delivered: the errors asked for are the ones above.
+          items[0].closest(".nd-option-list").style.blockSize = "var(--noctua-space-1)";
+          box.style.inlineSize = `${1.5 * two + (Number.parseFloat(style.columnGap) || 0) / 2 + bar / 2}px`;
+          box.style.blockSize = `${open / 8}px`;
+          await frames(8);
+          const three = columns();
+          box.style.inlineSize = `${two + bar / 2}px`;
+          box.style.blockSize = `${open}px`;
+          await frames(8);
+          return { bar, beside, slid, ended, written, freed, three, held: columns(), errors };
+        });
+        const what = `${count} in one box`;
+        expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+        expect(read.beside, `${what}: shorter than two columns, each in one beside the scrollbar`).toEqual({ columns: Array(count).fill(1), bar: read.bar });
+        expect(read.slid, `${what}: laid out as the box alone grew, ten steps`).toBe(0);
+        expect(read.ended, `${what}: laid out as three transitions of the box ended`).toBe(0);
+        expect(read.written, `${what}: a name written again is read`).toBeGreaterThan(0);
+        // One is freed as its box holds it. Several, each read by itself, stay
+        // beside a scrollbar none of them frees alone, as the contract says.
+        if (count === 1) expect(read.freed, `${what}: as tall as two columns`).toEqual({ columns: [2], scrolls: false });
+        else expect(read.freed.columns, `${what}: each beside the scrollbar`).toEqual(Array(count).fill(1));
+        if (count === 1) expect([read.three, read.held], `${what}, held shorter than its options: beside the scrollbar in two columns of three, then in two of two`).toEqual([[2], [2]]);
+        expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
+        await page.close();
+      }
     } finally {
       await context.close();
     }
