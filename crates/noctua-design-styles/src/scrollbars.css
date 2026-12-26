@@ -100,9 +100,12 @@
    box shows, there whether it shows or not, so showing it moves nothing. It
    shows at once and goes over the slow duration, which is none for a reader
    who asks for less motion. A bar that is not shown takes no pointer, so what
-   it lies over is pressed through it. */
+   it lies over is pressed through it. AND IT CUTS ITS THUMB, which is never
+   shorter than its least: past the foot of a box of one line, shorter than
+   that, a thumb no bar showed gave the box four pixels to scroll. */
 .nd-scrollbar {
   position: absolute;
+  overflow: clip;
   opacity: 0;
   pointer-events: none;
   touch-action: none;

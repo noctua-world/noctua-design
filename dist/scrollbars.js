@@ -236,6 +236,7 @@ function enhance(area) {
     const box = area.getBoundingClientRect();
     // The box's own scale, where a transform around it draws it larger or smaller.
     const scale = box.width / area.offsetWidth;
+    const add = (...lengths) => lengths.reduce((sum, length) => sum + parseFloat(style[length]), 0);
     const read = {
       stops: stops(style),
       top: area.scrollTop,
@@ -244,6 +245,17 @@ function enhance(area) {
       width: area.clientWidth,
       tall: area.scrollHeight,
       wide: area.scrollWidth,
+      // THE HEIGHT IT SHOWS AS IT IS LAID OUT, in whole pixels that fit in it.
+      // A box says its own rounded, up as well as down: a track as tall as the
+      // 74 pixels a box of 73.6 said ran past its foot, and in WebKitGTK 2.52.4
+      // at 120, 144 and 168 dots an inch a box with nothing to scroll down
+      // scrolled by a pixel for it. No number in a box the page does not draw,
+      // whose height is no length, and which is read again as it is shown.
+      foot: Math.floor(
+        style.boxSizing === "border-box"
+          ? add("height") - add("borderTopWidth", "borderBottomWidth")
+          : add("height", "paddingTop", "paddingBottom"),
+      ),
       padTop: style.paddingTop,
       padStart: rtl ? style.paddingRight : style.paddingLeft,
       padEnd: rtl ? style.paddingLeft : style.paddingRight,
@@ -254,8 +266,11 @@ function enhance(area) {
       thick: y.track.offsetWidth,
       least: parseFloat(getComputedStyle(y.thumb).minHeight),
     };
-    read.y = scrolls(style.overflowY) && read.tall - read.height >= 1;
-    read.x = scrolls(style.overflowX) && read.wide - read.width >= 1;
+    // MORE THAN ONE PIXEL, since a box rounds what it holds and what it shows
+    // apart: one 102.4 pixels tall with nothing to scroll said 103 and 102 in
+    // WebKitGTK 2.52.4 at 120 dots an inch, and drew a bar its whole height.
+    read.y = scrolls(style.overflowY) && read.tall - read.height > 1;
+    read.x = scrolls(style.overflowX) && read.wide - read.width > 1;
     read.held = state.drag ? state.drag.axis : near(read, style);
     // HOW FAR THE ELEMENT STANDS FROM WHERE IT IS HELD: the top left corner of
     // the box's content as the box shows it. None where the engine holds it
@@ -304,7 +319,7 @@ function enhance(area) {
     bars.style.setProperty("--nd-scrollport-top", read.padTop);
     bars.style.setProperty("--nd-scrollport-start", read.padStart);
     bars.style.setProperty("--nd-scrollport-end", read.padEnd);
-    bars.style.setProperty("--nd-scrollport-block", `${read.height}px`);
+    bars.style.setProperty("--nd-scrollport-block", `${read.foot}px`);
     const corner = read.y && read.x;
     bars.toggleAttribute("data-nd-corner", corner);
 
@@ -345,12 +360,12 @@ function enhance(area) {
   /** Writes a thumb's length and place along its track. */
   function place(one, read, corner) {
     const vertical = one.axis === "y";
-    const track = (vertical ? read.height : read.width) - (corner ? read.thick : 0);
+    const track = (vertical ? read.foot : read.width) - (corner ? read.thick : 0);
     const shown = vertical ? read.height : read.width;
     const whole = vertical ? read.tall : read.wide;
     // A TRACK SHORTER THAN THE THUMB'S LEAST, in a box that shows less than
     // it: the stylesheet keeps the thumb at its least, so it runs past the
-    // track's end, where the box cuts it. Taken here to be the track's length,
+    // track's end, where the track cuts it. Taken here to be the track's length,
     // it stands at the track's start however far the box is scrolled, and the
     // whole edge reads as the thumb; placed by its least, it stood before the
     // start by as far as the box was scrolled through.
@@ -455,7 +470,7 @@ function enhance(area) {
         const box = area.getBoundingClientRect();
         const scale = box.width / area.offsetWidth;
         const corner = read.x && read.y ? read.thick : 0;
-        const track = (vertical ? read.height : read.width) - corner;
+        const track = (vertical ? read.foot : read.width) - corner;
         const range = vertical ? read.tall - read.height : read.wide - read.width;
         // HELD BY THE TRACK PRESSED, so no other track hears this pointer
         // again until it is let go; and a drag starts only once it is held.

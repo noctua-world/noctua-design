@@ -2789,7 +2789,15 @@ pointer is in the strip of the edge it is drawn in, and while its thumb is dragg
 `IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
 so a box that reads from the right scrolls from 0 at its right to minus its range. **One frame draws
 the bars of every box that asked**, each read before any is written, so boxes given their bars or
-resized together are one layout of the page and not one each. **A drag moves
+resized together are one layout of the page and not one each. **A bar is drawn where more than one
+pixel is hidden, and its track is as tall as the box is laid out**, in whole pixels that fit: a box
+rounds what it holds and what it shows apart, and up as well as down, so in WebKitGTK 2.52.4 at 120
+dots an inch a bar as tall as the box showed on 12 of 36 boxes that fit, and a track past the foot
+of one gave 9 of them, and 30 of 96 that scroll across alone, a pixel to scroll; 6, 6 and 9 at 144,
+3, 10 and 33 at 168, and none now at any. The height is read from the box's style and not from its
+rectangle over its scale, which is the box's width over a rounded one: read so, two boxes still
+gained a pixel. The track cuts its thumb, whose least is longer than a box of one line, which gave
+such a box four pixels to scroll in either engine. **A drag moves
 the box at once**, whatever `scroll-behavior` it asks for, as the engine's own thumb does; a press
 on the track goes a page as the box asks. **A press held
 that began off the bars goes on under them**, `data-nd-pressed` on the element, until every button

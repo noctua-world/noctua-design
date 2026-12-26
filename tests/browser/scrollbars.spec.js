@@ -2765,6 +2765,121 @@ test("an overlay bar's thumb follows what its box holds as it grows, a child it 
   });
 });
 
+test("a box with overlay bars and nothing to scroll shows none and scrolls by nothing they add, whatever its height rounds to", async ({ playwright, browserName, launchOptions }) => {
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    // WHAT A BOX SAYS IS ROUNDED, what it holds and what it shows apart:
+    // WebKitGTK 2.52.4 at 120 dots an inch said 103 and 102 of a box 102.4
+    // pixels tall that no wheel moved, and a bar as tall as the box showed
+    // under a pointer at its edge, on 12 of 36 boxes of one to twelve lines.
+    // This browser rounds the two alike, so the box is told to say it here; and
+    // one that hides two pixels shows its bars.
+    for (const [more, shown] of [
+      [1, false],
+      [2, true],
+    ]) {
+      for (const [axis, says, of] of [
+        ["y", "scrollHeight", "clientHeight"],
+        ["x", "scrollWidth", "clientWidth"],
+      ]) {
+        await overlay(page, { style: { blockSize: "auto" } });
+        const read = await page.evaluate(
+          async ({ axis, says, of, more }) => {
+            const frames = (count) =>
+              new Promise((done) => {
+                const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+                next(count);
+              });
+            const box = document.querySelector("#sb-overlay");
+            Object.defineProperty(box, says, { get: () => box[of] + more });
+            const edge = box.getBoundingClientRect();
+            const middle = [(edge.left + edge.right) / 2, (edge.top + edge.bottom) / 2];
+            const at = axis === "y" ? [edge.right - 2, middle[1]] : [middle[0], edge.bottom - 2];
+            box.dispatchEvent(new PointerEvent("pointermove", { clientX: at[0], clientY: at[1] }));
+            await frames(2);
+            return box.querySelector(`.nd-scrollbar[data-nd-axis="${axis}"]`).hasAttribute("data-nd-shown");
+          },
+          { axis, says, of, more },
+        );
+        expect(read, `${axis}: a box that says it hides ${more} pixels, a pointer at its edge`).toBe(shown);
+      }
+    }
+
+    // AND THE BARS STAND INSIDE WHAT IT SHOWS. The height a box says rounds up
+    // as well as down, and a track as tall as it ran past the foot of one 73.6
+    // pixels tall, which in WebKitGTK at a fractional zoom was a pixel more to
+    // scroll: on 30 of 96 boxes that scroll across alone at 120 dots an inch.
+    // A box of one line is shorter than a thumb's least, and a thumb no bar
+    // shows gave it the difference to scroll, here and there alike.
+    const tall = "calc(4.6 * var(--noctua-space-4))"; // 73.6 pixels
+    const edged = { blockSize: tall, border: "thin solid", padding: "calc(0.2 * var(--noctua-space-4))" };
+    for (const [name, style] of [
+      ["73.6 pixels tall", { blockSize: tall }],
+      ["73.6 pixels tall, its border and padding in it", { ...edged, boxSizing: "border-box" }],
+      ["73.6 pixels tall and a border and a padding", { ...edged, boxSizing: "content-box" }],
+      ["of one line", { blockSize: "auto" }],
+    ]) {
+      await overlay(page, { wide: true, style, given: false });
+      const read = await page.evaluate(async () => {
+        const frames = (count) =>
+          new Promise((done) => {
+            const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done());
+            next(count);
+          });
+        const box = document.querySelector("#sb-overlay");
+        const inside = box.querySelector("p");
+        inside.textContent = "";
+        Object.assign(inside.style, { marginBlock: "0", blockSize: "calc(5 * var(--noctua-space-1))" });
+        const range = () => box.scrollHeight - box.clientHeight;
+        const before = range();
+        const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+        enhanceScrollbars(box);
+        await frames(3);
+        box.scrollTop = 9;
+        const moved = box.scrollTop;
+        const foot = box.getBoundingClientRect().bottom - (Number.parseFloat(getComputedStyle(box).borderBottomWidth) || 0);
+        const down = box.querySelector('.nd-scrollbar[data-nd-axis="y"]').getBoundingClientRect();
+        const across = box.querySelector('.nd-scrollbar[data-nd-axis="x"]').getBoundingClientRect();
+        return { before, after: range(), moved, past: [down.bottom - foot, across.bottom - foot], across: box.scrollWidth > box.clientWidth };
+      });
+      expect({ before: read.before, across: read.across }, `${name}: it scrolls across alone, or this asks nothing`).toEqual({ before: 0, across: true });
+      expect({ after: read.after, moved: read.moved }, `${name}: its bars gave it something to scroll down`).toEqual({ after: 0, moved: 0 });
+      for (const past of read.past) {
+        expect(past, `${name}: a track past its foot`).toBeLessThan(0.05);
+        expect(past, `${name}: a track that ends a pixel or more short of its foot`).toBeGreaterThan(-1);
+      }
+    }
+
+    // AND A THUMB GOES TO THE END OF THAT TRACK and no further: placed along
+    // the height the box says, it ran a pixel past the track, which cuts it,
+    // and dragged to the track's end it left the box short of its own.
+    await overlay(page, { style: { blockSize: tall } });
+    const ends = () =>
+      page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        const track = box.querySelector('.nd-scrollbar[data-nd-axis="y"]');
+        const { left, top, width, height, bottom } = track.firstElementChild.getBoundingClientRect();
+        const along = track.getBoundingClientRect();
+        return { at: [left + width / 2, top + height / 2], free: along.height - height, past: bottom - along.bottom, top: box.scrollTop, range: box.scrollHeight - box.clientHeight };
+      });
+    await page.evaluate(() => (document.querySelector("#sb-overlay").scrollTop = 1e6));
+    await frames(page);
+    const end = await ends();
+    expect(end.top, "the box scrolled to its end, or this asks nothing").toBeGreaterThan(100);
+    expect(Math.abs(end.past), `at the end of the box, a thumb ${end.past} past its track`).toBeLessThan(0.05);
+    await page.evaluate(() => (document.querySelector("#sb-overlay").scrollTop = 0));
+    await frames(page);
+    const { at, free } = await ends();
+    await page.mouse.move(at[0], at[1]);
+    await page.mouse.down();
+    await page.mouse.move(at[0], at[1] + free, { steps: 4 });
+    const dragged = await ends();
+    await page.mouse.up();
+    expect(dragged.range - dragged.top, "a thumb dragged to its track's end left the box short of its own").toBeLessThan(2);
+    await context.close();
+  });
+});
+
 test("an overlay bar on a box drawn under a transform is shown at its drawn edge, stands there, and its thumb drags as far as it is drawn", async ({ playwright, browserName, launchOptions }) => {
   // A RECTANGLE IS WHERE A BOX IS DRAWN, scaled by the transform around it,
   // and what the box says of its room is in its own pixels. So the strip of
