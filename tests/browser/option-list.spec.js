@@ -4648,6 +4648,22 @@ test("in columns a list whose box is at its cap before its slide ends stands in 
         await frames(6);
         const before = stood();
         const cap = box.clientHeight + 10;
+        // SHORT, so the list stands beside the scrollbar, and a transition that
+        // ends beside the box, which moves nothing of it: a button's colour.
+        box.style.blockSize = `${box.clientHeight - 20}px`;
+        await frames(6);
+        const short = stood();
+        const beside = document.createElement("div");
+        box.before(beside);
+        let read = 0;
+        const reads = new MutationObserver((records) => {
+          read += records.length;
+        });
+        reads.observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"] });
+        beside.dispatchEvent(new TransitionEvent("transitionend", { propertyName: "color", bubbles: true }));
+        await frames(3);
+        reads.disconnect();
+        beside.remove();
         box.style.maxBlockSize = `${cap}px`;
         box.style.transition = "block-size 400ms linear"; // allow-literal: a slide long enough to be seen at its cap, which no token names
         box.style.blockSize = "calc-size(max-content, size * 0)";
@@ -4661,10 +4677,12 @@ test("in columns a list whose box is at its cap before its slide ends stands in 
           if (box.getAnimations().length > 0 && box.clientHeight === cap && stood().columns === 1) early += 1;
         } while (box.getAnimations().length > 0);
         await frames(6);
-        return { bar, before, early, after: stood(), errors: window.ndErrors };
+        return { bar, before, short, read, early, after: stood(), errors: window.ndErrors };
       });
       expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
       expect(read.before, "two columns fit with nothing to scroll").toEqual({ columns: 2, bar: 0, scrolls: false });
+      expect(read.short, "shorter than two columns, one beside the scrollbar").toEqual({ columns: 1, bar: read.bar, scrolls: true });
+      expect(read.read, "a transition beside the box ended, and the list was read").toBe(0);
       expect(read.early, "the box was never at its cap as it slid, so this asks nothing").toBeGreaterThan(1);
       expect(read.after, "open again, the list as it stood before").toEqual(read.before);
       expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
