@@ -735,6 +735,16 @@ changes what is in the layer says so in its notes. **One rule stands in a layer 
 least length of a scrollbar's thumb, in `dist/theme.css` (see "A scroller's bar is the engine's"):
 that sheet is linked before `components.css`, and naming `noctua-defaults` there would rank it
 under a layer a page names between the two, where 0.4.3 ranked it over.
+**A layer goes round a media query, never inside one**, and no `@keyframes`, `@font-face` or
+`@property` stands in one either. WebKit answers a query again by turning its rules on or off, and
+where a query of any sheet holds one of those it builds every style of the page again and drops
+every face it draws with, each time any query of any sheet changes its answer. One `@layer` in
+`(prefers-contrast: more)`, with a reader who does not ask for it, made a page of 20,900 elements
+take 470 to 540 milliseconds of its thread to cross a breakpoint where it takes 50 to 80, and 1,380
+to 1,500 to move between 96 and 144 dots an inch where it takes 965 to 1,020, with every face asked
+for again (WebKitGTK 2.52.4); one of the other three that nothing uses does the same. Chromium
+shows nothing of it. `gates::queries_hold_rules` refuses, in every stylesheet and in what ships, an
+at-rule in a media query that is not a condition of its own.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 

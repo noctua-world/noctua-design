@@ -270,7 +270,7 @@ fn inspect(
     }
 
     cited_sources(file, text, findings);
-    component_sheet(file, text, breakpoints, findings);
+    stylesheet(file, text, breakpoints, findings);
 
     // Tracked across lines, because a CSS block comment's second line contains
     // no `/*` and a line-by-line strip would read its prose as code. Three of
@@ -799,13 +799,16 @@ struct StyleRule {
     nesting: bool,
 }
 
-/// One at-rule that has a block, as [`seat_twin`] and [`zoom_twin`] read it.
+/// One at-rule that has a block, as [`seat_twin`], [`zoom_twin`] and
+/// [`queries_hold_rules`] read it.
 #[derive(Debug)]
 struct AtRule {
     /// 1-indexed line its prelude starts on.
     line: usize,
     /// The prelude, comments removed and blank space collapsed.
     prelude: String,
+    /// The at-rule preludes around it, outermost first, likewise.
+    context: Vec<String>,
     /// Whether it opens inside a style rule: CSS nesting, whose declarations
     /// written directly in it [`style_rules`] drops.
     nested: bool,
@@ -848,15 +851,6 @@ fn open_block(
             nested = true;
         }
     }
-    if prelude.starts_with('@') {
-        sheet.queries.push(AtRule {
-            line: first,
-            prelude: prelude.clone(),
-            nested,
-        });
-        open.push(OpenBlock::At(prelude));
-        return;
-    }
     let context = open
         .iter()
         .filter_map(|block| match block {
@@ -864,6 +858,16 @@ fn open_block(
             OpenBlock::Rule(_) => None,
         })
         .collect();
+    if prelude.starts_with('@') {
+        sheet.queries.push(AtRule {
+            line: first,
+            prelude: prelude.clone(),
+            context,
+            nested,
+        });
+        open.push(OpenBlock::At(prelude));
+        return;
+    }
     open.push(OpenBlock::Rule(sheet.rules.len()));
     sheet.rules.push(StyleRule {
         lines: (first, line),
@@ -1730,8 +1734,76 @@ fn seat_twin(file: &str, text: &str, findings: &mut Vec<Finding>) -> usize {
     checked
 }
 
-/// The gates that read a component stylesheet rule by rule.
-fn component_sheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
+/// The at-rules a media query may hold: the ones that only ask when the rules
+/// inside them apply.
+const CONDITIONS: [&str; 3] = ["@media", "@supports", "@container"];
+
+/// Refuses, inside a media query, an at-rule that declares something for the
+/// whole sheet, a cascade layer first among them.
+///
+/// `WEBKIT` ANSWERS A MEDIA QUERY AGAIN BY TURNING ITS RULES ON OR OFF, and
+/// cannot where a query of any sheet holds more than rules. It then builds
+/// every style of the page again, and every face the page draws with is
+/// dropped and asked for again, each time any query of any sheet changes its
+/// answer: a window dragged over a breakpoint, a zoom key, a system's change of
+/// colour scheme. One `@layer` inside `(prefers-contrast: more)`, with a reader
+/// who does not ask for it, made a documentation page of 20,900 elements take
+/// 0.47 to 0.54 seconds of the page's thread to cross a breakpoint in place of
+/// 0.05 to 0.08 (`WebKitGTK` 2.52.4), and a `@keyframes`, a `@font-face` or a
+/// `@property` there that nothing uses does the same. Turned inside out, the
+/// layer round the query, the same rules cost nothing, and mean what they
+/// meant.
+///
+/// IT READS EVERY STYLESHEET, the documentation site's included, and not only a
+/// component's: one such query costs the whole page.
+fn queries_hold_rules(file: &str, text: &str, findings: &mut Vec<Finding>) {
+    if Path::new(file)
+        .extension()
+        .is_none_or(|extension| extension != "css")
+    {
+        return;
+    }
+    for rule in &style_rules(text).queries {
+        let Some(query) = rule
+            .context
+            .iter()
+            .find(|around| at_keyword(around) == "@media")
+        else {
+            continue;
+        };
+        if CONDITIONS.contains(&at_keyword(&rule.prelude).as_str()) {
+            continue;
+        }
+        findings.push(Finding {
+            file: file.to_owned(),
+            line: rule.line,
+            message: format!(
+                "`{}` opens inside `{query}`, so WebKit builds every style of the page again and \
+                 drops every face it draws with each time any media query changes its answer. A \
+                 media query holds rules: write a layer round the query, and what a sheet \
+                 declares once outside every query",
+                rule.prelude
+            ),
+        });
+    }
+}
+
+/// The keyword an at-rule's prelude starts with, its `@` included, in lower
+/// case.
+fn at_keyword(prelude: &str) -> String {
+    prelude
+        .char_indices()
+        .take_while(|&(at, here)| {
+            here.is_ascii_alphanumeric() || here == '-' || (at == 0 && here == '@')
+        })
+        .map(|(_, here)| here.to_ascii_lowercase())
+        .collect()
+}
+
+/// The gates that read a stylesheet rule by rule: the first every sheet, the
+/// rest a component's.
+fn stylesheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
+    queries_hold_rules(file, text, findings);
     seat_twin(file, text, findings);
     focus_corners(file, text, findings);
     zoom_twin(file, text, breakpoints, findings);
@@ -4242,6 +4314,93 @@ mod tests {
         }
     }
 
+    /// Every stylesheet under a directory.
+    fn sheets(directory: &Path, into: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(directory).expect("readable") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                sheets(&path, into);
+            } else if path.extension().is_some_and(|extension| extension == "css") {
+                into.push(path);
+            }
+        }
+    }
+
+    /// What [`queries_hold_rules`] says about one stylesheet.
+    fn held(text: &str) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        queries_hold_rules("docs-site/assets/shell.css", text, &mut findings);
+        findings
+    }
+
+    /// The defect the gate exists for, a layer in a media query, and the other
+    /// at-rules measured to cost a page the same, at any depth.
+    #[test]
+    fn what_a_sheet_declares_once_is_a_finding_in_a_media_query() {
+        for query in [
+            "@media (prefers-contrast: more) {\n  @layer a {\n    .b { top: 0; }\n  }\n}",
+            "@media (prefers-contrast: more) {\n  @layer { .b { top: 0; } }\n}",
+            "@MEDIA (prefers-contrast: more) {\n  @LAYER a { .b { top: 0; } }\n}",
+            "@media print {\n  @keyframes a { to { top: 0; } }\n}",
+            "@media print {\n  @font-face { font-family: a; }\n}",
+            "@media print {\n  @property --a { inherits: false; }\n}",
+            "@media print { @supports (top: 0) {\n  @layer a { .b { top: 0; } }\n} }",
+        ] {
+            let found = held(query);
+            assert_eq!(found.len(), 1, "{query}");
+            assert_eq!(found[0].line, 2, "{query}");
+        }
+    }
+
+    /// A layer round a query is what the gate asks for, and a condition in a
+    /// condition is no declaration.
+    #[test]
+    fn a_media_query_of_rules_and_conditions_passes() {
+        let sheet = "@layer a { @media (prefers-contrast: more) { .b { top: 0; } } }\n\
+                     @media print { @supports (top: 0) { @media (width >= 1px) { .b { top: 0; } } } }\n\
+                     @media print { @container a (width >= 1px) { .b { top: 0; } } }\n\
+                     @supports (top: 0) { @layer a { .b { top: 0; } } }\n\
+                     @keyframes a { to { top: 0; } }";
+        let found = held(sheet);
+        assert!(found.is_empty(), "{found:?}");
+        // Nor is a source that is not a stylesheet read as one.
+        let mut findings = Vec::new();
+        queries_hold_rules("a.rs", "@media print { @layer a { } }", &mut findings);
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    /// Every sheet that ships is held to it, the generated ones [`inspect`]
+    /// passes over included, since one of them costs the whole page; and
+    /// `inspect` is what asks of a source.
+    #[test]
+    fn no_shipped_sheet_declares_in_a_media_query() {
+        let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
+        let mut found = Vec::new();
+        sheets(&dist, &mut found);
+        let mut queries = 0usize;
+        for path in &found {
+            let text = std::fs::read_to_string(path).expect("readable");
+            queries += style_rules(&text)
+                .queries
+                .iter()
+                .filter(|rule| at_keyword(&rule.prelude) == "@media")
+                .count();
+            let mut findings = Vec::new();
+            queries_hold_rules(&path.to_string_lossy(), &text, &mut findings);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
+        assert!(queries > 0, "no media query read under dist/");
+        let mut findings = Vec::new();
+        inspect(
+            "docs-site/assets/shell.css",
+            "@media print { @layer a { .b { color: inherit; } } }",
+            &[],
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(!findings.is_empty(), "inspect does not ask");
+    }
+
     /// What [`focus_corners`] says about one component stylesheet.
     fn corners(text: &str) -> Vec<Finding> {
         let mut findings = Vec::new();
@@ -5175,17 +5334,6 @@ mod tests {
     /// emitted sheet would be a state no gate held to the rule.
     #[test]
     fn no_other_shipped_sheet_holds_a_state_a_seat_could_reach() {
-        fn sheets(directory: &Path, into: &mut Vec<PathBuf>) {
-            for entry in std::fs::read_dir(directory).expect("readable") {
-                let path = entry.expect("an entry").path();
-                if path.is_dir() {
-                    sheets(&path, into);
-                } else if path.extension().is_some_and(|extension| extension == "css") {
-                    into.push(path);
-                }
-            }
-        }
-
         let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
         let mut found = Vec::new();
         sheets(&dist, &mut found);

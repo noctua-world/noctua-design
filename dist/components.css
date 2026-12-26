@@ -1977,9 +1977,15 @@
  * (`base.css`) moved the fill toward its own numeral: 4.26:1 to 4.49:1 in 26
  * of the 39 palettes in dark mode, where the ordinary one leaves 4.56:1 or
  * more in every palette. A day holds its number and no element, so the rule
- * names the box alone. */
-@media (prefers-contrast: more) {
-  @layer noctua-defaults {
+ * names the box alone.
+ *
+ * THE LAYER IS ROUND THE QUERY, NEVER INSIDE IT. A layer opened in a media
+ * query makes WebKitGTK 2.52.4 build every style of the page again, and drop
+ * every face it had drawn with, each time any query of any sheet changes its
+ * answer: a window dragged over a breakpoint or a zoom key. The gate
+ * `gates::queries_hold_rules` refuses one. */
+@layer noctua-defaults {
+  @media (prefers-contrast: more) {
     .nd-date-picker-cell[data-nd-in-range]::selection,
     .nd-date-picker-input:checked + .nd-date-picker-cell::selection {
       background-color: color-mix(in oklab, var(--nc-color-accent) calc(var(--nd-veil-selection) * 0.8), transparent);
