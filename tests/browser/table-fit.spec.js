@@ -1380,6 +1380,120 @@ test("a table that scrolls nothing is no stop once enhanceTables returns, one in
 });
 
 /**
+ * An engine that has no `checkVisibility()`, which WebKit had none of until
+ * the version of Safari 17.4: every box is read there, as 0.4.3 read it.
+ */
+const SEEN = {
+  ...TOLD,
+  "in an engine that does not say whether a box is drawn": () => {
+    delete Element.prototype.checkVisibility;
+  },
+};
+for (const [told, engine] of Object.entries(SEEN)) test(`in skipped content, a table no reader has been near is a stop while it scrolls and only then once its face has come, ${told}`, async ({ page }) => {
+  // ITS BOX IS NOT HEARD, AND THE TAB KEY REACHES IT. Enhanced on a cold load,
+  // a table far down the page is read in the face that stands in for its own.
+  // A few pixels too wide in that one, it kept the stop it was served with
+  // once its own came and it fitted: Tab went from the control before it to
+  // the box, which was then drawn, heard and no stop, and the focus to
+  // nowhere. 0.4.3 took the stop off as the face came, and gave one to a table
+  // the face made too wide. Read once for a face, and not again as the page is
+  // told of one it has.
+  if (engine) await page.addInitScript(engine);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const fonts = "docs-site/dist/assets/fonts";
+  const files = { narrow: readFileSync(`${fonts}/NotoSans.woff2`), broad: readFileSync(`${fonts}/NoctuaIosevka-Regular.woff2`) };
+  const arrive = {};
+  const held = Object.fromEntries(Object.keys(files).map((name) => [name, new Promise((done) => (arrive[name] = done))]));
+  await page.exposeFunction("ndArrive", (name) => arrive[name]());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    const [, when, name] = route.request().url().match(/nd-probe-(\w+)-(\w+)\.woff2/);
+    if (when === "late") await held[name];
+    await route.fulfill({ body: files[name], contentType: "font/woff2" });
+  });
+  await open(page);
+  await many(page, 0);
+  await page.evaluate(async () => {
+    const { wrap, frames, draw, tables, least } = window.ndMany;
+    const { enhanceTables } = await import("/assets/table.js");
+    const add = (when, name) => {
+      const face = new FontFace(`NdProbe-${when}-${name}`, `url("/nd-probe-${when}-${name}.woff2")`); // allow-literal: a face the test loads, which no token names
+      document.fonts.add(face);
+      return face;
+    };
+    await Promise.all([add("early", "narrow").load(), add("early", "broad").load()]);
+    const control = (id) => Object.assign(document.createElement("button"), { id, textContent: id });
+    const section = document.createElement("section");
+    window.ndSkipped = async (from, to) => {
+      // Its least in each face, on the table drawn, so the box stands between.
+      wrap.removeAttribute("style");
+      draw(1);
+      const leasts = [from, to].map((name) => {
+        wrap.style.fontFamily = `"NdProbe-early-${name}"`;
+        return least();
+      });
+      wrap.style.fontFamily = `"NdProbe-late-${to}", "NdProbe-early-${from}"`;
+      wrap.style.inlineSize = `${(leasts[0] + leasts[1]) / 2}px`;
+      const table = tables()[0];
+      const frame = table.closest(".nd-table-frame");
+      const served = frame.cloneNode(true);
+      draw(0);
+      await frames();
+      const fresh = served.querySelector(".nd-table");
+      for (const name of ["data-nd-enhanced", "data-nd-fit"]) fresh.removeAttribute(name);
+      const box = served.querySelector(".nd-table-scroll");
+      box.setAttribute("role", "region");
+      box.setAttribute("tabindex", "0");
+      section.style.cssText = "content-visibility: auto; contain-intrinsic-block-size: 200vh";
+      section.replaceChildren(served);
+      const gap = document.createElement("div");
+      gap.style.blockSize = "600vh";
+      wrap.replaceChildren(control("before"), gap, section, control("after"));
+      const at = () => ({ stop: box.getAttribute("tabindex"), role: box.getAttribute("role"), scrolls: box.scrollWidth > box.clientWidth + 1, judged: fresh.getAttribute("data-nd-fit") });
+      const late = add("late", to);
+      enhanceTables(wrap);
+      const called = at();
+      const loading = late.load();
+      await frames();
+      const waiting = at();
+      await window.ndArrive(to);
+      await loading;
+      await frames();
+      const came = at();
+      // Told again of the faces it has, as WebKitGTK tells them at a zoom.
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      let reads = 0;
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (this === box) reads += 1;
+          return wide.get.call(this);
+        },
+      });
+      document.fonts.dispatchEvent(new Event("loading"));
+      await frames();
+      Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      document.querySelector("#before").focus({ preventScroll: true });
+      return { leasts, called, waiting, came, reads };
+    };
+  });
+  const free = { stop: null, role: null, scrolls: false, judged: null };
+  const kept = { stop: "0", role: "region", scrolls: true, judged: null };
+  for (const [from, to, before, after] of [["broad", "narrow", kept, free], ["narrow", "broad", free, kept]]) {
+    const seen = await page.evaluate(([from, to]) => window.ndSkipped(from, to), [from, to]);
+    const where = `${from} to ${to}, its least from ${seen.leasts[0]} to ${seen.leasts[1]}`;
+    expect(Math.abs(seen.leasts[0] - seen.leasts[1]), `${where}: the two faces are as wide, so this asks nothing`).toBeGreaterThan(4);
+    expect(seen.called, `${where}: once the call returns`).toEqual(before);
+    expect(seen.waiting, `${where}: while its face is on its way`).toEqual(before);
+    expect(seen.came, `${where}: once its face has come`).toEqual(after);
+    expect(seen.reads, `${where}: read again for a face it has`).toBe(0);
+    if (after !== free) continue;
+    await page.keyboard.press("Tab");
+    await page.evaluate(() => window.ndMany.frames());
+    expect(await page.evaluate(() => document.activeElement.id), `${where}: Tab from the control before it`).toBe("after");
+  }
+});
+
+/**
  * Whatever is judged holds what it claims, as a reader sees it, where a
  * scrollbar may stand in the box: judged a table, it scrolls nothing
  * sideways, stands no fraction of a pixel past its room and breaks no word;
@@ -2174,14 +2288,25 @@ async function many(page, count) {
         if (name === "inline-size" && names.has(this)) order.push(["back", names.get(this)]);
         return removeProperty.call(this, name);
       };
+      // And how often a box is read before any table is laid out for it.
+      let early = 0;
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (order.length === 0 && this.matches(".nd-table-scroll")) early += 1;
+          return wide.get.call(this);
+        },
+      });
       try {
         await change();
         await frames();
         await frames();
       } finally {
         Object.assign(style, { setProperty, removeProperty });
+        Object.defineProperty(Element.prototype, "scrollWidth", wide);
       }
-      return { order, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
+      return { order, early, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
     };
     window.ndMany = { wrap, frames, draw, tables, least, watched };
     draw(count);
@@ -2291,6 +2416,9 @@ test("many tables told of a face that has loaded already are measured in one pas
   inOnePass(steps.swapped, 8, "a face came in place of another");
   expect(steps.swapped.verdicts, "measured in the face that came in place of another").toEqual(Array(8).fill("table"));
   inOnePass(steps.went, 8, "a face went");
+  // Its box is measured once it is judged. Read before as well, as one no
+  // reader has been near is, it is a layout of the page more.
+  expect(steps.went.early, "a face went: a table that has a least had its box read before it").toBe(0);
 });
 
 test("a zoom of the window lays every table out at its least in one pass", async ({ page }) => {

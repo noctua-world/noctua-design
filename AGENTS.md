@@ -2494,10 +2494,18 @@ is not drawn lays nothing out**: enhanced or changed under a `display: none`, a 
 drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
 its box is first heard, and nothing around it has it read before, a `resize`, a write on the root or
 a face told (`again`): asked, 166 tables in closed folds held WebKitGTK 2.52.4 for 310 milliseconds
-at each step of a window's resize, where 0.4.3 took 2. Read there, its least is not a number, which fits no box and is never
-measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. **And one
-hidden once judged keeps its verdict**: its observer tells a box of none, and judged on it a table a
-pixel or a scrollbar wider than its least was stacked as it was hidden and, shown again in the same
+at each step of a window's resize, where 0.4.3 took 2. Read there, its least is not a number, which
+fits no box and is never measured again: a table enhanced so stayed stacked in a box of 1280 once it
+was shown. **But the Tab key reaches a table in skipped content** (`content-visibility: auto`),
+whose box is heard only once a reader is near it: what makes it a stop or none is the one read
+`enhanceTables` makes, and one a few pixels too wide in the face it was enhanced in kept the stop it
+was served with once its own face had come and it fitted, so Tab went to a box with nothing to
+scroll and then nowhere, as the stop was taken off under the reader. So once the faces are ready the
+boxes of the tables not yet measured, and drawn by `checkVisibility`, are read again together, once
+for each set of faces, and no table is laid out at its least for it; `table-fit.spec.js` holds the
+stop, that count and that a closed fold's are read by nothing. **And one hidden once judged keeps
+its verdict**: its observer tells a box of none, and judged on it a table a pixel or a scrollbar
+wider than its least was stacked as it was hidden and, shown again in the same
 box, stayed stacked short of the band, in Chromium 150 with its scrollbars drawn and in WebKitGTK
 2.52.4 with overlay scrolling off; a `Tabs` panel is hidden so. A box of none is judged only where
 the table is drawn in it, which is read there and nowhere else, so a box a page narrows to nothing

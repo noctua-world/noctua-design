@@ -1744,11 +1744,28 @@ function again(moved) {
   for (const state of fitted.values()) if (state.fit.least !== null && moved(state)) measureAgain(state);
 }
 
-/** Measures every table drawn in other faces than its least was measured in, once the page's are ready. */
+/**
+ * Measures every table drawn in other faces than its least was measured in, once the page's are ready.
+ *
+ * AND THE BOX OF ONE NO READER HAS BEEN NEAR, which has no least and is still
+ * a stop or none: a table in skipped content (`content-visibility: auto`) is
+ * reached by the Tab key though its box is not heard. A few pixels too wide in
+ * the face it was enhanced in, it kept the stop it was served with once its own
+ * face came and it fitted, and Tab went to the box and then nowhere, as the
+ * stop was taken off under the reader. Its box alone is read, once for each
+ * set of faces, and not where nothing draws it, in a closed fold or a hidden
+ * panel, where no key reaches it (`again`).
+ */
 function settle() {
   document.fonts.ready.then(() => {
     const loaded = faces();
-    again(({ fit }) => fit.faces !== loaded);
+    const other = ({ fit }) => fit.faces !== loaded;
+    again(other);
+    // An engine that cannot say whether a box is drawn has every one read, as 0.4.3 read them.
+    const drawn = ({ scroll }) => scroll.checkVisibility?.() !== false;
+    const unheard = [...fitted.values()].filter((state) => state.fit.least === null && other(state) && drawn(state));
+    measure(unheard);
+    for (const { fit } of unheard) fit.faces = loaded;
   });
 }
 
