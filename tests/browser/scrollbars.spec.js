@@ -3732,6 +3732,120 @@ test("a page's rule for what a box holds neither hides, sizes, spaces nor moves 
   });
 });
 
+test("a page's rule for every div a box holds neither sizes, spaces nor moves its overlay bars' tracks and thumbs", async ({ playwright, browserName, launchOptions }) => {
+  // A RULE BY DESCENDANT REACHES WHAT IS IN THE BARS TOO. A pane of `div` rows
+  // is often written `.pane div { padding: … }`, which outweighs a rule by one
+  // class: the bar was drawn four times as wide and gave the box as much to
+  // scroll. No track or thumb is a `div`, so under each declaration a page
+  // might make, alone, they stand as with none.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const seen = async (rule) => {
+      await page.evaluate((rule) => {
+        document.querySelector("#sb-rule")?.remove();
+        const sheet = document.createElement("style");
+        sheet.id = "sb-rule";
+        sheet.textContent = `.sb-ruled div { ${rule} }`;
+        document.head.append(sheet);
+      }, rule);
+      await overlay(page, { wide: true, padded: true });
+      await page.evaluate(() => {
+        const box = document.querySelector("#sb-overlay");
+        box.classList.add("sb-ruled");
+        box.scrollTop = box.scrollHeight;
+        box.scrollLeft = box.scrollWidth;
+      });
+      await frames(page, 3);
+      const { x, y, range } = await overlayFacts(page);
+      return { x, y, range };
+    };
+    const plain = await seen("");
+    expect(plain.x.shown && plain.y.shown, "both bars shown at the box's ends, so this asks something").toBe(true);
+    for (const rule of [
+      "padding: var(--noctua-space-1) var(--noctua-space-3)",
+      "border: medium solid",
+      "margin: var(--noctua-space-3)",
+      "position: relative",
+      "inline-size: var(--noctua-space-8)",
+      "min-inline-size: calc(8 * var(--noctua-space-64))",
+      "max-block-size: var(--noctua-space-1)",
+      "inset: var(--noctua-space-3)",
+      "display: none",
+      "transform: none !important",
+      "opacity: 0",
+    ]) {
+      expect(await seen(rule), `under ${rule}`).toEqual(plain);
+    }
+    await context.close();
+  });
+});
+
+test("a press on an overlay bar is no click: no link, label or card around its box hears one, whichever button, once or twice", async ({ playwright, browserName, launchOptions }) => {
+  // AS OVER THE ENGINE'S OWN BAR, for which Chromium 150 and WebKitGTK 2.52.4
+  // send no `click`, `auxclick` or `dblclick`. They sent all three from these
+  // bars, so a reader who scrolled a preview by its bar followed the link the
+  // preview is in, turned the checkbox of the label it is in, or opened the
+  // card. A press on what the box holds is a click as before.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    let opened = 0;
+    context.on("page", () => (opened += 1));
+    for (const around of ["a", "label", "div"]) {
+      await overlay(page);
+      await page.evaluate((around) => {
+        document.querySelector("#sb-around")?.remove();
+        history.replaceState(null, "", location.pathname);
+        const outer = document.createElement(around);
+        outer.id = "sb-around";
+        if (around === "a") outer.href = "#sb-gone";
+        const box = document.querySelector("#sb-overlay");
+        if (around === "label") {
+          const check = document.createElement("input");
+          check.type = "checkbox";
+          outer.append(check);
+        }
+        document.body.append(outer);
+        outer.append(box);
+        window.__sbHeard = [];
+        for (const type of ["click", "auxclick", "dblclick"]) outer.addEventListener(type, () => window.__sbHeard.push(type));
+      }, around);
+      await frames(page);
+      const did = () =>
+        page.evaluate(() => ({ heard: window.__sbHeard.splice(0), gone: location.hash, checked: document.querySelector("#sb-around input")?.checked ?? false }));
+      const nothing = { heard: [], gone: "", checked: false };
+      const { inner } = await overlayFacts(page);
+      const sizes = await thickness(page);
+      const x = inner.right - sizes.bar / 2;
+      await page.mouse.move(x - 4 * sizes.bar, inner.bottom - 20);
+      await page.mouse.move(x, inner.bottom - 20, { steps: 2 });
+      await frames(page);
+      await page.mouse.click(x, inner.bottom - 20);
+      await frames(page);
+      expect((await overlayFacts(page)).scroll[1], `${around}: the press reached the track, or this asks nothing`).toBeGreaterThan(20);
+      expect(await did(), `${around}: a press on the track`).toEqual(nothing);
+      for (const button of ["middle", "right"]) {
+        await page.mouse.click(x, inner.bottom - 20, { button });
+        expect(await did(), `${around}: a press of the ${button} button`).toEqual(nothing);
+      }
+      await page.mouse.dblclick(x, inner.bottom - 20);
+      expect(await did(), `${around}: two presses soon after each other`).toEqual(nothing);
+      const { thumb } = (await overlayFacts(page)).y;
+      const from = thumb.top + thumb.height / 2;
+      await page.mouse.move(x, from);
+      await page.mouse.down();
+      await page.mouse.move(x, from - 20, { steps: 3 });
+      await page.mouse.up();
+      expect(await did(), `${around}: a thumb dragged`).toEqual(nothing);
+      await page.mouse.click(inner.left + 20, inner.top + 40);
+      const { heard, gone, checked } = await did();
+      expect(heard, `${around}: a press on what the box holds is a click`).toContain("click");
+      expect({ gone, checked }, `${around}: and does what it does there`).toEqual({ gone: around === "a" ? "#sb-gone" : "", checked: around === "label" });
+    }
+    expect(opened, "pages opened by a middle press on the bar of a box in a link").toBe(0);
+    await context.close();
+  });
+});
+
 test("a box given its bars again, by itself and under the document, keeps one set of them, and the page is at rest", async ({ playwright, browserName, launchOptions }) => {
   // A CONSUMER RUNS ITS ENHANCERS AGAIN over a root already enhanced, as a
   // router does after a navigation and Noctua Central's `enhance(root)` does.
@@ -3783,6 +3897,40 @@ test("a box given its bars again, by itself and under the document, keeps one se
       return { bars: box.querySelectorAll(".nd-scrollbars").length, room: box.offsetWidth - box.clientWidth };
     });
     expect(facts, "released once: the engine's bar").toEqual({ bars: 0, room: engine });
+    await context.close();
+  });
+});
+
+test("a second copy of the script passes over a box the first gave its bars, and releases it", async ({ playwright, browserName, launchOptions }) => {
+  // TWO COPIES ON ONE PAGE, two bundles that each hold the script or one
+  // address with a version in it and one with none. A second set of bars in a
+  // box is the page stopped for good: each copy puts its own first again as the
+  // other does. So a copy knows what every other gave, and takes it off too.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await overlay(page);
+    const seen = await page.evaluate(async () => {
+      const box = document.querySelector("#sb-overlay");
+      const first = await import("/assets/scrollbars.js");
+      const second = await import("/assets/scrollbars.js?copy=2");
+      const sets = () => box.querySelectorAll(":scope > .nd-scrollbars").length;
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      second.enhanceScrollbars();
+      await frames();
+      const given = sets();
+      second.releaseScrollbars();
+      const released = sets();
+      second.enhanceScrollbars();
+      first.enhanceScrollbars();
+      await frames();
+      return { copies: first.enhanceScrollbars !== second.enhanceScrollbars, given, released, again: sets() };
+    });
+    expect(seen, "two copies, and the sets of bars in a box: given by both, released by the second, given again by both").toEqual({
+      copies: true,
+      given: 1,
+      released: 0,
+      again: 1,
+    });
     await context.close();
   });
 });

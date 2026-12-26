@@ -165,42 +165,44 @@ the components write.
 **A scrollbar at one size at every zoom, or over what it scrolls, where you
 ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no
 `thin`, so where it zooms a page its bar is smaller against the text the larger
-the zoom: 12 of the page's pixels at 168 dots an inch where it is 21 at 96.
-With `data-nd-page-scrollbars="drawn"` on the root every scroller draws the
-theme's bar, `--noctua-space-2` wide in the page's pixels, in the page's ink,
-in Chromium and in WebKit, its thumb no shorter than `--noctua-space-8` but
-where a rule of the page's for its own thumb says so, outside a cascade layer
-named before these links; it takes its room where an overlay bar took none, so
-ask only where that is wanted. Firefox draws the thin bar, and so does a
-`Prompt`'s field under every ask, as in 0.4.3, so its lines break where the
-copy that draws its caret breaks them. WebKitGTK reads `drawn` and `engine` as
-it makes a scroller's bar, and keeps it: write them in the markup the page
-serves, since one written, changed or taken off later reaches there only a box
-laid out after it, where Chromium draws the bar afresh. Nor may anything lay
-the page out before its stylesheets have loaded: WebKitGTK runs a module before
-the stylesheets in the page's head have loaded, and a size or a place a module
-reads then, as `enhanceOptionLists()` reads for a list that fits, gives every
-scroller the engine's bar for the life of the page. So a page that asks for
-`drawn` puts a classic script, external or written inline and neither `async`
-nor `defer`, after its sheets and before its modules, which then run only once
-the sheets have loaded, or has its modules wait for each sheet's `load`;
-`enhanceScrollbars()` reads nothing laid out until its first frame. One
-scroller asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
+the zoom: 12 of the page's pixels at 168 dots an inch where it is 21 at 96. With
+`data-nd-page-scrollbars="drawn"` on the root every scroller draws the theme's
+bar, `--noctua-space-2` wide in the page's pixels, in the page's ink, in
+Chromium and in WebKit, its thumb no shorter than `--noctua-space-8` but where a
+rule of the page's for its own thumb says so, outside a cascade layer named
+before these links; it takes its room where an overlay bar took none, so ask
+only where that is wanted. Firefox draws the thin bar, and so does a `Prompt`'s
+field under every ask, as in 0.4.3, so its lines break where the copy that draws
+its caret breaks them. WebKitGTK reads `drawn` and `engine` as it makes a
+scroller's bar, and keeps it: write them in the markup the page serves, since
+one written, changed or taken off later reaches there only a box laid out after
+it, where Chromium draws the bar afresh. Nor may anything lay the page out
+before its stylesheets have loaded: WebKitGTK runs a module before the
+stylesheets in the page's head have loaded, and a size or a place a module reads
+then, as `enhanceOptionLists()` reads for a list that fits, gives every scroller
+the engine's bar for the life of the page. So a page that asks for `drawn` puts
+a classic script, external or written inline and neither `async` nor `defer`,
+after its sheets and before its modules, which then run only once the sheets
+have loaded, or has its modules wait for each sheet's `load`;
+`enhanceScrollbars()` reads nothing laid out until its first frame. One scroller
+asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `dist/scrollbars.js` draws over what it
 scrolls, taking none of its room, shown while it scrolls, while a pointer is at
 its edge and while a thumb is dragged, and gone a second after; a press held
-that began off them, as a selection dragged into one, goes on under them; its
-`enhanceScrollbars(root)` draws them and `releaseScrollbars(root)` gives the
-box the engine's bar back. Those take a block container whose lines run
-across, never flex, grid, columns or a vertical writing mode, nor a text field,
-a list box or a box a reader edits; a box that turns into one after its bars
-are drawn lets them go, and one hidden or taken out of the document keeps them.
-They put one element first in the box, so a rule of the page's for its first
-child reaches that element. A list of thousands of rows goes in one element
-inside the box, since the script hears each of the box's own children, which in
-WebKitGTK costs with the square of how many there are. Overlay bars are asked
-for one box at a time: no page-wide ask finds every scroller cheaply.
+that began off them, as a selection dragged into one, goes on under them, and
+one on them is no click to what is around the box; its `enhanceScrollbars(root)`
+draws them and `releaseScrollbars(root)` gives the box the engine's bar back.
+Those take a block container whose lines run across, never flex, grid, columns
+or a vertical writing mode, nor a text field, a list box or a box a reader
+edits; a box that turns into one after its bars are drawn lets them go, and one
+hidden or taken out of the document keeps them. They put one element first in
+the box, so a rule of the page's for its first child reaches that element, and
+one for every element in the box, `.pane *`, the bars in it. A list of thousands
+of rows goes in one element inside the box, since the script hears each of the
+box's own children, which in WebKitGTK costs with the square of how many there
+are. Overlay bars are asked for one box at a time: no page-wide ask finds every
+scroller cheaply.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

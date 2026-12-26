@@ -15405,7 +15405,10 @@ because a specimen of a `needs_name` component must not render a
    who asks for less motion. A bar that is not shown takes no pointer, so what
    it lies over is pressed through it. AND IT CUTS ITS THUMB, which is never
    shorter than its least: past the foot of a box of one line, shorter than
-   that, a thumb no bar showed gave the box four pixels to scroll. */
+   that, a thumb no bar showed gave the box four pixels to scroll. It is an
+   `<nd-scrollbar>` and the thumb an `<nd-scrollbar-thumb>`, which no rule of
+   the page's for the `div`s in the box names; one for every element in it does,
+   and weighs as much as these or more. */
 .nd-scrollbar {
   position: absolute;
   overflow: clip;

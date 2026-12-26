@@ -2805,7 +2805,18 @@ forces, so there the asks set `scrollbar-width: thin` and the engine draws its o
 placed from four lengths it writes (the box's padding at its top, start and end, and the height it
 shows; Chromium and WebKitGTK both hold a sticky child inside the scroller's padding, so the element
 stays at the content's corner and the tracks stand off it by the padding), and only then does
-`components.css` take the engine's bar away, so with no script the box scrolls as it did. WebKitGTK
+`components.css` take the engine's bar away, so with no script the box scrolls as it did. **A track
+is an `<nd-scrollbar>` and its thumb an `<nd-scrollbar-thumb>`**, names no page gives an element of
+its own: as `div`s, a page's `.pane div { padding: … }` outweighed the sheet's rules, drew the bar 32
+pixels wide and gave the box 16 to scroll; a rule for every element in the box, `.pane *`, still
+reaches them, as the READMEs say. **One register for every copy of the script a page runs**, on the
+global object under `Symbol.for("noctua-design/scrollbars")`: two copies with one each, two bundles
+or one address with and without a version, each put its own bars first in the box as the other did,
+without end, and the page stood still. A mark in the markup would do too, but a page's copy of a box
+would carry it with no script behind it. **A press on a bar is no click**: `click`, `auxclick` and
+`dblclick` on the bars are cancelled and go no further, since a box in a link followed it and one in
+a label turned its checkbox as its bar was used, where neither engine sends any of the three for
+its own bar. WebKitGTK
 2.52.4 does not hold that element along the line of a box that reads from the right once the box is
 scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
 with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So

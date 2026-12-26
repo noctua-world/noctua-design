@@ -33,7 +33,7 @@
 // held it is moved back, a frame behind that scroll, while a bar shows and no
 // longer (`rest`). In it are
 // the two bars, `.nd-scrollbar` with `data-nd-axis` `y` and `x`, each a track
-// with one `.nd-scrollbar-thumb`,
+// with one `.nd-scrollbar-thumb`, elements of names of their own (`bar`),
 // placed against the box's edges by the
 // stylesheet from four lengths written on the element as custom properties:
 // the box's padding at its top, its start and its end, and the height it
@@ -113,8 +113,18 @@ const IDLE = 1000;
 /** How much of the box a press on the track scrolls it by: a page, as a page key does. */
 const PAGE = 0.875;
 
-/** Every enhanced area's teardown, so a subtree can be released. */
-const areas = new WeakMap();
+/**
+ * Every enhanced area's teardown, so a subtree can be released: one register
+ * for every copy of this file a page runs.
+ *
+ * A PAGE CAN RUN TWO: two bundles that each hold it, or one address with a
+ * version in it and one with none. Each with a register of its own gave a box
+ * bars of its own, and each put its own first in the box again as the other
+ * did, without end: the page drew nothing and heard nothing from then on. A
+ * box one copy gave its bars is passed over by every other, and any of them
+ * releases it.
+ */
+const areas = (globalThis[Symbol.for("noctua-design/scrollbars")] ??= new WeakMap());
 
 /** What reads and what writes each area that asked for the next frame, by its bars. */
 const due = new Map();
@@ -204,11 +214,18 @@ function scrolls(value) {
   return value === "auto" || value === "scroll";
 }
 
+/**
+ * A track and its thumb, NAMED AS NO PAGE NAMES AN ELEMENT OF ITS OWN. A rule
+ * for every `div` in a box, `.pane div { padding: … }`, reached both where they
+ * were `div`s, and outweighed the stylesheet's: the bar was drawn 32 pixels
+ * wide and gave the box 16 to scroll, or stood over its words. A rule for every
+ * element in it, `.pane *`, still does.
+ */
 function bar(axis) {
-  const track = document.createElement("div");
+  const track = document.createElement("nd-scrollbar");
   track.className = "nd-scrollbar";
   track.dataset.ndAxis = axis;
-  const thumb = document.createElement("div");
+  const thumb = document.createElement("nd-scrollbar-thumb");
   thumb.className = "nd-scrollbar-thumb";
   track.append(thumb);
   return { axis, track, thumb };
@@ -491,6 +508,16 @@ function enhance(area) {
   bars.addEventListener("mouseup", (event) => {
     if (event.button === 1) event.preventDefault();
   });
+  // NOR IS IT A CLICK. The engines send one all the same, and a second press
+  // soon after a `dblclick`, where they send none for their own bar: scrolled
+  // by its bar, a box in a link went where the link goes, one in a label turned
+  // the label's checkbox, and a card that opens on a click opened.
+  for (const type of ["click", "auxclick", "dblclick"]) {
+    bars.addEventListener(type, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  }
 
   for (const one of [y, x]) {
     const vertical = one.axis === "y";

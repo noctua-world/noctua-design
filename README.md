@@ -512,46 +512,51 @@ scrolls, which take none of its room. Those need `dist/scrollbars.js`:
 </script>
 ```
 
-The box keeps the engine's bar until the script has drawn its own, and gets
-it back with `releaseScrollbars(root)` or when its ask changes. Its bars show
-while it scrolls, by a wheel, a finger, a key or a script, along the axis that
-moved; while a pointer is over the strip of its edge a bar is drawn in; and
-while a thumb is dragged. A second after the last of them they fade out over
+The box keeps the engine's bar until the script has drawn its own, and gets it
+back with `releaseScrollbars(root)` or when its ask changes. Its bars show while
+it scrolls, by a wheel, a finger, a key or a script, along the axis that moved;
+while a pointer is over the strip of its edge a bar is drawn in; and while a
+thumb is dragged. A second after the last of them they fade out over
 `--noctua-duration-slow`, at once for a reader who asks for less motion. The
 engine still scrolls the box: the bars only follow, held at its edges by the
 engine, but in WebKitGTK, where a box that reads from the right is scrolled
-along its line, by the script a frame later. A pointer drags a thumb and the
-box goes with it at once, one that asks for `scroll-behavior: smooth` too, and
-a press on a track scrolls the box by most of what it shows, as a page key
-does. A press that began off the bars, as a selection dragged from what the box
-holds or from beside it, goes on under a bar it reaches, as over the engine's
-own: while it is held the bars take no pointer. They are hidden from assistive
-technology and take no focus, so the box itself is what a keyboard reaches:
-give it `tabindex="0"` where nothing in it takes the focus. The script puts
-one element first in the box, `.nd-scrollbars`, so a rule of the page's for
-the box's first child, or for every child after the first, reaches it one
-place later. It asks the box to be a block container whose lines run across: a
-box laid out as flex, as grid or in columns, or in a vertical writing mode, is
-left with the engine's bar, as are a text field, a list box, a box a reader
-edits, the root and the body. A box that turns into one of them after its bars
-are drawn, by a query, a class or a sheet that came late, or is given
-`contenteditable`, lets them go and has the engine's bar again, as with its ask
-taken away, until a later call finds it a block: in the layout that turns it
-where that changes a size, of the box, of what it holds or of the element, and
-otherwise, as for lines turned to run down, when it next scrolls or a pointer
-moves over it. Hidden by `display: none`, or taken out of the document and put
-back, it keeps them, and a box hidden or out of the document when the script
-runs is given them all the same, drawn once it is shown. A box that hides a
-single pixel shows none, since a box rounds what it holds and what it shows
-apart. A long list goes in one element inside the box and not as the box's
-own children: the script hears each child for its size, which in WebKitGTK costs
-with the square of how many there are, 75 milliseconds as a box with 10,000 rows
-of its own is given its bars, 270 with 20,000 and a second with 40,000, and no
-frame lost with the 20,000 in one element. A page cannot ask for overlay bars
-everywhere: finding every scroller means reading the style of every element, and
-on this documentation's pages, 4,500 to 13,000 elements, one such pass took 70
-to 133 milliseconds in Chromium and 24 to 83 in WebKitGTK after a change to the
-page's styles, a pass that would have to run again whenever a style or the page
+along its line, by the script a frame later. A pointer drags a thumb and the box
+goes with it at once, one that asks for `scroll-behavior: smooth` too, and a
+press on a track scrolls the box by most of what it shows, as a page key does.
+No such press is a click: a link, a label or a card around the box hears none,
+as with the engine's own bar. A press that began off the bars, as a selection
+dragged from what the box holds or from beside it, goes on under a bar it
+reaches, as over the engine's own: while it is held the bars take no pointer.
+They are hidden from assistive technology and take no focus, so the box itself
+is what a keyboard reaches: give it `tabindex="0"` where nothing in it takes the
+focus. The script puts one element first in the box, `.nd-scrollbars`, so a rule
+of the page's for the box's first child, or for every child after the first,
+reaches it one place later. The tracks and thumbs in it are elements of names of
+their own, so a rule for every `div` in the box reaches none of them; one for
+every element in it, `.pane *`, does, and is better written for what the box
+holds. A page that runs two copies of the script gives a box one set of bars. It
+asks the box to be a block container whose lines run across: a box laid out as
+flex, as grid or in columns, or in a vertical writing mode, is left with the
+engine's bar, as are a text field, a list box, a box a reader edits, the root
+and the body. A box that turns into one of them after its bars are drawn, by a
+query, a class or a sheet that came late, or is given `contenteditable`, lets
+them go and has the engine's bar again, as with its ask taken away, until a
+later call finds it a block: in the layout that turns it where that changes a
+size, of the box, of what it holds or of the element, and otherwise, as for
+lines turned to run down, when it next scrolls or a pointer moves over it.
+Hidden by `display: none`, or taken out of the document and put back, it keeps
+them, and a box hidden or out of the document when the script runs is given them
+all the same, drawn once it is shown. A box that hides a single pixel shows
+none, since a box rounds what it holds and what it shows apart. A long list goes
+in one element inside the box and not as the box's own children: the script
+hears each child for its size, which in WebKitGTK costs with the square of how
+many there are, 75 milliseconds as a box with 10,000 rows of its own is given
+its bars, 270 with 20,000 and a second with 40,000, and no frame lost with the
+20,000 in one element. A page cannot ask for overlay bars everywhere: finding
+every scroller means reading the style of every element, and on this
+documentation's pages, 4,500 to 13,000 elements, one such pass took 70 to 133
+milliseconds in Chromium and 24 to 83 in WebKitGTK after a change to the page's
+styles, a pass that would have to run again whenever a style or the page
 changed.
 
 The bars stand at the overlay layer, `--noctua-layer-overlay`, of the stacking
