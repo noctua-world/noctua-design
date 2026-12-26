@@ -22,6 +22,8 @@
 //    selection is held inside the log, so the text being read or copied does
 //    not move under the reader. Stopped, the log writes `data-nd-paused` and
 //    shows the resume control.
+//    A window resized or zoomed is not the reader scrolling, and a log that
+//    follows is taken back to its end.
 // 3. IT FOLLOWS AGAIN AT THE END: a reader who scrolls back to the newest
 //    line, or presses End there, or presses the resume control.
 // 4. IT SAYS SO. `nd-log-follow`, with the log's `name` and whether it now
@@ -155,10 +157,17 @@ function enhance(log, lines) {
   // THE END MOVED, AND A LOG THAT FOLLOWS GOES WITH IT. The lines grow when
   // one is added, and when a face that loads late or a narrower window makes
   // every line taller with none added. The region changes size with its box.
-  const resized = new ResizeObserver(() => {
+  const keep = () => {
     if (follows() && !paused) toEnd();
-  });
+  };
+  const resized = new ResizeObserver(keep);
   resized.observe(lines);
+  // AND WHEN THE PAGE'S ZOOM CHANGES, BEFORE THE SCROLL THE ENGINE MAKES OF IT
+  // IS TOLD. WebKitGTK lays the lines out again and moves the region to a place
+  // of its own, away from the end, and tells that `scroll` in the same frame,
+  // after the window's `resize` and before the observer above. Heard first, it
+  // was the reader's, and stopped the log.
+  window.addEventListener("resize", keep, { signal });
   const content = lines.querySelector(":scope > .nd-log-content");
   if (content) resized.observe(content);
 

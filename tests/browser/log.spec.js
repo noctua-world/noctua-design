@@ -4,6 +4,7 @@
 // height, so nothing there scrolls. Asked here: that a log in a window is
 // bounded by it and opens at its newest line, that a line added is brought into
 // view while it follows, that scrolling away stops it and the end resumes it,
+// that a scroll the engine makes as the page's zoom changes is no reader's,
 // that a selection held as a line arrives stops it and copying gives one line
 // of text a line, that a log that does not follow stays where it is put, the
 // page with the script blocked, and the release.
@@ -143,6 +144,39 @@ test("scrolling away stops following, and the end resumes it", async ({ page }) 
   // AND SO DOES A WHEEL.
   await lines(page, name).hover();
   await page.mouse.wheel(0, -400);
+  await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
+});
+
+// WebKitGTK MOVES THE REGION ITSELF as the page's zoom changes, and says so
+// after the window's `resize` and before anything that watches sizes: a page
+// moved from a screen of 168 dots an inch to one of 96 was left 525 pixels from
+// its end, stopped. Chromium moves nothing, so the two are told here in order.
+test("a scroll the engine makes as the page's zoom changes stops nothing", async ({ page }) => {
+  await open(page);
+  const name = "example-log-basic";
+  const heard = await listen(page);
+  await expect.poll(async () => (await where(page, name)).end).toBeLessThanOrEqual(2);
+  const zoomed = () =>
+    lines(page, name).evaluate(async (one) => {
+      let scrolls = 0;
+      one.addEventListener("scroll", () => {
+        scrolls += 1;
+      });
+      one.scrollTop -= 40;
+      window.dispatchEvent(new Event("resize"));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return scrolls;
+    });
+  expect(await zoomed(), "the region was not scrolled, so this asks nothing").toBeGreaterThan(0);
+  expect((await where(page, name)).end, "the engine's scroll was left standing").toBeLessThanOrEqual(2);
+  await expect(log(page, name), "the engine's scroll was taken for the reader's").not.toHaveAttribute("data-nd-paused");
+  expect(await heard()).toEqual([]);
+
+  // A READER WHO SCROLLED AWAY is left where they are.
+  await scrollTo(page, name, 0);
+  await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  expect((await where(page, name)).top, "a window resized moved a reader who had scrolled away").toBe(0);
   await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
 });
 

@@ -1949,10 +1949,13 @@ and scrolls what does not fit, so that box needs a height of its own, as a drawe
 
 **It follows its end until the reader leaves it.** With `follow`, `dist/log.js` brings each line
 added into view. A reader who scrolls away from the end stops it, and so does a selection held
-inside the log when a line arrives, so the text being read or copied does not move. Back at the
-end it follows again, and the resume control takes the reader there. That control stands outside
-the region, because a control inside a `role="log"` would be read as a line. The script says
-`nd-log-follow` each time following changes, and never adds, removes or rewrites a line.
+inside the log when a line arrives, so the text being read or copied does not move. A window
+resized or zoomed is not the reader scrolling: WebKitGTK scrolls the region itself as the zoom
+changes, so the script takes a log that follows back to its end at the window's `resize`, which is
+told before that scroll. Back at the end it follows again, and the resume control takes the reader
+there. That control stands outside the region, because a control inside a `role="log"` would be
+read as a line. The script says `nd-log-follow` each time following changes, and never adds,
+removes or rewrites a line.
 
 **A line is inline parts a space apart**, so a selection copies one line of text a line and
 nothing a stylesheet draws. Its level is a word in a box tinted with its tone, in the page's own
