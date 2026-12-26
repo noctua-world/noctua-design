@@ -38,9 +38,13 @@
 // the box is scrolled and in the frame it scrolls: nothing here moves it, and
 // nothing lags behind a scroll the engine makes off the main thread. But for
 // one engine, along one line: WebKitGTK lets it go with what the box holds
-// where the box reads from the right and is scrolled along its line, so each
-// frame reads where it stands, and where that is not where it is held it is
-// moved back, a frame behind that scroll. In it are the two bars,
+// where the box reads from the right and is scrolled along its line, so in such
+// a box each frame reads where it stands, and where that is not where it is
+// held it is moved back, a frame behind that scroll. It reads that off where
+// the element is drawn, so such a box under a rotation, a mirror or a skew has
+// its bars moved away from it, and is better left with the engine's; one that
+// reads from the left has nothing read and nothing moved, however it is drawn.
+// In it are the two bars,
 // `.nd-scrollbar` with `data-nd-axis` `y` and `x`, each a track with one
 // `.nd-scrollbar-thumb`, elements of names of their own (`bar`), placed against
 // the box's edges by the stylesheet from four lengths written on the element
@@ -265,8 +269,8 @@ function enhance(area) {
   const state = {
     /** Which axes moved since the last frame drew. */
     moved: { x: false, y: false },
-    /** How far the bars are moved back, where the engine lets them slip (`write`). */
-    back: { x: 0, y: 0 },
+    /** How far along the line the bars are moved back, where the engine lets them slip (`write`). */
+    back: 0,
   };
 
   /** Everything a frame needs, read before anything is written. */
@@ -315,15 +319,18 @@ function enhance(area) {
     read.y = scrolls(style.overflowY) && read.tall - read.height > 1;
     read.x = scrolls(style.overflowX) && read.wide - read.width > 1;
     read.held = state.drag ? state.drag.axis : near(read, style);
-    // HOW FAR THE ELEMENT STANDS FROM WHERE IT IS HELD, moved back as far as
-    // it was: the top left corner of the box's content as the box shows it.
+    // HOW FAR ALONG THE LINE THE ELEMENT STANDS FROM WHERE IT IS HELD, moved
+    // back as far as it was: the left of the box's content as the box shows it.
     // None where the engine holds it there; and a box the page does not draw
-    // has no scale, so no number here.
-    const stands = bars.getBoundingClientRect();
-    read.slip = {
-      x: (box.left + (parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)) * scale - stands.left) / scale,
-      y: (box.top + (parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop)) * scale - stands.top) / scale,
-    };
+    // has no scale, so no number here. A BOX THAT READS FROM THE LEFT IS NOT
+    // ASKED, but for what it was moved back while it read from the right:
+    // every engine holds the element there, and what a rotation around the box
+    // draws elsewhere was taken for a slip. Moved back by it, and by twice as
+    // much at each scroll, the bars of a box turned upside down were thousands
+    // of pixels from it after five, with the engine's own bar away.
+    read.slip = rtl
+      ? (box.left + (parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)) * scale - bars.getBoundingClientRect().left) / scale
+      : -state.back;
     return read;
   }
 
@@ -385,18 +392,10 @@ function enhance(area) {
     // and is scrolled along it: the bars go with what the box holds. They are
     // moved back by as far as they went, a frame after the scroll that moved
     // them, and in each frame by as far as they went since. Where the engine
-    // holds them, as every engine does in a box that reads from the left, they
-    // are where they should be and nothing is written. AND ALONG THE WAY THEY
-    // WENT ALONE. In a box drawn under a scale they are read a millionth of a
-    // pixel off down it, and moved by that the element, which is as tall as
-    // nothing, was taller than nothing to WebKitGTK: it counted there in what
-    // the box scrolls, and held it scrolled off words that got shorter.
-    const { back } = state;
-    for (const along of ["x", "y"]) {
-      if (Math.abs(read.slip[along]) >= 0.5) {
-        back[along] += read.slip[along];
-        bars.style.translate = `${back.x}px ${back.y}px`;
-      }
+    // holds them they are where they should be and nothing is written.
+    if (Math.abs(read.slip) >= 0.5) {
+      state.back += read.slip;
+      bars.style.translate = `${state.back}px`;
     }
     state.moved.x = state.moved.y = false;
     if (wake) rest();

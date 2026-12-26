@@ -2852,20 +2852,28 @@ selection into the field that had the focus. WebKitGTK
 2.52.4 does not hold that element along the line of a box that reads from the right once the box is
 scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
 with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So
-each frame reads where the element stands against the corner of the box's content and,
-where they differ by half a pixel or more, writes a `translate` that moves it back by as much, a frame
-behind that scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left,
-nothing is written, and the spec holds both, the slip made in Chromium by an element that does not
-stick. **Nothing the element holds or does counts in what the box
+in a box that reads from the right each frame reads where the element stands along the line against
+the box's content and, where they differ by half a pixel or more, writes a `translate` that moves it
+back by as much, a frame behind that scroll; where the engine holds it, in Chromium either way and
+in WebKitGTK from the left, nothing is written, and the spec holds both, the slip made in Chromium
+by an element that does not stick along the line. **A box that reads from the left is not asked**,
+nor is any down its height, where no engine measured lets the element go: where it stands is read
+off where it is drawn, so what a rotation, a mirror, a skew or an uneven scale draws elsewhere was
+taken for a slip, and moved back by it, twice as far at each scroll, the bars of a box turned upside
+down were thousands of pixels off after five, with the engine's own bar away. A box that reads from
+the right under a rotation, a mirror or a skew still has them moved away: a limit the READMEs say,
+since where the element would stand but for the transform is read off `offsetLeft` alone, whole
+pixels that left the bars off by up to half of one at 168 dots an inch and that WebKitGTK gives
+otherwise under a CSS `zoom`. **Nothing the element holds or does counts in what the box
 scrolls**: `contain: layout` on it, one declaration, which makes what runs out of it ink. Counted, a
 `translate` left on in a box whose lines got shorter, a log emptied, a list filtered, rows written
 shorter where they stand with the pointer at rest on a bar, was all that still stood where the box had
 been scrolled to, and WebKitGTK 2.52.4 kept the box there, scrolled off its own words, blank; and a
 track still placed for a taller box had the box say it held what the track ran to, so the thumb stood
-short and out of place in every engine until the next scroll. **The move is made along the way the
-element slipped alone**: in a box drawn under a scale it is read a millionth of a pixel off the other
-way too, and moved by that the element, as tall as nothing, was taller than nothing to WebKitGTK, whose
-box stayed scrolled off words that got shorter all the same. **The scale of a box is
+short and out of place in every engine until the next scroll. **The move is made along the line
+alone**: in a box drawn under a scale the element is read a millionth of a pixel off down it too,
+and moved by that, as tall as nothing, it was taller than nothing to WebKitGTK, whose box stayed
+scrolled off words that got shorter all the same. **The scale of a box is
 its rectangle over the width it is laid out at**, to the fraction: over the whole pixels
 `offsetWidth` rounds to, a box 320.5 pixels wide at the end of a line of 7,184 had its bar moved
 back ten pixels too far.
