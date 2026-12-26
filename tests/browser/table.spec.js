@@ -527,6 +527,29 @@ test("Escape empties the search, shuts the box and hands focus back to the glass
 
 // --- Filtering, the totals and the count -------------------------------------
 
+for (const layout of ["auto", "fit"]) {
+  test(`a table with a foot and no body says the total of nothing, laid out ${layout}`, async ({ page }) => {
+    await page.goto(url(PAGE.tables));
+    await showParts(page);
+    // A PAGE THAT LEAVES THE BODY OUT WHILE IT HAS NO ROWS, and draws the table
+    // again: what the cell was served with is a fallback, and the script says
+    // the answer over it, whatever the layout.
+    const said = await frame(page, "invoice-totals").evaluate(async (whole, asked) => {
+      const { enhanceTables, releaseTables } = await import("/assets/table.js");
+      releaseTables(whole);
+      const table = whole.querySelector('[data-nd-table="invoice-totals"]');
+      table.setAttribute("data-nd-layout", asked);
+      for (const body of table.querySelectorAll("tbody")) body.remove();
+      const total = table.querySelector('tfoot [data-nd-aggregate="sum"] .nd-table-value');
+      delete total.dataset.ndShape;
+      total.textContent = "R$ 1,00";
+      enhanceTables(whole);
+      return total.textContent;
+    }, layout);
+    expect(said).toBe("R$ 0,00");
+  });
+}
+
 test("a search hides rows, recounts the total and says how much is showing", async ({ page }) => {
   await page.goto(url(PAGE.tables));
   await showParts(page);
