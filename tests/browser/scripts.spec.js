@@ -175,18 +175,26 @@ const ROLES = [
   ["mono italic", "var(--noctua-font-mono)", "italic", "400", "Noctua Iosevka"], // allow-literal: the family each role's faces declare — the assertion itself
 ];
 
-test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own faces", async ({
-  page,
-  context,
-}) => {
-  // EACH FACE DRAWN AS IT COMES. The default faces are `optional`, so one that
-  // comes a tenth of a second after the page first asks is never drawn in it:
-  // on a busy machine now and then a whole role was drawn in a face of the
-  // machine's, by a page that supplied its own.
+/**
+ * Has `page` draw each default face as it comes, for a test that reads what a
+ * line is drawn in. They are `optional`, so one that comes a tenth of a second
+ * after the page first asks is never drawn in it, or only once a later layout
+ * takes it: on a busy machine now and then a whole role was drawn in a face of
+ * the machine's by a page that supplied its own, and a line's two pictures in
+ * two faces.
+ */
+async function drawnAsTheyCome(page) {
   await page.route("**/fonts.css", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replaceAll("font-display: optional", "font-display: block") });
   });
+}
+
+test("Greek, Cyrillic and the rest of Latin are drawn in the design system's own faces", async ({
+  page,
+  context,
+}) => {
+  await drawnAsTheyCome(page);
   await page.goto(url(PAGE.typography));
   await page.evaluate(
     ([alphabets, roles]) => {
@@ -255,6 +263,7 @@ test("a Vietnamese letter with a tone over its accent is drawn whole on a page t
     const name = request.url().split("/").pop();
     if (name.endsWith("-LatinExt.woff2")) fetched.add(name);
   });
+  await drawnAsTheyCome(page);
   await page.goto(url(PAGE.typography));
   await page.evaluate(
     async ([text, roles]) => {
