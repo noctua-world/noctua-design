@@ -3068,11 +3068,14 @@ test("an overlay bar follows its box as it is given another height and other pad
   // THE BOX MOVES UNDER ITS BARS. A drawer dragged taller, or a density that
   // pads it otherwise, changes no size of what the box holds: the bar runs to
   // the box's new foot and stands at its edges the frame after, with no scroll
-  // between. A wheel turned over a pointer that moves tells the bars many
-  // times in a frame, and they ask for one. And a framework that draws the box
-  // again writes the ask it had, which is no change of it, and may write its
-  // children without the bars, which are put back and go on hearing how the
-  // box is laid out: turned into a flex row after, it lets them go.
+  // between. Padded otherwise, a box whose size has its padding in it changes
+  // the size of its content, and one whose size has it out, as on a page that
+  // sets no `box-sizing`, the size of its borders alone. A wheel turned over a
+  // pointer that moves tells the bars many times in a frame, and they ask for
+  // one. And a framework that draws the box again writes the ask it had, which
+  // is no change of it, and may write its children without the bars, which are
+  // put back and go on hearing how the box is laid out: turned into a flex row
+  // after, it lets them go.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     const sizes = await thickness(page);
@@ -3091,12 +3094,12 @@ test("an overlay bar follows its box as it is given another height and other pad
     });
     await frames(page, 3);
     await stands("made taller");
-    for (const padding of ["var(--noctua-space-1)", "var(--noctua-space-1) var(--noctua-space-8) var(--noctua-space-1) var(--noctua-space-1)", "var(--noctua-space-1) var(--noctua-space-8) var(--noctua-space-1) var(--noctua-space-6)"]) {
-      await page.evaluate((padding) => {
-        document.querySelector("#sb-overlay").style.padding = padding;
-      }, padding);
-      await frames(page, 3);
-      await stands(`padded by ${padding}`);
+    for (const boxSizing of ["border-box", "content-box"]) {
+      for (const padding of ["var(--noctua-space-1)", "var(--noctua-space-1) var(--noctua-space-8) var(--noctua-space-1) var(--noctua-space-1)", "var(--noctua-space-1) var(--noctua-space-8) var(--noctua-space-1) var(--noctua-space-6)", "var(--noctua-space-6) var(--noctua-space-8) var(--noctua-space-4) var(--noctua-space-6)"]) {
+        await page.evaluate((style) => Object.assign(document.querySelector("#sb-overlay").style, style), { boxSizing, padding });
+        await frames(page, 3);
+        await stands(`a ${boxSizing} padded by ${padding}`);
+      }
     }
 
     const seen = await page.evaluate(async () => {

@@ -2844,7 +2844,10 @@ and the bar down it stood in its middle; a size is told in the box's own writing
 turned to run down are found by the next frame that draws the bars; `display: none` is not a turn,
 nor is a box taken out of the document, as a page keeps a pane it does not show, which has no
 `display` to read: its bars went, and it came back with the engine's until the next call. And
-`contenteditable` written on the box is heard with the ask.
+`contenteditable` written on the box is heard with the ask. **The box is heard to its borders as
+well as to its content**, by an observer of its own, since one observer hears one of the two: a box
+whose size a page gives without its padding keeps its content's size as the padding changes, and its
+bars stood where the padding had been and gave a box that fits 16 pixels to scroll each way.
 **The element stands at `--noctua-layer-overlay` in the stacking context the box is in**, over a
 header the box keeps stuck at the sticky layer, as a table's is, which a lower layer drew over the
 bar; the box is not stacked apart, which would keep the fixed panels and tooltips it holds under a

@@ -544,6 +544,14 @@ function enhance(area) {
   sized.observe(bars);
   for (const child of area.children) sized.observe(child);
 
+  // THE BOX TO ITS BORDERS AS WELL, by an observer of its own: one hears of a
+  // box its content's size or its borders', never both. Padded otherwise, a box
+  // whose size a page gives without its padding, as one with no `box-sizing` of
+  // its own, keeps its content's, and its bars stood where the padding had been
+  // and gave it as much to scroll.
+  const edged = new ResizeObserver(ask);
+  edged.observe(area, { box: "border-box" });
+
   // THE ELEMENT STAYS FIRST. A framework that writes the box's children may
   // take it away, or put a child of its own before it, and a sticky element
   // anywhere else stands where that child ends. What leaves the box is no
@@ -572,6 +580,7 @@ function enhance(area) {
   return () => {
     binding.abort();
     sized.disconnect();
+    edged.disconnect();
     kept.disconnect();
     turned.disconnect();
     due.delete(measure);
