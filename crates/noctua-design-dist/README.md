@@ -195,12 +195,12 @@ that began off them, as a selection dragged into one, goes on under them; its
 box the engine's bar back. Those take a block container whose lines run
 across, never flex, grid, columns or a vertical writing mode, nor a text field,
 a list box or a box a reader edits; a box that turns into one after its bars
-are drawn lets them go. They put one element first in the box, so a rule of the
-page's for its first child reaches that element. A list of thousands of rows
-goes in one element inside the box, since the script hears each of the box's own
-children, which in WebKitGTK costs with the square of how many there are.
-Overlay bars are asked for one box at a time: no page-wide ask finds every
-scroller cheaply.
+are drawn lets them go, and one hidden or taken out of the document keeps them.
+They put one element first in the box, so a rule of the page's for its first
+child reaches that element. A list of thousands of rows goes in one element
+inside the box, since the script hears each of the box's own children, which in
+WebKitGTK costs with the square of how many there are. Overlay bars are asked
+for one box at a time: no page-wide ask finds every scroller cheaply.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

@@ -2837,7 +2837,9 @@ flex, grid or column layout changes where the box's children keep theirs, and le
 layout, before it is drawn, where a box turned into a grid had given the element its first cell
 and the bar down it stood in its middle; a size is told in the box's own writing mode, so lines
 turned to run down are found by the next frame that draws the bars; `display: none` is not a turn,
-and `contenteditable` written on the box is heard with the ask.
+nor is a box taken out of the document, as a page keeps a pane it does not show, which has no
+`display` to read: its bars went, and it came back with the engine's until the next call. And
+`contenteditable` written on the box is heard with the ask.
 **The element stands at `--noctua-layer-overlay` in the stacking context the box is in**, over a
 header the box keeps stuck at the sticky layer, as a table's is, which a lower layer drew over the
 bar; the box is not stacked apart, which would keep the fixed panels and tooltips it holds under a

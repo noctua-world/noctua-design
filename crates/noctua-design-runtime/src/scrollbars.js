@@ -65,10 +65,12 @@
 // the bars are drawn in asks too: such a box lets them go as it next scrolls
 // or a pointer moves over it, and a layout that changes no size and draws no
 // frame, a grid of one column as wide, keeps them. A box hidden by
-// `display: none` keeps its bars, and one hidden when it is given them is
-// given them all the same, read as it is shown: a box that is shown laid out
-// otherwise lets them go then. A box given `contenteditable` lets them go
-// too, and one made editable by an element around it is the page's to release.
+// `display: none`, or taken out of the document as a page keeps a pane it does
+// not show, keeps its bars, and one hidden or out of the document when it is
+// given them is given them all the same, read as it is shown: a box that is
+// shown laid out otherwise lets them go then. A box given `contenteditable`
+// lets them go too, and one made editable by an element around it is the
+// page's to release.
 //
 // THE ENGINE'S BAR GOES ONLY ONCE THIS ONE IS DRAWN: the stylesheet takes it
 // away from a box that holds `.nd-scrollbars`, so with the script blocked, or
@@ -175,9 +177,12 @@ function block(style) {
   );
 }
 
-/** Whether a box given bars no longer lays its children out so: hidden is not that. */
+/**
+ * Whether a box given bars no longer lays its children out so. Hidden is not
+ * that, nor is out of the document, where a box has no style to read.
+ */
 function stops(style) {
-  return style.display !== "none" && !block(style);
+  return style.display !== "" && style.display !== "none" && !block(style);
 }
 
 /** Whether a box scrolls along an axis its `overflow` names. */

@@ -539,10 +539,11 @@ are drawn, by a query, a class or a sheet that came late, or is given
 taken away, until a later call finds it a block: in the layout that turns it
 where that changes a size, of the box, of what it holds or of the element, and
 otherwise, as for lines turned to run down, when it next scrolls or a pointer
-moves over it. Hidden by `display: none`, it keeps them, and a box hidden when
-the script runs is given them all the same, drawn once it is shown. A box that
-hides a single pixel shows none, since a box rounds what it holds and what it
-shows apart. A long list goes in one element inside the box and not as the box's
+moves over it. Hidden by `display: none`, or taken out of the document and put
+back, it keeps them, and a box hidden or out of the document when the script
+runs is given them all the same, drawn once it is shown. A box that hides a
+single pixel shows none, since a box rounds what it holds and what it shows
+apart. A long list goes in one element inside the box and not as the box's
 own children: the script hears each child for its size, which in WebKitGTK costs
 with the square of how many there are, 75 milliseconds as a box with 10,000 rows
 of its own is given its bars, 270 with 20,000 and a second with 40,000, and no

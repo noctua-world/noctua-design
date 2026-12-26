@@ -4034,6 +4034,33 @@ test("a box that stops being a block across after its bars are drawn has the eng
     expect(shown.first, "hidden and shown again, its bars are gone").toBe("nd-scrollbars");
     expect(shown.room, "hidden and shown again, the engine's bar is back").toEqual([0, 0]);
     expect(shown.y.shown, "hidden and shown again, the bar does not show as it scrolls").toBe(true);
+
+    // TAKEN OUT OF THE DOCUMENT FOR A FEW FRAMES AND PUT BACK, as a page keeps
+    // a pane it does not show, it keeps them too; and a box given them out of
+    // the document has them as it is put in.
+    for (const [how, given] of [["put back", true], ["given its bars out of the document", false]]) {
+      await overlay(page, { padded: true, given });
+      const held = await page.evaluate(async (given) => {
+        const { enhanceScrollbars } = await import("/assets/scrollbars.js");
+        const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const box = document.querySelector("#sb-overlay");
+        box.remove();
+        if (!given) enhanceScrollbars(box);
+        await frames();
+        await frames();
+        document.body.append(box);
+        await frames();
+        await frames();
+        box.scrollBy({ top: 40 });
+        return window.__sbGiven;
+      }, given);
+      expect(held, `${how}: given its bars once`).toBe(1);
+      await frames(page);
+      const { first, room, y } = await overlayFacts(page);
+      expect(first, `${how}: its bars are gone`).toBe("nd-scrollbars");
+      expect(room, `${how}: the engine's bar is back`).toEqual([0, 0]);
+      expect(y.shown, `${how}: the bar does not show as it scrolls`).toBe(true);
+    }
     await context.close();
   });
 });
