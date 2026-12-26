@@ -3916,6 +3916,58 @@ test("under a page that asks for the drawn bar, a box's overlay bars take its ba
   });
 });
 
+test("under a page that asks for the drawn bar, a box with overlay bars inside another says it holds them by itself, and says so no more once they go", async ({ playwright, browserName, launchOptions }) => {
+  // THE INNER BOX'S OWN STYLE CHANGES WITH ITS BARS, whatever the box around
+  // it says. What it says is what WebKitGTK reads its bars' rules again for
+  // (above): inherited, it was said to the inner box by the outer one, given
+  // its bars first, so the inner box's style did not change as its own came.
+  // It kept the drawn bar beside them, 8 of the page's pixels at 96 dots an
+  // inch, and released while the outer one kept its bars, it had no bar.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const sizes = await thickness(page);
+    const seen = await page.evaluate(async () => {
+      const { enhanceScrollbars, releaseScrollbars } = await import("/assets/scrollbars.js");
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn");
+      const box = (holds) => {
+        const area = document.createElement("div");
+        area.setAttribute("data-nd-scrollbars", "overlay");
+        area.style.cssText = "overflow: auto; block-size: var(--noctua-space-64)";
+        const inside = document.createElement("div");
+        inside.style.blockSize = "200vh";
+        area.append(...holds, inside);
+        return area;
+      };
+      const inner = box([]);
+      const outer = box([inner]);
+      document.body.append(outer);
+      const read = () =>
+        [outer, inner].map((area) => ({
+          bars: area.querySelectorAll(":scope > .nd-scrollbars").length,
+          room: area.offsetWidth - area.clientWidth,
+          held: getComputedStyle(area).getPropertyValue("--nd-scrollbars-held").trim(),
+        }));
+      const out = {};
+      enhanceScrollbars(outer);
+      await frames();
+      out.given = read();
+      releaseScrollbars(inner);
+      await frames();
+      out.released = read();
+      enhanceScrollbars(outer);
+      await frames();
+      out.again = read();
+      releaseScrollbars(outer);
+      return out;
+    });
+    const drawn = { bars: 1, room: 0, held: "1" };
+    const none = { bars: 0, room: Math.round(sizes.bar), held: "" };
+    expect(seen, "the outer box and the inner one").toEqual({ given: [drawn, drawn], released: [drawn, none], again: [drawn, drawn] });
+    await context.close();
+  });
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`an overlay bar is drawn in the page's own colours, a red page's red and a green page's green, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
     // THE THUMB IS THE PAGE'S INK, mixed at the point of use, over the box's

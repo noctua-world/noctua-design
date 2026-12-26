@@ -15311,11 +15311,19 @@ because a specimen of a `needs_name` component must not render a
    only when the box's own style changes, which the rule below alone does
    not: given its bars, the box kept the drawn bar's room, and let go after
    it was laid out again, it kept none. So the box's style changes with its
-   bars, by `--nd-scrollbars-held`, which nothing reads. Measured in
+   bars, by `--nd-scrollbars-held`, which nothing reads. NOT INHERITED, or a
+   box inside another that has its bars had the outer one's `1` before it was
+   given its own: its style did not change, and it kept the drawn bar beside
+   its own, and once released none. Measured in
    WebKitGTK 2.52.4 at 96 and 168 dots an inch, with GTK's overlay scrolling
    on and off: no room taken while the bars are drawn, and the drawn 8 back
    once they go, released, with the ask taken off or turned into a grid,
    after `display: none` or not. */
+@property --nd-scrollbars-held {
+  syntax: "*";
+  inherits: false;
+}
+
 @supports selector(::-webkit-scrollbar) {
   :where([data-nd-page-scrollbars="drawn"] [data-nd-scrollbars="overlay"]:has(> .nd-scrollbars)) {
     --nd-scrollbars-held: 1;

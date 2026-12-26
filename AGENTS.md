@@ -2748,8 +2748,10 @@ scroller's bar**: written on the root or on a box already laid out, neither chan
 stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out again from `display: none`,
 and taking the page's ask off left the drawn 8; Chromium draws the bar afresh at once, and
 `scrollbar-width: none`, so `overlay`, was read at once in both. So the READMEs say to write the
-asks in the markup a page serves. Under forced colours the drawn
-thumb was the window's white on the window's white, a fill the system forces, so there the asks
+asks in the markup a page serves. A box given overlay bars under the page's `drawn` ask has its
+drawn bar read again by a property its bars turn, `--nd-scrollbars-held`, registered as not
+inherited: inherited, a box inside another that had its bars kept the drawn 8 beside its own. Under
+forced colours the drawn thumb was the window's white on the window's white, a fill the system forces, so there the asks
 set `scrollbar-width: thin` and the engine draws its own bar. `data-nd-scrollbars="overlay"` is
 the third ask of a box, and the only one a script answers: `dist/scrollbars.js` puts one sticky,
 `aria-hidden` element first in the box, two tracks in it placed from four lengths it writes (the
