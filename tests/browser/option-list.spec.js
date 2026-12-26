@@ -3633,7 +3633,10 @@ test("in columns a list the page scrolls, kept beside its scrollbar where more c
   // does not. The page's is the root, which every line a log writes and every
   // message a page shows makes taller: heard, the list was read in two
   // layouts more each time the page grew, beside a scrollbar the page never
-  // gives back.
+  // gives back. AND A LIST THAT WRITES ITS COLUMN AS IT IS SHOWN, inside the
+  // delivery that tells its size, changes how tall the page is there: heard for
+  // the list beside it, the page's was a size the engine said it did not
+  // deliver.
   test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
@@ -3687,7 +3690,27 @@ test("in columns a list the page scrolls, kept beside its scrollbar where more c
           document.body.append(grown);
           await settle();
         }
-        return { kept, grown: root.scrollHeight - before, measured, errors: window.ndErrors };
+        const grown = root.scrollHeight - before;
+        const read = measured;
+        // A second list, in a part of the page not shown yet, each name longer
+        // than the least a column is.
+        const { enhanceOptionLists } = await import("/assets/option-list.js");
+        const shut = document.createElement("div");
+        shut.hidden = true;
+        shut.append(items.parentElement.cloneNode(true));
+        const second = shut.firstElementChild;
+        second.removeAttribute("style");
+        second.dataset.ndOptionList = "second";
+        second.querySelector(".nd-option-list-items").id = "nd-probe-second";
+        for (const label of second.querySelectorAll(".nd-option-item-label")) label.textContent = "a name longer than its column ".repeat(2);
+        for (const option of second.querySelectorAll(".nd-option-item")) option.removeAttribute("id");
+        document.body.append(shut);
+        enhanceOptionLists(shut);
+        await settle();
+        shut.hidden = false;
+        await settle();
+        const written = second.style.getPropertyValue("--nd-option-column");
+        return { kept, grown, measured: read, written, errors: window.ndErrors };
       });
       expect(seen.kept.bar, "the page shows no scrollbar, so this asks nothing").toBeGreaterThan(0);
       expect({ columns: seen.kept.columns, scrolls: seen.kept.scrolls }, "one column beside the page's scrollbar, and it scrolls").toEqual({
@@ -3696,6 +3719,7 @@ test("in columns a list the page scrolls, kept beside its scrollbar where more c
       });
       expect(seen.grown, "the page did not grow, so this asks nothing").toBeGreaterThan(0);
       expect(seen.measured, "the page grew five times, and the list was read").toBe(0);
+      expect(seen.written, "the second list wrote no column as it was shown, so this asks nothing").not.toBe("");
       expect([...thrown, ...seen.errors], "an observer loop, or a throw").toEqual([]);
     } finally {
       await context.close();
