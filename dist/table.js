@@ -1761,7 +1761,10 @@ function settle() {
  * loading before the first table was enhanced was told to none, so the set's
  * `status` is asked then; read for every table, it brought the page's style
  * up to date for each in WebKitGTK, 85 to 90 milliseconds of a draw of that
- * page.
+ * page. AND ONCE EVERY TABLE OF THAT TASK IS WRITTEN: asked by the first
+ * before the others were, it styled the page they were still to be written
+ * into, and WebKitGTK 2.52.4 took 1.6 to 3.6 seconds to enhance 166 tables
+ * with a menu and a total put in the page in one go, where it takes 0.3.
  *
  * AND ONLY WHERE A FACE CAME OR WENT (`faces`). WebKitGTK 2.52.4 drops every
  * face at a zoom and takes each back from its memory as the page is next
@@ -1800,7 +1803,9 @@ function hearPage() {
   around = new AbortController();
   const { signal } = around;
   document.fonts?.addEventListener("loading", settle, { signal });
-  if (document.fonts?.status === "loading") settle();
+  queueMicrotask(() => {
+    if (document.fonts?.status === "loading") settle();
+  });
   addEventListener("resize", () => again(({ fit }) => fit.ratio !== devicePixelRatio), { signal });
   const said = new MutationObserver(() => again(({ table, fit }) => fit.font !== fontOf(table)));
   said.observe(document.documentElement, { attributeFilter: ["data-nd-page-zoom", "style"] });

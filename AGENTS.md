@@ -2507,9 +2507,12 @@ draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 agai
 hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
 draw. **A draw reads nothing it does not need**: every table's box is measured together once every
 table is enhanced, before any `fit` one's verdict, and not each after its own writes, the faces'
-`status` is asked once and not for each table, the font and the faces a least was measured in are
-read before the tables are taken off it, each of which worked the page's style out again, and a
-table not judged yet is left the table it was measured as. So the 200 are
+`status` is asked once and not for each table, and once no table of that task is left to write, the
+font and the faces a least was measured in are read before the tables are taken off it, each of
+which worked the page's style out again, and a table not judged yet is left the table it was
+measured as. Asked by the first table before the others were written, that `status` had WebKitGTK
+2.52.4 take 1.6 to 3.6 seconds to enhance 166 tables with a menu and a total put in the page in one
+go, where it takes 0.3. So the 200 are
 drawn first in 0.26 to 0.34 seconds in Chromium 150, and in 0.85 to 1 in WebKitGTK at 1.75, and a
 draw of Noctua Central's page of commands takes 0.39 to 0.44 seconds to be drawn, where it took
 0.53 to 0.63. `auto` is drawn sooner for the one read too: the 200 in 0.13 to 0.2 seconds in

@@ -2553,10 +2553,13 @@ test("a page of tables is laid out three times to draw it, however many it holds
   // so each time in WebKitGTK; and a table that fits, taken off the verdict it
   // was measured in and given it again, had its cells styled twice to stand
   // as they stood. A draw of Noctua Central's page of commands, 166 tables,
-  // took half as long again for them. The layouts are the engine's own count,
-  // and so are the times it works the style out: once more for each table, a
-  // container its queries ask the width of, where each box read after the one
-  // before was written worked it out twice.
+  // took half as long again for them. AND ASKED WITH NO TABLE LEFT TO WRITE:
+  // asked by the first, the page was styled before the others were written,
+  // and WebKitGTK 2.52.4 took 1.6 to 3.6 seconds to enhance 166 tables with a
+  // menu and a total, where it takes a third of one. The layouts are the
+  // engine's own count, and so are the times it works the style out: once more
+  // for each table, a container its queries ask the width of, where each box
+  // read after the one before was written worked it out twice.
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await many(page, 4);
@@ -2584,6 +2587,7 @@ test("a page of tables is laid out three times to draw it, however many it holds
         undo.push(() => Object.defineProperty(owner, name, own));
       };
       let asked = 0;
+      let unwritten = 0;
       let faces = 0;
       const set = Object.getPrototypeOf(document.fonts);
       const each = set[Symbol.iterator];
@@ -2599,6 +2603,7 @@ test("a page of tables is laid out three times to draw it, however many it holds
       let late = 0;
       getter(Object.getPrototypeOf(document.fonts), "status", () => {
         asked += 1;
+        unwritten += wrap.querySelectorAll("[data-nd-table]:not([data-nd-enhanced])").length;
       });
       getter(FontFace.prototype, "status", () => {
         if (back) late += 1;
@@ -2634,7 +2639,7 @@ test("a page of tables is laid out three times to draw it, however many it holds
         watch.disconnect();
         for (const one of undo) one();
       }
-      return { asked, faces, back, late, written };
+      return { asked, unwritten, faces, back, late, written };
     }, count);
     const after = await counted();
     return { ...heard, layouts: after.layouts - before.layouts, styles: after.styles - before.styles };
@@ -2642,7 +2647,7 @@ test("a page of tables is laid out three times to draw it, however many it holds
   await drawn(4);
   let few = null;
   for (const count of [4, 24]) {
-    const { layouts, styles, asked, faces, back, late, written } = await drawn(count);
+    const { layouts, styles, asked, unwritten, faces, back, late, written } = await drawn(count);
     const verdicts = await page.evaluate(() => window.ndMany.tables().map((table) => table.getAttribute("data-nd-fit")));
     const where = `${count} tables`;
     expect(verdicts, `${where}: not judged tables in a box of 1400, so this asks nothing`).toEqual(Array(count).fill("table"));
@@ -2650,7 +2655,8 @@ test("a page of tables is laid out three times to draw it, however many it holds
     expect(layouts, `${where}: the layouts of the page`).toBe(3);
     few ??= styles;
     expect(styles, `${where}: the times the page's style was worked out, over ${few} for 4`).toBeLessThanOrEqual(few + count - 4);
-    expect(asked, `${where}: the times the set of faces was asked for its status`).toBeLessThanOrEqual(1);
+    expect(asked, `${where}: the times the set of faces was asked for its status`).toBe(1);
+    expect(unwritten, `${where}: the tables still to be written as it was asked`).toBe(0);
     expect(faces, `${where}: the times the page's faces were asked for`).toBe(1);
     expect(late, `${where}: what they were measured in, read once they were taken off their least`).toBe(0);
     expect(written, `${where}: a verdict written on each table, once`).toEqual(
