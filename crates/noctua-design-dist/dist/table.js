@@ -140,6 +140,17 @@ export function enhanceTables(root = document) {
     element.dataset.ndEnhanced = "table";
     enhance(element, new AbortController(), kept[at]);
   }
+  // A `fit` TABLE THAT SCROLLS NOTHING IS NO STOP ONCE THIS RETURNS, as one of
+  // any other layout is not. Its verdict waits for its box to be heard
+  // (`heardFit`), and what it is served with, `role="region"` and
+  // `tabindex="0"`, may not: a page that draws a table and focuses the first
+  // control in the same task focused the box, whose stop went a frame later
+  // and took the focus to nowhere, and a dialog opened so held no focus. Nor
+  // is a box in skipped content (`content-visibility: auto`) heard until a
+  // reader is near it, so it stayed a stop with nothing to scroll. Read
+  // together, once every table is written: one layout for all of them, where
+  // each read after its own writes worked the page's style out again for each.
+  measure(fresh.map((element) => tables.get(element)).filter((state) => state.fit));
 }
 
 /**
@@ -314,12 +325,8 @@ function enhance(table, binding, kept = null) {
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
   wireFit(state, kept);
-  // A `fit` table's box is measured where it is heard, with its verdict
-  // (`heardFit`). Measured here it was read laid out as `auto`, before any
-  // verdict, and after each table's own writes, which worked the page's style
-  // out again for every table: 40 to 50 milliseconds of a draw of 166 tables
-  // in WebKitGTK 2.52.4.
-  if (!state.fit) measure(state);
+  // A `fit` table's box is measured with every other's (`enhanceTables`).
+  if (!state.fit) measure([state]);
   recount(state);
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
@@ -328,7 +335,7 @@ function enhance(table, binding, kept = null) {
   const box = scroll ?? table;
   if (state.fit) hearFit(state, box);
   else {
-    const watch = new ResizeObserver(() => measure(state));
+    const watch = new ResizeObserver(() => measure([state]));
     watch.observe(box);
     signal.addEventListener("abort", () => watch.disconnect());
   }
@@ -1513,15 +1520,17 @@ function wireGrid(state) {
  * SUBTRACTION ONLY. The tab stop and the region role are rendered, and this
  * takes them away from a table that fits — an enhancement may remove a way in
  * and must never be the thing that adds one.
+ *
+ * Every box read before any is written, so the page is laid out once for all
+ * of them.
  */
-function measure(state) {
-  write(state, look(state));
+function measure(states) {
+  const looked = states.map((state) => [state, look(state)]);
+  for (const [state, seen] of looked) write(state, seen);
 }
 
 /**
- * What a table's box holds, read before anything is written, so a delivery of
- * many `fit` boxes reads them all in one layout (`heardFit`). Null where it
- * is what was measured last.
+ * What a table's box holds. Null where it is what was measured last.
  */
 function look(state) {
   const { scroll } = state;
@@ -1672,8 +1681,7 @@ function measureStale() {
   for (const { fit } of states) fit.least = null;
   gaugeAll(states.filter(({ fit }) => fit.room !== undefined));
   for (const state of states) judge(state);
-  const looked = states.map((state) => [state, look(state)]);
-  for (const [state, seen] of looked) write(state, seen);
+  measure(states);
 }
 
 /** Every `fit` table's box, and the table it holds, heard by one observer. */
@@ -1872,8 +1880,7 @@ function heardFit(entries) {
       if (!state.signal.aborted) hearing.observe(target);
     });
   }
-  const looked = [...heard.keys()].map((state) => [state, look(state)]);
-  for (const [state, seen] of looked) write(state, seen);
+  measure([...heard.keys()]);
 }
 
 /**

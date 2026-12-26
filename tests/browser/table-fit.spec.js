@@ -1300,6 +1300,85 @@ test("its box is a stop while it scrolls either way, and only then", async ({ pa
   expect(capped[1].role).toBe("region");
 });
 
+test("a table that scrolls nothing is no stop once enhanceTables returns, one in skipped content included", async ({ page }) => {
+  // THE STOP IS SERVED, AND IT GOES BEFORE THE CALL RETURNS, as 0.4.3 took it
+  // off. Left to where the box is heard, which is where a table is judged, it
+  // stood for the rest of the frame: a page that drew a table and focused its
+  // first control in the same task focused the box, and lost the focus to
+  // nothing as the stop went. And a box in skipped content is heard only once
+  // a reader is near it, so there a table with nothing to scroll stayed a
+  // region and a stop: Tab from the control before it went to the box and then
+  // nowhere. A box that does scroll keeps its stop through the call.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+    const source = markup.querySelector('[data-nd-table="invoices-fit"]').closest(".nd-table-frame");
+    releaseTables(document);
+    const wrap = document.createElement("div");
+    const table = (name) => {
+      const frame = document.importNode(source, true);
+      frame.querySelector(".nd-table").setAttribute("data-nd-table", name);
+      return frame;
+    };
+    const control = (name) => {
+      const button = document.createElement("button");
+      button.id = name;
+      button.textContent = name;
+      return button;
+    };
+    const stop = (name) => {
+      const box = wrap.querySelector(`[data-nd-table="${name}"]`).closest(".nd-table-scroll");
+      return { role: box.getAttribute("role"), tabindex: box.getAttribute("tabindex") };
+    };
+    const at = () => document.activeElement.id || document.activeElement.className || document.activeElement.localName;
+    // A panel drawn and its first stop focused, as a page's router does.
+    document.body.replaceChildren(wrap);
+    wrap.append(table("drawn"), control("first"));
+    const served = stop("drawn");
+    enhanceTables(wrap);
+    wrap.querySelector('button, [tabindex="0"]').focus();
+    const drawn = { called: stop("drawn"), focused: at() };
+    await frames();
+    drawn.later = at();
+    // Sections far down the page, laid out only as a reader is near them.
+    wrap.replaceChildren(
+      ...["one", "two", "three"].flatMap((name) => {
+        const section = document.createElement("section");
+        section.style.cssText = "content-visibility: auto; contain-intrinsic-block-size: 200vh";
+        section.append(control(`before-${name}`), table(name), control(`after-${name}`));
+        const gap = document.createElement("div");
+        gap.style.blockSize = "600vh";
+        return [gap, section];
+      }),
+    );
+    enhanceTables(wrap);
+    const skipped = { called: ["one", "two", "three"].map(stop) };
+    await frames();
+    skipped.judged = [...wrap.querySelectorAll(".nd-table")].map((one) => one.getAttribute("data-nd-fit"));
+    skipped.later = ["one", "two", "three"].map(stop);
+    // And a box with something to scroll.
+    wrap.style.inlineSize = "320px"; // allow-literal: a box width this test asks for, not a step of the scale
+    wrap.replaceChildren(table("capped"));
+    wrap.querySelector(".nd-table").setAttribute("data-nd-height", "short");
+    enhanceTables(wrap);
+    const capped = { called: stop("capped") };
+    await frames();
+    capped.later = stop("capped");
+    return { served, drawn, skipped, capped };
+  });
+  const none = { role: null, tabindex: null };
+  const kept = { role: "region", tabindex: "0" };
+  expect(seen.served, "the table is served with no stop, so this asks nothing").toEqual(kept);
+  expect(seen.drawn, "drawn, and its first stop focused in the same task").toEqual({ called: none, focused: "first", later: "first" });
+  expect(seen.skipped.judged, "a table in skipped content was judged, so this asks nothing of one that is not").toEqual([null, null, null]);
+  expect(seen.skipped.called, "in skipped content, once the call returns").toEqual([none, none, none]);
+  expect(seen.skipped.later, "in skipped content, frames after").toEqual([none, none, none]);
+  expect(seen.capped, "under a height it scrolls in").toEqual({ called: kept, later: kept });
+});
+
 /**
  * Whatever is judged holds what it claims, as a reader sees it, where a
  * scrollbar may stand in the box: judged a table, it scrolls nothing
@@ -2467,23 +2546,29 @@ test("a table in a document that has no set of faces is judged, and let go, as 0
 
 test("a page of tables is laid out three times to draw it, however many it holds, and read nowhere else", async ({ page }) => {
   // AS IT IS DRAWN, AT THEIR LEAST AND AS THEY ARE JUDGED. Each table's box
-  // read as it was enhanced, before any verdict and after its own writes,
+  // read as it was enhanced, after its own writes and not with every other's,
   // laid the page out for every table; the font and the faces they were
   // measured in, read once they were taken off their least, worked its style
   // out once more; the set of faces asked for its `status` by every table does
   // so each time in WebKitGTK; and a table that fits, taken off the verdict it
   // was measured in and given it again, had its cells styled twice to stand
   // as they stood. A draw of Noctua Central's page of commands, 166 tables,
-  // took half as long again for them. The layouts are the engine's own count.
+  // took half as long again for them. The layouts are the engine's own count,
+  // and so are the times it works the style out: once more for each table, a
+  // container its queries ask the width of, where each box read after the one
+  // before was written worked it out twice.
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
   await many(page, 4);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
-  const layouts = async () =>
-    (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "LayoutCount").value;
+  const counted = async () => {
+    const { metrics } = await cdp.send("Performance.getMetrics");
+    const of = (name) => metrics.find((metric) => metric.name === name).value;
+    return { layouts: of("LayoutCount"), styles: of("RecalcStyleCount") };
+  };
   const drawn = async (count) => {
-    const before = await layouts();
+    const before = await counted();
     const heard = await page.evaluate(async (count) => {
       const { wrap, draw, frames } = window.ndMany;
       const undo = [];
@@ -2551,16 +2636,20 @@ test("a page of tables is laid out three times to draw it, however many it holds
       }
       return { asked, faces, back, late, written };
     }, count);
-    return { ...heard, layouts: (await layouts()) - before };
+    const after = await counted();
+    return { ...heard, layouts: after.layouts - before.layouts, styles: after.styles - before.styles };
   };
   await drawn(4);
+  let few = null;
   for (const count of [4, 24]) {
-    const { layouts, asked, faces, back, late, written } = await drawn(count);
+    const { layouts, styles, asked, faces, back, late, written } = await drawn(count);
     const verdicts = await page.evaluate(() => window.ndMany.tables().map((table) => table.getAttribute("data-nd-fit")));
     const where = `${count} tables`;
     expect(verdicts, `${where}: not judged tables in a box of 1400, so this asks nothing`).toEqual(Array(count).fill("table"));
     expect(back, `${where}: none was laid out at its least, so this asks nothing`).toBe(true);
     expect(layouts, `${where}: the layouts of the page`).toBe(3);
+    few ??= styles;
+    expect(styles, `${where}: the times the page's style was worked out, over ${few} for 4`).toBeLessThanOrEqual(few + count - 4);
     expect(asked, `${where}: the times the set of faces was asked for its status`).toBeLessThanOrEqual(1);
     expect(faces, `${where}: the times the page's faces were asked for`).toBe(1);
     expect(late, `${where}: what they were measured in, read once they were taken off their least`).toBe(0);

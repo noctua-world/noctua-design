@@ -2473,9 +2473,10 @@ first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 
 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at 1.75
 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to 0.6 by
 hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
-draw. **A draw reads nothing it does not need**: no `fit` table's box is measured as it is enhanced,
-before its verdict, the faces' `status` is asked once and not for each table, the font and the faces
-a least was measured in are read before the tables are taken off it, each of which worked the page's
+draw. **A draw reads nothing it does not need**: the `fit` tables' boxes are measured together once
+every table is enhanced, before any verdict, and not each after its own writes, the faces' `status`
+is asked once and not for each table, the font and the faces a least was measured in are read before
+the tables are taken off it, each of which worked the page's
 style out again, and a table not judged yet is left the table it was measured as. So the 200 are
 drawn first in 0.26 to 0.34 seconds against `auto`'s 0.27 to 0.3 in Chromium 150, and in 0.85 to 1
 against 0.8 to 0.9 in WebKitGTK at 1.75, and a draw of Noctua Central's page of commands takes 0.39
