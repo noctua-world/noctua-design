@@ -1142,6 +1142,58 @@ test("an overlay bar an engine lets go with what the box holds is moved back to 
   });
 });
 
+test("a box scrolled across whose words get shorter goes back within them where the engine lets its bars slip", async ({ playwright, browserName, launchOptions }) => {
+  // THE BARS HOLD NO PLACE OPEN. A log emptied or a list filtered leaves less
+  // to scroll than the box had been scrolled by, and the engine puts it back
+  // within what is left. Moved back to the box's edge over a slip, the bars
+  // were what still stood out there: WebKitGTK 2.52.4 kept a box that reads
+  // from the right scrolled off its own words over nothing, for good. The slip
+  // is made as in the test above. Each box is asked where it stands beside one
+  // like it with no bars, once nothing is left to scroll and once some is.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    for (const dir of ["ltr", "rtl"]) {
+      for (const [left, inlineSize] of [["nothing", ""], ["some", "calc(2 * var(--noctua-space-64))"]]) {
+        await overlay(page, { wide: true, dir });
+        const facts = await page.evaluate(async (inlineSize) => {
+          const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const box = document.querySelector("#sb-overlay");
+          box.querySelector(".nd-scrollbars").style.position = "relative";
+          const twin = box.cloneNode(true);
+          twin.removeAttribute("id");
+          twin.removeAttribute("data-nd-scrollbars");
+          twin.querySelector(".nd-scrollbars").remove();
+          twin.style.scrollbarWidth = "none";
+          document.body.append(twin);
+          const both = [box, twin];
+          const stand = () => both.map((one) => [one.scrollLeft, one.scrollWidth - one.clientWidth]);
+          for (const one of both) one.scrollLeft = one.dir === "rtl" ? -one.scrollWidth : one.scrollWidth;
+          await frames();
+          const before = stand();
+          const moved = box.querySelector(".nd-scrollbars").style.translate;
+          for (const one of both) {
+            const words = document.createElement("p");
+            words.textContent = "Less.";
+            words.style.inlineSize = inlineSize;
+            one.querySelector("p").replaceWith(words);
+          }
+          await frames();
+          await frames();
+          const after = stand();
+          twin.remove();
+          return { before, moved, after };
+        }, inlineSize);
+        const label = `${dir}, with ${left} left to scroll`;
+        expect(Math.abs(facts.before[0][0]), `${label}: the box was not scrolled across, so this asks nothing`).toBeGreaterThan(0);
+        expect(facts.moved, `${label}: its bars were not moved back, so this asks nothing`).not.toBe("");
+        expect(facts.after[0], `${label}: where the box stands and what it scrolls, as with no bars`).toEqual(facts.after[1]);
+        expect(facts.after[0][1] > 0, `${label}: what is left to scroll`).toBe(left === "some");
+      }
+    }
+    await context.close();
+  });
+});
+
 test("a scroller laid out as a flow root, an inline block or a list item, or one that always scrolls, is given overlay bars", async ({ playwright, browserName, launchOptions }) => {
   // A BLOCK CONTAINER IS MORE THAN `display: block`. A list whose rows scroll
   // is a `list-item`, a pane that holds its floats a `flow-root`, a box set in

@@ -29,8 +29,8 @@
 // nothing lags behind a scroll the engine makes off the main thread. But for
 // one engine, along one line: WebKitGTK lets it go with what the box holds
 // where the box reads from the right and is scrolled along its line, so each
-// frame reads where it stands, and where that is not where it is held it is
-// moved back, a frame behind that scroll. In it are
+// frame reads where the engine leaves it, and where that is not where it is
+// held it is moved back, a frame behind that scroll. In it are
 // the two bars, `.nd-scrollbar` with `data-nd-axis` `y` and `x`, each a track
 // with one `.nd-scrollbar-thumb`, placed against the box's edges by the
 // stylesheet from four lengths written on the element as custom properties:
@@ -226,12 +226,18 @@ function enhance(area) {
   const state = {
     /** Which axes moved since the last frame drew. */
     moved: { x: false, y: false },
-    /** How far the element is moved back to where the engine should hold it. */
-    shift: { x: 0, y: 0 },
   };
 
-  /** Everything a frame needs, read before anything is written. */
+  /** Everything a frame needs, read before anything is written but a move taken off. */
   function measure() {
+    // THE BOX IS READ WITH THE ELEMENT WHERE THE ENGINE LEAVES IT. Moved back
+    // in a box whose lines got shorter since, a log emptied or a list filtered,
+    // it was all that still stood where the box was scrolled to: the engine
+    // held the box there, scrolled off its own words over nothing, and moved
+    // back again it stayed there, in WebKitGTK 2.52.4 at 96 and 168 dots an
+    // inch. Off, the engine puts the box back within what it holds as it lays
+    // it out. A layout more for such a box, and nothing for one never moved.
+    bars.style.translate = "";
     const style = getComputedStyle(area);
     const rtl = style.direction === "rtl";
     const box = area.getBoundingClientRect();
@@ -325,15 +331,12 @@ function enhance(area) {
     // WHERE THE ENGINE LETS IT SLIP, IT IS MOVED BACK. WebKitGTK does not hold
     // a sticky element along the line of a box that reads from the right and is
     // scrolled along it: the element goes with what the box holds. It is moved
-    // back by as far as it went, a frame after the scroll that moved it. Where
-    // the engine holds it, as every engine does in a box that reads from the
-    // left, it is where it should be and nothing is written.
+    // back by as far as it went, a frame after the scroll that moved it, and
+    // again in each frame, which reads it unmoved. Where the engine holds it,
+    // as every engine does in a box that reads from the left, it is where it
+    // should be and nothing is written.
     const { slip } = read;
-    if (Math.abs(slip.x) >= 0.5 || Math.abs(slip.y) >= 0.5) {
-      state.shift.x += slip.x;
-      state.shift.y += slip.y;
-      bars.style.translate = `${state.shift.x}px ${state.shift.y}px`;
-    }
+    if (Math.abs(slip.x) >= 0.5 || Math.abs(slip.y) >= 0.5) bars.style.translate = `${slip.x}px ${slip.y}px`;
 
     // EACH BAR: shown while its axis moves or a pointer holds it, and kept a
     // while after. The wait starts again when either moves or is let go.

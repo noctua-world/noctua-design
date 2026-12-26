@@ -2799,10 +2799,15 @@ stays at the content's corner and the tracks stand off it by the padding), and o
 2.52.4 does not hold that element along the line of a box that reads from the right once the box is
 scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
 with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So
-each frame reads where the element stands against the corner of the box's content and, where they
-differ by half a pixel or more, writes a `translate` that moves it back, a frame behind that
-scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left, nothing
-is written, and the spec holds both, the slip made in Chromium by an element that does not stick.
+each frame reads where the engine leaves the element against the corner of the box's content and,
+where they differ by half a pixel or more, writes a `translate` that moves it back, a frame behind
+that scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left,
+nothing is written, and the spec holds both, the slip made in Chromium by an element that does not
+stick. **The `translate` is taken off before a frame reads the box**: left on in a box whose lines
+got shorter, a log emptied or a list filtered, the moved element was all that still stood where the
+box had been scrolled to, and WebKitGTK 2.52.4 kept the box there, scrolled 500 pixels off its own
+words with nothing to scroll back to. Off, the engine puts the box within what it holds, as it does
+a box with no bars.
 A bar shows while its axis moves, while a
 pointer is in the strip of the edge it is drawn in, and while its thumb is dragged, and goes
 `IDLE`, one second, after the last of them; the thumb is placed along a line read from the left,
