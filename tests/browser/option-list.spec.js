@@ -4977,6 +4977,98 @@ test("in columns a list whose own root scrolls, and has nothing to, keeps its co
   }
 });
 
+test("in columns a list whose box drops its scrollbar for it says nothing undelivered of what else the box holds: a second list, or a paragraph the page watches", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // FREED IN THE NEXT FRAME. A box made wider tells its list, which is laid out
+  // in the columns its room holds with no scrollbar, so the box drops it and is
+  // wider again by as much, with all it holds. Freed in the delivery that told
+  // the list, everything else heard there, by this script or by the page, was a
+  // size the engine said it did not deliver: "ResizeObserver loop completed
+  // with undelivered notifications" on the window, in WebKitGTK 2.52.4 at 20 of
+  // 24 widths a panel of two lists was made wider to, and none with 0.4.3's
+  // script. A page that counts its errors counts each. Chromium reads a size as
+  // it tells each observer and that engine before it tells any, so here what
+  // stands beside the list is heard first, by an observer made before the
+  // list's. The runner hides every scrollbar, so this browser draws them, as a
+  // window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const beside of ["a second list", "a paragraph the page watches"]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+      try {
+        const page = await context.newPage();
+        const second = beside === "a second list" ? LEADER.replace('id="nd-probe"', 'id="nd-probe-second"').replace('"probe"', '"second"') : '<p id="nd-probe-watched">Words of the page.</p>';
+        const thrown = await openBare(page, UNDER("").replace(LEADER, second + LEADER));
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const items = document.getElementById("nd-probe");
+          // One option, as tall in one column as in two.
+          for (const option of [...(document.getElementById("nd-probe-second")?.children ?? [])].slice(1)) option.remove();
+          const watched = document.getElementById("nd-probe-watched");
+          if (watched) {
+            const { enhanceOptionLists, releaseOptionLists } = await import("/assets/option-list.js");
+            releaseOptionLists(box);
+            new ResizeObserver(() => {}).observe(watched);
+            enhanceOptionLists(box);
+          }
+          box.style.overflowY = "scroll";
+          const bar = box.offsetWidth - box.clientWidth;
+          box.style.overflowY = "auto";
+          await frames(4);
+          const style = getComputedStyle(items);
+          const column = Number.parseFloat(style.columnWidth);
+          const gap = Number.parseFloat(style.columnGap) || 0;
+          const wide = `${2 * column + gap + bar / 2}px`;
+          const stood = () => ({
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            bar: box.offsetWidth - box.clientWidth,
+          });
+          box.style.blockSize = "auto";
+          box.style.inlineSize = wide;
+          await frames(6);
+          const open = box.clientHeight;
+          // As tall as two columns hold it, and narrow: one, beside the scrollbar.
+          box.style.blockSize = `${open + 6}px`;
+          box.style.inlineSize = `${column + gap}px`;
+          await frames(6);
+          const narrow = stood();
+          box.style.inlineSize = wide;
+          await frames(6);
+          const freed = stood();
+          // Released between the size it is told of and the frame it is freed
+          // in, whose turn comes after one asked for in the frame before.
+          const { releaseOptionLists } = await import("/assets/option-list.js");
+          box.style.inlineSize = `${column + gap}px`;
+          await frames(6);
+          await frames(1);
+          box.style.inlineSize = wide;
+          await frames(1);
+          releaseOptionLists(box);
+          await frames(6);
+          return { bar, narrow, wide: freed, released: items.parentElement.getAttribute("style"), errors: window.ndErrors };
+        });
+        expect(read.bar, `${beside}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect(read.narrow, `${beside}: narrow, one column beside the scrollbar, or this asks nothing`).toEqual({ columns: 1, bar: read.bar });
+        expect(read.wide, `${beside}: made wider, two columns and no scrollbar`).toEqual({ columns: 2, bar: 0 });
+        expect(read.released ?? "", `${beside}: released before the frame it was to be freed in, and a column written on it`).toBe("");
+        expect([...thrown, ...read.errors], `${beside}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 /**
  * Where the room a scrollbar gives back as it goes does not reach the list, or
  * reaches it short of a column: a wrapper around the list whose `size` is two

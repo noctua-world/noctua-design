@@ -71,12 +71,13 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # given a smaller share and its own again, or shut and opened. The box's own
 # size, and the end of a transition of a box around the list, are heard while
 # the list stands beside its scrollbar that way, so a drawer that slides open
-# is read as it stops. The list is read held at its size in those columns and
-# laid out in them only where they leave nothing to scroll, so a reader who
-# scrolled stays there, and a list that would scroll in them too is read once
-# and left alone: its box growing or shrinking alone, as a drawer that slides
-# does at every frame, reads nothing while it has more to scroll than the list
-# would save.
+# is read as it stops. A list told of a size is drawn in them one frame after
+# it, so nothing else the box holds is told its own late. The list is read held
+# at its size in those columns and laid out in them only where they leave
+# nothing to scroll, so a reader who scrolled stays there, and a list that would
+# scroll in them too is read once and left alone: its box growing or shrinking
+# alone, as a drawer that slides does at every frame, reads nothing while it has
+# more to scroll than the list would save.
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it

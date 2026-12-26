@@ -166,6 +166,12 @@
 // for the rest of the frame and is heard again from the next, which tells its
 // size then as a new observation does. Written a frame later instead, the
 // first frame drew every name longer than the floor on two lines.
+//
+// AND A SCROLLBAR IS NOT TAKEN AWAY WHERE A SIZE IS HEARD. That widens all the
+// box holds, and no list can stop hearing what else is heard there: a second
+// list beside it, or a paragraph the page watches itself. So a list told of a
+// size its scrollbar could go at is freed in the next frame, before that one is
+// laid out, and stands one frame more in the columns it stood in (`freeOfBar`).
 
 /** Every enhanced list, by its root. */
 const lists = new Map();
@@ -302,12 +308,11 @@ function buildList(root_) {
  * with its own `size` or `layout`. Told after layout, and only the root's own
  * attributes: the measure's attribute and the width it writes are this
  * file's, and are not heard, and the list stands back at its size before any
- * size is told. Where a size heard here is answered with a width, or with a
- * layout in more columns (`freeOfBar`), the list is not heard again until the
- * next frame (above), and not then if it was released in between: heard
- * again, a released list was kept by its observer and had its column written
- * back. `fit` is heard as well, so a list that stops asking has its column
- * taken off.
+ * size is told. Where a size heard here is answered with a width, the list is
+ * not heard again until the next frame (above), and not then if it was released
+ * in between: heard again, a released list was kept by its observer and had its
+ * column written back. `fit` is heard as well, so a list that stops asking has
+ * its column taken off.
  *
  * A FACE THAT ARRIVES LATE draws every name at another width, and no box
  * changes size for it: a list is as wide as what holds it. Heard once for
@@ -324,7 +329,7 @@ function fitColumns(state) {
     // eight opened over 200 milliseconds in WebKitGTK 2.52.4 drew 13 to 16 of
     // 18 frames, and one of sixteen 7 or 8, where 0.4.3 drew them all.
     if (entries.every(({ target }) => target !== root_ && scrollsStill(state, target))) return;
-    if (!measureColumns(state)) return;
+    if (!measureColumns(state, true)) return;
     state.resized.unobserve(root_);
     requestAnimationFrame(() => {
       if (lists.get(root_) === state) state.resized.observe(root_);
@@ -407,7 +412,7 @@ function faces() {
  * Writes how wide a column has to be for its widest option to stay on one
  * line, on a list in `columns` that fits, and takes it off a list in rows or
  * one that stopped asking. Says whether it wrote anything. Called only for a
- * list that asked when it was enhanced.
+ * list that asked when it was enhanced, `told` where a size is being heard.
  *
  * READ FROM THE LAYOUT, NOT ADDED UP. For the moment of one read the list is
  * one column as wide as its widest option (`option-list.css`), so the key, the
@@ -432,7 +437,7 @@ function faces() {
  * names wrapped. Measured where it opens from nothing, it wrote nothing. The
  * width the layout gave the list is the one no transform or zoom scales.
  */
-function measureColumns(state) {
+function measureColumns(state, told = false) {
   const { root: root_, list } = state;
   if (root_.dataset.ndLayout !== "columns" || root_.dataset.ndFit !== "true") {
     if (!root_.style.getPropertyValue(COLUMN)) return false;
@@ -456,14 +461,15 @@ function measureColumns(state) {
   const value = `${Math.ceil(width * 64) / 64}px`;
   const wrote = root_.style.getPropertyValue(COLUMN) !== value;
   root_.style.setProperty(COLUMN, value);
-  return freeOfBar(state, style) || wrote;
+  freeOfBar(state, style, told);
+  return wrote;
 }
 
 /**
  * Lays a list out, for one layout, in the columns its room holds with no
  * scrollbar beside it, where the box that scrolls it shows one and those
  * columns would leave that box nothing to scroll, so the box drops the
- * scrollbar. Says whether it did.
+ * scrollbar. In the next frame where a size is being heard, `told`.
  *
  * A SCROLLBAR THAT TAKES ROOM CAN KEEP A LIST IN COLUMNS THAT NEED IT. Where
  * the room holds a column more without the scrollbar than beside it, two
@@ -507,7 +513,7 @@ function measureColumns(state) {
  * And a list the room the scrollbar gives back does not reach (`reaches`) is
  * left alone, which is counted against a room it would never get.
  */
-function freeOfBar(state, style) {
+function freeOfBar(state, style, told) {
   const { root: root_, list } = state;
   const scroller = scrollerOf(root_);
   const { overflowY, scrollbarGutter = "auto" } = getComputedStyle(scroller);
@@ -533,7 +539,20 @@ function freeOfBar(state, style) {
   // until it has grown; let go there, it opened to its height with nothing to
   // read the list again, in one column beside its scrollbar where two fit.
   hear(state, fewer && scroller !== document.scrollingElement ? scroller : null);
-  if (kept || !fewer) return false;
+  if (kept || !fewer) return;
+  // NOT WHILE A SIZE IS HEARD. The box is wider without its scrollbar, and so
+  // is all it holds: whatever else is heard there, a second list or a paragraph
+  // the page watches itself, was one more size WebKitGTK 2.52.4 said it did not
+  // deliver, "ResizeObserver loop completed with undelivered notifications" on
+  // the window, at 20 of 24 widths a box of two lists was made wider to, where
+  // 0.4.3 said none. So the list is read again in the next frame, before it is
+  // laid out, and freed there, if it is still to be.
+  if (told) {
+    requestAnimationFrame(() => {
+      if (lists.get(root_) === state) measureColumns(state);
+    });
+    return;
+  }
   const across = getComputedStyle(root_).width;
   const { scrollTop: top, scrollLeft: left } = scroller;
   laidOutWith(list, columns, () => getComputedStyle(root_).width);
@@ -543,17 +562,13 @@ function freeOfBar(state, style) {
   // back, a list was judged by what it might have been given. In WebKitGTK
   // 2.52.4 at 168 dots an inch, a room that held two columns to the engine's
   // own step was, in the few decimals the engine writes a width in, a few
-  // thousandths of a pixel short of them: a list freed into two was heard on
-  // in the delivery it changed size in, and the window said "ResizeObserver
-  // loop completed with undelivered notifications". And a list its page caps
-  // itself, which `reaches` does not read, was told to be freed each time it
-  // was put back, so the next frame read and freed it again, three reads a
-  // frame, and its reader lost their place.
+  // thousandths of a pixel short of them, so a list freed into two was taken
+  // for one that was not. And a list its page caps itself, which `reaches` does
+  // not read, was taken for freed as it was put back, and its reader lost their
+  // place.
   if (getComputedStyle(root_).width !== across) {
-    // And the box heard no more, in the same delivery: it is wider now by its
-    // scrollbar, which an engine would say it did not deliver.
     hear(state, null);
-    return true;
+    return;
   }
   // Less came back than the scrollbar took: the box had nothing to scroll for
   // that layout, and the reader is put back where they were, across too, where
@@ -561,7 +576,6 @@ function freeOfBar(state, style) {
   // its `scroll-behavior: smooth` a place written is one the box glides to, and
   // a change on the way there took the way for the place.
   scroller.scrollTo({ top, left, behavior: "instant" });
-  return false;
 }
 
 /** Whether a box has more to scroll than the list saves in the columns its room holds with no scrollbar (`freeOfBar`). */

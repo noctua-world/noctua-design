@@ -1447,9 +1447,13 @@ list's drawn width over the one an engine says in six digits, so a list 731.7187
 two columns kept it in one beside the scrollbar. A width within a 64th of a pixel of the drawn one
 is no scale. The box that scrolls the list is heard while the list
 stands beside its scrollbar that way, from the next frame, since a drawer given a larger share
-changes that box and not the list, and let go once the list is laid out in more, in the same
-delivery, since the box's new width was one WebKitGTK said it did not deliver; the page is not
-heard. Heard whatever keeps the list there, **and the end of a transition around it as well**: a
+changes that box and not the list, and let go once the list is laid out in more; the page is not
+heard. **A scrollbar is never taken away inside the delivery that told of a size** (`told`): the box is
+wider without it, and all it holds, so whatever else was heard there, a second list or a paragraph a
+page watches itself, was a size WebKitGTK 2.52.4 said it did not deliver, at 20 of 24 widths a box of
+two lists was made wider to, where 0.4.3 said none. The list is read again in the next frame and freed
+there, one frame after the size that let it. Heard whatever keeps the list there,
+**and the end of a transition around it as well**: a
 drawer that opens is, until its slide ends, a share of what it holds, so it is shorter with the list
 in two columns and its scrollbar stays through the layout in them. Let go before that layout, the
 menu stood in one column, scrolled, in a drawer shut and opened, at five widths of 136 walked in
@@ -1477,8 +1481,8 @@ written again frees it. `option-list.spec.js` walks the menu in a drawer and in 
 with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
 with borders among them, and asks that nothing is read again and again once the menu stands; and it
 holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band
-and script. It holds the box let go with the free as well, in Chromium, where a box heard on is a
-loop message, and a slide that ends with no size changed in it. **And a reader's glide goes on**: a
+and script. It holds the box let go with the free as well, no loop message with something heard beside
+the list, and a slide that ends with no size changed in it. **And a reader's glide goes on**: a
 list that would scroll in more columns too is read held at its size, and one the room does not reach
 is left alone, so a name written while the box glides to its end leaves the glide its way, as in
 0.4.3; with either laid out in more columns and put back, the glide stopped where it was. **And only
