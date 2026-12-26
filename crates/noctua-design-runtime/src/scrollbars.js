@@ -90,6 +90,12 @@
 // AND ONE FRAME FOR EVERY BOX THAT ASKED (`draw`), however many a page draws or
 // resizes together: each is read before any is written, so the page is laid out
 // once for all of them and not once for each.
+//
+// A LONG LIST GOES IN ONE CHILD OF THE BOX. Each child is heard for its size,
+// since what a box holds has none of its own to hear, and WebKitGTK 2.52.4
+// looks through all it hears at each one more: a box with 10,000 rows of its
+// own took 75 milliseconds to be given its bars, one with 20,000 took 270 and
+// one with 40,000 a second, and one with the 20,000 in one child lost no frame.
 
 /** The ask, and the one value this file answers. */
 const ASK = "data-nd-scrollbars";

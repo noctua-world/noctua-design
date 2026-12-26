@@ -747,42 +747,42 @@ half of it, which moves that fill toward its ink. A `DatePicker`'s chosen days, 
 accent's own border colour, keep the 32% under `more` too: at 40% the numeral fell to 4.26:1 to
 4.49:1 in dark mode in 26 of the 39 palettes, and at 32% it reads 4.56:1 or better in all. **Name
 the ink in every `::selection` rule**: one that names only a background leaves each word in the ink
-it had, and the muted line read 4.04:1 on a wash. **A box with its own fill and ink inside a fill is left out of the fill's rule**, as an AI
-slot in a button or a line and the note a tag's AI mark opens are, or it is drawn in an ink that was
-never solved against it. **Where an engine carries a selection down, the wash is written where
-colours change and carried from there**: Chromium 134 and later draw an element in its parent's
-selection where no rule of the element's gives a colour, so a page's rule on a box reached
-everything in it under 0.4.3, and a wash on every element was each element's own, which took the
-box's paragraphs and bold words from the page's colours. There the wash is on the root, every scope
-that names its palette or its mode (a bare `data-noctua-scope` resolves its parent's colours again,
-so it takes its parent's selection, a page's box's as in 0.4.3) and what a fill's rule leaves out,
-and every other element is told `inherit`, a rule of the layer that takes what no rule would, so a
-page's selection in a layer named first still loses. **A page's box still stops at what a rule here
-matches itself**, such a scope, what a fill's rule leaves out (an AI slot in a solid button or an
-alert line, a note in a solid or pressed tag) and the words of a solid fill: a rule that matches an
-element beats what it would inherit, so a page's `.x::selection` that reached a solid `Button`'s and
-`Tag`'s words under 0.4.3 leaves them in the fill's own selection (measured in Chromium 150: the
-page's red on the box's words, an `Info`'s note and an `AILabel` outside a fill, the fill's own on
-the button, the tag and a badge's mark). **So what a fill leaves out is named inside that fill
-alone**: an AI slot or a note anywhere else is drawn on the page's ground, and a rule on every one
-of them took a page's box from an `Info`'s note and every `AILabel` a paragraph holds, which 0.4.3
-drew in it, and one on the note of every tag took it from a soft tag's note, 62 levels off in
-Chromium 151. No rule can give a fill its own ink and yield to a page's box, so the READMEs name it
-as the first of four things a page written for 0.4.3 may see change, with the cure,
-`.x ::selection` beside `.x::selection`, which outside a layer beats every rule here. WebKit carries
-nothing down and draws an element no rule matches in the platform's colours, so there every element
-has the wash. Which engine carries it down is asked of `:host-context()`, which only Chromium has,
-together with `::scroll-marker`, which Chromium parses from 135: Chromium from 83 to 133 has
-`:host-context()` and carries nothing down, and there `inherit` is the element's own ground, which
-it draws as no selection at all (`base.css` says why, and what Chromium 134 draws).
-**`--nd-veil-selection` is internal**, no API: a page draws a selection of its own with a
-`::selection` rule of its own. `tests/browser/selection.spec.js` holds the wash, its ink and how far
-it stands in every palette, mode and surface; every fill site in every palette, every tone and the
-neutral tone in every palette, at rest and under `more`; the cascade on either side of the layer; a
-page's rule on a box reaching what it holds, an `Info`'s note and an `AILabel` among it, but a solid
-fill, and reaching the fill too once it names what the box holds; forced colours; and 0.4.3's
-pixels until something is selected. **The suite runs Chromium alone, so WebKitGTK is measured by
-hand**, off the X window, since a WebKit
+it had, and the muted line read 4.04:1 on a wash. **A box with its own fill and ink inside a fill is
+left out of the fill's rule**, as an AI slot in a button or a line and the note a tag's AI mark
+opens are, or it is drawn in an ink that was never solved against it. **Where an engine carries a
+selection down, the wash is written where colours change and carried from there**: Chromium 134 and
+later draw an element in its parent's selection where no rule of the element's gives a colour, so a
+page's rule on a box reached everything in it under 0.4.3, and a wash on every element was each
+element's own, which took the box's paragraphs and bold words from the page's colours. There the
+wash is on the root, every scope that names its palette or its mode (a bare `data-noctua-scope`
+resolves its parent's colours again, so it takes its parent's selection, a page's box's as in 0.4.3)
+and what a fill's rule leaves out, and every other element is told `inherit`, a rule of the layer
+that takes what no rule would, so a page's selection in a layer named first still loses. **A page's
+box still stops at what a rule here matches itself**, such a scope, what a fill's rule leaves out
+(an AI slot in a solid button or an alert line, a note in a solid or pressed tag) and the words of a
+solid fill: a rule that matches an element beats what it would inherit, so a page's `.x::selection`
+that reached a solid `Button`'s and `Tag`'s words under 0.4.3 leaves them in the fill's own
+selection (measured in Chromium 150: the page's red on the box's words, an `Info`'s note and an
+`AILabel` outside a fill, the fill's own on the button, the tag and a badge's mark). **So what a
+fill leaves out is named inside that fill alone**: an AI slot or a note anywhere else is drawn on
+the page's ground, and a rule on every one of them took a page's box from an `Info`'s note and every
+`AILabel` a paragraph holds, which 0.4.3 drew in it, and one on the note of every tag took it from a
+soft tag's note, 62 levels off in Chromium 151. No rule can give a fill its own ink and yield to a
+page's box, so the READMEs name it as the first of four things a page written for 0.4.3 may see
+change, with the cure, `.x ::selection` beside `.x::selection`, which outside a layer beats every
+rule here. WebKit carries nothing down and draws an element no rule matches in the platform's
+colours, so there every element has the wash. Which engine carries it down is asked of
+`:host-context()`, which only Chromium has, together with `::scroll-marker`, which Chromium parses
+from 135: Chromium from 83 to 133 has `:host-context()` and carries nothing down, and there
+`inherit` is the element's own ground, which it draws as no selection at all (`base.css` says why,
+and what Chromium 134 draws). **`--nd-veil-selection` is internal**, no API: a page draws a
+selection of its own with a `::selection` rule of its own. `tests/browser/selection.spec.js` holds
+the wash, its ink and how far it stands in every palette, mode and surface; every fill site in every
+palette, every tone and the neutral tone in every palette, at rest and under `more`; the cascade on
+either side of the layer; a page's rule on a box reaching what it holds, an `Info`'s note and an
+`AILabel` among it, but a solid fill, and reaching the fill too once it names what the box holds;
+forced colours; and 0.4.3's pixels until something is selected. **The suite runs Chromium alone, so
+WebKitGTK is measured by hand**, off the X window, since a WebKit
 snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and HighContrastInverse,
 at a zoom of 1 and 1.75, it drew these rules within two levels of Chromium. A change to them is
 measured there again.
@@ -2769,18 +2769,18 @@ and taking the page's ask off left the drawn 8; Chromium draws the bar afresh at
 asks in the markup a page serves. A box given overlay bars under the page's `drawn` ask has its
 drawn bar read again by a property its bars turn, `--nd-scrollbars-held`, registered as not
 inherited: inherited, a box inside another that had its bars kept the drawn 8 beside its own. Under
-forced colours the drawn thumb was the window's white on the window's white, a fill the system forces, so there the asks
-set `scrollbar-width: thin` and the engine draws its own bar. `data-nd-scrollbars="overlay"` is
-the third ask of a box, and the only one a script answers: `dist/scrollbars.js` puts one sticky,
-`aria-hidden` element first in the box, two tracks in it placed from four lengths it writes (the
-box's padding at its top, start and end, and the height it shows; Chromium and WebKitGTK both hold
-a sticky child inside the scroller's padding, so the element stays at the content's corner and
-the tracks stand off it by the padding), and only then does `components.css` take the engine's
-bar away, so with no script the box scrolls as it did. WebKitGTK 2.52.4 does not hold that
-element along the line of a box that reads from the right once the box is scrolled along it: at
-`scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge, with
-`inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So each
-frame reads where the element stands against the corner of the box's content and, where they
+forced colours the drawn thumb was the window's white on the window's white, a fill the system
+forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
+`data-nd-scrollbars="overlay"` is the third ask of a box, and the only one a script answers:
+`dist/scrollbars.js` puts one sticky, `aria-hidden` element first in the box, two tracks in it
+placed from four lengths it writes (the box's padding at its top, start and end, and the height it
+shows; Chromium and WebKitGTK both hold a sticky child inside the scroller's padding, so the element
+stays at the content's corner and the tracks stand off it by the padding), and only then does
+`components.css` take the engine's bar away, so with no script the box scrolls as it did. WebKitGTK
+2.52.4 does not hold that element along the line of a box that reads from the right once the box is
+scrolled along it: at `scrollLeft` -200 the bar down the box stood 200 pixels in from its left edge,
+with `inset-inline-end`, a physical `left` or `right`, no width or `direction: ltr` on it alike. So
+each frame reads where the element stands against the corner of the box's content and, where they
 differ by half a pixel or more, writes a `translate` that moves it back, a frame behind that
 scroll; where the engine holds it, in Chromium either way and in WebKitGTK from the left, nothing
 is written, and the spec holds both, the slip made in Chromium by an element that does not stick.
@@ -2797,7 +2797,10 @@ of one gave 9 of them, and 30 of 96 that scroll across alone, a pixel to scroll;
 3, 10 and 33 at 168, and none now at any. The height is read from the box's style and not from its
 rectangle over its scale, which is the box's width over a rounded one: read so, two boxes still
 gained a pixel. The track cuts its thumb, whose least is longer than a box of one line, which gave
-such a box four pixels to scroll in either engine. **A drag moves
+such a box four pixels to scroll in either engine. **A long list goes in one child of the box**, as
+the READMEs say: each child is heard for its size, and WebKitGTK looks through all it hears at each
+one more, so a box with 20,000 rows of its own took 270 milliseconds to be given its bars, 75 with
+half as many, and one with them in one child lost no frame. **A drag moves
 the box at once**, whatever `scroll-behavior` it asks for, as the engine's own thumb does; a press
 on the track goes a page as the box asks. **A press held
 that began off the bars goes on under them**, `data-nd-pressed` on the element, until every button
