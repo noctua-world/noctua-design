@@ -183,8 +183,9 @@ done
 # Macedonian and Bulgarian forms, but in Iosevka's extended Latin, below. The
 # combining marks go with Greek and Cyrillic too: a mark is drawn with the face
 # of the letter under it, so a stressed Cyrillic vowel needs them in the
-# Cyrillic face.
-GREEK="U+0300-036F,U+0370-03FF,U+1F00-1FFF"
+# Cyrillic face. The fourteen Coptic letters in the middle of the Greek block,
+# U+03E2-03EF, are left out: none of the nine faces holds them.
+GREEK="U+0300-036F,U+0370-03E1,U+03F0-03FF,U+1F00-1FFF"
 CYRILLIC="U+0300-036F,U+0400-052F,U+1C80-1C8F,U+2116,U+2DE0-2DFF,U+A640-A69F"
 LATINEXT="U+0180-024F,U+0250-02FF,U+0300-036F,U+1D00-1DFF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F"
 ON_DEMAND="--flavor=woff2 --layout-features=kern,ccmp,mark,mkmk,locl --desubroutinize --no-hinting --drop-tables+=DSIG"

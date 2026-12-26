@@ -571,6 +571,11 @@ mod tests {
     /// served Latin on the same line, and in another face on the next machine.
     /// Each is fetched on demand: `swap`, and never preloaded, in the family
     /// of the default family's other alphabets.
+    ///
+    /// AND ITS FILE IS THAT FACE'S OWN, named as its default file is: with the
+    /// upright and the italic file of an alphabet changed over, every Greek
+    /// word in body text was drawn italic and every italic one upright, and
+    /// nothing else here or in the browser said so, both being of one family.
     #[test]
     fn every_default_face_has_a_face_for_each_other_alphabet() {
         let (_, fonts) = shipped();
@@ -599,6 +604,17 @@ mod tests {
                     other.display == "swap" && !other.preload,
                     "{} is fetched on demand, so `swap` and not preloaded",
                     other.file
+                );
+                let suffix = match alphabet {
+                    "greek" => "-Greek.woff2",
+                    "cyrillic" => "-Cyrillic.woff2",
+                    _ => "-LatinExt.woff2",
+                };
+                assert_eq!(
+                    other.file,
+                    face.file.replace(".woff2", suffix),
+                    "the `{alphabet}` face beside {} is another face's file",
+                    face.file
                 );
             }
         }
@@ -822,21 +838,7 @@ mod tests {
     #[test]
     fn latin_is_the_repertoire_the_default_files_were_cut_to_and_the_marks() {
         let (_, fonts) = shipped();
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../assets/fonts/ATTRIBUTION.md"
-        );
-        let attribution = std::fs::read_to_string(path).expect("ATTRIBUTION.md");
-        let cut: Vec<_> = attribution
-            .lines()
-            .filter_map(|line| line.strip_prefix("R=\"")?.strip_suffix('"'))
-            .collect();
-        assert_eq!(
-            cut.len(),
-            1,
-            "ATTRIBUTION.md names the default files' repertoire once"
-        );
-        let mut wanted = intervals(cut[0]);
+        let mut wanted = cut_to("R");
         wanted.push(COMBINING_MARKS);
         wanted.sort_unstable();
         let mut latin = intervals(&fonts.range["latin"]);
@@ -845,6 +847,47 @@ mod tests {
             latin, wanted,
             "`latin` is not the default files' repertoire and the combining marks"
         );
+    }
+
+    /// Each other alphabet's range is what its files were cut to, and nothing
+    /// else.
+    ///
+    /// The Greek, Cyrillic and extended Latin files are cut with the three
+    /// ranges `assets/fonts/ATTRIBUTION.md` names, "The rest of group A". A
+    /// block one of them loses here is a block its files hold and no page asks
+    /// them for: with U+0250-02FF gone from `latin-ext`, half the letters of a
+    /// phonetic word were drawn in the machine's face beside the served Latin,
+    /// and nothing else noticed.
+    #[test]
+    fn each_other_alphabet_is_what_its_files_were_cut_to() {
+        let (_, fonts) = shipped();
+        for (alphabet, name) in ALPHABETS.iter().zip(["GREEK", "CYRILLIC", "LATINEXT"]) {
+            assert_eq!(
+                intervals(&fonts.range[*alphabet]),
+                cut_to(name),
+                "`{alphabet}` is not the range its files were cut to"
+            );
+        }
+    }
+
+    /// The range `assets/fonts/ATTRIBUTION.md` names `name`, which its recipe
+    /// cuts files to.
+    fn cut_to(name: &str) -> Vec<(u32, u32)> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assets/fonts/ATTRIBUTION.md"
+        );
+        let attribution = std::fs::read_to_string(path).expect("ATTRIBUTION.md");
+        let cut: Vec<_> = attribution
+            .lines()
+            .filter_map(|line| {
+                line.strip_prefix(name)?
+                    .strip_prefix("=\"")?
+                    .strip_suffix('"')
+            })
+            .collect();
+        assert_eq!(cut.len(), 1, "ATTRIBUTION.md names `{name}` once");
+        intervals(cut[0])
     }
 
     #[test]

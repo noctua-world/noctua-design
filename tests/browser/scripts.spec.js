@@ -368,6 +368,52 @@ test("no default face's file holds a combining mark", async ({ page }) => {
   expect(holding, "a default face's file holds a combining mark, which WebKitGTK draws off its letter").toEqual([]);
 });
 
+// Each Greek face's file holds every character the face declares.
+//
+// A page fetches a face for a character in its range whatever the file holds.
+// U+03E2-03EF, fourteen Coptic letters in the middle of the Greek block, are in
+// none of the nine files, and declared with the rest of the block a Coptic word
+// fetched the Greek face of its role, to be drawn in the machine's. The other
+// alphabets are not asked: their blocks grow with Unicode, and the files are
+// as whole as the faces they are cut from.
+test("a Greek face declares no character its file does not hold", async ({ page }) => {
+  await page.goto(url(ANY));
+  const faces = await page.evaluate(() => {
+    const faces = [];
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of rules) {
+        if (!(rule instanceof CSSFontFaceRule)) continue;
+        const src = /url\("?([^")]+-Greek\.woff2)"?\)/.exec(rule.style.getPropertyValue("src"));
+        if (src) faces.push({ file: new URL(src[1], sheet.href).href, range: rule.style.getPropertyValue("unicode-range") });
+      }
+    }
+    return faces;
+  });
+  expect(faces.length, "the Greek faces are not on the page").toBe(9);
+  const lacking = [];
+  for (const { file, range } of faces) {
+    const response = await page.request.get(file);
+    expect(response.ok(), `${file} is not served`).toBe(true);
+    const characters = charactersOf(await response.body());
+    expect(characters.has("ω".codePointAt(0)), `${file} holds no Greek letter`).toBe(true);
+    for (const part of range.split(",")) {
+      const [first, last = first] = part.trim().slice(2).split("-").map((code) => Number.parseInt(code, 16));
+      for (let code = first; code <= last; code += 1) {
+        // A code point Unicode names no character is in no file.
+        if (/\p{Cn}/u.test(String.fromCodePoint(code)) || characters.has(code)) continue;
+        lacking.push(`${file.split("/").pop()} U+0${code.toString(16).toUpperCase()}`);
+      }
+    }
+  }
+  expect(lacking, "a character no Greek face draws, which a page fetches one for").toEqual([]);
+});
+
 test("the font files the scripts need are actually present", async ({ page }) => {
   // A silent tofu is the failure mode being guarded, and a missing font file is
   // how one appears. This fails loudly rather than letting the width test above
