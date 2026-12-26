@@ -61,9 +61,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # words out at it. The list is read where it stands, so nothing is added to
 # the page, in layouts of its own, so the rows a reader sees stay put as
 # options above them change, and held at its block size, its least and its
-# most, with what it holds past that and its width on one line clipped, so the
-# window or a box that scrolls it keeps the place a reader scrolled to and has
-# no more to scroll, down or across, for the read. Where scrollbars take room,
+# most, with what it holds past that clipped by it and its width on one line by
+# its root, so the window, a box that scrolls it or its own root made one keeps
+# the place a reader scrolled to, goes on with a glide they began, and has no
+# more to scroll, down or across, for the read. Where scrollbars take room,
 # a list beside one that its room holds in more columns without it, in which
 # the box that scrolls it would have nothing to scroll, is drawn in them,
 # whatever brought the scrollbar: a narrower window made wide again, a drawer

@@ -167,16 +167,26 @@
 .nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
   column-width: auto;
   inline-size: max-content;
+  overflow-y: clip;
 }
 
 /* AND NOTHING OF THE READ REACHES WHAT SCROLLS THE LIST. What the list holds
-   past the size it is held at, and its width on one line past its room, are
-   clipped by its root, which `clip` makes no box that scrolls, so a box around
-   it is as tall and as wide to scroll through the read as it was drawn. Where
-   scrollbars take room, one that a read brought was drawn beside the list,
-   and a column fewer fitted (`dist/option-list.js`). */
+   past the size it is held at is clipped by the list itself, and its width on
+   one line past its room by its root, so a box around it is as tall and as wide
+   to scroll through the read as it was drawn. Where scrollbars take room, one
+   that a read brought was drawn beside the list, and a column fewer fitted
+   (`dist/option-list.js`).
+
+   THE ROOT IS CLIPPED ALONG ITS LINE ALONE, SO IT STAYS THE BOX THAT SCROLLS
+   where a page makes it one, by a class of its own with an `overflow` and a
+   height: `clip` beside an `overflow-y` that scrolls is `hidden`. Clipped both
+   ways it was none for the read, and a glide its reader had begun, by a key, a
+   wheel or the page, ended where it was at each name written, in Chromium 150
+   and WebKitGTK 2.52.4, where 0.4.3 let it reach its end. And one its page
+   holds shorter than the list took what runs past it from the box around, whose
+   reader was put back to its start. */
 .nd-option-list:has(> .nd-option-list-items[data-nd-measuring]) {
-  overflow: clip;
+  overflow-x: clip;
 }
 
 .nd-option-item {

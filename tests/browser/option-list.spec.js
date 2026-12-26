@@ -2723,9 +2723,9 @@ test("with the script blocked a list in columns has columns at the floor, as man
 });
 
 test("in columns a list that fits clips what hangs out of it only while it is read", async ({ page }) => {
-  // THE ROOT CLIPS FOR THE MOMENT OF A READ, so what a page hangs on an
-  // option past the list's edge, a mark in the margin or a panel beside it,
-  // is drawn and pressed there as it was on a list 0.4.3 measured.
+  // THE LIST AND ITS ROOT CLIP FOR THE MOMENT OF A READ, so what a page hangs
+  // on an option past the list's edge, a mark in the margin or a panel beside
+  // it, is drawn and pressed there as it was on a list 0.4.3 measured.
   await open(page);
   const seen = await list(page, "leader").evaluate(async (one) => {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -2756,8 +2756,11 @@ test("in columns a measure reaches nothing that scrolls the list, down or across
   // tall was drawn in one column 280 tall beside a scrollbar of 20, where two
   // columns 160 tall fitted with none. A name wider than the room did the same
   // across. So through every read the box that scrolls the list is as tall and
-  // as wide to scroll as it was drawn: with room for two columns, and with less
-  // room than the widest name.
+  // as wide to scroll as it was drawn: with room for two columns, with less
+  // room than the widest name, and where the page holds the list's root shorter
+  // than the list, which runs out of it: clipped by that root, what ran out was
+  // no more to scroll for the read, and a reader at the end was back at the
+  // start.
   await page.setViewportSize({ width: 1000, height: 900 });
   await open(page);
   const root = list(page, "leader");
@@ -2801,16 +2804,19 @@ test("in columns a measure reaches nothing that scrolls the list, down or across
       if (name === "data-nd-measuring" && this === items && where) seen.push({ where, drawn, read: scrolls() });
     };
     try {
-      for (const [name, inline] of [
+      for (const [name, inline, held] of [
         // A gap over two columns, so the room holds two at any rounding.
-        ["room for two columns", 2 * (column + gap)],
-        ["less room than its widest name", column * 0.75],
+        ["room for two columns", 2 * (column + gap), ""],
+        ["less room than its widest name", column * 0.75, ""],
+        ["a root shorter than the list", 2 * (column + gap), "var(--noctua-space-8)"],
       ]) {
         holder.style.inlineSize = `${inline}px`;
         holder.style.blockSize = "";
         await frames();
-        // Shorter than one column and no shorter than the list is drawn.
-        holder.style.blockSize = `${one.getBoundingClientRect().height * 1.25}px`;
+        // Shorter than one column and no shorter than the list is drawn, but
+        // where its root is: there it scrolls what runs out of the root.
+        holder.style.blockSize = `${one.getBoundingClientRect().height * (held ? 0.5 : 1.25)}px`;
+        one.style.blockSize = held;
         await frames();
         drawn = scrolls();
         // A name written again as it was, as a framework writes it, is heard
@@ -2825,7 +2831,7 @@ test("in columns a measure reaches nothing that scrolls the list, down or across
     }
     return seen;
   });
-  for (const name of ["room for two columns", "less room than its widest name"]) {
+  for (const name of ["room for two columns", "less room than its widest name", "a root shorter than the list"]) {
     const these = reads.filter((one) => one.where === name);
     expect(these.length, `${name}: the list is measured`).toBeGreaterThan(0);
     for (const one of these) expect(one.read, `${name}: what scrolls the list, through the read`).toEqual(one.drawn);
@@ -4817,11 +4823,14 @@ test("in columns a name written as a reader glides down the box lets the glide g
   // key's or a `scrollTo`'s. So a list that would scroll in more columns too is
   // read held at its size and no more, and one the scrollbar's room does not
   // reach is left alone: a name written as the box glides down leaves the
-  // glide its way to the end, as in 0.4.3. The runner hides every scrollbar,
-  // so this browser draws them, as a window does.
+  // glide its way to the end, as in 0.4.3. AND THE LIST'S OWN ROOT IS A BOX TOO:
+  // a page may give it an `overflow` and a height, by the class it has there,
+  // and clipped for the read it was no box that scrolls, so its glide ended
+  // where it was. The runner hides every scrollbar, so this browser draws them,
+  // as a window does.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
-    for (const own of [false, true]) {
+    for (const own of [false, true, "root"]) {
       const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, reducedMotion: "no-preference" });
       try {
         const page = await context.newPage();
@@ -4832,12 +4841,13 @@ test("in columns a name written as a reader glides down the box lets the glide g
               const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
               next(count);
             });
-          const box = document.getElementById("nd-probe-box");
-          const root = box.querySelector(".nd-option-list");
-          const items = box.querySelector(".nd-option-list-items");
-          box.style.overflowY = "scroll";
-          const bar = box.offsetWidth - box.clientWidth;
-          box.style.overflowY = "auto";
+          const outer = document.getElementById("nd-probe-box");
+          const root = outer.querySelector(".nd-option-list");
+          const items = root.querySelector(".nd-option-list-items");
+          outer.style.overflowY = "scroll";
+          const bar = outer.offsetWidth - outer.clientWidth;
+          outer.style.overflowY = "auto";
+          const box = own === "root" ? root : outer;
           // Six menus long, so there is a way to glide, and two columns of it
           // scroll the box too.
           const menu = [...items.children];
@@ -4845,7 +4855,7 @@ test("in columns a name written as a reader glides down the box lets the glide g
           await frames(4);
           const style = getComputedStyle(items);
           const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
-          if (own) {
+          if (own === true) {
             // A wrapper of a width of its own, which the scrollbar's room does
             // not reach, in a box two columns of it would not scroll.
             const wrap = document.createElement("div");
@@ -4855,6 +4865,14 @@ test("in columns a name written as a reader glides down the box lets the glide g
             box.style.inlineSize = "100%";
             await frames(4);
             box.style.blockSize = `${0.6 * root.offsetHeight}px`;
+          } else if (own) {
+            // By a rule, as a page writes it: a style on the root itself wins
+            // over whatever the stylesheet writes there for the read.
+            const sheet = document.createElement("style");
+            sheet.textContent = `.nd-probe-scrolls { overflow-y: auto; max-block-size: 40vh; inline-size: ${two + bar / 2}px }`;
+            document.head.append(sheet);
+            root.classList.add("nd-probe-scrolls");
+            outer.style.blockSize = "auto";
           } else {
             box.style.inlineSize = `${two + bar / 2}px`;
           }
@@ -4874,12 +4892,81 @@ test("in columns a name written as a reader glides down the box lets the glide g
           }
           return { bar, columns, beside: box.offsetWidth - box.clientWidth, end, begun, stopped: box.scrollTop, errors: window.ndErrors };
         }, own);
-        const what = own ? "in a wrapper of a width of its own" : "where two columns scroll too";
+        const what = own === "root" ? "down its own root" : own ? "in a wrapper of a width of its own" : "where two columns scroll too";
         expect(read.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
         expect({ columns: read.columns, beside: read.beside }, `${what}: one column beside the scrollbar`).toEqual({ columns: 1, beside: read.bar });
         expect(read.begun, `${what}: the box had glided nowhere, so this asks nothing`).toBeGreaterThan(0);
         expect(read.begun, `${what}: the box was at its end already, so this asks nothing`).toBeLessThan(read.end);
         expect(Math.abs(read.stopped - read.end), `${what}: the glide stopped short of the end`).toBeLessThan(1);
+        expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list whose own root scrolls, and has nothing to, keeps its columns as a name is written", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE READ BRINGS ITS ROOT NO SCROLLBAR. One column is taller than two, so
+  // read with nothing clipped, a root a page lets scroll had more to scroll for
+  // the moment of the read, drew its scrollbar, and stood in one column beside
+  // it from then on, though two fitted with none: in WebKitGTK 2.52.4 at seven
+  // widths of twelve. The list clips itself down for the read, so no box around
+  // it, its root the first of them, has more to scroll. The runner hides every
+  // scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const scale of [1, 1.75]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, deviceScaleFactor: scale });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, UNDER(""));
+        const read = await page.evaluate(async () => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const box = document.getElementById("nd-probe-box");
+          const root = box.querySelector(".nd-option-list");
+          const items = root.querySelector(".nd-option-list-items");
+          box.style.overflowY = "scroll";
+          const bar = box.offsetWidth - box.clientWidth;
+          box.style.overflowY = "auto";
+          box.style.blockSize = "auto";
+          await frames(4);
+          const style = getComputedStyle(items);
+          const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+          const sheet = document.createElement("style");
+          document.head.append(sheet);
+          const cap = (most) => {
+            sheet.textContent = `.nd-probe-scrolls { overflow-y: auto; max-block-size: ${most}; inline-size: ${two + bar / 2}px }`;
+          };
+          cap("none");
+          root.classList.add("nd-probe-scrolls");
+          await frames(4);
+          cap(`${root.offsetHeight + 6}px`);
+          await frames(4);
+          const stood = () => ({
+            columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            bar: root.offsetWidth - root.clientWidth,
+          });
+          const before = stood();
+          const label = items.querySelector(".nd-option-item-label");
+          label.textContent = `${label.textContent}`;
+          await frames(6);
+          return { bar, before, after: stood(), errors: window.ndErrors };
+        });
+        const what = `at ${scale}`;
+        expect(read.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+        expect(read.before, `${what}: two columns and nothing to scroll, or this asks nothing`).toEqual({ columns: 2, bar: 0 });
+        expect(read.after, `${what}: once a name is written`).toEqual(read.before);
         expect([...thrown, ...read.errors], `${what}: an observer loop, or a throw`).toEqual([]);
       } finally {
         await context.close();

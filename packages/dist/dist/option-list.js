@@ -133,7 +133,7 @@
 // fewer fitted (`held`). So the list keeps the block size it was laid out at,
 // its least and its most, a `min-block-size` and a `max-block-size` written
 // over the page's own, which are given back as they were, what it holds past
-// that and its width on one line are clipped by its root, and no `style` is
+// that is clipped by it, its width on one line by its root, and no `style` is
 // left on a list the page gave none. It is written through the object
 // model, as the column is: a style written as an attribute is one a page's
 // policy may refuse, as Noctua's own window does, and a hold refused there
@@ -738,7 +738,7 @@ function held(style) {
 
 /**
  * Lays `list` out for one read, `then`, as the stylesheet lays out a list it
- * measures, one column on one line inside a root that clips it
+ * measures, one column on one line inside a root that clips it along that line
  * (`option-list.css`), with `set` written over the page's own, and lays it out
  * as it was again before returning what `then` read.
  *
