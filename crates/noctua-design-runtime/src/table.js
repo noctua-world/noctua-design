@@ -1711,7 +1711,12 @@ function hearFit(state, box) {
   state.signal.addEventListener("abort", () => {
     hearing.unobserve(box);
     if (fitted.get(box) === state) fitted.delete(box);
-    if (fitted.size === 0) around.abort();
+    if (fitted.size > 0) return;
+    // AND NOT KEPT ONCE IT IS ABORTED. Chromium 150 held the last page of
+    // tables whole through it, every one released and out of the document,
+    // until another page brought a `fit` table.
+    around.abort();
+    around = null;
   });
 }
 

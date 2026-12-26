@@ -2639,6 +2639,31 @@ test("the page around the tables is heard once however many there are, and let g
   expect(await drawn(0), "every table released").toEqual(without);
 });
 
+test("a page of tables released and taken out of the document is kept by nothing", async ({ page }) => {
+  // A ROUTER LEAVES A PAGE OF TABLES FOR ONE WITH NONE. What heard the page
+  // around them is let go with the last, and kept once it was, it held in
+  // Chromium the page it was made for, every table and its boxes, until a page
+  // with a `fit` table came. Asked of the engine's own collection.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 6);
+  await page.evaluate(async () => {
+    const { wrap, tables } = window.ndMany;
+    const { releaseTables } = await import("/assets/table.js");
+    window.ndGone = tables().map((table) => new WeakRef(table));
+    delete window.ndMany;
+    releaseTables(wrap);
+    wrap.remove();
+  });
+  const cdp = await page.context().newCDPSession(page);
+  // Twice, a task apart: what the first lets go may hold what the second finds.
+  await cdp.send("HeapProfiler.collectGarbage");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  await cdp.send("HeapProfiler.collectGarbage");
+  const kept = await page.evaluate(() => window.ndGone.filter((one) => one.deref() !== undefined).length);
+  expect(kept, "the tables of 6 still in memory").toBe(0);
+});
+
 test("a table in a document that has no set of faces is judged, and let go, as 0.4.3 judged it", async ({ page }) => {
   // NO FACES TO WAIT FOR IS NO REASON TO THROW. A document an engine or a
   // host gives no `document.fonts` draws its words in the faces it has, and
