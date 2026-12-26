@@ -2516,26 +2516,28 @@ first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 
 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at 1.75
 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to 0.6 by
 hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
-draw. **A draw reads nothing it does not need**: every table's box is measured together once every
-table is enhanced, before any `fit` one's verdict, and not each after its own writes, the faces'
-`status` is asked once and not for each table, and once no table of that task is left to write, the
-font and the faces a least was measured in are read before the tables are taken off it, each of
-which worked the page's style out again, and a table not judged yet is left the table it was
-measured as. Asked by the first table before the others were written, that `status` had WebKitGTK
-2.52.4 take 1.6 to 3.6 seconds to enhance 166 tables with a menu and a total put in the page in one
-go, where it takes 0.3. So the 200 are
-drawn first in 0.26 to 0.34 seconds in Chromium 150, and in 0.85 to 1 in WebKitGTK at 1.75, and a
-draw of Noctua Central's page of commands takes 0.39 to 0.44 seconds to be drawn, where it took
-0.53 to 0.63. `auto` is drawn sooner for the one read too: the 200 in 0.13 to 0.2 seconds in
-Chromium 150 at 1.75 where 0.4.3 took 0.27 to 0.36, and first in 0.73 where it took 1.05 in
-WebKitGTK there. **And a table's totals are written again after that one read**, as 0.4.3 wrote
-them after each: where scrollbars take room, WebKitGTK 2.52.4 lays a box out for the read with the
-scrollbar along its foot and no height for it, so a table wider than its box was drawn with a second
-scrollbar, down, over its last row, and only a write after the read lays it out again. With the
-totals written before it, a table with one was drawn so in 30 widths of 34 from 60 pixels under its
-least, at 96, 120, 144 and 168 dots an inch, and in none in 0.4.3 or now; a table with no total is
-drawn so in all three. `table.spec.js` holds the order. **What is around the tables is heard once
-for all of them**,
+draw. **A draw reads nothing it does not need**: the boxes of `fit` tables one after another are
+measured together once each is enhanced, before any one's verdict, and not each after its own
+writes, the faces' `status` is asked once and not for each table, and once no table of that task is
+left to write, the font and the faces a least was measured in are read before the tables are taken
+off it, each of which worked the page's style out again, and a table not judged yet is left the
+table it was measured as. Asked by the first table before the others were written, that `status` had
+WebKitGTK 2.52.4 take 1.6 to 3.6 seconds to enhance 166 tables with a menu and a total put in the
+page in one go, where it takes 0.3. So the 200 are drawn first in 0.26 to 0.34 seconds in Chromium
+150, and in 0.85 to 1 in WebKitGTK at 1.75, and a draw of Noctua Central's page of commands takes
+0.39 to 0.44 seconds to be drawn, where it took 0.53 to 0.63. **A table that is not `fit` is
+measured in its own turn, before its totals are written again and its tools are shown, and the `fit`
+ones before it are measured before it is written**, each as in 0.4.3: where scrollbars take room,
+WebKitGTK 2.52.4 lays a box out for the read with the scrollbar along its foot and no height for it,
+so a table wider than its box is drawn with a second scrollbar, down, over its last row, until
+something written after the read lays it out again, its own total, its own tools or the next table
+of the call. Measured together with the `fit` ones, once all of those were written, the
+documentation's tables at widths from 300 to 900 pixels, in each of the three layouts, were drawn so
+in 112 boxes of 1,242 at 96 dots an inch, and in 469, 420 and 257 at 120, 144 and 168, where 0.4.3
+drew 12, 424, 332 and 172 so and these are 12, 423, 332 and 172. So `auto` and `scroll` cost what
+they did in 0.4.3: 166 of the documentation's tables put in a page in one go take WebKitGTK 2.52.4
+1.9 seconds to enhance, and 1.3 as `fit`, where 0.4.3 took 1.9 for either. `table.spec.js` holds the
+order. **What is around the tables is heard once for all of them**,
 from the first enhanced to the last released (`hearPage`): the faces, the window's `resize` and the
 root. An engine empties the microtasks after each listener it calls, so tables that each heard them
 by a listener of their own were measured one at a time at every one: Noctua Central's page of

@@ -822,51 +822,97 @@ test("a table that does not fit itself to its box is measured in the call that e
   expect(said).toEqual(said.map(() => true));
 });
 
-test("every total is written again once the last table's box was read, as 0.4.3 wrote it", async ({ page }) => {
-  // THE WRITE IS WHAT IS HELD, AND WEBKITGTK IS WHAT NEEDS IT. With scrollbars
+test("a table that does not fit itself is read once every table before it was, and its totals and its tools are written after, as in 0.4.3", async ({ page }) => {
+  // THE ORDER IS WHAT IS HELD, AND WEBKITGTK IS WHAT NEEDS IT. With scrollbars
   // that take room, WebKitGTK 2.52.4 lays a box narrower than its table out for
   // the read with the scrollbar along its foot and no height for it, and draws
-  // a second scrollbar over the table's last row; a total written after the
-  // read lays the table out again and the box takes that height. Written before
-  // the read alone, every table with a total was drawn so. Chromium draws both
-  // alike, so what is asked is the order.
-  await page.goto(url(PAGE.tables));
-  await showParts(page);
-  const told = await page.evaluate(async () => {
-    const { releaseTables, enhanceTables } = await import("/assets/table.js");
-    const totals = [...document.querySelectorAll('[data-nd-table]:not([data-nd-layout="fit"]) [data-nd-aggregate]')]
-      .filter((cell) => cell.getAttribute("data-nd-aggregate") !== "none")
-      .map((cell) => cell.querySelector(".nd-table-value") ?? cell);
-    releaseTables(document);
-    const width = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
-    const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
-    let read = 0;
-    const written = new Map();
-    Object.defineProperty(Element.prototype, "scrollWidth", {
-      ...width,
-      get() {
-        if (this.matches(".nd-table-scroll")) read += 1;
-        return width.get.call(this);
-      },
-    });
-    Object.defineProperty(Node.prototype, "textContent", {
-      ...text,
-      set(value) {
-        written.set(this, read);
-        text.set.call(this, value);
-      },
-    });
-    try {
-      enhanceTables(document);
-    } finally {
-      Object.defineProperty(Element.prototype, "scrollWidth", width);
-      Object.defineProperty(Node.prototype, "textContent", text);
-    }
-    return { read, totals: totals.map((value) => written.get(value) ?? null) };
-  });
-  expect(told.read, "no table's box was read, so this asks nothing").toBeGreaterThan(1);
-  expect(told.totals.length, "the page has no total, so this asks nothing").toBeGreaterThan(1);
-  expect(told.totals, "the boxes read before each total was last written").toEqual(told.totals.map(() => told.read));
+  // a second scrollbar over the table's last row, until something written after
+  // the read lays it out again: the table's own totals, its tools as they are
+  // shown, or the next table of the page. All read together at the end, the
+  // documentation's tables at widths from 300 to 900 pixels were drawn so in
+  // 112 boxes of 1,242 at 96 dots an inch where 0.4.3 drew 12, those with a
+  // search above them and those with no total. Chromium draws both alike, so
+  // what is asked is the order.
+  // Asked of the page as it is, and with two tables in three made `fit`, whose
+  // boxes are read together, one run of them at a time.
+  for (const mixed of [false, true]) {
+    await page.goto(url(PAGE.tables));
+    await showParts(page);
+    const told = await page.evaluate(async (mixed) => {
+      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      releaseTables(document);
+      if (mixed) for (const [at, table] of [...document.querySelectorAll("[data-nd-table]")].entries()) if (at % 3 > 0) table.setAttribute("data-nd-layout", "fit");
+      for (const tools of document.querySelectorAll("[data-nd-table-tools]")) tools.hidden = true;
+      const tables = [...document.querySelectorAll("[data-nd-table]")];
+      const width = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+      const hidden = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "hidden");
+      const { toggleAttribute } = Element.prototype;
+      const log = [];
+      const of = (element) => tables.indexOf(element.closest(".nd-table-frame")?.querySelector("[data-nd-table]"));
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...width,
+        get() {
+          if (this.matches(".nd-table-scroll")) log.push(["read", of(this)]);
+          return width.get.call(this);
+        },
+      });
+      Object.defineProperty(Node.prototype, "textContent", {
+        ...text,
+        set(value) {
+          if (this instanceof Element && this.closest("[data-nd-aggregate]")) log.push(["total", of(this)]);
+          text.set.call(this, value);
+        },
+      });
+      Object.defineProperty(HTMLElement.prototype, "hidden", {
+        ...hidden,
+        set(value) {
+          if (value === false && this.matches("[data-nd-table-tools]")) log.push(["tools", of(this)]);
+          hidden.set.call(this, value);
+        },
+      });
+      // The first thing written on every table, and on none twice.
+      Element.prototype.toggleAttribute = function (name, ...rest) {
+        if (name === "data-nd-interactive") log.push(["written", tables.indexOf(this)]);
+        return toggleAttribute.call(this, name, ...rest);
+      };
+      try {
+        enhanceTables(document);
+      } finally {
+        Object.defineProperty(Element.prototype, "scrollWidth", width);
+        Object.defineProperty(Node.prototype, "textContent", text);
+        Object.defineProperty(HTMLElement.prototype, "hidden", hidden);
+        Element.prototype.toggleAttribute = toggleAttribute;
+      }
+      const name = (at) => tables[at].getAttribute("data-nd-table");
+      const first = (step, at) => log.findIndex(([one, table]) => one === step && table === at);
+      const last = (step, at) => log.findLastIndex(([one, table]) => one === step && table === at);
+      const wrong = [];
+      const seen = { plain: 0, fitBefore: 0, totals: 0, tools: 0 };
+      for (const [at, table] of tables.entries()) {
+        if (table.getAttribute("data-nd-layout") === "fit") continue;
+        const [written, read] = [first("written", at), first("read", at)];
+        seen.plain += 1;
+        if (at > 0 && tables[at - 1].getAttribute("data-nd-layout") === "fit") seen.fitBefore += 1;
+        for (let before = 0; before < at; before += 1) {
+          if (first("read", before) === -1 || first("read", before) > written) wrong.push(`${name(before)} is not read before ${name(at)} is written`);
+          if (last("read", before) > written) wrong.push(`${name(before)} is read again once ${name(at)} is written`);
+        }
+        if (last("total", at) !== -1) {
+          seen.totals += 1;
+          if (last("total", at) < read) wrong.push(`${name(at)}: its total is written before its box is read`);
+        }
+        if (first("tools", at) !== -1) {
+          seen.tools += 1;
+          if (first("tools", at) < read) wrong.push(`${name(at)}: its tools are shown before its box is read`);
+        }
+      }
+      return { wrong, seen };
+    }, mixed);
+    const where = mixed ? "two in three made `fit`" : "as the page draws them";
+    for (const [what, count] of Object.entries(told.seen)) expect(count, `${where}, ${what}: none on the page, so this asks nothing of it`).toBeGreaterThan(0);
+    expect(told.wrong, where).toEqual([]);
+  }
 });
 
 test("every part of every table carries its role", async ({ page }) => {

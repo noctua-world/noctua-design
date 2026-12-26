@@ -136,31 +136,33 @@ export function enhanceTables(root = document) {
   let loaded = null;
   const now = () => (loaded ??= faces());
   const kept = fresh.map((element) => keptLeast(element, now));
+  let fits = [];
+  const read = () => {
+    measure(fits);
+    fits = [];
+  };
   for (const [at, element] of fresh.entries()) {
     element.dataset.ndEnhanced = "table";
+    // THE `fit` ONES BEFORE A TABLE THAT IS NOT ARE READ BEFORE IT IS WRITTEN,
+    // as in 0.4.3. Otherwise its own read is the first layout of a page just put
+    // in the document, which draws it with a second scrollbar (`enhance`).
+    if (element.getAttribute("data-nd-layout") !== "fit") read();
     enhance(element, new AbortController(), kept[at]);
+    const state = tables.get(element);
+    if (state.fit) fits.push(state);
   }
   // A `fit` TABLE THAT SCROLLS NOTHING IS NO STOP ONCE THIS RETURNS, as one of
-  // any other layout is not. Its verdict waits for its box to be heard
-  // (`heardFit`), and what it is served with, `role="region"` and
+  // any other layout is not (`enhance`). Its verdict waits for its box to be
+  // heard (`heardFit`), and what it is served with, `role="region"` and
   // `tabindex="0"`, may not: a page that draws a table and focuses the first
   // control in the same task focused the box, whose stop went a frame later
   // and took the focus to nowhere, and a dialog opened so held no focus. Nor
   // is a box in skipped content (`content-visibility: auto`) heard until a
-  // reader is near it, so it stayed a stop with nothing to scroll. Every
-  // table's box is read together, once every table is written: one layout for
-  // all of them, where each read after its own writes worked the page's style
-  // out again for each.
-  const states = fresh.map((element) => tables.get(element));
-  measure(states);
-  // THE TOTALS ARE WRITTEN AGAIN ONCE THE BOXES WERE READ, as 0.4.3 wrote them.
-  // Where scrollbars take room, WebKitGTK 2.52.4 lays a box out for the read
-  // with the scrollbar along its foot and no height for it, so a table wider
-  // than its box is drawn with a second scrollbar, down, over its last row. A
-  // total written after the read lays the table out again, and the box takes
-  // that height: with the totals written before it, every box narrower than its
-  // table's least, down to 60 pixels under it, was drawn so, and none in 0.4.3.
-  for (const state of states) recount(state);
+  // reader is near it, so it stayed a stop with nothing to scroll. The boxes of
+  // `fit` tables one after another are read together, once each is written: one
+  // layout for all of them, where each read after its own writes worked the
+  // page's style out again for each.
+  read();
 }
 
 /**
@@ -335,6 +337,19 @@ function enhance(table, binding, kept = null) {
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
   wireFit(state, kept);
+  // A TABLE THAT IS NOT `fit` IS READ IN ITS OWN TURN, BEFORE ITS TOTALS AND ITS
+  // TOOLS ARE WRITTEN, as 0.4.3 read it. Where scrollbars take room, WebKitGTK
+  // 2.52.4 lays a box out for the read with the scrollbar along its foot and no
+  // height for it, so a table wider than its box is drawn with a second
+  // scrollbar, down, over its last row, until something written after the read
+  // lays it out again: its own total, its own tools as they are shown, or the
+  // next table of the call. Read with the `fit` ones, after all of those, the
+  // documentation's tables at widths from 300 to 900 pixels were drawn so in
+  // 112 boxes of 1,242 at 96 dots an inch where 0.4.3 drew 12.
+  if (!state.fit) {
+    measure([state]);
+    recount(state);
+  }
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
   // with the first. A `fit` table's box is heard with every other `fit` box
