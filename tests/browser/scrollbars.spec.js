@@ -404,6 +404,55 @@ const runAlong = (page, shot, [x, y], [dx, dy], count) =>
     [shot.toString("base64"), Math.round(x), Math.round(y), dx, dy, Math.floor(count)],
   );
 
+/**
+ * Two boxes over the page, one whose content is 400 times its height and one
+ * 400 times its width, each scrolled to its middle: the room their bars take,
+ * the length in the page's pixels of each one's thumb, read off the picture
+ * through the middle of its bar, and the two tokens a drawn bar is made of.
+ */
+async function longThumbs(page, scale) {
+  const facts = await page.evaluate(() => {
+    const made = {};
+    for (const [index, id] of ["tall", "wide"].entries()) {
+      const box = document.createElement("div");
+      box.className = "sb-probe";
+      Object.assign(box.style, {
+        position: "fixed",
+        insetBlockStart: "var(--noctua-space-16)",
+        insetInlineStart: `calc(var(--noctua-space-8) + ${index} * var(--noctua-space-64))`,
+        inlineSize: "var(--noctua-space-48)",
+        blockSize: "var(--noctua-space-32)",
+        overflow: "auto",
+        background: "var(--nc-color-surface)",
+        zIndex: "var(--noctua-layer-tooltip)",
+      });
+      const inside = document.createElement("div");
+      if (id === "tall") inside.style.blockSize = "calc(400 * var(--noctua-space-32))";
+      else Object.assign(inside.style, { inlineSize: "calc(400 * var(--noctua-space-48))", blockSize: "var(--noctua-space-4)" });
+      box.append(inside);
+      document.body.append(box);
+      box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+      box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+      const { left, top, right, bottom } = box.getBoundingClientRect();
+      made[id] = { left, top, right, bottom, across: box.offsetWidth - box.clientWidth, down: box.offsetHeight - box.clientHeight };
+    }
+    const token = (name) => {
+      const mark = document.createElement("div");
+      mark.style.inlineSize = `var(--noctua-space-${name})`;
+      document.body.append(mark);
+      const width = mark.getBoundingClientRect().width;
+      mark.remove();
+      return width;
+    };
+    return { ...made, bar: token(2), least: token(8) };
+  });
+  const { tall, wide, bar, least } = facts;
+  const shot = await still(page);
+  const down = await runAlong(page, shot, [(tall.right - bar / 2) * scale, tall.top * scale], [0, 1], (tall.bottom - tall.top) * scale);
+  const along = await runAlong(page, shot, [wide.left * scale, (wide.bottom - bar / 2) * scale], [1, 0], (wide.right - wide.left - bar) * scale);
+  return { room: { across: tall.across, down: wide.down }, down: down / scale, along: along / scale, bar, least };
+}
+
 for (const scale of [1, 1.75]) {
   test(`the drawn thumb is never shorter than the token, down a long box and along a wide one, at a scale of ${scale}`, async ({ playwright, browserName, launchOptions }) => {
     // ONE LENGTH IN THE PAGE'S PIXELS AT EVERY ZOOM, as the bar's width is.
@@ -411,59 +460,73 @@ for (const scale of [1, 1.75]) {
     // size is as long as the engine's own bar is thick: 17 of the page's
     // pixels in Chromium 150, and in WebKitGTK 2.52.4 21 of the screen's at
     // every zoom, so 12 of the page's at 168 dots an inch, a dot beside the
-    // overlay thumb's 32. The thumb of each axis is read off the picture,
-    // through the middle of its bar, with the box scrolled to its middle.
+    // overlay thumb's 32.
     await drawing({ playwright, browserName, launchOptions }, async (browser) => {
       const { context, page } = await open(browser, { scale });
       await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
-      const facts = await page.evaluate(() => {
-        const made = {};
-        for (const [index, id] of ["tall", "wide"].entries()) {
-          const box = document.createElement("div");
-          box.className = "sb-probe";
-          Object.assign(box.style, {
-            position: "fixed",
-            insetBlockStart: "var(--noctua-space-16)",
-            insetInlineStart: `calc(var(--noctua-space-8) + ${index} * var(--noctua-space-64))`,
-            inlineSize: "var(--noctua-space-48)",
-            blockSize: "var(--noctua-space-32)",
-            overflow: "auto",
-            background: "var(--nc-color-surface)",
-            zIndex: "var(--noctua-layer-tooltip)",
-          });
-          const inside = document.createElement("div");
-          if (id === "tall") inside.style.blockSize = "calc(400 * var(--noctua-space-32))";
-          else Object.assign(inside.style, { inlineSize: "calc(400 * var(--noctua-space-48))", blockSize: "var(--noctua-space-4)" });
-          box.append(inside);
-          document.body.append(box);
-          box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
-          box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
-          const { left, top, right, bottom } = box.getBoundingClientRect();
-          made[id] = { left, top, right, bottom, across: box.offsetWidth - box.clientWidth, down: box.offsetHeight - box.clientHeight };
-        }
-        const token = (name) => {
-          const mark = document.createElement("div");
-          mark.style.inlineSize = `var(--noctua-space-${name})`;
-          document.body.append(mark);
-          const width = mark.getBoundingClientRect().width;
-          mark.remove();
-          return width;
-        };
-        return { ...made, bar: token(2), least: token(8) };
-      });
-      const { tall, wide, bar, least } = facts;
-      expect(tall.across, "the tall box has the drawn bar down it").toBe(bar);
-      expect(wide.down, "the wide box has the drawn bar along its foot").toBe(bar);
-      const shot = await still(page);
-      const down = await runAlong(page, shot, [(tall.right - bar / 2) * scale, tall.top * scale], [0, 1], (tall.bottom - tall.top) * scale);
-      const along = await runAlong(page, shot, [wide.left * scale, (wide.bottom - bar / 2) * scale], [1, 0], (wide.right - wide.left - bar) * scale);
+      const { room, down, along, bar, least } = await longThumbs(page, scale);
+      expect(room, "the drawn bar down the tall box and along the wide one's foot").toEqual({ across: bar, down: bar });
       // A pixel of rounding at each end of a thumb whose ends are round.
-      expect(down / scale, `the thumb down the tall box is ${down / scale} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
-      expect(along / scale, `the thumb along the wide box is ${along / scale} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
+      expect(down, `the thumb down the tall box is ${down} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
+      expect(along, `the thumb along the wide box is ${along} of the page's pixels`).toBeGreaterThanOrEqual(least - 2);
       await context.close();
     });
   });
 }
+
+test("a page's own least length for its scrollbar's thumb is drawn wherever the page writes it, on a page that asks nothing and under the drawn ask", async ({ playwright, browserName, launchOptions }) => {
+  // A PAGE WRITTEN FOR 0.4.3 MAY DRAW ITS OWN BAR: both standard properties
+  // back at `auto` and a rule of its own for the thumb, at the weight of the
+  // pseudo-element alone. No sheet gave a thumb a length then, so the page's
+  // was drawn wherever it stood: linked before the system's sheets or after
+  // them, in a layer of its own named before them or after them, or in none.
+  // The least the drawn ask reads weighed more, and computed to `auto` where
+  // nothing asked, so such a thumb was as short as the engine lets it be.
+  // Under the ask the page's own wins but in a layer named before, which
+  // ranks under every rule of the system's.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const OWN = "::-webkit-scrollbar-thumb { min-height: var(--noctua-space-16); min-width: var(--noctua-space-16); }";
+    const LAYERED = `@layer page { ${OWN} }`;
+    for (const [asks, where, sheet, wins] of [
+      [false, "after", OWN, true],
+      [false, "before", OWN, true],
+      [false, "after", LAYERED, true],
+      [false, "before", LAYERED, true],
+      [true, "after", OWN, true],
+      [true, "before", OWN, true],
+      [true, "after", LAYERED, true],
+      [true, "before", LAYERED, false],
+      [true, "after", "", false],
+    ]) {
+      const { context, page } = await open(browser);
+      const own = await page.evaluate(
+        ([asks, where, sheet]) => {
+          if (asks) document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn");
+          const style = document.createElement("style");
+          style.textContent = sheet;
+          document.head[where === "before" ? "prepend" : "append"](style);
+          const auto = document.createElement("style");
+          auto.textContent = "* { scrollbar-width: auto; scrollbar-color: auto; }";
+          document.head.append(auto);
+          const mark = document.createElement("div");
+          mark.style.inlineSize = "var(--noctua-space-16)";
+          document.body.append(mark);
+          const width = mark.getBoundingClientRect().width;
+          mark.remove();
+          return width;
+        },
+        [asks, where, sheet],
+      );
+      const { down, along, least } = await longThumbs(page, 1);
+      const label = `${asks ? "under the ask" : "asking nothing"}, ${sheet ? `the page's length ${where} the system's sheets${sheet === LAYERED ? " in a layer" : ""}` : "no length of the page's"}`;
+      for (const [axis, length] of [["down", down], ["along", along]]) {
+        // A pixel of rounding at each end of a thumb whose ends are round.
+        expect(Math.abs(length - (wins ? own : least)), `${label}: the thumb ${axis} is ${length}`).toBeLessThanOrEqual(2);
+      }
+      await context.close();
+    }
+  });
+});
 
 for (const mode of ["as a reader finds it", "under more contrast", "under forced colours"]) {
   test(`the drawn bar is one bar along the window of a page that asks for it, in a box of that page and in a box that asks alone, ${mode}`, async ({ playwright, browserName, launchOptions }) => {

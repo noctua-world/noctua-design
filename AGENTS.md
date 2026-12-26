@@ -731,7 +731,10 @@ its sheets in either order, and it still may: declared on every line, the rows b
 line six lines tall 84 pixels down it where 0.4.2 drew it at 32. The corners a control that draws no box of its own rounds its ring with are not in the
 layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
 of what it marks"). No check of this repository can see a consumer's page, so a release that
-changes what is in the layer says so in its notes.
+changes what is in the layer says so in its notes. **One rule stands in a layer with no name**, the
+least length of a scrollbar's thumb, in `dist/theme.css` (see "A scroller's bar is the engine's"):
+that sheet is linked before `components.css`, and naming `noctua-defaults` there would rank it
+under a layer a page names between the two, where 0.4.3 ranked it over.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
@@ -2750,18 +2753,26 @@ scroller, sets exactly that, behind `@supports selector(::-webkit-scrollbar)`, a
 is `--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
 WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4).
 **Its thumb is never shorter than `--noctua-space-8`**, the overlay thumb's least, set with the
-physical `min-height` and `min-width` of each axis's thumb. Left to the engine, the thumb of a box
-whose content is many times its size was as long as the engine's own bar is thick: 21 of the
-screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the page's at 96,
-120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the page's in
-Chromium 150. With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at a scale
-of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no
-thumb, as each engine does under its own. The ask sets a length the thumbs' plain rules read,
-`--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any element's bar
-is tried on every element an engine styles, and with the ask on both thumbs' and the corner's, each
-climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK 2.52.4 124
-milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the corner's rule a
-selector for each ask, and a test in `appearance.rs` holds both.
+physical `min-height` and `min-width`, of which an engine reads the one along the bar. Left to the
+engine, the thumb of a box whose content is many times its size was as long as the engine's own bar
+is thick: 21 of the screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the
+page's at 96, 120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the
+page's in Chromium 150. With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at
+a scale of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least
+draws no thumb, as each engine does under its own. **A page's own length for its thumb wins.** A
+page written for 0.4.3 may set both standard properties to `auto` and give
+`::-webkit-scrollbar-thumb` a least of its own, asking nothing: a rule of the system's for each
+axis's thumb outweighed that one and, with nothing to read, computed to `auto`, so a thumb of 60
+pixels fell to 17 in Chromium 150 and to 21 and 12 in WebKitGTK 2.52.4 at 96 and 168 dots an inch.
+So the least is one rule in a layer, whose value where nothing asks is `revert-layer`: a page that
+asks nothing draws the length it gives its thumb wherever it writes it, and under the ask a page's
+own wins but in a layer named before the system's sheets. `scrollbars.spec.js` holds each case. The
+ask sets a length the thumb's plain rule reads, `--nd-scrollbar-least`, and names itself in no
+thumb's rule: a rule for a part of any element's bar is tried on every element an engine styles, and
+with the ask on both thumbs' and the corner's, each climbing to the root for it, a page of 166
+tables that asks nothing took WebKitGTK 2.52.4 124 milliseconds to lay out at another width where
+0.4.3 took 116. It takes 119 now, the corner's rule a selector for each ask, and a test in
+`appearance.rs` holds both.
 `data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
 thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
 reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,

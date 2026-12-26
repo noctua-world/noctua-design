@@ -82,14 +82,16 @@
   background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);
 }
 
-/* No shorter than a page or a box that asks for this bar says, below, and
-   the engine's own least where none does. */
-::-webkit-scrollbar-thumb:vertical {
-  min-height: var(--nd-scrollbar-least);
-}
-
-::-webkit-scrollbar-thumb:horizontal {
-  min-width: var(--nd-scrollbar-least);
+/* No shorter than a page or a box that asks for this bar says, below. In a
+   layer, so a page's own length for its thumb wins, whichever of the two
+   sheets is linked first; and where nothing asks it is no rule at all: the
+   thumb has the length a page gives it in any layer, or the engine's own
+   least. */
+@layer {
+  ::-webkit-scrollbar-thumb {
+    min-height: var(--nd-scrollbar-least, revert-layer);
+    min-width: var(--nd-scrollbar-least, revert-layer);
+  }
 }
 
 /* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.
@@ -117,7 +119,7 @@
      on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and
      168 dots an inch, and in Chromium 17 of the page's. A track shorter
      than it draws no thumb, as each engine does under its own least. Said
-     here, and read by the thumbs' own rules above: a rule that names the
+     here, and read by the thumb's own rule above: a rule that names the
      ask on every element's thumb is one a page that asks nothing pays for. */
   :where([data-nd-page-scrollbars="drawn"], [data-nd-page-scrollbars="drawn"] *, [data-nd-scrollbars="drawn"]) {
     --nd-scrollbar-least: var(--noctua-space-8);

@@ -120,9 +120,10 @@ body { font-family: var(--noctua-font-ui); }
    an expanded notice once that script runs; and a selection's colours,
    below. A rule of yours on that part, on that line or on `::selection`
    beats them, in a layer named after these links or in none. Nothing else
-   is in a layer, as in 0.4.0, and the margins a browser gives a component's
-   paragraph, heading or list are your page's: a page with no reset draws
-   them with the browser's.
+   is in a layer, as in 0.4.0, but the least length of the drawn scrollbar's
+   thumb, below, and the margins a browser gives a component's paragraph,
+   heading or list are your page's: a page with no reset draws them with the
+   browser's.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
@@ -463,9 +464,12 @@ bar took none, so a box that fitted its content beside an overlay bar may
 scroll beside this one: ask only where that is wanted. Its thumb is the page's
 ink, mixed as the thin one's is, so a page whose tokens make it red has red
 bars; under more contrast it is the muted ink, and under forced colours the
-engine draws its own bar again, in the system's colours. A component that
+engine draws its own bar again, in the system's colours. Its thumb is never
+shorter than `--noctua-space-8` where its track is as long. A component that
 draws no bar, a drawer's rail, draws none under the ask, and a page's own rule
-for a scroller still wins over it. An engine with no `::-webkit-scrollbar`,
+for a scroller still wins over it, a length it gives its own
+`::-webkit-scrollbar-thumb` included, but in a cascade layer named before these
+sheets. An engine with no `::-webkit-scrollbar`,
 Firefox, draws the thin bar as a page that asks nothing. A `Prompt`'s field
 keeps the thin bar under every ask, as in 0.4.3: WebKitGTK gives a box that
 scrolls nothing its own bar's room and one that scrolls the drawn bar's, so the
@@ -594,10 +598,12 @@ stylesheet first and draws its selection with one moves that link after the
 system's sheets, an edit 0.4.4 may ask of it, as it may ask a selection that
 names its background alone to name its `color` too. A bundler that injects the
 entry stylesheet decides where it lands. Nothing else of the system's is in a
-layer, so a page that does not load that script and draws no selection of its
-own may link its sheets in either order, as with 0.4.0, and Tailwind's
-preflight, in its `base` layer, takes the browser's margins off a component's
-paragraph, heading and list as it did.
+layer but the least length of the drawn scrollbar's thumb, new in 0.4.4, which
+beats a length a utility gives the thumb of a bar the page asked for, and no
+other. So a page that does not load that script and draws no selection and no
+such thumb of its own may link its sheets in either order, as with 0.4.0, and
+Tailwind's preflight, in its `base` layer, takes the browser's margins off a
+component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,

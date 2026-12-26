@@ -214,13 +214,16 @@ fn scrollbars(out: &mut String, prefix: &str) {
         ::-webkit-scrollbar-thumb:hover {{\n\
         \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
         }}\n\n\
-        /* No shorter than a page or a box that asks for this bar says, below, and\n\
-        \x20  the engine's own least where none does. */\n\
-        ::-webkit-scrollbar-thumb:vertical {{\n\
-        \x20 min-height: var(--nd-scrollbar-least);\n\
-        }}\n\n\
-        ::-webkit-scrollbar-thumb:horizontal {{\n\
-        \x20 min-width: var(--nd-scrollbar-least);\n\
+        /* No shorter than a page or a box that asks for this bar says, below. In a\n\
+        \x20  layer, so a page's own length for its thumb wins, whichever of the two\n\
+        \x20  sheets is linked first; and where nothing asks it is no rule at all: the\n\
+        \x20  thumb has the length a page gives it in any layer, or the engine's own\n\
+        \x20  least. */\n\
+        @layer {{\n\
+        \x20 ::-webkit-scrollbar-thumb {{\n\
+        \x20   min-height: var(--nd-scrollbar-least, revert-layer);\n\
+        \x20   min-width: var(--nd-scrollbar-least, revert-layer);\n\
+        \x20 }}\n\
         }}\n"
     )
     .expect("write");
@@ -240,10 +243,22 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// to the engine it is its own bar's thickness, in the screen's pixels in
 /// `WebKitGTK`: 21 of them at every zoom, so on a long box the thumb shrank
 /// with the zoom, and in Chromium 17 of the page's. The physical
-/// `min-height` and `min-width`, on the thumb of each axis: a logical
-/// `min-block-size` once left a box at 168 dots an inch with GTK's own bar.
+/// `min-height` and `min-width`, of which an engine reads the one along the
+/// bar: a logical `min-block-size` once left a box at 168 dots an inch with
+/// GTK's own bar.
 ///
-/// THE ASK SETS A LENGTH THE PLAIN RULES READ, and repeats itself on no thumb:
+/// A PAGE'S OWN LENGTH FOR ITS THUMB WINS. A page written for 0.4.3 may set
+/// both standard properties to `auto` and give its thumb a least of its own,
+/// and it asks nothing here. A rule for `::-webkit-scrollbar-thumb:vertical`
+/// outweighed the page's, and with nothing to read it computed to `auto`: a
+/// thumb of 60 pixels fell to 17 in Chromium 150, and to 21 and 12 in
+/// `WebKitGTK` 2.52.4 at 96 and 168 dots an inch. So the length is in a layer,
+/// under every rule outside one, and where nothing asks it is `revert-layer`,
+/// which hands the thumb back to a layer the page named before it. The layer
+/// has no name: named here, `noctua-defaults` would rank under a page's layers
+/// named between this sheet and `components.css`, where 0.4.3 ranked it over.
+///
+/// THE ASK SETS A LENGTH THE PLAIN RULE READS, and repeats itself on no thumb:
 /// a rule for a pseudo-element of any element is one an engine tries on every
 /// element it styles, and one that names the ask climbs to the root at each.
 /// With the ask on both thumbs' rules and the corner's, a page of 166 tables
@@ -278,7 +293,7 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20    on a long box 21, 16.8, 14 and 12 of the page's at 96, 120, 144 and\n\
         \x20    168 dots an inch, and in Chromium 17 of the page's. A track shorter\n\
         \x20    than it draws no thumb, as each engine does under its own least. Said\n\
-        \x20    here, and read by the thumbs' own rules above: a rule that names the\n\
+        \x20    here, and read by the thumb's own rule above: a rule that names the\n\
         \x20    ask on every element's thumb is one a page that asks nothing pays for. */\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   --nd-scrollbar-least: var(--{prefix}-space-8);\n\

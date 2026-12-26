@@ -35,7 +35,8 @@ three things the system writes in a cascade layer, `noctua-defaults`, are the
 cut a footer line makes once `footer-line.js` runs, the least rows it gives a
 footer line with an expanded notice and a selection's colours, below, which a
 rule of yours on the part it cuts, on that line or on `::selection` beats, in a
-layer named after these links or in none. The margins a
+layer named after these links or in none; and, in a layer with no name, the
+least length of the drawn scrollbar's thumb. The margins a
 browser gives a component's paragraph, heading or list are your page's, as in
 0.4.0.) And
 `bootstrap.html` has to run inline in `<head>`: it stamps the theme attributes
@@ -159,7 +160,9 @@ ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no
 the zoom: 12 of the page's pixels at 168 dots an inch where it is 21 at 96.
 With `data-nd-page-scrollbars="drawn"` on the root every scroller draws the
 theme's bar, `--noctua-space-2` wide in the page's pixels, in the page's ink,
-in Chromium and in WebKit; it takes its room where an overlay bar took none, so
+in Chromium and in WebKit, its thumb no shorter than `--noctua-space-8` but
+where a rule of the page's for its own thumb says so, outside a cascade layer
+named before these links; it takes its room where an overlay bar took none, so
 ask only where that is wanted. Firefox draws the thin bar, and so does a
 `Prompt`'s field under every ask, as in 0.4.3, so its lines break where the
 copy that draws its caret breaks them. WebKitGTK reads `drawn` and `engine` as
@@ -266,10 +269,12 @@ stylesheet first and draws its selection with one moves that link after the
 system's sheets, an edit 0.4.4 may ask of it, as it may ask a selection that
 names its background alone to name its `color` too. A bundler that injects the
 entry stylesheet decides where it lands. Nothing else of the system's is in a
-layer, so a page that does not load that script and draws no selection of its
-own may link its sheets in either order, as with 0.4.0, and Tailwind's
-preflight, in its `base` layer, takes the browser's margins off a component's
-paragraph, heading and list as it did.
+layer but the least length of the drawn scrollbar's thumb, new in 0.4.4, which
+beats a length a utility gives the thumb of a bar the page asked for, and no
+other. So a page that does not load that script and draws no selection and no
+such thumb of its own may link its sheets in either order, as with 0.4.0, and
+Tailwind's preflight, in its `base` layer, takes the browser's margins off a
+component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
