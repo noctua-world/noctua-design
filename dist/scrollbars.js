@@ -99,6 +99,14 @@
 // loaded, and a size or a place read then gave every scroller the engine's
 // bar for the life of the page.
 //
+// BUT A STYLE READ IS THE DOCUMENT'S: an engine brings every element's up to
+// date to answer for one. So a page that draws itself region by region calls
+// `enhanceScrollbars()` once, after the last of them, as in its next animation
+// frame: called after each, it had the engine work out the styles of what the
+// page was about to replace, 166 tables on their way out as a small region
+// beside them was given its bars, for a third of a second and more in
+// WebKitGTK 2.52.4. A call that finds no box to give bars to reads none.
+//
 // NO WORK ON A FRAME WHERE NOTHING MOVED. A scroll, a pointer moving over the
 // box and a change of the box's size or of what it holds each ask for one
 // frame, and that frame reads the box once: a length written again as it stood

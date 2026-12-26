@@ -497,7 +497,10 @@ sheets and before the modules, which WebKit runs only once the sheets before it
 have loaded and the modules only after it; or have a module wait for each
 sheet's `load` before it enhances anything. `enhanceScrollbars()` itself reads
 nothing laid out until its first frame, which WebKitGTK draws only once the
-sheets have come.
+sheets have come. It does read a style, that of each box it gives bars to,
+which brings the whole page's up to date: a page that draws itself region by
+region calls it once, after the last of them, as in its next animation frame,
+and not after each. A call that finds every box with its bars reads nothing.
 
 One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,

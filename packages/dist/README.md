@@ -176,7 +176,9 @@ the engine's bar for the life of the page. So a page that asks for `drawn` puts
 a classic script, external or written inline and neither `async` nor `defer`,
 after its sheets and before its modules, which then run only once the sheets
 have loaded, or has its modules wait for each sheet's `load`;
-`enhanceScrollbars()` reads nothing laid out until its first frame. One scroller
+`enhanceScrollbars()` reads nothing laid out until its first frame, but the
+style of each box it gives bars to, which brings the whole page's up to date, so
+a page drawn region by region calls it once, after the last. One scroller
 asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="overlay"` for bars `scrollbars.js` draws over what it

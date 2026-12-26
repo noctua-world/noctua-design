@@ -2904,6 +2904,10 @@ bar; the box is not stacked apart, which would keep the fixed panels and tooltip
 page's own header, so a page whose header at a lower layer passes over the box stacks an element
 around it apart, as the README says and as the site's `.nd-body` is, and `scrollbars.spec.js` holds
 the three.
+**The call reads the style of each box it gives bars to**, and nothing laid out: a style read brings
+the whole document's up to date, so a page that draws itself region by region calls
+`enhanceScrollbars()` once after the last of them, as the READMEs say: called after each, a small
+region given its bars had WebKitGTK work out the styles of 166 tables the same draw was replacing.
 There is no page-wide overlay ask: finding every scroller is a style read
 of every element, 70 to 133 milliseconds on this site's pages after a change to their styles in
 Chromium and 24 to 83 in WebKitGTK, again on every change. The asks are told in the three
