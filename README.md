@@ -495,6 +495,17 @@ beside an overlay bar is not drawn so, nor is a box that scrolls inside such a
 page, whatever its bar. So a page that reads from the right scrolls in a box and
 not in its window, or asks for `drawn` on its boxes and not on its root.
 
+With its compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, WebKitGTK 2.52.4
+does not paint the page under the bar of a window that scrolls where that bar
+takes room, so the strip it stands on is white or dark grey, whatever the page's
+colour: the drawn bar's, and its own, in 0.4.3 as now. A box that scrolls has
+its own ground there. A page shown so, and scrolling in its window, gives the
+strip its colour:
+
+```css
+body::-webkit-scrollbar-track { background: var(--noctua-backdrop); }
+```
+
 In WebKitGTK 2.52.4 a box as tall as what it holds, anywhere inside a flex or a
 grid layout, is given the room of a bar along its foot only once all around it
 is laid out. So as that bar comes, in a window made narrower or with a longer
