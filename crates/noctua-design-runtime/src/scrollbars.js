@@ -45,7 +45,8 @@ function show(box) {
  */
 function hear({ type, target }) {
   if (type === "scroll") {
-    const box = target.body ?? target;
+    // Asked by what it is: a form answers `body` with a control of that name.
+    const box = target.nodeType === Node.DOCUMENT_NODE ? target.body : target;
     if (box.matches(ASK)) show(box);
     return;
   }

@@ -1156,6 +1156,32 @@ test("a pointer shows the bar of every box around it that asks, a scroll that of
   });
 });
 
+test("a form that asks is a box like another, whatever its controls are named", async ({ playwright, browserName, launchOptions }) => {
+  // A form answers for a control by its name, before a property of its own: one
+  // that writes a message has a `body`, and two of that name answer as a list.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    for (const [what, controls] of [
+      ["a control named body", '<textarea name="body"></textarea>'],
+      ["two of them", '<input type="radio" name="body"><input type="radio" name="body">'],
+    ]) {
+      await page.evaluate((controls) => {
+        const form = document.createElement("form");
+        form.id = "asks";
+        form.setAttribute("data-nd-scrollbars", "auto-hide");
+        Object.assign(form.style, { overflow: "auto", blockSize: "var(--noctua-space-12)" });
+        form.innerHTML = `${controls}<div style="block-size: var(--noctua-space-64)"></div>`;
+        document.body.prepend(form);
+      }, controls);
+      expect(await marked(page, "asks"), `${what}: at rest`).toBe(false);
+      await page.evaluate(() => document.getElementById("asks").scrollBy(0, 20));
+      await expect.poll(() => marked(page, "asks"), `${what}: the form scrolls`).toBe(true);
+      await page.evaluate(() => document.getElementById("asks").remove());
+    }
+    await context.close();
+  });
+});
+
 test("a bar that hides itself is the drawn one with no script and once its root is released, and one call hears a root however often it is made", async ({ playwright, browserName, launchOptions }) => {
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
