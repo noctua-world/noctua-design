@@ -120,6 +120,10 @@ test("the search opens on its keys, and the key that opened it is not typed", as
   await expect(box).toHaveValue("a/b");
   await page.keyboard.press("Control+k");
   await expect(dialog).toBeHidden();
+  // Only that key is refused: another text put in first is the reader's.
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  expect(await written(page, "x"), "a text that is not the key that opened the search").toBe(true);
 });
 
 test("a tag picker adds a tag on its separator, and the separator is not typed", async ({ page }) => {
@@ -148,6 +152,10 @@ test("a tag picker adds a tag on its separator, and the separator is not typed",
   await page.keyboard.press("Enter");
   await expect(tags).toHaveText(["alpha", "beta"]);
   await expect(box).toHaveValue("");
+  // Only the separator is refused: another text put in first is the reader's.
+  await page.keyboard.type("gamma,");
+  await expect(tags).toHaveText(["alpha", "beta", "gamma"]);
+  expect(await written(page, "x"), "a text that is not the separator pressed").toBe(true);
 });
 
 test("a tree is walked", async ({ page }) => {

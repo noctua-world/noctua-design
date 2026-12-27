@@ -706,13 +706,13 @@ test("an input method composes in the textarea, and Enter that confirms it sends
   expect(await breaks(box)).toBe(true);
 });
 
-/** Whether the engine may break the line in the text it is about to. */
-const breaks = (box) =>
-  box.evaluate((el) => {
-    const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertLineBreak" });
+/** Whether the engine may break the line in the text it is about to, or write in it another way. */
+const breaks = (box, inputType = "insertLineBreak") =>
+  box.evaluate((el, inputType) => {
+    const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType });
     el.dispatchEvent(event);
     return !event.defaultPrevented;
-  });
+  }, inputType);
 
 // WHAT WEBKITGTK TELLS OF A COMPOSITION THE PAGE LEAVES, and no Chromium does:
 // no `compositionend`, every key after it marked `isComposing` with its own
@@ -747,6 +747,8 @@ test("a composition the page leaves by moving the focus ends there, and the prom
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => window.sent), "Enter sent nothing").toEqual(["caf"]);
   expect(await breaks(box), "the Enter that sent broke the line too").toBe(false);
+  // And refuses no more: a text pasted with no key after it is the reader's.
+  expect(await breaks(box, "insertFromPaste"), "a paste after the Enter that sent").toBe(true);
   // Shift with Enter still breaks it.
   await page.keyboard.press("Shift+Enter");
   await expect(box).toHaveValue("caf\n");
