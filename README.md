@@ -493,6 +493,18 @@ beside an overlay bar is not drawn so, nor is a box that scrolls inside such a
 page, whatever its bar. So a page that reads from the right scrolls in a box and
 not in its window, or asks for `drawn` on its boxes and not on its root.
 
+In WebKitGTK 2.52.4 a box as tall as what it holds, anywhere inside a flex or a
+grid layout, is given the room of a bar along its foot only once all around it
+is laid out. So as that bar comes, in a window made narrower or with a longer
+line, a `Table` or a `Carousel` draws a second bar down its side, and a box of
+the page's own lies past what holds it by the bar's height, until something lays
+the page out again. Beside its own bar, where that takes room, it does the same,
+in 0.4.3 as now. A box with a height of its own is not drawn so, nor one that
+always keeps the room: `overflow-x: scroll` on the box that scrolls,
+`.nd-table-scroll` or `.nd-carousel-track`, does that, under a table that fits
+too. A `CodeBlock` keeps it itself where the drawn bar is asked for, out of the
+padding at its foot, and is as tall as one with no bar.
+
 Nor may anything lay the page out before its stylesheets have loaded. WebKitGTK
 runs a module before the stylesheets in the page's head have loaded, inline or
 not, and a script that reads a size or a place then, as `enhanceOptionLists()`

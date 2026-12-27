@@ -170,6 +170,32 @@
   white-space: normal;
 }
 
+/* THE DRAWN SCROLLBAR LIES IN THE CODE'S FOOT, under a page's ask for it or the
+ * code's own (`dist/theme.css`): its room is kept whether or not a line runs
+ * past, and the padding gives up as much, so the block is as tall as one with
+ * no bar and nothing moves as the bar comes and goes.
+ *
+ * WHERE THE ROOM WAS LEFT TO THE ENGINE THERE WAS NO BAR AT ALL. In a flex or a
+ * grid layout, however far out, WebKitGTK 2.52.4 gives a box the room of a bar
+ * along its foot only once all around the box is laid out: the code grew past
+ * the surface by the bar, and the surface cut the whole of it off.
+ *
+ * Not where the ask leaves the engine its own bar, in an engine that draws no
+ * other and under forced colours: that one is another height, and an empty one
+ * may be seen. */
+@supports selector(::-webkit-scrollbar) {
+  @media not (forced-colors: active) {
+    .nd-codeblock-code:where(
+        [data-nd-page-scrollbars="drawn"] :not([data-nd-scrollbars="engine"]),
+        [data-nd-scrollbars="drawn"],
+        [data-nd-scrollbars="auto-hide"]
+      ) {
+      padding-block-end: calc(var(--noctua-space-4) - var(--noctua-space-2));
+      overflow-x: scroll;
+    }
+  }
+}
+
 /* THE CODE TAKES THE FOCUS AND THE SURFACE DRAWS THE RING, inside itself.
  *
  * The code is a box that scrolls, a region where it is named and a box with no

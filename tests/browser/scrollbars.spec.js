@@ -245,6 +245,13 @@ test("an engine that draws no bar a sheet describes keeps its own thin one where
       const { ground, thumb } = await thumbOf(page, 1, facts[id], token);
       expect(thumb, `${id}: a thumb is drawn`).not.toEqual(ground);
     }
+    // And a code block keeps no room for a bar it may not need.
+    await page.goto(url(PAGE.codeBlock));
+    await page.setViewportSize({ width: 560, height: 700 });
+    await page.evaluate(() => document.fonts.ready);
+    const none = await codeBlocks(page);
+    await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+    expect(await codeBlocks(page), "a code block, as a page that asks nothing has it").toEqual(none);
     await context.close();
   });
 });
@@ -375,6 +382,14 @@ test("under forced colours a page that asks for the drawn scrollbar has the engi
       const { ground, thumb } = seen.thumbs[id];
       expect(contrast(thumb, ground), `${id}: the thumb ${thumb} on ${ground} is seen`).toBeGreaterThanOrEqual(3);
     }
+    // The engine's bar is another height, so a code block keeps no room for it.
+    await page.goto(url(PAGE.codeBlock));
+    await page.setViewportSize({ width: 560, height: 700 });
+    await forceColours(page);
+    await page.evaluate(() => document.fonts.ready);
+    const none = await codeBlocks(page);
+    await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+    expect(await codeBlocks(page), "a code block, as a page that asks nothing has it").toEqual(none);
     await context.close();
   });
 });
@@ -1369,6 +1384,87 @@ test("a list box that asks for a bar that hides itself has the drawn one, always
       expect(list.across, `${kind}: the drawn bar`).toBe(token);
       expect((await thumbs(page, list))[0], `${kind}: its thumb, at rest`).toBeGreaterThan(token);
     }
+    await context.close();
+  });
+});
+
+/**
+ * The page's code blocks as they stand: the first whose lines run past it and
+ * the first whose lines fit. Of each, the block's height, the room of its bar,
+ * and how far under its last line the bar starts and the surface ends.
+ */
+const codeBlocks = (page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".nd-codeblock-code")].filter((one) => one.getClientRects().length > 0);
+    const of = (box) => {
+      const surface = box.parentElement;
+      const edge = parseFloat(getComputedStyle(surface).borderBlockEndWidth);
+      const line = box.lastElementChild.getBoundingClientRect().bottom;
+      return {
+        tall: surface.getBoundingClientRect().height,
+        bar: box.offsetHeight - box.clientHeight,
+        over: getComputedStyle(box).overflow,
+        toBar: box.getBoundingClientRect().bottom - (box.offsetHeight - box.clientHeight) - line,
+        toEdge: surface.getBoundingClientRect().bottom - edge - line,
+      };
+    };
+    return {
+      past: of(boxes.find((box) => box.scrollWidth > box.clientWidth)),
+      fits: of(boxes.find((box) => box.scrollWidth <= box.clientWidth)),
+    };
+  });
+
+test("the drawn bar lies in the foot of a code block, which is as tall as one with no bar whether or not a line runs past it", async ({ playwright, browserName, launchOptions }) => {
+  // THE ROOM IS KEPT, NEVER BROUGHT BY A LINE. In a flex or a grid layout
+  // WebKitGTK 2.52.4 gives a box the room of a bar that comes only once all
+  // around it is laid out: the code grew 8 pixels past its surface, which cut
+  // the whole bar off, at first load and as the window was made narrower. With
+  // the room kept the bar was inside it there in a flex row, in a grid and in a
+  // block, at 96 and 168 dots an inch with GTK's overlay scrolling on and off,
+  // and each block as tall as with no bar. This holds what brings that about.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser, { page: PAGE.codeBlock });
+    await page.setViewportSize({ width: 560, height: 700 });
+    await page.evaluate(() => document.fonts.ready);
+    const ask = (where, value) =>
+      page.evaluate(
+        ([where, value]) => {
+          for (const one of document.querySelectorAll("[data-nd-page-scrollbars], .nd-codeblock-code[data-nd-scrollbars]")) {
+            one.removeAttribute("data-nd-page-scrollbars");
+            one.removeAttribute("data-nd-scrollbars");
+          }
+          if (/page/.test(where)) document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn");
+          if (/code/.test(where)) for (const one of document.querySelectorAll(".nd-codeblock-code")) one.setAttribute("data-nd-scrollbars", value);
+        },
+        [where, value],
+      );
+    const token = 8;
+    const none = await codeBlocks(page);
+    expect(none.fits, "asked nothing: no bar where the lines fit").toMatchObject({ bar: 0, over: "auto", toEdge: 2 * token });
+    expect(none.past.bar, "asked nothing: a bar where one runs past").toBeGreaterThan(0);
+    for (const [where, value] of [["page", ""], ["code", "drawn"], ["code", "auto-hide"], ["page and code", "auto-hide"]]) {
+      await ask(where, value);
+      const asked = await codeBlocks(page);
+      const what = `${where} ${value}`;
+      for (const kind of ["past", "fits"]) {
+        expect(asked[kind], `${what}, ${kind}: the bar in the foot`).toMatchObject({ bar: token, toBar: token, toEdge: 2 * token });
+      }
+      expect(asked.fits.tall, `${what}: as tall as where nothing asks`).toBe(none.fits.tall);
+      expect(asked.past.tall, `${what}: as tall as with no bar`).toBe(none.past.tall - none.past.bar);
+    }
+    for (const where of ["code", "page and code"]) {
+      await ask(where, "engine");
+      expect(await codeBlocks(page), `${where} engine: as a page that asks nothing`).toEqual(none);
+    }
+    // A page's own weight for its code block is what it was.
+    await ask("page", "");
+    await page.addStyleTag({ content: ".nd-codeblock-code { padding: 0; max-block-size: 2lh; }" });
+    const own = await page.evaluate(() => {
+      const box = document.querySelector(".nd-codeblock-code");
+      box.scrollTop = 1000;
+      return [getComputedStyle(box).paddingBlockEnd, box.scrollTop > 0];
+    });
+    expect(own, "a page's own padding, and a height of its own that scrolls").toEqual(["0px", true]);
     await context.close();
   });
 });
