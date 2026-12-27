@@ -355,7 +355,8 @@ fn drawn(out: &mut String, prefix: &str) {
 /// `visibility` and not a clear fill, so it hides a thumb a page draws in its
 /// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
 /// keeps `:hover` on a thumb that is not painted, and on a pressed one its
-/// pointer has left.
+/// pointer has left; `WebKitGTK` on one let go there too, until the pointer
+/// next moves, and nothing here can tell.
 ///
 /// THE THUMB'S RULE NAMES THE ASK ON THE BOX ITSELF, so an element that asks
 /// nothing is passed over there and climbs to no root. AND ALL OF IT LEFT OF

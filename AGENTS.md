@@ -2870,14 +2870,17 @@ thumb inherits in transition, which styles the whole box at each frame, so the b
 once. **The thumb is hidden by `visibility`, not by its fill**: a page's own thumb, its borders
 among them, is hidden whatever it weighs, and `opacity: 0` hides none in Chromium 150. It shows
 under `:hover`, which both engines keep on a pressed thumb the pointer has left, so a drag needs no
-`:active`. **The whole of the selector left of the part is one `:where()`**: after a state on a
-scrollbar's part both engines read an `:is()`, a `:where()` or a `:host()` on an ancestor as another
-state of the bar, and the rule never matches. **And `:host()` is a selector of its own in the
-list**: within an `:is()` WebKitGTK does not read it again as the host's mark changes. It never
-hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours
-and in Firefox. What only WebKitGTK shows was measured by hand and is written in
-`scrollbars.spec.js`, which holds the rest. The asks are told in the three READMEs, which `gates.rs`
-holds for every ask and value the shipped sheets read.
+`:active`. WebKitGTK 2.52.4 keeps it on one let go with the pointer off it as well, until the
+pointer next moves, so that thumb stays till then. And the second mark goes with a box a page
+copies, where no wait takes it off. Both are told in the READMEs and mended nowhere. **The whole of
+the selector left of the part is one `:where()`**: after a state on a scrollbar's part both engines
+read an `:is()`, a `:where()` or a `:host()` on an ancestor as another state of the bar, and the
+rule never matches. **And `:host()` is a selector of its own in the list**: within an `:is()`
+WebKitGTK does not read it again as the host's mark changes. It never hides under
+`(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours and in
+Firefox. What only WebKitGTK shows was measured by hand and is written in `scrollbars.spec.js`,
+which holds the rest. The asks are told in the three READMEs, which `gates.rs` holds for every ask
+and value the shipped sheets read.
 
 ## The documentation site
 

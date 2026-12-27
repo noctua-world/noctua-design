@@ -18,10 +18,11 @@
 // A THUMB SHOWS while its box scrolls, whatever scrolls it, and while a pointer
 // moves over the box, and goes `IDLE` milliseconds after the last of either. It
 // shows while a pointer is on it or drags it by the sheet's own `:hover`, which
-// an engine keeps on a pressed thumb its pointer has left. It comes and goes at
-// once: a fade takes a property the thumb inherits in transition, and that
-// styles all the box holds at each frame, 80 to 98 milliseconds of one over
-// 24,000 elements in WebKitGTK 2.52.4.
+// an engine keeps on a pressed thumb its pointer has left, and WebKitGTK on one
+// let go there, until the pointer next moves. It comes and goes at once: a fade
+// takes a property the thumb inherits in transition, and that styles all the box
+// holds at each frame, 80 to 98 milliseconds of one over 24,000 elements in
+// WebKitGTK 2.52.4.
 //
 // ONE LISTENER OF EACH KIND, ON THE ROOT, hears every box in it, one drawn later
 // among them. So a page calls `enhanceScrollbars()` once, and one that draws

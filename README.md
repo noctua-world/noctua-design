@@ -524,18 +524,22 @@ It is the drawn bar in every other respect, and keeps its room while the thumb
 is hidden, so nothing moves as it comes and goes. The thumb shows while the box
 scrolls, whatever scrolls it, while a pointer moves over the box, and while one
 is on the thumb or drags it. It goes a second after the last of them, at once.
-Before the script runs, or without it, the thumb always shows, and so it does
-for a reader who asks for more contrast and under forced colours. Firefox draws
-its thin bar, always shown. The ask is a box's: on the root it is the drawn bar,
-always shown too.
+In WebKitGTK a thumb let go with the pointer off it stays until the pointer
+moves again. Before the script runs, or without it, the thumb always shows, and
+so it does for a reader who asks for more contrast and under forced colours.
+Firefox draws its thin bar, always shown. The ask is a box's: on the root it is
+the drawn bar, always shown too.
 
 `enhanceScrollbars(root)` hears `scroll` and `pointermove` once each on the root
 it is given, the document where it is given none. So one call covers every box
 in it, one a page draws later too, and none is needed after a region is drawn
 again; a shadow root is given a call of its own. It reads no style and nothing
-laid out. `releaseScrollbars(root)` stops it, and the thumbs under that root show
-again. The script writes two marks of its own, `data-nd-bars-heard` on the root,
-or on what holds it, and `data-nd-bar-shown` on a box while its thumb shows.
+laid out. `releaseScrollbars(root)` stops it, and the thumbs under that root
+show again. The script writes two marks of its own, `data-nd-bars-heard` on the
+root, or on what holds it, and `data-nd-bar-shown` on a box while its thumb
+shows. A page that copies a box, or draws its saved markup, takes the second off
+the copy: with it, the copy's thumb does not hide until the copy has scrolled or
+a pointer has moved over it.
 
 WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
 the same rules draws the drawn bar where both standard properties are `auto`;
