@@ -5364,8 +5364,8 @@ mod tests {
                  [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"])\
                  ::-webkit-scrollbar-thumb:hover",
                 ":where([data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]\
-                 :not(select):not([data-nd-bar-shown]), :host([data-nd-bars-heard]) \
-                 [data-nd-scrollbars=\"auto-hide\"]:not(select):not([data-nd-bar-shown]))\
+                 :not([data-nd-bar-shown]), :host([data-nd-bars-heard]) \
+                 [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]))\
                  ::-webkit-scrollbar-thumb:not(:hover)",
             ]
         );

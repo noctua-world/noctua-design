@@ -240,6 +240,15 @@ fn scrollbars(out: &mut String, prefix: &str) {
 /// `auto`: that is what the asks below set, with the thumb's least length.
 /// Nothing changes for a page that asks nothing.
 ///
+/// A LIST BOX AND A FRAME KEEP THE THIN BAR UNDER EVERY ASK, as in 0.4.3.
+/// `WebKitGTK` 2.52.4 reads the rules of a list box's bar once, as it lays the
+/// box out: after a page went from light to dark its drawn thumb stood in the
+/// light theme's ink, 1.04 to 1 on its ground, until the box was laid out again,
+/// and hidden at rest it came back for no mark. A frame's bar that engine draws
+/// by the rules of the frame's element where the page in it draws none of its
+/// own, and tells its scrolls to that page alone, so one asked to hide itself
+/// never showed its thumb; Chromium draws a frame's bar by its own page.
+///
 /// The thumb's least length is the token's. Left to the engine it is its own
 /// bar's thickness, in the screen's pixels in `WebKitGTK`: 21 of them at every
 /// zoom, so on a long box the thumb shrank with the zoom, and in Chromium 17 of
@@ -280,11 +289,12 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20  bar that hides itself, below. The bar takes its room beside what it\n\
         \x20  scrolls. A box's own ask wins over the page's: `engine` gives it the\n\
         \x20  thin bar back. A rule of the page's own for a scroller, and a\n\
-        \x20  component's that draws no bar, a drawer's rail, weigh more and win, and\n\
-        \x20  a `Prompt`'s two boxes keep the thin bar, which `components.css` gives\n\
-        \x20  them after this. An engine that draws no such bar keeps the thin one, as\n\
-        \x20  a page that asks nothing does. WebKitGTK reads an ask as it makes a\n\
-        \x20  scroller's bar, so a page writes it in the markup it serves. */\n\
+        \x20  component's that draws no bar, a drawer's rail, weigh more and win. A\n\
+        \x20  list box and a frame keep the thin bar, below, and so do a `Prompt`'s\n\
+        \x20  two boxes, which `components.css` gives it after this. An engine that\n\
+        \x20  draws no such bar keeps the thin one, as a page that asks nothing does.\n\
+        \x20  WebKitGTK reads an ask as it makes a scroller's bar, so a page writes it\n\
+        \x20  in the markup it serves. */\n\
         @supports selector(::-webkit-scrollbar) {{\n\
         \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels. Left to\n\
         \x20    the engine, it is as long as the engine's own bar is thick: in WebKitGTK\n\
@@ -312,8 +322,14 @@ fn drawn(out: &mut String, prefix: &str) {
         }}\n\
         \n\
         /* A box that asks for the engine's bar has the thin one, under a page that\n\
-        \x20  asks for the drawn one as under a page that asks nothing. */\n\
-        :where([data-nd-scrollbars=\"engine\"]) {{\n\
+        \x20  asks for the drawn one as under a page that asks nothing.\n\
+        \x20\n\
+        \x20  AND SO HAVE A LIST BOX AND A FRAME, UNDER EVERY ASK. WebKitGTK leaves a\n\
+        \x20  drawn thumb of a `<select>` that scrolls in the ink of the theme it was\n\
+        \x20  first laid out in, and draws a frame's bar by these rules while it tells\n\
+        \x20  the frame's scrolls to the page in it alone. That page asks for itself,\n\
+        \x20  on its own root. */\n\
+        :where([data-nd-scrollbars=\"engine\"], select, iframe, object, embed) {{\n\
         \x20 scrollbar-width: thin;\n\
         \x20 scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent)\n\
         \x20                  transparent;\n\
@@ -357,11 +373,6 @@ fn drawn(out: &mut String, prefix: &str) {
 /// box with 6,000 rows of its own took Chromium 150 12 to 37 milliseconds, and
 /// takes under 1 without the property, which it paints the thumb without.
 ///
-/// A LIST BOX KEEPS ITS THUMB, a `<select>` with a `size` or `multiple`:
-/// `WebKitGTK` 2.52.4 reads its bar's rules again for no change of the box's
-/// style, so a thumb hidden at rest came back only under a pointer on its own
-/// place.
-///
 /// `visibility` and not a clear fill, so it hides a thumb a page draws in its
 /// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
 /// keeps `:hover` on a thumb that is not painted, and on a pressed one its
@@ -378,8 +389,8 @@ fn drawn(out: &mut String, prefix: &str) {
 /// engine tries a `:where()` on every element it styles, and that one more
 /// took `WebKitGTK` 2 milliseconds of the 72 it styles 22,000 in.
 fn auto_hide(out: &mut String) {
-    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not(select):not([data-nd-bar-shown]), \
-         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not(select):not([data-nd-bar-shown])";
+    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]), \
+         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown])";
     writeln!(
         out,
         "/* THE DRAWN BAR THAT HIDES ITSELF, on a box that asks for `auto-hide`: its\n\
@@ -388,8 +399,7 @@ fn auto_hide(out: &mut String) {
         \x20  box whose thumb shows, so with no script it is the drawn bar. A thumb\n\
         \x20  under a pointer shows, and so does one a pointer drags. For a reader who\n\
         \x20  asks for more contrast it never hides, nor under forced colours, where\n\
-        \x20  the engine draws its own, nor in a list box, a `<select>` that scrolls,\n\
-        \x20  whose bar WebKitGTK draws again for no mark. */\n\
+        \x20  the engine draws its own. */\n\
         @property --nd-bar-rests {{\n\
         \x20 syntax: \"*\";\n\
         \x20 inherits: false;\n\

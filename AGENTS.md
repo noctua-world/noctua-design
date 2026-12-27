@@ -2845,26 +2845,32 @@ textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text 
 the mirror's did not, and at 168 the two broke a line apart at 163 words and drew the caret a line
 off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0 with overlay scrolling on,
 and no line broke apart; `prompt.spec.js` holds both boxes at the thin bar under the page's ask and
-a box's. **And WebKitGTK reads an ask only as it makes a scroller's bar**: `drawn` or `engine`
-written on the root or on a box already laid out, neither changed its bar (21 stayed 21 at 96 dots
-an inch, 12 at 168) until the box was laid out again from `display: none`, and taking the page's ask
-off left the drawn 8; Chromium draws the bar afresh at once. So the READMEs say to write the asks in
-the markup a page serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws a page
-that reads from the right as far left of where it answers the pointer as that bar is wide**: 8
-beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling
-off, on a page with no sheet of ours too. It draws none so beside an overlay bar, nor a box that
-scrolls inside such a page. Nothing a stylesheet says mends it, so the READMEs have such a page
-scroll in a box or ask on its boxes. **And in a flex or a grid layout, however far out, it gives a
-box the room of a bar along its foot only once all around the box is laid out**: a box as tall as
-what it holds then lies past its container by the bar, or scrolls down by it. Under the ask, in a
-window 820 pixels wide, all 13 code blocks that scrolled on the site's own page had the whole bar
-cut off by their surface, and tables and carousels drew a second bar down their side; beside GTK's
-own bar where it takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under
-the asks, out of its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the
-height of one with no bar, and the READMEs give a page `overflow-x: scroll` for the others, which
-leaves the room under a table that fits. Under forced colours the drawn thumb was the window's white
-on the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and
-the engine draws its own bar.
+a box's. **A list box and a frame keep it too**, with no weight in `theme.css`: WebKitGTK 2.52.4
+reads the rules of the bar of a `<select>` with a `size` or `multiple` once, as it lays the box out,
+so after a page went dark a drawn thumb stood in the light theme's ink, 1.04 to 1 on its ground, and
+one hidden at rest came back for no mark. And it draws a frame's bar by the rules of the frame's
+element where the page in it draws none, and tells its scrolls to that page alone, so one that asked
+for `auto-hide` never showed its thumb; Chromium draws a frame's bar by its own page.
+`scrollbars.spec.js` holds both at the thin bar under every ask. **And WebKitGTK reads an ask only
+as it makes a scroller's bar**: `drawn` or `engine` written on the root or on a box already laid
+out, neither changed its bar (21 stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out
+again from `display: none`, and taking the page's ask off left the drawn 8; Chromium draws the bar
+afresh at once. So the READMEs say to write the asks in the markup a page serves. **And beside a
+window's bar that takes room WebKitGTK 2.52.4 draws a page that reads from the right as far left of
+where it answers the pointer as that bar is wide**: 8 beside the drawn one at 96 and 168 dots an
+inch, and 21 and 12 beside its own with overlay scrolling off, on a page with no sheet of ours too.
+It draws none so beside an overlay bar, nor a box that scrolls inside such a page. Nothing a
+stylesheet says mends it, so the READMEs have such a page scroll in a box or ask on its boxes. **And
+in a flex or a grid layout, however far out, it gives a box the room of a bar along its foot only
+once all around the box is laid out**: a box as tall as what it holds then lies past its container
+by the bar, or scrolls down by it. Under the ask, in a window 820 pixels wide, all 13 code blocks
+that scrolled on the site's own page had the whole bar cut off by their surface, and tables and
+carousels drew a second bar down their side; beside GTK's own bar where it takes room it is so in
+0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under the asks, out of its foot's padding
+(`code-block.css`), which `scrollbars.spec.js` holds to the height of one with no bar, and the
+READMEs give a page `overflow-x: scroll` for the others, which leaves the room under a table that
+fits. Under forced colours the drawn thumb was the window's white on the window's white, a fill the
+system forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
 
 **`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
 selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,
@@ -2894,12 +2900,11 @@ mended nowhere. **The whole of the selector left of the part is one `:where()`**
 scrollbar's part both engines read an `:is()`, a `:where()` or a `:host()` on an ancestor as another
 state of the bar, and the rule never matches. **And `:host()` is a selector of its own in the
 list**: within an `:is()` WebKitGTK does not read it again as the host's mark changes. It never
-hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours
-and in Firefox, **nor in a list box**, a `<select>` with a `size` or `multiple`: WebKitGTK 2.52.4
-read that box's bar again for no mark, so a thumb hidden at rest came back only under a pointer on
-its own place. What only WebKitGTK shows was measured by hand and is written in
-`scrollbars.spec.js`, which holds the rest. The asks are told in the three READMEs, which `gates.rs`
-holds for every ask and value the shipped sheets read.
+hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced
+colours, in Firefox, and in a list box and a frame, which have the thin one. What only WebKitGTK
+shows was measured by hand and is written in `scrollbars.spec.js`, which holds the rest. The asks
+are told in the three READMEs, which `gates.rs` holds for every ask and value the shipped sheets
+read.
 
 ## The documentation site
 

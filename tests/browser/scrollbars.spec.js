@@ -922,7 +922,9 @@ for (const scale of [1, 1.75]) {
 // high-contrast GTK theme the thumb always shows. A mark that changes no
 // property of the box repaints nothing there. Over a box of 22,000 elements in
 // one child a mark took 0.02 milliseconds of styling, and 72 with that property
-// inherited. A list box's thumb always shows, there as here.
+// inherited. A list box's thumb follows the page's theme with the thin bar and
+// did not with the drawn one, and a frame that asks for `auto-hide` has its bar,
+// at both resolutions.
 
 /** How long a thumb stays after the last thing that showed it. */
 const IDLE = 1000;
@@ -1358,31 +1360,47 @@ test("where an engine carries no selection down, a mark changes a property of it
   });
 });
 
-test("a list box that asks for a bar that hides itself has the drawn one, always shown", async ({ playwright, browserName, launchOptions }) => {
-  // WEBKITGTK READS A LIST BOX'S BAR AGAIN FOR NO MARK: hidden at rest, its
-  // thumb came back neither as the list scrolled nor as a pointer moved over
-  // it, and the list looked as if it had no bar.
+test("a list box and a frame keep the thin bar under every ask, and a list box's thumb shows at rest", async ({ playwright, browserName, launchOptions }) => {
+  // WEBKITGTK READS A LIST BOX'S BAR ONCE, as it lays the box out: drawn, its
+  // thumb stayed in the ink of the theme it was laid out in, 1.04 to 1 on its
+  // ground once a page went dark, and hidden at rest it came back for no mark.
+  // A FRAME'S BAR it draws by the rules of the frame's element, and tells its
+  // scrolls to the page in the frame alone, so one hidden at rest never showed.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
-    const { token, facts } = await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
-    expect((await thumbs(page, facts.hides))[0], "the page is heard, and a box beside it rests").toBe(0);
-    for (const kind of ["size", "multiple"]) {
-      const list = await page.evaluate((kind) => {
+    const { facts } = await scrollers(page, [{ id: "plain" }, { id: "hides", ask: "auto-hide" }]);
+    const thin = [facts.plain.width, facts.plain.colour, facts.plain.across];
+    expect(thin[0], "a page that asks nothing: the thin bar").toBe("thin");
+    /** The box `hides` drawn anew as another element, and the bar it has. */
+    const as = (name, attributes, ask) =>
+      page.evaluate(([name, attributes, ask]) => {
         const old = document.getElementById("hides");
-        const select = document.createElement("select");
-        select.id = "hides";
-        select.className = "sb-probe";
-        select.setAttribute(kind, kind === "size" ? "6" : "");
-        select.setAttribute("data-nd-scrollbars", "auto-hide");
-        select.style.cssText = old.style.cssText;
-        select.style.border = "0";
-        select.innerHTML = "<option>one</option>".repeat(80);
-        old.replaceWith(select);
-        const { left, top, right, bottom } = select.getBoundingClientRect();
-        return { rect: { left, top, right, bottom }, across: select.offsetWidth - select.clientWidth, down: 0 };
-      }, kind);
-      expect(list.across, `${kind}: the drawn bar`).toBe(token);
-      expect((await thumbs(page, list))[0], `${kind}: its thumb, at rest`).toBeGreaterThan(token);
+        const box = document.createElement(name);
+        box.id = "hides";
+        box.className = "sb-probe";
+        for (const [key, value] of Object.entries(attributes)) box.setAttribute(key, value);
+        if (ask) box.setAttribute("data-nd-scrollbars", ask);
+        box.style.cssText = old.style.cssText;
+        box.style.border = "0";
+        if (name === "select") box.innerHTML = "<option>one</option>".repeat(80);
+        old.replaceWith(box);
+        const { left, top, right, bottom } = box.getBoundingClientRect();
+        const { scrollbarWidth, scrollbarColor } = getComputedStyle(box);
+        return { bar: [scrollbarWidth, scrollbarColor], rect: { left, top, right, bottom }, across: box.offsetWidth - box.clientWidth, down: 0 };
+      }, [name, attributes, ask]);
+    for (const asked of [false, true]) {
+      if (asked) await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+      for (const ask of [null, "drawn", "auto-hide"]) {
+        const where = `${asked ? "a page that asks" : "a page that asks nothing"}, ${ask ?? "no"} ask`;
+        for (const attributes of [{ size: "6" }, { multiple: "" }]) {
+          const list = await as("select", attributes, ask);
+          expect([...list.bar, list.across], `${where}: ${Object.keys(attributes)}`).toEqual(thin);
+          expect((await thumbs(page, list))[0], `${where}: ${Object.keys(attributes)}, its thumb at rest`).toBeGreaterThan(8);
+        }
+        for (const name of ["iframe", "object", "embed"]) {
+          expect((await as(name, {}, ask)).bar, `${where}: ${name}`).toEqual(thin.slice(0, 2));
+        }
+      }
     }
     await context.close();
   });

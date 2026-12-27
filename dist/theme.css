@@ -106,11 +106,12 @@
    bar that hides itself, below. The bar takes its room beside what it
    scrolls. A box's own ask wins over the page's: `engine` gives it the
    thin bar back. A rule of the page's own for a scroller, and a
-   component's that draws no bar, a drawer's rail, weigh more and win, and
-   a `Prompt`'s two boxes keep the thin bar, which `components.css` gives
-   them after this. An engine that draws no such bar keeps the thin one, as
-   a page that asks nothing does. WebKitGTK reads an ask as it makes a
-   scroller's bar, so a page writes it in the markup it serves. */
+   component's that draws no bar, a drawer's rail, weigh more and win. A
+   list box and a frame keep the thin bar, below, and so do a `Prompt`'s
+   two boxes, which `components.css` gives it after this. An engine that
+   draws no such bar keeps the thin one, as a page that asks nothing does.
+   WebKitGTK reads an ask as it makes a scroller's bar, so a page writes it
+   in the markup it serves. */
 @supports selector(::-webkit-scrollbar) {
   /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels. Left to
      the engine, it is as long as the engine's own bar is thick: in WebKitGTK
@@ -138,8 +139,14 @@
 }
 
 /* A box that asks for the engine's bar has the thin one, under a page that
-   asks for the drawn one as under a page that asks nothing. */
-:where([data-nd-scrollbars="engine"]) {
+   asks for the drawn one as under a page that asks nothing.
+ 
+   AND SO HAVE A LIST BOX AND A FRAME, UNDER EVERY ASK. WebKitGTK leaves a
+   drawn thumb of a `<select>` that scrolls in the ink of the theme it was
+   first laid out in, and draws a frame's bar by these rules while it tells
+   the frame's scrolls to the page in it alone. That page asks for itself,
+   on its own root. */
+:where([data-nd-scrollbars="engine"], select, iframe, object, embed) {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent)
                    transparent;
@@ -172,8 +179,7 @@
    box whose thumb shows, so with no script it is the drawn bar. A thumb
    under a pointer shows, and so does one a pointer drags. For a reader who
    asks for more contrast it never hides, nor under forced colours, where
-   the engine draws its own, nor in a list box, a `<select>` that scrolls,
-   whose bar WebKitGTK draws again for no mark. */
+   the engine draws its own. */
 @property --nd-bar-rests {
   syntax: "*";
   inherits: false;
@@ -185,12 +191,12 @@
      asked as `components.css` asks: that one paints the thumb without, and
      would style each of the box's children again. */
   @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {
-    [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]) {
+    [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]) {
       --nd-bar-rests: 1;
     }
   }
 
-  :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {
+  :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {
     visibility: hidden;
   }
 }

@@ -173,23 +173,26 @@ rule of the page's for its own thumb says so, outside a cascade layer named
 before these links; it takes its room where an overlay bar took none, so ask
 only where that is wanted. Firefox draws the thin bar, and so does a `Prompt`'s
 field under every ask, as in 0.4.3, so its lines break where the copy that draws
-its caret breaks them. WebKitGTK reads an ask as it makes a scroller's bar, and
-keeps it: write each in the markup the page serves, since one written, changed
-or taken off later reaches there only a box laid out after it, where Chromium
-draws the bar afresh. On a page that reads from the right, WebKitGTK 2.52.4
-draws a window that scrolls beside a bar that takes room as far left of where it
-answers the pointer as that bar is wide, 8 pixels beside the drawn one: scroll
-such a page in a box, or ask on its boxes. And inside a flex or a grid layout it
-gives a box as tall as what it holds the room of a bar along its foot only once
-all around it is laid out, so as that bar comes a `Table` or a `Carousel` draws
-a second one down its side, and a box of the page's own lies past what holds it,
-until something lays the page out again: `overflow-x: scroll` on the box that
-scrolls, `.nd-table-scroll` or `.nd-carousel-track`, keeps the room always and
-ends that, as a `CodeBlock` does itself under the ask. Nor may anything lay the
-page out before its stylesheets have loaded: WebKitGTK runs a module before the
-stylesheets in the page's head have loaded, and a size or a place a module reads
-then, as `enhanceOptionLists()` reads for a list that fits, gives every scroller
-the engine's bar for the life of the page. So a page that asks for the drawn bar
+its caret breaks them. So do a `<select>` with a `size` or `multiple`, whose
+drawn thumb WebKitGTK would leave in the ink of the theme it was first laid out
+in, and a frame: the page in it asks on its own root. WebKitGTK reads an ask as
+it makes a scroller's bar, and keeps it: write each in the markup the page
+serves, since one written, changed or taken off later reaches there only a box
+laid out after it, where Chromium draws the bar afresh. On a page that reads
+from the right, WebKitGTK 2.52.4 draws a window that scrolls beside a bar that
+takes room as far left of where it answers the pointer as that bar is wide, 8
+pixels beside the drawn one: scroll such a page in a box, or ask on its boxes.
+And inside a flex or a grid layout it gives a box as tall as what it holds the
+room of a bar along its foot only once all around it is laid out, so as that bar
+comes a `Table` or a `Carousel` draws a second one down its side, and a box of
+the page's own lies past what holds it, until something lays the page out again:
+`overflow-x: scroll` on the box that scrolls, `.nd-table-scroll` or
+`.nd-carousel-track`, keeps the room always and ends that, as a `CodeBlock` does
+itself under the ask. Nor may anything lay the page out before its stylesheets
+have loaded: WebKitGTK runs a module before the stylesheets in the page's head
+have loaded, and a size or a place a module reads then, as
+`enhanceOptionLists()` reads for a list that fits, gives every scroller the
+engine's bar for the life of the page. So a page that asks for the drawn bar
 puts a classic script, external or written inline and neither `async` nor
 `defer`, after its sheets and before its modules, which then run only once the
 sheets have loaded, or has its modules wait for each sheet's `load`. One
@@ -201,10 +204,10 @@ and shown for as long as a pointer is on it or drags it, though in WebKitGTK one
 let go with the pointer off it stays until the pointer moves again.
 `enhanceScrollbars()` in `dist/scrollbars.js`, called once, hears every box of
 the document, one drawn later too, and reads nothing laid out; before it runs,
-after `releaseScrollbars()`, for a reader who asks for more contrast, under
-forced colours and in a `<select>` with a `size` or `multiple` the thumb always
-shows. A page that copies a box takes `data-nd-bar-shown`, the mark of a thumb
-that shows, off the copy, whose thumb would not hide with it.
+after `releaseScrollbars()`, for a reader who asks for more contrast and under
+forced colours the thumb always shows. A page that copies a box takes
+`data-nd-bar-shown`, the mark of a thumb that shows, off the copy, whose thumb
+would not hide with it.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
