@@ -723,9 +723,10 @@ part's own overflow and the page's beat the cut, a page's own rows on the line b
 (see "The window's footer"), and a page's own `::selection` beats the system's, in a layer the
 page names after the system's sheets or in none. `base.css` names the layer before any rule; a
 page that names its own layers first ranks the layer over them, so its layered selection loses to
-the system's, and where it loads the script its layered overflow on that part loses to the cut,
-and its layered rows on an expanded notice line to the system's, which the three READMEs say
-where a page imports Tailwind. 0.4.2 told a page that does not load the script that it may link
+the system's where a rule of the system's reaches, and where it loads the script its layered
+overflow on that part loses to the cut, and its layered rows on an expanded notice line to the
+system's, which the three READMEs say where a page imports Tailwind. 0.4.2
+told a page that does not load the script that it may link
 its sheets in either order, and it still may: declared on every line, the rows beat such a page's
 `max-content` rows in Tailwind's `utilities`, its layers named first, and stood the content of a
 line six lines tall 84 pixels down it where 0.4.2 drew it at 32. The corners a control that draws no box of its own rounds its ring with are not in the
@@ -769,8 +770,8 @@ page's rule on a box reached everything in it under 0.4.3, and a wash on every e
 element's own, which took the box's paragraphs and bold words from the page's colours. There the
 wash is on the root, every scope that names its palette or its mode (a bare `data-noctua-scope`
 resolves its parent's colours again, so it takes its parent's selection, a page's box's as in 0.4.3)
-and what a fill's rule leaves out, and every other element is told `inherit`, a rule of the layer
-that takes what no rule would, so a page's selection in a layer named first still loses. **A page's
+and what a fill's rule leaves out, **and no rule reaches any other element**, so a page's selection
+is drawn there as 0.4.3 drew it, one in a layer named first too. **A page's
 box still stops at what a rule here matches itself**, such a scope, what a fill's rule leaves out
 (an AI slot in a solid button or an alert line, a note in a solid or pressed tag) and the words of a
 solid fill: a rule that matches an element beats what it would inherit, so a page's `.x::selection`
@@ -786,14 +787,15 @@ change, with the cure, `.x ::selection` beside `.x::selection`, which outside a 
 rule here. WebKit carries nothing down and draws an element no rule matches in the platform's
 colours, so there every element has the wash. Which engine carries it down is asked of
 `:host-context()`, which only Chromium has, together with `::scroll-marker`, which Chromium parses
-from 135: Chromium from 83 to 133 has `:host-context()` and carries nothing down, and there
-`inherit` is the element's own ground, which it draws as no selection at all (`base.css` says why,
-and what Chromium 134 draws). **`--nd-veil-selection` is internal**, no API: a page draws a
+from 135: Chromium from 83 to 133 has `:host-context()` and carries nothing down, and asked of that
+alone it would be left with the engine's own colours on every word (`base.css` says why the two, and
+what Chromium 134 draws). **`--nd-veil-selection` is internal**, no API: a page draws a
 selection of its own with a `::selection` rule of its own. `tests/browser/selection.spec.js` holds
 the wash, its ink and how far it stands in every palette, mode and surface; every fill site in every
 palette, every tone and the neutral tone in every palette, at rest and under `more`; the cascade on
-either side of the layer; a page's rule on a box reaching what it holds, an `Info`'s note and an
-`AILabel` among it, but a solid fill, and reaching the fill too once it names what the box holds;
+either side of the layer, in an engine that carries a selection down and in one that does not; a
+page's rule on a box reaching what it holds, an `Info`'s note and an `AILabel` among it, but
+a solid fill, and reaching the fill too once it names what the box holds;
 forced colours; and 0.4.3's pixels until something is selected. **The suite runs Chromium alone, so
 WebKitGTK is measured by hand**, off the X window, since a WebKit
 snapshot leaves a selection out: under Adwaita, Adwaita:dark, HighContrast and HighContrastInverse,
@@ -3398,11 +3400,13 @@ anything.
   element's gives a colour: a page's `.x::selection` reached x's paragraphs and bold words under
   0.4.3 and stopped at x's own words once a sheet wrote a wash on every element. WebKit carries
   nothing down, and there an element no rule matches is drawn in the platform's colours. The two
-  are told apart by `@supports selector(:host-context(*)) and selector(::scroll-marker)`:
-  `inherit` in a `::selection` is the parent's selection in Chromium 134 and later, and the
-  element's own ground in WebKit and in Chromium before 134, which has `:host-context()` too and
-  draws a transparent ground as no selection. `selection.spec.js` holds the condition, since the
-  suite has no Chromium that old.
+  are told apart by `@supports selector(:host-context(*)) and selector(::scroll-marker)`, and only
+  the second is given the wash on every element. **Nor may a rule say `inherit` in one**: in
+  Chromium 134 and later that is what no rule at all draws, but a page's selection in a layer named
+  before the system's loses to it on every word, and any change of a box's own style has the engine
+  style each of its children again; in WebKit and in Chromium before 134, which has
+  `:host-context()` too, it is the element's own ground, and that Chromium draws a transparent one as
+  no selection. `selection.spec.js` holds the condition, since the suite has no Chromium that old.
 - **`isComposing` does not say an input method has the key.** It says a composition is open, and
   WebKitGTK tells no `compositionend` for one the page left by moving the focus: every key pressed
   anywhere on the page after it is marked `isComposing`, until another composition ends, and that

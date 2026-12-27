@@ -89,8 +89,10 @@ covers drawn in the page's ink, where 0.4.3 left a link, and in places a muted
 word, in its own colour, until it names its `color` too; and a selection it
 draws in a cascade layer named before these links, as Tailwind's `selection:`
 utilities are where the entry stylesheet is linked first, which 0.4.3 allowed a
-page that loads no `footer-line.js`, is drawn as the system's until that
-stylesheet is linked after them.
+page that loads no `footer-line.js`, is drawn as the system's on what draws its
+own above, a solid fill's words among it, in Chromium 135 and later, and on
+every word in WebKit and in Chromium before 135, until that stylesheet is linked
+after them.
 
 **A page WebKit zooms says so.** WebKit does not zoom a font size declared on
 an SVG, and it zooms the stroke width on one while the lines inside draw it in
@@ -308,9 +310,10 @@ across the part of yours that gives way beats an overflow utility on that part,
 and the least rows the system gives a footer line with an expanded notice, new
 in 0.4.3, beat an `auto-rows-*` utility on that line. Both reach only a line the
 script has enhanced. The selection the system draws, new in 0.4.4, beats a
-`selection:` utility anywhere, so a page of 0.4.3's that linked the entry
-stylesheet first and draws its selection with one moves that link after the
-system's sheets, an edit 0.4.4 may ask of it, as it may ask a selection that
+`selection:` utility on a solid fill, and on every word in WebKit and in
+Chromium before 135, so a page of 0.4.3's that linked the entry stylesheet first
+and draws its selection with one moves that link after the system's sheets to
+have it there too, an edit 0.4.4 may ask of it, as it may ask a selection that
 names its background alone to name its `color` too. A bundler that injects the
 entry stylesheet decides where it lands. Nothing else of the system's is in a
 layer but the least length of the drawn scrollbar's thumb, new in 0.4.4, which

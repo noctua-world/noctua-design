@@ -24,9 +24,10 @@
  * the page's own or in none. A layer is ordered by where it is first named,
  * so it is named here, before any rule, and a page that names its own layers
  * before it links this sheet puts them under it: there a page's layered
- * selection loses to the system's, and, where it loads the script, its
- * layered overflow on that part loses to the cut, and its layered rows on
- * that line to the system's. A page that does not load the script and draws
+ * selection loses to the system's on what a rule here reaches (below), and,
+ * where it loads the script, its layered overflow on that part loses to the
+ * cut, and its layered rows on that line to the system's. A page that does
+ * not load the script and draws
  * no selection of its own may link its sheets in either order, as 0.4.2
  * said. 0.4.0 had neither the script nor the layer.
  *
@@ -158,14 +159,15 @@
    on what a fill's rule leaves out, the AI slot a solid button or an alert
    line holds and the note a solid or a pressed tag holds, there alone: an AI
    slot or a note anywhere else, a soft or an outline tag's too, is drawn on
-   the page's ground and is the page's, as in 0.4.3. Every other element is
-   told to take its parent's, `inherit`, which is what it would take with no
-   rule at all and still a rule of this
-   layer's: a page's selection in a layer named before the system's sheets
-   loses to it there as everywhere, and one on a box, outside a layer or in
-   one named after them, reaches what the box holds, but for what a rule of
-   the system's matches itself: such a scope, what a fill holds that its rule
-   leaves out, and the words of a solid fill. A bare `data-noctua-scope`,
+   the page's ground and is the page's, as in 0.4.3. NO RULE HERE REACHES ANY
+   OTHER ELEMENT THERE, so a page's selection is drawn on it as in 0.4.3,
+   wherever the page writes it: on a box, or in a layer named before the
+   system's sheets, which loses to a rule of this layer's and has none to
+   lose to. Told to take their parent's instead, `inherit`, those elements
+   were drawn as no rule at all draws them, and such a layered selection lost
+   on every one of them. What a rule of the system's matches itself keeps the
+   system's: such a scope, what a fill holds that its rule leaves out, and
+   the words of a solid fill. A bare `data-noctua-scope`,
    which names neither, resolves its parent's colours again, so it takes its
    parent's selection, a page's box's as in 0.4.3. A rule that matches an
    element beats what it would inherit, so there the page's box is not
@@ -173,26 +175,23 @@
    give a fill its own ink and the page's box both, so the READMEs tell a
    page to name what its box holds, `.x ::selection`, which beats every rule
    here. WebKit carries nothing down: an element is drawn in its own rule's
-   colours or the platform's, the GTK theme's in WebKitGTK, and `inherit`
-   there is the element's own ground, so there the wash is written on every
-   element, and a page's box reaches its own words alone, as it did in 0.4.3.
-   Which engine carries it down is not something a sheet can ask, so it is
-   asked of two selectors together: `:host-context()`, which Chromium has and
-   WebKit and Gecko have both declined, and `::scroll-marker`, which Chromium
-   parses from 135, the release after the one that began carrying a selection
-   down (HighlightInheritance is stable from 134.0.6998 in Chromium's
-   runtime_enabled_features.json5, CSSPseudoScrollMarkers from 135.0.7049,
-   and nothing a sheet can ask turned on with the first). `:host-context()`
-   alone was not enough: Chromium from 83, the first to answer `selector()`,
-   to 133 has it and carries nothing down, so there `inherit` is the
-   element's own ground, transparent on a paragraph, and a selection whose
-   ground is transparent is drawn as none (HighlightBackgroundColor gives it
-   no colour, and the words keep their ink): every word selected looked
-   unselected, where 0.4.3 drew the engine's blue. Every engine the two do
-   not both answer is given the wash on every element, as WebKit is: Chromium
-   before 134 then draws it as WebKit does, a page's box reaching its own
-   words, as 0.4.3 did there, and Chromium 134, which carries it down, draws
-   it right but takes a page's box from what it holds. */
+   colours or the platform's, the GTK theme's in WebKitGTK, so there the wash
+   is written on every element, and a page's box reaches its own words alone,
+   as it did in 0.4.3. Which engine carries it down is not something a sheet
+   can ask, so it is asked of two selectors together: `:host-context()`, which
+   Chromium has and WebKit and Gecko have both declined, and
+   `::scroll-marker`, which Chromium parses from 135, the release after the
+   one that began carrying a selection down (HighlightInheritance is stable
+   from 134.0.6998 in Chromium's runtime_enabled_features.json5,
+   CSSPseudoScrollMarkers from 135.0.7049, and nothing a sheet can ask turned
+   on with the first). `:host-context()` alone was not enough: Chromium from
+   83, the first to answer `selector()`, to 133 has it and carries nothing
+   down, so left without a wash there every word would be selected in the
+   engine's own colours. Every engine the two do not both answer is given the
+   wash on every element, as WebKit is: Chromium before 134 then draws it as
+   WebKit does, a page's box reaching its own words, as 0.4.3 did there, and
+   Chromium 134, which carries it down, draws it right but takes a page's box
+   from what it holds. */
 @layer noctua-defaults {
   :root::selection,
   [data-palette]::selection,
@@ -203,13 +202,6 @@
   .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) .nd-note::selection {
     background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
     color: var(--nc-color-fg);
-  }
-
-  @supports selector(:host-context(*)) and selector(::scroll-marker) {
-    ::selection {
-      background-color: inherit;
-      color: inherit;
-    }
   }
 
   @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {

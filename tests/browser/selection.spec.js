@@ -1064,23 +1064,28 @@ test.describe("what a fill holds that is not drawn on it", () => {
   }
 });
 
+/**
+ * Serves `page` the sheet as an engine that carries no selection down reads
+ * it: the question such an engine answers no to is asked of a selector no
+ * engine has. This Chromium still carries a selection down, but there every
+ * element has a rule of its own, which beats what it would inherit.
+ */
+async function carriesNoneDown(page) {
+  const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
+  const read = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+  expect(read, "the sheet asks nothing of the engine").not.toBe(sheet);
+  await page.route(
+    (at) => at.pathname.endsWith("/components.css"),
+    (route) => route.fulfill({ status: 200, contentType: "text/css", body: read }),
+  );
+}
+
 test.describe("in an engine that carries no selection down", () => {
-  // THE SHEET IS THE ONE SUCH AN ENGINE READS: the question it answers no to
-  // is asked here of a selector no engine has. This Chromium still carries a
-  // selection down, but there every element has a rule of its own, which beats
-  // what it would inherit, so each part of a fill is drawn as its own rule
-  // says, in the page's wash where the fill's names the box alone. And a
-  // page's selection on a box is the box's own words', as `README.md` says.
+  // Each part of a fill is drawn as its own rule says, in the page's wash where
+  // the fill's names the box alone. And a page's selection on a box is the
+  // box's own words', as `README.md` says.
   test.use({ deviceScaleFactor: 1.75 });
-  test.beforeEach(async ({ page }) => {
-    const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
-    const read = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
-    expect(read, "the sheet asks nothing of the engine").not.toBe(sheet);
-    await page.route(
-      (at) => at.pathname.endsWith("/components.css"),
-      (route) => route.fulfill({ status: 200, contentType: "text/css", body: read }),
-    );
-  });
+  test.beforeEach(({ page }) => carriesNoneDown(page));
 
   for (const site of SITES.filter(({ words, fill }) => words && !fill)) {
     test(`${site.name} keeps its own ink`, async ({ page }) => {
@@ -1293,26 +1298,27 @@ test("every rule of a selection names its box outside `:is()` and `:where()`, so
   expect(preludes.filter((prelude) => /:(?:is|where)\(/.test(prelude))).toEqual([]);
 });
 
-// --- Which engine is told `inherit` -------------------------------------------
+// --- Which engine is given a wash on every element -----------------------------
 
 /** What an engine answers that carries a selection down: Chromium's `:host-context()`, and a selector it parses from 135. */
 const CARRIES = "selector(:host-context(*)) and selector(::scroll-marker)";
 
-test("only an engine that carries a selection down is told to take its parent's, and every other one draws the wash", async ({
-  page,
-}) => {
-  // CHROMIUM FROM 83 TO 133 HAS `:host-context()` AND CARRIES NOTHING DOWN.
-  // There `inherit` in a `::selection` is the element's own ground, which is
-  // transparent on a paragraph, and Chromium draws a selection on a
-  // transparent ground as none: asked of `:host-context()` alone, every word
-  // selected looked unselected. This suite runs one Chromium, past 134, so the
-  // condition is held on the sheet the site serves: every rule of a selection
-  // that says `inherit` is asked of the selector Chromium parses only from the
-  // release after the one that began carrying a selection down, as well as
-  // of `:host-context()`, and the wash is written under the exact negation of
-  // that, so an engine answers one of the two. And this Chromium answers the
-  // first, so the reach `a page's own selection on a box` holds below is that
-  // branch's.
+test("only an engine that carries no selection down is given a wash on every element", async ({ page }) => {
+  // CHROMIUM FROM 83 TO 133 HAS `:host-context()` AND CARRIES NOTHING DOWN, so
+  // asked of `:host-context()` alone, whether to write the wash would leave
+  // every word there in the engine's own colours. This suite runs one
+  // Chromium, past 134, so the condition is held on the sheet the site serves:
+  // the wash on every element is written under the exact negation of the
+  // selector Chromium parses only from the release after the one that began
+  // carrying a selection down, as well as of `:host-context()`. And this
+  // Chromium answers the two, so what `a page's own selection` holds below is
+  // held with no rule on every element.
+  //
+  // AND NO RULE TAKES ITS PARENT'S, `inherit`. Where an engine carries a
+  // selection down that is what no rule at all takes, but a page's selection in
+  // a layer named before the system's loses to it; and where none is carried it
+  // is the element's own ground, transparent on a paragraph, which Chromium
+  // before 134 draws as no selection at all.
   const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
@@ -1336,16 +1342,12 @@ test("only an engine that carries a selection down is told to take its parent's,
       rules.push({ prelude, body: text, conditions });
     }
   }
-  const told = rules.filter(({ body }) => /:\s*inherit\b/.test(body));
-  expect(told.length, "no rule tells an element to take its parent's selection").toBeGreaterThan(0);
-  for (const { prelude, conditions } of told) {
-    expect(conditions, `${prelude} takes its parent's selection where an engine carries nothing down`).toEqual([CARRIES]);
-  }
-  const everywhere = rules.filter((rule) => rule.prelude === "::selection" && !told.includes(rule));
+  expect(rules.filter(({ body }) => /:\s*inherit\b/.test(body)).map(({ prelude }) => prelude), "told to take its parent's selection").toEqual([]);
+  const everywhere = rules.filter(({ prelude }) => prelude.split(",").some((one) => /^\*?::selection$/.test(one.trim())));
   expect(
-    everywhere.map(({ conditions, body }) => ({ conditions, wash: /color-mix\(/.test(body) })),
-    "the wash on every element, under the negation of what the other branch asks",
-  ).toEqual([{ conditions: [`not (${CARRIES})`], wash: true }]);
+    everywhere.map(({ prelude, conditions, body }) => ({ prelude, conditions, wash: /color-mix\(/.test(body) })),
+    "the wash on every element, under the negation of what an engine answers that carries a selection down",
+  ).toEqual([{ prelude: "::selection", conditions: [`not (${CARRIES})`], wash: true }]);
   expect(await page.evaluate((condition) => CSS.supports(condition), CARRIES), "this Chromium carries a selection down").toBe(true);
 });
 
@@ -1354,18 +1356,22 @@ test("only an engine that carries a selection down is told to take its parent's,
 /**
  * A page's own selection, a translucent danger, and where the page writes it:
  * outside any layer, in a layer named after the system's sheets, or in one
- * named before them, as an entry sheet that names its layers first does.
+ * named before them, as an entry sheet that names its layers first does, which
+ * loses to a rule of the system's and is drawn wherever it has none: on every
+ * word but a solid fill's, where an engine carries a selection down, as 0.4.3
+ * drew it, and on none where every word has the system's wash.
  */
 const OWN = "::selection { background-color: color-mix(in oklab, var(--nc-color-danger) 40%, transparent); color: var(--nc-color-danger); }";
 
-for (const [where, sheet, first, wins] of [
-  ["outside any layer", OWN, null, true],
-  ["in a layer named after the system's sheets", `@layer page { ${OWN} }`, null, true],
-  ["in a layer named before the system's sheets", `@layer page { ${OWN} }`, "@layer page;", false],
+for (const [where, sheet, first, on, carries = true] of [
+  ["outside any layer", OWN, null, { words: true, fill: true }],
+  ["in a layer named after the system's sheets", `@layer page { ${OWN} }`, null, { words: true, fill: true }],
+  ["in a layer named before the system's sheets", `@layer page { ${OWN} }`, "@layer page;", { words: true, fill: false }],
+  ["in a layer named before the system's sheets, in an engine that carries no selection down,", `@layer page { ${OWN} }`, "@layer page;", { words: false, fill: false }, false],
 ]) {
-  test(`a page's own selection ${where} ${wins ? "beats" : "loses to"} the system's, on words and on a fill`, async ({
-    page,
-  }) => {
+  const drawn = on.words && on.fill ? "words and on a fill" : on.words ? "words and not on a fill" : "neither words nor a fill";
+  test(`a page's own selection ${where} is drawn on ${drawn}`, async ({ page }) => {
+    if (!carries) await carriesNoneDown(page);
     await page.goto(url(PAGE.button));
     await showParts(page);
     const boxes = await page.evaluate(
@@ -1418,21 +1424,22 @@ for (const [where, sheet, first, wins] of [
     const [words, fill, accent, danger, fg] = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
     await select(page, page.locator(".nd-probe-board"));
     const [wordsChosen, fillChosen] = await decoded(page, await page.screenshot({ fullPage: true }), boxes, 1);
-    const expected = (rest) =>
-      (wins ? laid(danger.ground, rest.ground, 0.4) : laid(accent.ground, rest.ground, SHARE.rest)).map(Math.round);
-    const fillExpected = wins
+    const wordsExpected = on.words
+      ? laid(danger.ground, words.ground, 0.4)
+      : laid(accent.ground, words.ground, SHARE.rest);
+    const fillExpected = on.fill
       ? laid(danger.ground, fill.ground, 0.4)
       : laid(fg.ground, fill.ground, SHARE.rest);
-    expect(apart(wordsChosen.ground, expected(words)), `the words are selected in ${wordsChosen.ground}`).toBeLessThanOrEqual(
+    expect(apart(wordsChosen.ground, wordsExpected.map(Math.round)), `the words are selected in ${wordsChosen.ground}`).toBeLessThanOrEqual(
       ROUNDING,
     );
     expect(
       apart(fillChosen.ground, fillExpected.map(Math.round)),
       `the fill is selected in ${fillChosen.ground}`,
     ).toBeLessThanOrEqual(ROUNDING);
-    // A page's rule sets the ink too, and where it wins it is the ink on both.
-    expect(apart(fillChosen.ink, wins ? danger.ground : fill.ink), `the fill's words are ${fillChosen.ink}`).toBeLessThanOrEqual(2);
-    expect(apart(wordsChosen.ink, wins ? danger.ground : fg.ground), `the words are ${wordsChosen.ink}`).toBeLessThanOrEqual(2);
+    // A page's rule sets the ink too, and where it is drawn it is the ink.
+    expect(apart(fillChosen.ink, on.fill ? danger.ground : fill.ink), `the fill's words are ${fillChosen.ink}`).toBeLessThanOrEqual(2);
+    expect(apart(wordsChosen.ink, on.words ? danger.ground : fg.ground), `the words are ${wordsChosen.ink}`).toBeLessThanOrEqual(2);
   });
 }
 
@@ -1500,8 +1507,8 @@ for (const [rule, holds] of [
     // was one of their own: inside the box they were drawn in the system's
     // wash, and only the box's own words in the page's colours. So in an
     // engine that carries a selection down, the system writes its wash where
-    // a page's colours change and tells every other element to take its
-    // parent's, and the page's box keeps reaching what it holds.
+    // a page's colours change and nothing on any other element, and the page's
+    // box keeps reaching what it holds.
     //
     // BUT FOR WHAT DRAWS ITS OWN. The words of a solid fill are drawn in the
     // fill's own ink, and a rule that matches the fill beats what it would
