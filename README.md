@@ -249,6 +249,14 @@ a shadow root that no box in it scrolls stays beside the scrollbar, as in 0.4.3.
 The room a scrollbar takes is read in whole pixels, so a list whose room holds a
 column more without the scrollbar by less than a pixel may stay beside it.
 
+In WebKitGTK a letter left half composed, a dead key with the focus moved away
+before the letter after it, has the engine do what each later key does though a
+script prevented it, until another letter is composed. So there the Enter that
+picks an option of an `OptionList`, or a tag of a `TagPicker`, also submits the
+form its field is in, or breaks the line of a text area, as that Enter did in
+0.4.3, where it picked nothing. A field with `form=""` written on it is in no
+form, and submits none.
+
 ### A drawer, and the window it stands in
 
 A `Drawer` at the bottom of a window takes a share of the room the footer

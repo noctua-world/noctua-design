@@ -3383,9 +3383,13 @@ anything.
   asks; one that must know a composition is open in its own field ends it at `focusout` as well.
   Where the composition left was a dead key's, `preventDefault` on such a key does not keep it from
   being typed either: a handler that answers a key that writes, a prompt's Enter, a tag's comma or
-  the search's `/`, refuses its `beforeinput` too. And a value written since loses the next letter
-  composed, and the caret with it: `dist/prompt.js` puts its caret back, and a field of the
-  caller's own gets it back when the focus leaves and returns.
+  the search's `/`, refuses its `beforeinput` too. Nor from what its Enter does in a field: the
+  engine presses the form's default button and submits it, in the task of the key and with no event
+  a handler can tell from a reader's press, so an Enter that picks an option or a tag in a form
+  submits it too, as in 0.4.3, which the READMEs say, with the `form=""` that takes a field out of
+  its form. And a value written since loses the next letter composed, and the caret with it:
+  `dist/prompt.js` puts its caret back, and a field of the caller's own gets it back when the focus
+  leaves and returns.
 - **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
   element's own ink, and Chromium the ink of the parent's highlight, which is black where no
   ancestor names one. In a `::selection`'s background, it is the selection's own `color` in
