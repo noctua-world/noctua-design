@@ -792,6 +792,14 @@ test("a caret the engine drops after a composition the page left is put back whe
   await drop();
   await settle(page);
   expect(await ranges()).toBe(0);
+
+  // NOR WITH THE KEYBOARD ELSEWHERE. A text the page writes then has its caret
+  // at its end, and the place that was kept is one in the text that went.
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await prompt(page).locator(".nd-prompt-send").focus();
+  await drop();
+  await box.evaluate((el) => { el.value = "written by the page"; });
+  expect(await box.evaluate((el) => el.selectionStart), "the caret is where it was in the text that went").toBe(19);
 });
 
 test("the clipboard is the engine's: copy, cut and paste go through the textarea", async ({ browser }) => {
