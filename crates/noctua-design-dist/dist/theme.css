@@ -172,7 +172,8 @@
    box whose thumb shows, so with no script it is the drawn bar. A thumb
    under a pointer shows, and so does one a pointer drags. For a reader who
    asks for more contrast it never hides, nor under forced colours, where
-   the engine draws its own. */
+   the engine draws its own, nor in a list box, a `<select>` that scrolls,
+   whose bar WebKitGTK draws again for no mark. */
 @property --nd-bar-rests {
   syntax: "*";
   inherits: false;
@@ -184,12 +185,12 @@
      asked as `components.css` asks: that one paints the thumb without, and
      would style each of the box's children again. */
   @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {
-    [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]) {
+    [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]) {
       --nd-bar-rests: 1;
     }
   }
 
-  :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {
+  :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not(select):not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {
     visibility: hidden;
   }
 }

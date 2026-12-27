@@ -187,8 +187,8 @@ and gone a second after, though in WebKitGTK a thumb let go with the pointer off
 it stays until the pointer moves again. `enhanceScrollbars()` in
 `scrollbars.js`, called once, hears every box of the document, one drawn later
 too, and reads nothing laid out; before it runs, after `releaseScrollbars()`,
-for a reader who asks for more contrast and under forced colours the thumb
-always shows. A page that copies a box takes `data-nd-bar-shown`, the mark of a
+for a reader who asks for more contrast, under forced colours and in a `<select>`
+with a `size` or `multiple` the thumb always shows. A page that copies a box takes `data-nd-bar-shown`, the mark of a
 thumb that shows, off the copy, whose thumb would not hide with it.
 
 **The typefaces are a package of their own.** `dist/fonts.css` asks for each at

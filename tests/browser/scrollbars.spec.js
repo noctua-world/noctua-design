@@ -907,7 +907,7 @@ for (const scale of [1, 1.75]) {
 // high-contrast GTK theme the thumb always shows. A mark that changes no
 // property of the box repaints nothing there. Over a box of 22,000 elements in
 // one child a mark took 0.02 milliseconds of styling, and 72 with that property
-// inherited.
+// inherited. A list box's thumb always shows, there as here.
 
 /** How long a thumb stays after the last thing that showed it. */
 const IDLE = 1000;
@@ -1339,6 +1339,36 @@ test("where an engine carries no selection down, a mark changes a property of it
     expect(await says(true), "shown").toEqual(["", ""]);
     await page.evaluate(async () => (await import("/assets/scrollbars.js")).releaseScrollbars());
     expect(await says(false), "not heard").toEqual(["", ""]);
+    await context.close();
+  });
+});
+
+test("a list box that asks for a bar that hides itself has the drawn one, always shown", async ({ playwright, browserName, launchOptions }) => {
+  // WEBKITGTK READS A LIST BOX'S BAR AGAIN FOR NO MARK: hidden at rest, its
+  // thumb came back neither as the list scrolled nor as a pointer moved over
+  // it, and the list looked as if it had no bar.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const { token, facts } = await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
+    expect((await thumbs(page, facts.hides))[0], "the page is heard, and a box beside it rests").toBe(0);
+    for (const kind of ["size", "multiple"]) {
+      const list = await page.evaluate((kind) => {
+        const old = document.getElementById("hides");
+        const select = document.createElement("select");
+        select.id = "hides";
+        select.className = "sb-probe";
+        select.setAttribute(kind, kind === "size" ? "6" : "");
+        select.setAttribute("data-nd-scrollbars", "auto-hide");
+        select.style.cssText = old.style.cssText;
+        select.style.border = "0";
+        select.innerHTML = "<option>one</option>".repeat(80);
+        old.replaceWith(select);
+        const { left, top, right, bottom } = select.getBoundingClientRect();
+        return { rect: { left, top, right, bottom }, across: select.offsetWidth - select.clientWidth, down: 0 };
+      }, kind);
+      expect(list.across, `${kind}: the drawn bar`).toBe(token);
+      expect((await thumbs(page, list))[0], `${kind}: its thumb, at rest`).toBeGreaterThan(token);
+    }
     await context.close();
   });
 });

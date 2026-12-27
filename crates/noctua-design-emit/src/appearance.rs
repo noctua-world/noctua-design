@@ -357,6 +357,11 @@ fn drawn(out: &mut String, prefix: &str) {
 /// box with 6,000 rows of its own took Chromium 150 12 to 37 milliseconds, and
 /// takes under 1 without the property, which it paints the thumb without.
 ///
+/// A LIST BOX KEEPS ITS THUMB, a `<select>` with a `size` or `multiple`:
+/// `WebKitGTK` 2.52.4 reads its bar's rules again for no change of the box's
+/// style, so a thumb hidden at rest came back only under a pointer on its own
+/// place.
+///
 /// `visibility` and not a clear fill, so it hides a thumb a page draws in its
 /// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
 /// keeps `:hover` on a thumb that is not painted, and on a pressed one its
@@ -373,8 +378,8 @@ fn drawn(out: &mut String, prefix: &str) {
 /// engine tries a `:where()` on every element it styles, and that one more
 /// took `WebKitGTK` 2 milliseconds of the 72 it styles 22,000 in.
 fn auto_hide(out: &mut String) {
-    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]), \
-         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown])";
+    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not(select):not([data-nd-bar-shown]), \
+         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not(select):not([data-nd-bar-shown])";
     writeln!(
         out,
         "/* THE DRAWN BAR THAT HIDES ITSELF, on a box that asks for `auto-hide`: its\n\
@@ -383,7 +388,8 @@ fn auto_hide(out: &mut String) {
         \x20  box whose thumb shows, so with no script it is the drawn bar. A thumb\n\
         \x20  under a pointer shows, and so does one a pointer drags. For a reader who\n\
         \x20  asks for more contrast it never hides, nor under forced colours, where\n\
-        \x20  the engine draws its own. */\n\
+        \x20  the engine draws its own, nor in a list box, a `<select>` that scrolls,\n\
+        \x20  whose bar WebKitGTK draws again for no mark. */\n\
         @property --nd-bar-rests {{\n\
         \x20 syntax: \"*\";\n\
         \x20 inherits: false;\n\

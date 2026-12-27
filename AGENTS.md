@@ -2882,7 +2882,9 @@ scrollbar's part both engines read an `:is()`, a `:where()` or a `:host()` on an
 state of the bar, and the rule never matches. **And `:host()` is a selector of its own in the
 list**: within an `:is()` WebKitGTK does not read it again as the host's mark changes. It never
 hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours
-and in Firefox. What only WebKitGTK shows was measured by hand and is written in
+and in Firefox, **nor in a list box**, a `<select>` with a `size` or `multiple`: WebKitGTK 2.52.4
+read that box's bar again for no mark, so a thumb hidden at rest came back only under a pointer on
+its own place. What only WebKitGTK shows was measured by hand and is written in
 `scrollbars.spec.js`, which holds the rest. The asks are told in the three READMEs, which `gates.rs`
 holds for every ask and value the shipped sheets read.
 

@@ -526,7 +526,9 @@ scrolls, whatever scrolls it, while a pointer moves over the box, and while one
 is on the thumb or drags it. It goes a second after the last of them, at once.
 In WebKitGTK a thumb let go with the pointer off it stays until the pointer
 moves again. Before the script runs, or without it, the thumb always shows, and
-so it does for a reader who asks for more contrast and under forced colours.
+so it does for a reader who asks for more contrast, under forced colours and in a
+list box, a `<select>` with a `size` or `multiple`, whose bar WebKitGTK draws
+again for no mark.
 Firefox draws its thin bar, always shown. The ask is a box's: on the root it is
 the drawn bar, always shown too.
 
