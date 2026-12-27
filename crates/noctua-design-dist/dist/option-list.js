@@ -151,10 +151,11 @@
 // beside its scrollbar that way, and it is read for either only once the box
 // has no more to scroll than the list would save (`scrollsStill`). EACH LIST IS
 // READ BY ITSELF: several in one box stay beside a scrollbar that no one of
-// them could free alone. Only where the room the scrollbar gives back
-// reaches the list (`reaches`): a list in a wrapper of a width of its own, a
-// column at its cap or a fixed box is read as 0.4.3 read it, and stays beside
-// the scrollbar.
+// them could free alone. And only what the list saves is counted: beside words
+// that take fewer lines without the scrollbar it may stay too, as 0.4.3 left
+// it. Only where the room the scrollbar gives back reaches the list
+// (`reaches`): a list in a wrapper of a width of its own, a column at its cap
+// or a fixed box is read as 0.4.3 read it, and stays beside the scrollbar.
 //
 // A WIDTH WRITTEN WHERE A SIZE IS HEARD CHANGES THAT SIZE. A list enhanced
 // while it was not drawn is measured when its size is first heard, and the

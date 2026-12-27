@@ -1463,9 +1463,12 @@ read at every frame its box slid, each list beside the scrollbar was laid out fo
 and a panel of eight that opened over 200 milliseconds in WebKitGTK 2.52.4 drew 13 to 16 of its 18
 frames and one of sixteen 7 or 8, where 0.4.3 drew them all, as it does now. **Each list is read by
 itself**: several in one box stay beside a scrollbar that no one of them could free alone, as in
-0.4.3, which the contract and the READMEs say. A box's scrollbar is read off the whole pixels
-it says the room inside it in, half a pixel short: read in full, a box a fraction too narrow for two
-columns counted them, and its list was laid out in them again at every frame; the page's is its
+0.4.3, which the contract and the READMEs say. **And only what the list saves is counted**: beside a
+paragraph in the box that takes a line fewer without the scrollbar, the box has more to scroll than
+the list saves, and the list stays beside a scrollbar the two would not need, as in 0.4.3, which
+they say too. A box's scrollbar is read off the whole pixels it says the room inside it in, half a
+pixel short: read in full, a box a fraction too narrow for two columns counted them, and its list
+was laid out in them again at every frame; the page's is its
 whole pixels. A box that keeps its scrollbar's room,
 `overflow: scroll` or a `scrollbar-gutter` that stays, is left alone: laid out in more columns there,
 the list scrolled nothing for the layout and the box took back a reader's place. Not heard: a box

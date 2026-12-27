@@ -249,7 +249,9 @@ box whose `overflow` alone you change, what else the box that scrolls it holds
 growing or shrinking, a page whose height alone changes and, where the page
 scrolls the list, the window's height alone are followed at the list's next
 change. Each list is read by itself: several in one box stay beside a scrollbar
-that no one of them could free alone, as in 0.4.3. It is laid out in more
+that no one of them could free alone, as in 0.4.3. Only what the list saves is
+counted: where words beside it in the box take fewer lines without the
+scrollbar, the list may stay beside it, as in 0.4.3. It is laid out in more
 columns only where it, and every box between it and the box that scrolls it,
 takes the whole width of what holds it at no cap of its own: a list in a wrapper
 of a width of its own, in a column at its `max-inline-size` or in a fixed box
