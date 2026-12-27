@@ -388,6 +388,11 @@ test("where a line turns, the block is at whichever end of it the engine put the
   const first = await offset();
   expect(text[first - 1], "End stopped before the line turned").not.toBe("\n");
   const end = await agree(page, "End on a line that turned");
+  // AND IT IS A BLOCK, which stands on no letter. `agree` reads its left edge
+  // and its line, which a block of no width has too, in a mirror a letter short.
+  expect(end.at.width, "the block at the end of a line that turned").toBeGreaterThan(3);
+  const there = await drawn(page);
+  expect({ ...there, text: there.before + there.after }, "the mirror there").toMatchObject({ under: "", end: true, text: `${text}\u200B` });
   // A VERTICAL ARROW KEPT AT THE END OF A LINE stays at the end of the next.
   await page.keyboard.press("ArrowDown");
   await settle(page);
