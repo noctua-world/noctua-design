@@ -14857,7 +14857,7 @@ impl Locale {
                 }
                 Key::ScrollbarsEngineTitle => "The bar every scroller draws",
                 Key::ScrollbarsEngineBody => {
-                    "A page that asks nothing has the engine's own bar, thin and in the page's colours. WebKitGTK draws it in the screen's pixels, so it is smaller the larger the zoom. It takes 21 of the page's pixels at 96 dots an inch, and 12 at 168."
+                    "A page that asks nothing has the engine's own bar, thin and in the page's colours. WebKitGTK draws it in the screen's pixels, so it is smaller the larger the zoom. Where it takes room, that is 21 of the page's pixels at 96 dots an inch, 12 at 168."
                 }
                 Key::ScrollbarsDrawnTitle => "One size at every zoom",
                 Key::ScrollbarsDrawnBody => {
@@ -22728,7 +22728,7 @@ impl Locale {
                 }
                 Key::ScrollbarsEngineTitle => "A barra que toda área que rola desenha",
                 Key::ScrollbarsEngineBody => {
-                    "Uma página que não pede nada tem a barra do próprio motor, fina e nas cores da página. O WebKitGTK a desenha nos pixels da tela, então ela diminui quanto maior o zoom. Ela ocupa 21 pixels da página a 96 pontos por polegada, e 12 a 168."
+                    "Uma página que não pede nada tem a barra do próprio motor, fina e nas cores da página. O WebKitGTK a desenha nos pixels da tela, então ela diminui quanto maior o zoom. Onde ocupa espaço, são 21 pixels da página a 96 pontos por polegada, e 12 a 168."
                 }
                 Key::ScrollbarsDrawnTitle => "Um só tamanho em todo zoom",
                 Key::ScrollbarsDrawnBody => {
@@ -30663,7 +30663,7 @@ impl Locale {
                 }
                 Key::ScrollbarsEngineTitle => "⟦Thee baar eeveery scroolleer draaws⟧",
                 Key::ScrollbarsEngineBody => {
-                    "⟦AA paagee thaat aasks noothiing haas thee eengiinee's oown baar, thiin aand iin thee paagee's cooloouurs. WeebKiitGTK draaws iit iin thee screeeen's piixeels, soo iit iis smaalleer thee laargeer thee zoooom. IIt taakees 21 oof thee paagee's piixeels aat 96 doots aan iinch, aand 12 aat 168.⟧"
+                    "⟦AA paagee thaat aasks noothiing haas thee eengiinee's oown baar, thiin aand iin thee paagee's cooloouurs. WeebKiitGTK draaws iit iin thee screeeen's piixeels, soo iit iis smaalleer thee laargeer thee zoooom. Wheeree iit taakees roooom, thaat iis 21 oof thee paagee's piixeels aat 96 doots aan iinch, 12 aat 168.⟧"
                 }
                 Key::ScrollbarsDrawnTitle => "⟦OOnee siizee aat eeveery zoooom⟧",
                 Key::ScrollbarsDrawnBody => {
