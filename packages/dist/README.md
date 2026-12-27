@@ -265,7 +265,12 @@ script prevented it, until another letter is composed. So there the Enter that
 picks an option of an `OptionList`, or a tag of a `TagPicker`, also submits the
 form its field is in, or breaks the line of a text area, as that Enter did in
 0.4.3, where it picked nothing. A field with `form=""` written on it is in no
-form, and submits none.
+form, and submits none. A `Prompt` breaks no line there for the Enter that sent,
+and keeps its caret where the page wrote its text meanwhile. One released and
+enhanced again before that other letter knows nothing of the first: it may break
+the line, or lose its caret and what is typed next, as in 0.4.3. So release a
+prompt only as the page takes it away: `enhancePrompts()` passes over one it
+holds.
 
 ## With Tailwind
 

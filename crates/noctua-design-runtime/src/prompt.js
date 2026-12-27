@@ -134,6 +134,12 @@ export function enhancePrompts(root = document) {
  *
  * The textarea gets its own `value` back, the mirror is emptied, and the
  * engine's caret returns with the attribute the stylesheet hid it by.
+ *
+ * FOR A PROMPT THE PAGE TAKES AWAY. What is known of a composition the page
+ * left goes with it, so in WebKitGTK one released and enhanced again before
+ * another letter is composed may break the line for the Enter that sent, or
+ * lose its caret where its value was written meanwhile, as in 0.4.3. Nothing
+ * asks for that: `enhancePrompts` passes over a prompt it holds.
  */
 export function releasePrompts(root = document) {
   for (const element of root.querySelectorAll(PROMPT)) {
