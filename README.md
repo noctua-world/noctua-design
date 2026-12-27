@@ -522,13 +522,14 @@ hidden while nothing scrolls. That one needs `dist/scrollbars.js`:
 
 It is the drawn bar in every other respect, and keeps its room while the thumb
 is hidden, so nothing moves as it comes and goes. The thumb shows while the box
-scrolls, whatever scrolls it, while a pointer moves over the box, and while one
-is on the thumb or drags it. It goes a second after the last of them, at once.
-In WebKitGTK a thumb let go with the pointer off it stays until the pointer
-moves again. Before the script runs, or without it, the thumb always shows, and
-so it does for a reader who asks for more contrast, under forced colours and in a
-list box, a `<select>` with a `size` or `multiple`, whose bar WebKitGTK draws
-again for no mark.
+scrolls, whatever scrolls it, and while a pointer moves over the box, and goes a
+second after the last of either, at once. It also shows for as long as a pointer
+is on it or drags it, and no longer: past that second it goes as the pointer
+leaves the box, or lets go of it outside the box. In WebKitGTK a thumb let go
+with the pointer off it stays until the pointer moves again. Before the script
+runs, or without it, the thumb always shows, and so it does for a reader who
+asks for more contrast, under forced colours and in a list box, a `<select>`
+with a `size` or `multiple`, whose bar WebKitGTK draws again for no mark.
 Firefox draws its thin bar, always shown. The ask is a box's: on the root it is
 the drawn bar, always shown too.
 

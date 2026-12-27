@@ -190,15 +190,15 @@ sheets have loaded, or has its modules wait for each sheet's `load`. One
 scroller asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="engine"` for the thin bar, or
 `data-nd-scrollbars="auto-hide"` for the drawn bar in the same room, its thumb
-shown while the box scrolls, a pointer moves over it or the thumb is dragged,
-and gone a second after, though in WebKitGTK a thumb let go with the pointer off
-it stays until the pointer moves again. `enhanceScrollbars()` in
-`dist/scrollbars.js`, called once, hears every box of the document, one drawn
-later too, and reads nothing laid out; before it runs, after
-`releaseScrollbars()`, for a reader who asks for more contrast, under forced
-colours and in a `<select>` with a `size` or `multiple` the thumb always shows. A page that copies a box takes
-`data-nd-bar-shown`, the mark of a thumb that shows, off the copy, whose thumb
-would not hide with it.
+shown while the box scrolls or a pointer moves over it, and gone a second after,
+and shown for as long as a pointer is on it or drags it, though in WebKitGTK one
+let go with the pointer off it stays until the pointer moves again.
+`enhanceScrollbars()` in `dist/scrollbars.js`, called once, hears every box of
+the document, one drawn later too, and reads nothing laid out; before it runs,
+after `releaseScrollbars()`, for a reader who asks for more contrast, under
+forced colours and in a `<select>` with a `size` or `multiple` the thumb always
+shows. A page that copies a box takes `data-nd-bar-shown`, the mark of a thumb
+that shows, off the copy, whose thumb would not hide with it.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
