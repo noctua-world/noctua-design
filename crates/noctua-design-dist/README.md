@@ -255,20 +255,21 @@ scrollbar, the list may stay beside it, as in 0.4.3. It is laid out in more
 columns only where it, and every box between it and the box that scrolls it,
 takes the whole width of what holds it at no cap of its own: a list in a wrapper
 of a width of its own, in a column at its `max-inline-size` or in a fixed box
-over a page that scrolls stays beside the scrollbar, as in 0.4.3. The box taken
-to scroll it is the nearest around it whose `overflow-y` is neither `visible`
-nor `clip`: a wrapper that clips what it holds with `overflow: hidden`, or with
-`overflow-x: hidden`, which turns its `overflow-y` to `auto`, is taken for that
-box, so the list stays beside the scrollbar of the box around the wrapper, as in
-0.4.3. Clip such a wrapper with `overflow: clip` or `overflow-x: clip` instead.
-The body is never taken for it, since its `overflow` is the window's: a body
-that scrolls itself, as under a root with an `overflow` of its own, keeps the
-list beside its scrollbar, as in 0.4.3. Scroll such a page in a box inside the
-body instead. The box is looked for no further than a shadow root the list is
-in, so a list in a shadow root that no box in it scrolls stays beside the
-scrollbar, as in 0.4.3. The room a scrollbar takes is read in whole pixels, so a
-list whose room holds a column more without the scrollbar by less than a pixel
-may stay beside it.
+over a page that scrolls stays beside the scrollbar, as in 0.4.3, and so does
+one whose own root you give a class with an `overflow` other than `visible` or
+`clip`. The box taken to scroll it is the nearest around it whose `overflow-y`
+is neither `visible` nor `clip`: a wrapper that clips what it holds with
+`overflow: hidden`, or with `overflow-x: hidden`, which turns its `overflow-y`
+to `auto`, is taken for that box, so the list stays beside the scrollbar of the
+box around the wrapper, as in 0.4.3. Clip such a wrapper with `overflow: clip`
+or `overflow-x: clip` instead. The body is never taken for it, since its
+`overflow` is the window's: a body that scrolls itself, as under a root with an
+`overflow` of its own, keeps the list beside its scrollbar, as in 0.4.3. Scroll
+such a page in a box inside the body instead. The box is looked for no further
+than a shadow root the list is in, so a list in a shadow root that no box in it
+scrolls stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is
+read in whole pixels, so a list whose room holds a column more without the
+scrollbar by less than a pixel may stay beside it.
 
 In WebKitGTK a letter left half composed, a dead key with the focus moved away
 before the letter after it, has the engine do what each later key does though a

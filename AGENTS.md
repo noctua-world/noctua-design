@@ -1442,7 +1442,12 @@ a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitG
 column. A list that would scroll in more columns too is read and not laid out: laid out there, it
 kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
 reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
-filled to a pixel of the window in one column. Nor a hair: what the options reach was scaled by the
+filled to a pixel of the window in one column. **And the box that scrolls the list holds on to no row
+for that read** (`overflow-anchor: none`, written for it and given back): Chromium 150 keeps a row a
+reader sees in place from one layout to the next, and after a layout in more columns, where the rows
+stand elsewhere, it held on to none, so the next option removed, hidden or added above a reader moved
+the rows they saw by up to its height, at each change, where 0.4.3 moved them by none. And the read
+is taken to a hair: what the options reach was scaled by the
 list's drawn width over the one an engine says in six digits, so a list 731.71875 pixels wide said
 731.719 and read its options a hair lower than they reach, and a box exactly as tall as the list in
 two columns kept it in one beside the scrollbar. A width within a 64th of a pixel of the drawn one
@@ -1512,7 +1517,12 @@ keeps the list beside the scrollbar.
 beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
 clip that is passed over. The body is never taken for it, since its `overflow` is the window's, so a
 body that scrolls itself, under a root whose own is not `visible`, keeps the list beside its
-scrollbar as well, which they say too.
+scrollbar as well, which they say too. **The list's own root is the first box asked**, so a list whose
+root scrolls, or clips with `hidden`, stays beside the scrollbars, as in 0.4.3, which they say as
+well: counted against the scrollbar of a box around it, it was laid out in more columns at every
+change, and its root had less to scroll for that layout and took back the place its reader had
+scrolled to. A name written again put a reader 234 pixels down at 9, and ended a glide, in WebKitGTK
+2.52.4 at 96 dpi, and an option removed moved one up in Chromium 150.
 **Whether it was freed nothing asks**: given its own style back, the list stands in the columns its
 room holds as the engine counts them, and its own new size, told in that frame, has it read again and
 its box let go; a list that was not freed has its reader put back and no size to be told. Counted

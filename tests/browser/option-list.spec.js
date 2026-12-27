@@ -4910,6 +4910,131 @@ test("in columns a name written as a reader glides down the box lets the glide g
   }
 });
 
+test("in columns an option gone above what a reader sees moves none of the rows they see, where a scrollbar keeps the list in fewer columns", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE READ IN MORE COLUMNS KEEPS THE PAGE'S PLACE TOO. A list beside a
+  // scrollbar is read in the columns its room holds without it, and there the
+  // rows a reader sees stand in another column. Chromium 150, which keeps a row
+  // in place from one layout to the next, held on to none after that read, and
+  // the next option gone above a reader moved the rows they saw by up to its
+  // height, once at each change, where 0.4.3 moved them by none. So the box
+  // that scrolls the list is told to hold on to no row until the list is laid
+  // out as it was (`freeOfBar`). Read at a change of the options and as the box
+  // is made wider; with more in the box under the list; and where the page
+  // scrolls it. AND A LIST WHOSE OWN ROOT SCROLLS, by a class its page gives
+  // it, is not read in more columns for the scrollbar of a box around it: laid
+  // out in them, its root had less to scroll, and its reader was put up by it.
+  // The runner hides every scrollbar, so this browser draws them, as a window
+  // does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const where of ["in a box", "in a box with more under the list", "in a box made wider", "in the page", "in its own root, in a box that scrolls"]) {
+      const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+      try {
+        const page = await context.newPage();
+        const thrown = await openBare(page, where === "in the page" ? LEADER : UNDER(""));
+        const { wide, tall, bar } = await page.evaluate(async (where) => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const probe = document.createElement("div");
+          probe.style.overflowY = "scroll";
+          document.body.append(probe);
+          const bar = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          const items = document.querySelector(".nd-option-list-items");
+          // Two menus long, so two columns of it scroll what scrolls it too.
+          items.append(...[...items.children].map((item) => item.cloneNode(true)));
+          await frames(4);
+          const style = getComputedStyle(items);
+          const column = Number.parseFloat(style.columnWidth);
+          const two = 2 * column + (Number.parseFloat(style.columnGap) || 0);
+          const row = items.children[0].offsetHeight;
+          // IN THE BAND: two columns with no scrollbar, one beside it.
+          const [wide, tall] = [Math.ceil(two) + bar / 2, 4.5 * row];
+          const box = document.getElementById("nd-probe-box");
+          if (box) {
+            box.style.blockSize = `${tall}px`;
+            if (where === "in a box made wider") {
+              box.style.inlineSize = `${column + bar}px`;
+              await frames(6);
+            }
+            if (where === "in a box with more under the list") {
+              const more = document.createElement("div");
+              more.style.blockSize = `${2 * row}px`;
+              box.append(more);
+            }
+            box.style.inlineSize = `${wide}px`;
+            if (where.startsWith("in its own root")) {
+              // Beside its root's scrollbar as well, and that root taller than
+              // the box.
+              const sheet = document.createElement("style");
+              sheet.textContent = `.nd-probe-scrolls { box-sizing: border-box; overflow-y: auto; max-block-size: ${1.5 * tall}px }`;
+              document.head.append(sheet);
+              box.style.inlineSize = `${wide + bar}px`;
+              items.parentElement.classList.add("nd-probe-scrolls");
+            }
+            await frames(6);
+          }
+          return { wide, tall, bar };
+        }, where);
+        expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+        if (where === "in the page") await page.setViewportSize({ width: wide, height: Math.round(tall) });
+        const { beside, steps, errors } = await page.evaluate(async (where) => {
+          const frames = (count) =>
+            new Promise((done) => {
+              const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+              next(count);
+            });
+          const items = document.querySelector(".nd-option-list-items");
+          const page = document.documentElement;
+          const box = where === "in the page" ? page : where.startsWith("in its own root") ? items.parentElement : document.getElementById("nd-probe-box");
+          const top = () => (box === page ? 0 : box.getBoundingClientRect().top);
+          await frames(6);
+          // Past the middle of the list, short of the end.
+          box.scrollTop = 8.5 * items.children[0].offsetHeight;
+          await frames(4);
+          const row = [...items.children].find((item) => item.getBoundingClientRect().top >= top());
+          const seen = (change) => ({
+            change,
+            columns: new Set([...items.children].filter((item) => !item.hidden).map((item) => Math.round(item.getBoundingClientRect().left))).size,
+            row: row.getBoundingClientRect().top - top(),
+            scrolled: box.scrollTop,
+          });
+          const beside = box === page ? innerWidth - page.clientWidth : box.offsetWidth - box.clientWidth;
+          const steps = [seen("")];
+          for (const change of ["removed", "removed", "hidden"]) {
+            const option = items.querySelector(".nd-option-item:not([hidden])");
+            if (change === "hidden") option.hidden = true;
+            else option.remove();
+            await frames(3);
+            steps.push(seen(change));
+          }
+          return { beside, steps, errors: window.ndErrors };
+        }, where);
+        expect({ columns: steps[0].columns, beside }, `${where}: one column beside the scrollbar`).toEqual({ columns: 1, beside: bar });
+        for (const [at, step] of steps.entries()) {
+          if (at === 0) continue;
+          const what = `${where}, change ${at}, an option ${step.change} above`;
+          expect(step.columns, `${what}: still one column`).toBe(1);
+          expect(Math.abs(step.row - steps[at - 1].row), `${what}: it moved the rows a reader sees`).toBeLessThanOrEqual(1);
+          expect(steps[at - 1].scrolled - step.scrolled, `${what}: it moved nothing, so this asks nothing`).toBeGreaterThan(1);
+        }
+        expect([...thrown, ...errors], `${where}: an observer loop, or a throw`).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns a read styles the list and its root, and none of what they hold", async ({ page }) => {
   // A READ LAYS THE WHOLE LIST OUT, AND STYLES TWO BOXES. The root was clipped
   // for it by a rule that found the root by the list it holds, `:has()`, and

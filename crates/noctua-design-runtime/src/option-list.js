@@ -537,7 +537,16 @@ function freeOfBar(state, style, told) {
   const columns = { "column-count": String(more) };
   const fewer = more > count(room) && reaches(root_, scroller);
   if (fewer) {
-    state.saves = Number.parseFloat(style.blockSize) - laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style));
+    // AND ITS BOX HOLDS ON TO NO ROW FOR IT. An engine that anchors its
+    // scrolling keeps a row a reader sees in place from one layout to the next,
+    // and these columns stand the rows elsewhere: after this read Chromium 150
+    // held on to none of them, and the next option gone above a reader moved
+    // the rows they saw by up to its height, where 0.4.3 moved them by none.
+    // Told to hold on to nothing until the list is laid out as it was, it takes
+    // a row again at the next change.
+    state.saves =
+      Number.parseFloat(style.blockSize) -
+      written(scroller, { "overflow-anchor": "none" }, () => laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)));
   }
   const kept = fewer && scrollsStill(state, scroller);
   // THE BOX THAT SCROLLS IT IS HEARD while the list stands beside its
@@ -682,10 +691,15 @@ function hear(state, scroller) {
 
 /**
  * The box whose scrolling a list's room is laid out in: the nearest that
- * scrolls down, or the page. A wrapper that clips, `overflow: hidden` or
- * `overflow-x: hidden`, whose `overflow-y` an engine computes as `auto`, is
- * taken for it though it scrolls nothing, so the list stays beside the
- * scrollbar of the box around it, as in 0.4.3 and as
+ * scrolls down, or the page. A list whose own root scrolls, by a class its page
+ * gives it, is scrolled by that, which no scrollbar's room reaches (`reaches`),
+ * so it stays beside the scrollbar, as in 0.4.3: counted against the scrollbar
+ * of a box around it, it was laid out in more columns at every change, where
+ * its root had less to scroll and took back the place a reader had scrolled to,
+ * 234 pixels down to 9 in WebKitGTK 2.52.4. A wrapper that clips,
+ * `overflow: hidden` or `overflow-x: hidden`, whose `overflow-y` an engine
+ * computes as `auto`, is taken for it though it scrolls nothing, so the list
+ * stays beside the scrollbar of the box around it, as in 0.4.3 and as
  * `spec/components/option_list.toml` says; one that clips with `clip` is
  * passed over.
  *
@@ -694,8 +708,8 @@ function hear(state, scroller) {
  * page all the same, so the list stays beside the body's scrollbar, as in 0.4.3
  * and as the contract says.
  */
-function scrollerOf(element) {
-  for (let box = element.parentElement; box; box = box.parentElement) {
+function scrollerOf(root_) {
+  for (let box = root_; box; box = box.parentElement) {
     if (box === document.body) break;
     const { overflowY } = getComputedStyle(box);
     if (overflowY !== "visible" && overflowY !== "clip") return box;

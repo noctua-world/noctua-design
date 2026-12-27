@@ -104,7 +104,9 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # `max-inline-size` or in a fixed box over a page that scrolls is read as 0.4.3
 # read it; one the room reaches short of a column, a cap the scrollbar's width
 # reaches or a box centred at a width of its own, is laid out in them for one
-# layout at each read and put back, its reader where they were. A page in
+# layout at each read and put back, its reader where they were. A list whose own
+# root scrolls or clips with `hidden`, by a class its page gives it, stays in the
+# columns beside the scrollbar as well, as 0.4.3 left it. A page in
 # quirks mode whose root or body has a margin or a border keeps the list beside
 # the page's scrollbar too, since the body says the window's room there. The box
 # that scrolls the list is taken to be the nearest around it whose `overflow-y`
