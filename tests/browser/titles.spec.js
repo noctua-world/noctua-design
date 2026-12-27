@@ -319,7 +319,8 @@ test("a shadow root and a fragment are roots as a document is: an ask inside one
   // Neither root is an element, and asked what an element is asked, whether it
   // stands under the ask, this one threw, and every call after it was lost. A
   // page's ask outside does not reach into one, as the README says, so one
-  // that asks nothing inside is left alone.
+  // that asks nothing inside is left alone. It reaches an element enhanced as a
+  // root, with no ask inside it.
   await served(page, "button/");
   const seen = await page.evaluate(async () => {
     const { enhanceTitles, releaseTitles } = await import("/assets/titles.js");
@@ -328,6 +329,7 @@ test("a shadow root and a fragment are roots as a document is: an ask inside one
     for (const [what, make] of Object.entries({
       "a shadow root": () => document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" }),
       "a fragment": () => document.createDocumentFragment(),
+      "an element": () => document.body.appendChild(document.createElement("div")),
     })) {
       for (const ask of [true, false]) {
         const root = make();
@@ -359,6 +361,8 @@ test("a shadow root and a fragment are roots as a document is: an ask inside one
     "a shadow root, asking nothing": nothing,
     "a fragment, asking": asking,
     "a fragment, asking nothing": nothing,
+    "an element, asking": asking,
+    "an element, asking nothing": asking,
   });
 });
 

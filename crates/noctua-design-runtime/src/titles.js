@@ -79,7 +79,7 @@ function quiet(element) {
   if (repeatsLabel(element) && element.closest(ASK)) element.setAttribute("title", "");
 }
 
-/** Quiets `node`, where it is an element and not a shadow root or a fragment, and every element in it. */
+/** Quiets `node`, where it is an element and not a document, a shadow root or a fragment, and every element in it. */
 function sweep(node) {
   if (node.nodeType === Node.ELEMENT_NODE) quiet(node);
   for (const one of node.querySelectorAll?.("[title][aria-label]") ?? []) quiet(one);
@@ -97,16 +97,15 @@ const watched = new WeakMap();
  */
 export function enhanceTitles(root = document) {
   if (watched.has(root)) return;
-  const top = root === document ? document.documentElement : root;
-  if (!top.closest?.(ASK) && !top.querySelector(ASK)) return;
-  sweep(top);
+  if (!root.closest?.(ASK) && !root.querySelector(ASK)) return;
+  sweep(root);
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "attributes") sweep(record.target);
       else for (const node of record.addedNodes) sweep(node);
     }
   });
-  observer.observe(top, {
+  observer.observe(root, {
     subtree: true,
     childList: true,
     attributeFilter: ["title", "aria-label", "data-nd-page-titles"],
