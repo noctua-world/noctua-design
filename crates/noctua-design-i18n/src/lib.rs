@@ -27878,7 +27878,7 @@ impl Locale {
                     "As linhas, da mais antiga para a mais nova: um `LogLine` cada."
                 }
                 Key::ComponentLogStatePausedDoc => {
-                    "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece."
+                    "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece. No WebKitGTK, uma mudança no zoom da página também pode escrevê-lo."
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => "Setas / Page Up / Page Down",
                 Key::ComponentLogKeyArrowKeysPageUpPageDownAction => {

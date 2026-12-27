@@ -6005,7 +6005,7 @@ export const messages = {
     "component.log.prop.follow.doc": "Se a linha mais nova fica à vista à medida que as linhas chegam. Ligado por padrão. Desligado, o registro fica onde a pessoa o deixa, como um histórico.",
     "component.log.prop.resume_label.doc": "O nome do controle que vai para a linha mais nova e volta a acompanhar, como *Ir para a mais nova*. Ele aparece enquanto o acompanhamento está parado. Precisa de `follow`.",
     "component.log.prop.children.doc": "As linhas, da mais antiga para a mais nova: um `LogLine` cada.",
-    "component.log.state.paused.doc": "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece.",
+    "component.log.state.paused.doc": "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece. No WebKitGTK, uma mudança no zoom da página também pode escrevê-lo.",
     "component.log.key.arrow-keys-page-up-page-down.name": "Setas / Page Up / Page Down",
     "component.log.key.arrow-keys-page-up-page-down.action": "Rolam as linhas enquanto o registro tem o foco. Sair do fim para o acompanhamento.",
     "component.log.key.home-end.name": "Home / End",
