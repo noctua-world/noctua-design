@@ -1335,10 +1335,11 @@ test("an element, a link and a shadow root are roots as the document is, and a f
 });
 
 test("a bar's mark styles its box and nothing the box holds, and a root's its boxes", async ({ playwright, browserName, launchOptions }) => {
-  // THE 4,000 ROWS HERE ARE THE BOX'S OWN CHILDREN, which Chromium styles again
-  // at any change of the box's own style, since `base.css` gives every element
-  // a `::selection` that takes its parent's. So the property a mark changes for
-  // WebKitGTK is not written in this engine, and the thumb is painted without.
+  // A MARK CHANGES A PROPERTY OF ITS BOX, for WebKitGTK (below), and the 4,000
+  // rows here are the box's own children: a rule that tells an element to take
+  // its parent's `::selection` has Chromium style each of them again at any
+  // change of the box's own style, and a property they inherited, all they hold
+  // too.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
@@ -1385,18 +1386,11 @@ test("a bar's mark styles its box and nothing the box holds, and a root's its bo
   });
 });
 
-test("where an engine carries no selection down, a mark changes a property of its box that nothing the box holds inherits", async ({ playwright, browserName, launchOptions }) => {
+test("a mark changes a property of its box that nothing the box holds inherits", async ({ playwright, browserName, launchOptions }) => {
   // WEBKITGTK READS A BAR'S RULES AGAIN ONLY AS ITS BOX'S OWN STYLE CHANGES, and
-  // a property the box's words inherited would style them all at each mark. Such
-  // an engine is played by asking the sheet's condition of a name none has.
+  // a property the box's words inherited would style them all at each mark.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
-    await page.route(/\/theme\.css$/, async (route) => {
-      const response = await route.fetch();
-      const body = (await response.text()).replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
-      await route.fulfill({ response, body });
-    });
-    await page.reload();
     await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
     const says = (shown) =>
       page.evaluate((shown) => {

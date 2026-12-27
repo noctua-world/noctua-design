@@ -187,13 +187,9 @@
 
 @media not (prefers-contrast: more) {
   /* Read by nothing: WebKitGTK reads a bar's rules again only as its box's
-     own style changes. Not in an engine that carries a selection down,
-     asked as `components.css` asks: that one paints the thumb without, and
-     would style each of the box's children again. */
-  @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {
-    [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]) {
-      --nd-bar-rests: 1;
-    }
+     own style changes. */
+  [data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]) {
+    --nd-bar-rests: 1;
   }
 
   :where([data-nd-bars-heard] [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]), :host([data-nd-bars-heard]) [data-nd-scrollbars="auto-hide"]:not([data-nd-bar-shown]))::-webkit-scrollbar-thumb:not(:hover) {

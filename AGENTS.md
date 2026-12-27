@@ -2921,13 +2921,13 @@ registered property of the box, `--nd-bar-rests`, that nothing reads**: WebKitGT
 bar's rules again only where the box's own style changes, and a mark that changed none repainted
 nothing. **It is not inherited**: over a box of 22,000 elements in one child a mark took 0.02
 milliseconds of styling there, 7 where 25,000 were its own children, and
-72 with it inherited. **And it is not written where an engine carries a selection down**, asked as
-`base.css` asks it: every element there has a `::selection` that takes its parent's, so any change
-of the box's own style styles each of its children again, and Chromium 150 paints the thumb without
-the property. With it a mark on a box with 6,000 rows of its own took 12 to 37 milliseconds, and
-takes under 1. A fade needs a property the thumb inherits in transition, which styles the whole box
-at each frame, so the bar comes and goes at once. **The thumb is hidden by `visibility`, not by its
-fill**: a page's own thumb, its borders among them, is hidden whatever it weighs, and `opacity: 0`
+72 with it inherited. **Nor may a rule tell what the box holds to take its parent's style**: with one
+that gave every element its parent's `::selection`, any change of the box's own style had Chromium
+150 style each of its children again, and a mark on a box with 6,000 rows of its own took 12 to 16
+milliseconds, where it takes under 1. A fade needs a property the thumb inherits in transition,
+which styles the whole box at each frame, so the bar comes and goes at once. **The thumb is hidden
+by `visibility`, not by its fill**: a page's own thumb, its borders among them, is hidden
+whatever it weighs, and `opacity: 0`
 hides none in Chromium 150. It shows under `:hover`, which both engines keep on a pressed thumb the
 pointer has left, so a drag needs no `:active`. WebKitGTK 2.52.4 keeps it on one let go with the
 pointer off it as well, until the pointer next moves, so that thumb stays till then. And the second
