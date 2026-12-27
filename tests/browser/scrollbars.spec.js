@@ -1131,10 +1131,10 @@ test("a pointer shows the bar of every box around it that asks, a scroll that of
     const { left, top } = facts.hides.rect;
     await page.evaluate(() => {
       const outer = document.getElementById("hides");
-      for (const [id, ask] of [["inner", "auto-hide"], ["plain", null]]) {
+      for (const [id, ask] of [["inner", "auto-hide"], ["plain", "drawn"]]) {
         const box = document.createElement("div");
         box.id = id;
-        if (ask) box.setAttribute("data-nd-scrollbars", ask);
+        box.setAttribute("data-nd-scrollbars", ask);
         Object.assign(box.style, { overflow: "auto", blockSize: "var(--noctua-space-12)" });
         box.innerHTML = '<div style="block-size: var(--noctua-space-64)"></div>';
         outer.prepend(box);
@@ -1152,7 +1152,7 @@ test("a pointer shows the bar of every box around it that asks, a scroll that of
     await quiet();
     await scroll("plain");
     await frames(page, 3);
-    expect(await shown(), "a box in it that asks nothing scrolls").toEqual([false, false, false]);
+    expect(await shown(), "a box in it whose bar does not hide scrolls").toEqual([false, false, false]);
     await scroll();
     await frames(page, 3);
     expect(await page.evaluate(() => scrollY), "the page scrolls").toBeGreaterThan(0);
@@ -1161,11 +1161,25 @@ test("a pointer shows the bar of every box around it that asks, a scroll that of
     expect(await shown(), "the page scrolls, and a move is sent the document").toEqual([false, false, false]);
     await page.mouse.move(left + 20, top + 60);
     expect(await shown(), "a pointer over the inner box is over both").toEqual([true, true, false]);
-    // An engine draws a window's bar by the body's rules where the body asks.
+    // An engine draws a window's bar by the body's rules where the root asks
+    // for the drawn bar and the body asks as well. The root's own thin bar,
+    // where it asks nothing, is the engine's, whatever the body asks.
     const body = () => page.evaluate(() => document.body.hasAttribute("data-nd-bar-shown"));
-    await page.evaluate(() => {
-      document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn");
-      document.body.setAttribute("data-nd-scrollbars", "auto-hide");
+    const strip = () =>
+      page.evaluate(() => ({
+        room: innerWidth - document.documentElement.clientWidth,
+        width: getComputedStyle(document.documentElement).scrollbarWidth,
+      }));
+    const plain = await strip();
+    expect(plain.width, "a page that asks nothing").toBe("thin");
+    await page.evaluate(() => document.body.setAttribute("data-nd-scrollbars", "auto-hide"));
+    await frames(page, 2);
+    expect(await strip(), "a body that asks alone: the window keeps the engine's bar").toEqual(plain);
+    await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+    await frames(page, 2);
+    expect(await strip(), "a body that asks under a root that does: the window has the drawn bar").toEqual({
+      room: (await scrollers(page, [])).token,
+      width: "auto",
     });
     expect(await body(), "a body that asks, at rest").toBe(false);
     await scroll();
@@ -1174,14 +1188,47 @@ test("a pointer shows the bar of every box around it that asks, a scroll that of
   });
 });
 
+test("a pointer over what a slot holds shows the bar of the box around the slot, and of one around its host", async ({ playwright, browserName, launchOptions }) => {
+  // What a component is given stands in the page's own tree, and the box that
+  // scrolls it in the component's shadow root: no ancestor of it is that box.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    const { facts } = await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
+    const { left, top } = facts.hides.rect;
+    await page.evaluate(async () => {
+      const host = document.createElement("div");
+      const root = host.attachShadow({ mode: "open" });
+      const box = document.createElement("div");
+      box.setAttribute("data-nd-scrollbars", "auto-hide");
+      Object.assign(box.style, { overflow: "auto", blockSize: "var(--noctua-space-24)" });
+      box.append(document.createElement("slot"));
+      root.append(box);
+      const given = document.createElement("div");
+      given.style.blockSize = "var(--noctua-space-64)";
+      host.append(given);
+      document.getElementById("hides").prepend(host);
+      window.box = box;
+      (await import("/assets/scrollbars.js")).enhanceScrollbars(root);
+    });
+    const shown = async () => [await page.evaluate(() => window.box.hasAttribute("data-nd-bar-shown")), await marked(page)];
+    expect(await shown(), "at rest").toEqual([false, false]);
+    await page.mouse.move(left + 20, top + 20);
+    expect(await shown(), "a pointer over what the slot holds").toEqual([true, true]);
+    await context.close();
+  });
+});
+
 test("a form that asks is a box like another, whatever its controls are named", async ({ playwright, browserName, launchOptions }) => {
   // A form answers for a control by its name, before a property of its own: one
   // that writes a message has a `body`, and two of that name answer as a list.
+  // And a window answers for an element by its `id`, as a list of matches may
+  // have.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     for (const [what, controls] of [
       ["a control named body", '<textarea name="body"></textarea>'],
       ["two of them", '<input type="radio" name="body"><input type="radio" name="body">'],
+      ["a control named matches", '<input id="matches">'],
     ]) {
       await page.evaluate((controls) => {
         const form = document.createElement("form");
@@ -1194,6 +1241,9 @@ test("a form that asks is a box like another, whatever its controls are named", 
       expect(await marked(page, "asks"), `${what}: at rest`).toBe(false);
       await page.evaluate(() => document.getElementById("asks").scrollBy(0, 20));
       await expect.poll(() => marked(page, "asks"), `${what}: the form scrolls`).toBe(true);
+      await rests(page, "asks");
+      await page.evaluate(() => document.getElementById("asks").dispatchEvent(new PointerEvent("pointermove", { bubbles: true })));
+      expect(await marked(page, "asks"), `${what}: a pointer moves over the form`).toBe(true);
       await page.evaluate(() => document.getElementById("asks").remove());
     }
     await context.close();

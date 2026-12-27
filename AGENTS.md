@@ -2885,12 +2885,18 @@ no style or layout read. It writes two marks, and the sheet hides a thumb under 
 `data-nd-bars-heard` on the root it hears, a shadow root's host for a shadow root, and
 `data-nd-bar-shown` on a box whose thumb shows. So the bar is the drawn one with no script; one call
 for the document hears a box drawn after it, which is hidden from its first paint, and a page that
-draws itself region by region calls nothing for a region. Where the body asks, a window's bar is
-drawn by the body's rules and its scroll is told of the document, so the script takes that scroll
-for the body's. **A mark changes a registered property of the box, `--nd-bar-rests`, that nothing
-reads**: WebKitGTK 2.52.4 reads a bar's rules again only where the box's own style changes, and a
-mark that changed none repainted nothing. **It is not inherited**: over a box of 22,000 elements in
-one child a mark took 0.02 milliseconds of styling there, 7 where 25,000 were its own children, and
+draws itself region by region calls nothing for a region. **A pointer is over every box on its
+event's path** (`composedPath`), not over the ancestors of its target alone: what a slot holds
+stands in the page's own tree, and the box that scrolls it in the shadow root around the slot. Each
+is asked by its `dataset`, since a form answers `matches` with a control of that name, and a window,
+where a path ends, with an element of that `id`. **Where the root asks for the drawn bar and the
+body asks too**, a window's bar is drawn by the body's rules and its scroll is told of the document,
+so the script takes that scroll for the body's. A body that asks alone has the engine's bar along
+its window, as where nothing asks, since the root's `thin` is the window's. **A mark changes a
+registered property of the box, `--nd-bar-rests`, that nothing reads**: WebKitGTK 2.52.4 reads a
+bar's rules again only where the box's own style changes, and a mark that changed none repainted
+nothing. **It is not inherited**: over a box of 22,000 elements in one child a mark took 0.02
+milliseconds of styling there, 7 where 25,000 were its own children, and
 72 with it inherited. **And it is not written where an engine carries a selection down**, asked as
 `base.css` asks it: every element there has a `::selection` that takes its parent's, so any change
 of the box's own style styles each of its children again, and Chromium 150 paints the thumb without

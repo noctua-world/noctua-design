@@ -30,9 +30,6 @@
 // while it is heard, and the sheet hides a thumb under that mark alone: with no
 // script, or before it runs, the bar is the drawn one.
 
-/** The boxes that ask. */
-const ASK = '[data-nd-scrollbars="auto-hide"]';
-
 /** The mark on a root that is heard, and the one on a box whose thumb shows. */
 const HEARD = "data-nd-bars-heard";
 const SHOWN = "data-nd-bar-shown";
@@ -50,18 +47,21 @@ function show(box) {
 }
 
 /**
- * Shows the thumb of the box that scrolled, or of every box around a pointer
- * that moved. A window's scroll is told of the document, and its bar is the
- * body's where the body asks.
+ * Shows the thumb of the box that scrolled, or of every box that asks around a
+ * pointer that moved, one around a slot among them, which is no ancestor of
+ * what the slot holds. A window's scroll is told of the document, and its bar
+ * is drawn by the body's rules where the root asks for the drawn bar and the
+ * body asks as well.
  */
-function hear({ type, target }) {
-  if (type === "scroll") {
-    // Asked by what it is: a form answers `body` with a control of that name.
-    const box = target.nodeType === Node.DOCUMENT_NODE ? target.body : target;
-    if (box.matches(ASK)) show(box);
-    return;
+function hear(event) {
+  const { type, target } = event;
+  // A form answers `body` or `matches` with a control of that name, and a
+  // window, where a path ends, with an element of that `id`: so a document is
+  // known by its kind, and an ask is read as an attribute.
+  const scrolled = target.nodeType === Node.DOCUMENT_NODE ? target.body : target;
+  for (const box of type === "scroll" ? [scrolled] : event.composedPath()) {
+    if (box.dataset?.ndScrollbars === "auto-hide") show(box);
   }
-  for (let box = target.closest?.(ASK); box; box = box.parentElement?.closest(ASK)) show(box);
 }
 
 /** The element that wears a root's mark: a document's own, or a shadow root's host. */
