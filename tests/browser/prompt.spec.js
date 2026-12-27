@@ -1003,6 +1003,59 @@ test("the block is one element that moves, and is hidden only once it has", asyn
   expect(await drawn(page)).toMatchObject({ before: "one t", under: "w" });
 });
 
+// THE TEXT OF A WHOLE PAGE IS OTHER SCRIPTS' TOO, the mirror's with it. A
+// highlighter splits a text and wraps a piece of it, and `normalize()` takes
+// out one that is empty. The next draw writes the mirror whole, as 0.4.3 did at
+// every one.
+test("a mirror another script has changed is put together again by the next draw", async ({ page }) => {
+  await open(page);
+  const mirror = prompt(page).locator(".nd-prompt-mirror");
+  const text = "one two\nthree four";
+  const scripts = {
+    "a word marked before the caret": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.firstChild.splitText(4);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "a word marked after the caret": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.lastChild.splitText(3);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "the word at the caret marked": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.lastChild;
+      word.splitText(4);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "a word put before the text": (box) => box.prepend("said "),
+  };
+  for (const [what, script] of Object.entries(scripts)) {
+    await put(page, text, 9);
+    await mirror.evaluate(script);
+    await page.keyboard.press("ArrowRight");
+    await settle(page);
+    expect(await drawn(page), what).toEqual({ before: text.slice(0, 10), under: "r", after: `${text.slice(11)}\u200B`, end: false });
+    expect(await mirror.evaluate((box) => box.childNodes.length), what).toBe(3);
+    await agree(page, what);
+  }
+
+  // AN EMPTY PROMPT HAS AN EMPTY TEXT BEFORE ITS BLOCK, which `normalize()`
+  // takes out, and the mirror is what the prompt grows by.
+  await put(page, "", 0);
+  await page.evaluate(() => document.body.normalize());
+  await page.keyboard.type("one");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("two");
+  await settle(page);
+  expect(await drawn(page)).toMatchObject({ before: "one\ntwo", end: true });
+  const hidden = await input(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(hidden, "the prompt did not grow with its text").toBeLessThanOrEqual(0);
+});
+
 test("the block is filled with the focus, an outline without it, and gone when disabled", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);

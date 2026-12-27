@@ -401,11 +401,15 @@ function draw(state, ended = false) {
  * ONE BLOCK, MOVED, AND NEVER ONE MADE ANEW. WebKitGTK with compositing off,
  * as an application's window may run it, does not paint again the place of a
  * visible box taken out of a hidden one, so a new block for every place left
- * the last one drawn wherever the caret had been.
+ * the last one drawn wherever the caret had been. The three are put together
+ * again only where a script has split, wrapped or taken out one of them, as a
+ * highlighter, a translator or `normalize()` does to the text of a whole page.
  */
 function place(state, value, start, after) {
   const { mirror, before, cursor, rest } = state;
-  if (cursor.parentNode !== mirror) mirror.replaceChildren(before, cursor, rest);
+  if (mirror.firstChild !== before || before.nextSibling !== cursor || cursor.nextSibling !== rest || rest.nextSibling) {
+    mirror.replaceChildren(before, cursor, rest);
+  }
   const [from, to] = after ? [start, start] : cluster(value, start);
   const under = value.slice(from, to);
   // Before no character: the block takes no room, and the line break it stands
@@ -416,7 +420,6 @@ function place(state, value, start, after) {
     orient(cursor, value, from);
   } else {
     delete cursor.dataset.ndAt;
-    cursor.style.removeProperty("direction");
   }
   // EMPTY AT THE END OF A LINE THAT TURNS, AND NOT A ZERO-WIDTH SPACE: a
   // character here is somewhere the line may turn, and the engine turns it

@@ -1763,8 +1763,10 @@ Noctua's window runs it on Linux, does not paint again the place of a visible bo
 hidden one, nor of one hidden and moved in the same layout: a new block for every place left a
 filled one wherever the caret had been, and one beside every selection. The script moves the one
 block, starts its blink again through `getAnimations()`, and says `data-nd-selecting` once it has
-moved. Nothing the suite runs paints so: `tests/browser/prompt.spec.js` holds the element and the
-order, and the pictures were taken in WebKitGTK, at 96 and 168 dots an inch.
+moved. It puts the block and the two texts around it together again only where another script has
+split, wrapped or taken out one of them, as a highlighter or `normalize()` does to the text of a
+whole page. Nothing the suite runs paints so: `tests/browser/prompt.spec.js` holds the element and
+the order, and the pictures were taken in WebKitGTK, at 96 and 168 dots an inch.
 
 **It sends nothing itself.** Enter and the send control say `nd-prompt-send`, with the prompt's
 name and text, and the text afterwards is the caller's to set. A value the caller writes is drawn
