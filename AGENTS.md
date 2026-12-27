@@ -2448,7 +2448,9 @@ box a page narrows for a frame and gives back leaves the table to that box. `tab
 holds the band's edges and the settling in a browser that draws its scrollbars, under a `height`, in
 a page that scrolls, and both, and the settling a scrollbar later under a `height` in a panel in a
 page, and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
-around it and both. **And both unrounded**: compared as whole pixels, the table's `offsetWidth`
+around it and both, the table in its tree or in a shadow root in it. It holds the band to the width
+the scrollbar has at each zoom, and many stacked tables in a box that slides to one read of it for
+each ask. **And both unrounded**: compared as whole pixels, the table's `offsetWidth`
 against the box's `clientWidth`, a least of 609.15 was judged to fit a box of 608.6, both 609, in
 WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device pixel sideways with no tab stop. A
 box within 0.005 pixels of the least may be judged either way, since Chromium 150 writes a computed
