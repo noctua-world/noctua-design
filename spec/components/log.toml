@@ -68,7 +68,7 @@ doc = "The lines, oldest first: a `LogLine` each."
 
 [state.paused]
 attribute = "data-nd-paused"
-doc = "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows."
+doc = "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows. In WebKitGTK a change of the page's zoom may set it too."
 
 [a11y]
 needs_name = true

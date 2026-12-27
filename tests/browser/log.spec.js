@@ -4,10 +4,14 @@
 // height, so nothing there scrolls. Asked here: that a log in a window is
 // bounded by it and opens at its newest line, that a line added is brought into
 // view while it follows, that scrolling away stops it and the end resumes it,
-// that a scroll the engine makes as the page's zoom changes is no reader's,
 // that a selection held as a line arrives stops it and copying gives one line
-// of text a line, that a log that does not follow stays where it is put, the
-// page with the script blocked, and the release.
+// of text a line, that a log that does not follow stays where it is put, that a
+// log nobody draws costs a window's resize nothing, the page with the script
+// blocked, and the release.
+//
+// WHAT WEBKITGTK DOES AS THE PAGE'S ZOOM CHANGES is not asked, because no engine
+// here does it: it scrolls the region itself, and the log takes that for the
+// reader's, as `AGENTS.md` says.
 
 import { expect, test } from "@playwright/test";
 
@@ -147,39 +151,6 @@ test("scrolling away stops following, and the end resumes it", async ({ page }) 
   await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
 });
 
-// WebKitGTK MOVES THE REGION ITSELF as the page's zoom changes, and says so
-// after the window's `resize` and before anything that watches sizes: a page
-// moved from a screen of 168 dots an inch to one of 96 was left 525 pixels from
-// its end, stopped. Chromium moves nothing, so the two are told here in order.
-test("a scroll the engine makes as the page's zoom changes stops nothing", async ({ page }) => {
-  await open(page);
-  const name = "example-log-basic";
-  const heard = await listen(page);
-  await expect.poll(async () => (await where(page, name)).end).toBeLessThanOrEqual(2);
-  const zoomed = () =>
-    lines(page, name).evaluate(async (one) => {
-      let scrolls = 0;
-      one.addEventListener("scroll", () => {
-        scrolls += 1;
-      });
-      one.scrollTop -= 40;
-      window.dispatchEvent(new Event("resize"));
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      return scrolls;
-    });
-  expect(await zoomed(), "the region was not scrolled, so this asks nothing").toBeGreaterThan(0);
-  expect((await where(page, name)).end, "the engine's scroll was left standing").toBeLessThanOrEqual(2);
-  await expect(log(page, name), "the engine's scroll was taken for the reader's").not.toHaveAttribute("data-nd-paused");
-  expect(await heard()).toEqual([]);
-
-  // A READER WHO SCROLLED AWAY is left where they are.
-  await scrollTo(page, name, 0);
-  await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
-  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
-  expect((await where(page, name)).top, "a window resized moved a reader who had scrolled away").toBe(0);
-  await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
-});
-
 test("the resume control goes to the newest line and hands the keyboard to the region", async ({ page }) => {
   await open(page);
   const name = "example-log-basic";
@@ -296,6 +267,33 @@ test("a word longer than the line breaks inside itself, and a line break is kept
   expect(rows, "the message is one row").toBeGreaterThan(2);
 });
 
+test("a window resized reads no log that is not drawn", async ({ page }) => {
+  // THE LOGS OF THE PAGE'S CLOSED PARTS ARE LAID OUT BY WHOEVER ASKS ONE FOR A
+  // SIZE, at every step of a window dragged, and by nobody else.
+  await page.goto(url(PAGE.log));
+  const name = "example-log-basic";
+  await expect(log(page, name)).toHaveAttribute("data-nd-enhanced", "log");
+  const drawn = await lines(page, name).evaluate((one) => one.checkVisibility({ contentVisibilityAuto: true }));
+  expect(drawn, "the log is drawn, so this asks nothing").toBe(false);
+  await page.evaluate(() => {
+    window.read = [];
+    const { get } = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight");
+    Object.defineProperty(Element.prototype, "scrollHeight", {
+      configurable: true,
+      get() {
+        if (this.matches(".nd-log-lines")) window.read.push(this.parentElement.dataset.ndLog);
+        return get.call(this);
+      },
+    });
+  });
+  for (const width of [900, 640, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  }
+  // The one log that is drawn follows its end, so what is read here is heard.
+  expect([...new Set(await page.evaluate(() => window.read))]).toEqual(["overview-log"]);
+});
+
 test("with the script blocked it is a region that scrolls, and nothing offers to resume", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -337,6 +335,17 @@ test("releasing a log takes back what the script wrote", async ({ page }) => {
   await expect.poll(async () => (await where(page, name)).end).toBeLessThanOrEqual(2);
   await scrollTo(page, name, 0);
   await expect(log(page, name)).toHaveAttribute("data-nd-paused", "true");
+
+  // RELEASED AS IT FOLLOWS, and moved: a line that arrives and a window that
+  // changes leave it there.
+  await resume(page, name).click();
+  await expect(log(page, name)).not.toHaveAttribute("data-nd-paused");
+  await page.evaluate(async () => (await import("../../assets/log.js")).releaseLogs(document));
+  await scrollTo(page, name, 0);
+  await append(page, name);
+  await page.setViewportSize({ width: 600, height: 800 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect((await where(page, name)).top, "a released log was taken to its end").toBe(0);
 });
 
 test("the resume control takes the page's face, and follows the interface-font setting", async ({ page }) => {

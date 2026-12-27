@@ -1949,13 +1949,23 @@ and scrolls what does not fit, so that box needs a height of its own, as a drawe
 
 **It follows its end until the reader leaves it.** With `follow`, `dist/log.js` brings each line
 added into view. A reader who scrolls away from the end stops it, and so does a selection held
-inside the log when a line arrives, so the text being read or copied does not move. A window
-resized or zoomed is not the reader scrolling: WebKitGTK scrolls the region itself as the zoom
-changes, so the script takes a log that follows back to its end at the window's `resize`, which is
-told before that scroll. Back at the end it follows again, and the resume control takes the reader
-there. That control stands outside the region, because a control inside a `role="log"` would be
-read as a line. The script says `nd-log-follow` each time following changes, and never adds,
-removes or rewrites a line.
+inside the log when a line arrives, so the text being read or copied does not move. Back at the end
+it follows again, and the resume control takes the reader there. That control stands outside the
+region, because a control inside a `role="log"` would be read as a line. The script says
+`nd-log-follow` each time following changes, and never adds, removes or rewrites a line.
+
+**In WebKitGTK a change of the page's zoom may stop it too, as in 0.4.3.** The engine scrolls the
+region itself then, away from its end, and the script takes that `scroll` for the reader's: 2.52.4
+stopped a log on screen after 350 of 630 changes of zoom and resolution, and the resume control
+takes the reader back. Three repairs were measured and none is kept. The window's `resize` is told
+after that scroll as well as before it, so a log taken to its end there still stopped after 79 of
+the 630, and a listener on the window lays out every log nobody draws: over ten steps of a window
+dragged, 20 of 1,000 lines each in closed folds cost Chromium 150 210 layouts and 1.1 seconds, where
+the page alone takes 10 and 3 milliseconds. Taking a scroll told at a new `devicePixelRatio` for the
+engine's stopped it after none, and would take back the reader's first scroll wherever the ratio had
+changed and nothing was laid out, as a screen of another density may change it. Asking for a new
+width of the region as well misses a window that keeps its size between two screens. A scroll does
+not say who made it. `log.spec.js` holds that a log nobody draws costs a resize nothing.
 
 **A line is inline parts a space apart**, so a selection copies one line of text a line and
 nothing a stylesheet draws. Its level is a word in a box tinted with its tone, in the page's own

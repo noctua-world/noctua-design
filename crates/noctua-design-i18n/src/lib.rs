@@ -19961,7 +19961,7 @@ impl Locale {
                 }
                 Key::ComponentLogPropChildrenDoc => "The lines, oldest first: a `LogLine` each.",
                 Key::ComponentLogStatePausedDoc => {
-                    "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows."
+                    "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows. In WebKitGTK a change of the page's zoom may set it too."
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => {
                     "Arrow keys / Page Up / Page Down"
@@ -35957,7 +35957,7 @@ impl Locale {
                     "⟦Thee liinees, ooldeest fiirst: aa `LoogLiinee` eeaach.⟧"
                 }
                 Key::ComponentLogStatePausedDoc => {
-                    "⟦Seet by thee scriipt whiilee foolloowiing haas stooppeed, beecaauusee thee reeaadeer scroolleed aawaay froom thee eend oor heeld aa seeleectiioon aas aa liinee aarriiveed. Thee reesuumee coontrool shoows.⟧"
+                    "⟦Seet by thee scriipt whiilee foolloowiing haas stooppeed, beecaauusee thee reeaadeer scroolleed aawaay froom thee eend oor heeld aa seeleectiioon aas aa liinee aarriiveed. Thee reesuumee coontrool shoows. IIn WeebKiitGTK aa chaangee oof thee paagee's zoooom maay seet iit toooo.⟧"
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => {
                     "⟦AArroow keeys / Paagee UUp / Paagee Doown⟧"
