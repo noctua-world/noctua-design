@@ -1219,16 +1219,18 @@ test("a pointer over what a slot holds shows the bar of the box around the slot,
 });
 
 test("a form that asks is a box like another, whatever its controls are named", async ({ playwright, browserName, launchOptions }) => {
-  // A form answers for a control by its name, before a property of its own: one
-  // that writes a message has a `body`, and two of that name answer as a list.
-  // And a window answers for an element by its `id`, as a list of matches may
-  // have.
+  // A form answers for a control by its name, before a method or a property of
+  // its own: one that writes a message has a `body`, two of that name answer as
+  // a list, and one that asks for data has a `dataset`. And a window answers for
+  // an element by its `id`, as a list of matches may have.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     for (const [what, controls] of [
       ["a control named body", '<textarea name="body"></textarea>'],
       ["two of them", '<input type="radio" name="body"><input type="radio" name="body">'],
       ["a control named matches", '<input id="matches">'],
+      ["a control named dataset", '<select name="dataset"></select>'],
+      ["controls named as an element's methods", '<input id="getAttribute"><input name="toggleAttribute"><input name="removeAttribute">'],
     ]) {
       await page.evaluate((controls) => {
         const form = document.createElement("form");

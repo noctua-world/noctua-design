@@ -30,10 +30,17 @@ const IDLE = 1000;
 /** The wait of each box whose thumb shows. */
 const waits = new WeakMap();
 
+/**
+ * Marks `box`, or takes its mark off. By the method every element has and not
+ * by the box's own, as its ask is read: a form answers with a control of the
+ * name it is asked for, before a method or a property of its own.
+ */
+const mark = (box, on) => Element.prototype.toggleAttribute.call(box, SHOWN, on);
+
 function show(box) {
-  box.toggleAttribute(SHOWN, true);
+  mark(box, true);
   clearTimeout(waits.get(box));
-  waits.set(box, setTimeout(() => box.removeAttribute(SHOWN), IDLE));
+  waits.set(box, setTimeout(() => mark(box, false), IDLE));
 }
 
 /**
@@ -45,19 +52,21 @@ function show(box) {
  */
 function hear(event) {
   const { type, target } = event;
-  // A form answers `body` or `matches` with a control of that name, and a
-  // window, where a path ends, with an element of that `id`: so a document is
-  // known by its kind, and an ask is read as an attribute.
+  // By its kind: a form may have a `body` too.
   const scrolled = target.nodeType === Node.DOCUMENT_NODE ? target.body : target;
   for (const box of type === "scroll" ? [scrolled] : event.composedPath()) {
-    if (box.dataset?.ndScrollbars === "auto-hide") show(box);
+    // A shadow root, the document and the window are on a path as well.
+    if (box instanceof Element && Element.prototype.getAttribute.call(box, "data-nd-scrollbars") === "auto-hide") show(box);
   }
 }
 
 /** The element that wears a root's mark: a document's own, or a shadow root's host. */
 const wearer = (root) => root.documentElement ?? (root instanceof ShadowRoot ? root.host : root);
 
-/** Hides the bar of every box in `root` that asks, now and later. Called again, it does nothing more. */
+/**
+ * Hides the bar of every box in `root` that asks, now and later: the document
+ * this script runs in, or a part of it. Called again, it does nothing more.
+ */
 export function enhanceScrollbars(root = document) {
   for (const type of ["scroll", "pointermove"]) root.addEventListener(type, hear, true);
   wearer(root).toggleAttribute?.(HEARD, true);

@@ -2893,8 +2893,8 @@ for the document hears a box drawn after it, which is hidden from its first pain
 draws itself region by region calls nothing for a region. **A pointer is over every box on its
 event's path** (`composedPath`), not over the ancestors of its target alone: what a slot holds
 stands in the page's own tree, and the box that scrolls it in the shadow root around the slot. Each
-is asked by its `dataset`, since a form answers `matches` with a control of that name, and a window,
-where a path ends, with an element of that `id`. **Where the root asks for the drawn bar and the
+is asked and marked by `Element.prototype`'s own methods, since a form answers `matches` or
+`dataset` with a control of that name. **Where the root asks for the drawn bar and the
 body asks too**, a window's bar is drawn by the body's rules and its scroll is told of the document,
 so the script takes that scroll for the body's. A body that asks alone has the engine's bar along
 its window, as where nothing asks, since the root's `thin` is the window's. **A mark changes a
