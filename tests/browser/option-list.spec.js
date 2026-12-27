@@ -4910,6 +4910,57 @@ test("in columns a name written as a reader glides down the box lets the glide g
   }
 });
 
+test("in columns a read styles the list and its root, and none of what they hold", async ({ page }) => {
+  // A READ LAYS THE WHOLE LIST OUT, AND STYLES TWO BOXES. The root was clipped
+  // for it by a rule that found the root by the list it holds, `:has()`, and
+  // Chromium 150 styled every part of every option twice at each read: a
+  // keystroke that filters a list of a thousand took 111 to 113 milliseconds
+  // where 0.4.3 took 65 to 67, and it takes that again. The engine's own count of
+  // the elements it styles, as a name is written again as it was, in the text
+  // that holds it: another text in its place, or a column of another width, has
+  // the engine style them all whatever the read does.
+  await openBare(page, LEADER);
+  const options = 64;
+  await page.evaluate(async (options) => {
+    const items = document.querySelector(".nd-option-list-items");
+    const model = items.children[0];
+    items.replaceChildren(...Array.from({ length: options }, () => model.cloneNode(true)));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, options);
+  const cdp = await page.context().newCDPSession(page);
+  const styled = async (change) => {
+    const events = [];
+    const hear = ({ value }) => events.push(...value);
+    cdp.on("Tracing.dataCollected", hear);
+    await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["devtools.timeline"] }, transferMode: "ReportEvents" });
+    const reads = await page.evaluate(async (change) => {
+      const items = document.querySelector(".nd-option-list-items");
+      let reads = 0;
+      const heard = new MutationObserver((records) => {
+        reads += records.filter((record) => record.oldValue === null).length;
+      });
+      heard.observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+      const name = items.querySelector(".nd-option-item-label").firstChild;
+      if (change === "a name written again") name.data = `${name.data}`;
+      else items.style.fontStyle = "italic";
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      heard.disconnect();
+      return reads;
+    }, change);
+    const done = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
+    await cdp.send("Tracing.end");
+    await done;
+    cdp.off("Tracing.dataCollected", hear);
+    return { reads, count: events.reduce((sum, { name, args }) => sum + (name === "UpdateLayoutTree" ? (args.elementCount ?? 0) : 0), 0) };
+  };
+  // The least of two: on a desktop Chromium styles the whole page once more
+  // some time after it starts, for the system's colours.
+  const names = [await styled("a name written again"), await styled("a name written again")];
+  expect(names.map(({ reads }) => reads), "a name written again is read once").toEqual([1, 1]);
+  expect((await styled("a style of the list's own")).count, "what it holds, styled, or this counts nothing").toBeGreaterThan(options);
+  expect(Math.min(...names.map(({ count }) => count)), `${names.map(({ count }) => count).join(" and ")} elements styled for a list of ${options}`).toBeLessThan(options / 4);
+});
+
 test("in columns a list whose own root scrolls, and has nothing to, keeps its columns as a name is written", async ({
   playwright,
   browserName,

@@ -1409,14 +1409,17 @@ fitted, and the list stayed there: in WebKitGTK 2.52.4 at a zoom of 1.04 the lea
 none. So the list keeps the block size it was laid out at, its least and its most, a `min-block-size`
 and a `max-block-size` written over the page's own, which are given back as they were, with no `style`
 left on a list the page gave none, and what the list holds past that is clipped by the list, and its
-width on one line by its root (`:has()`, so an engine without it grows what scrolls the list across for
-the read, as 0.4.3 did). **The root is clipped along its line alone**: the component puts a caller's own
-`class` there, so a page may make it the box that scrolls the list, and clipped both ways it was no box
-that scrolls for the read, which ended a reader's glide at each name written, in Chromium 150 and
-WebKitGTK 2.52.4; and a root a page holds shorter than the list took what runs past it from the box
-around for the read, whose reader was back at its start. 0.4.3 did neither. With nothing clipped down
-the list, a root that scrolls and has nothing to drew its scrollbar for the read and kept a list of two
-columns in one, at seven widths of twelve in WebKitGTK at 96 dpi.
+width on one line by its root, on which the script writes the clip for the read: a rule that found the
+root by the list it holds, `:has()`, had Chromium 150 style every part of every option twice at each
+read, 8,008 elements for a list of a thousand where 0.4.3 styled two, and a keystroke that filters it
+took 111 to 113 milliseconds where 0.4.3 took 65 to 67, as it takes now. **The root is clipped along
+its line alone**: the component puts a caller's own `class` there, so a page may make it the box that
+scrolls the list, and clipped both ways it was no box that scrolls for the read, which ended a
+reader's glide at each name written, in Chromium 150 and WebKitGTK 2.52.4; and a root a page holds
+shorter than the list took what runs past it from the box around for the read, whose reader was back
+at its start. 0.4.3 did neither. With nothing clipped down the list, a root that scrolls and has
+nothing to drew its scrollbar for the read and kept a list of two columns in one, at seven widths of
+twelve in WebKitGTK at 96 dpi.
 `option-list.spec.js` reads what scrolls the list down and across inside a read, and holds the menu in
 a drawer and in the page, where scrollbars take no room, to 0.4.3's band and script
 (`tests/browser/option-list-0.4.3.css`, `tests/browser/option-list-0.4.3.js`). It is written through the object model, as the column is: a style written as

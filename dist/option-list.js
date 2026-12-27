@@ -195,6 +195,26 @@ const MEASURING = "data-nd-measuring";
 /** What holds a list at its size for the moment it is read: its least and its most. */
 const HOLDS = ["min-block-size", "max-block-size"];
 
+/**
+ * What its root is given for that moment, so a list wider on one line than its
+ * room gives what is around it nothing more to scroll across.
+ *
+ * ALONG ITS LINE ALONE, SO IT STAYS THE BOX THAT SCROLLS where a page makes it
+ * one, by a class of its own with an `overflow` and a height: `clip` beside an
+ * `overflow-y` that scrolls is `hidden`. Clipped both ways it was none for the
+ * read, and a glide its reader had begun, by a key, a wheel or the page, ended
+ * where it was at each name written, in Chromium 150 and WebKitGTK 2.52.4,
+ * where 0.4.3 let it reach its end. And one its page holds shorter than the
+ * list took what runs past it from the box around, whose reader was put back
+ * to its start.
+ *
+ * WRITTEN HERE, AND NOT BY A RULE THAT FINDS THE ROOT BY THE LIST IT HOLDS. A
+ * `:has()` of the attribute above had Chromium 150 style everything the root
+ * holds twice at each read, and a keystroke that filters a list of a thousand
+ * options took 111 to 113 milliseconds where 0.4.3 took 65 to 67.
+ */
+const CLIPPED = { "overflow-x": "clip" };
+
 export function enhanceOptionLists(root = document) {
   for (const root_ of root.querySelectorAll(LIST)) {
     if (lists.has(root_)) continue;
@@ -739,8 +759,8 @@ function barOf(box) {
  * of seven in a drawer 166 pixels tall was drawn in one column 280 tall
  * beside a scrollbar of 20, where two columns 160 tall fit with none, and the
  * window said "ResizeObserver loop completed with undelivered notifications".
- * So the list is held at its most as well, what it holds past that is clipped,
- * and its root clips it along the line (`option-list.css`).
+ * So the list is held at its most as well, what it holds past that is clipped
+ * (`option-list.css`), and its root clips it along the line (`CLIPPED`).
  */
 function held(style) {
   return Object.fromEntries(HOLDS.map((name) => [name, style.blockSize]));
@@ -748,31 +768,45 @@ function held(style) {
 
 /**
  * Lays `list` out for one read, `then`, as the stylesheet lays out a list it
- * measures, one column on one line inside a root that clips it along that line
- * (`option-list.css`), with `set` written over the page's own, and lays it out
- * as it was again before returning what `then` read.
- *
- * Written through the object model and given back as it was, which a policy
- * that refuses inline style still lets a script write, and with no `style`
- * left on a list the page gave none.
+ * measures, one column on one line (`option-list.css`), inside a root that
+ * clips it along that line, with `set` written over the page's own, and lays
+ * it out as it was again before returning what `then` read.
  */
 function laidOutWith(list, set, then) {
-  const bare = list.getAttribute("style") === null;
-  const own = Object.keys(set).map((name) => [name, list.style.getPropertyValue(name), list.style.getPropertyPriority(name)]);
-  for (const [name, value] of Object.entries(set)) list.style.setProperty(name, value);
-  list.setAttribute(MEASURING, "");
-  const read = then();
-  list.removeAttribute(MEASURING);
-  for (const [name, value, priority] of own) list.style.setProperty(name, value, priority);
-  // A style emptied that way is left as an empty attribute, which is read
-  // before it is taken off: an engine writes it out only when it is read.
-  if (bare && list.getAttribute("style") === "") list.removeAttribute("style");
+  const read = written(list.parentElement, CLIPPED, () =>
+    written(list, set, () => {
+      list.setAttribute(MEASURING, "");
+      const read = then();
+      list.removeAttribute(MEASURING);
+      return read;
+    }),
+  );
   // And the list as it was, so no change made after this one is laid out
   // with the way back from the read: the column a measure writes next is
   // one, and laid out with it, a column written wider moved a reader at the
   // top of a box by two rows, 51 pixels, in Chromium 150, where 0.4.3 moved
   // them by none. After the other reads the next statement lays it out too.
   list.getBoundingClientRect();
+  return read;
+}
+
+/**
+ * Writes `set` over a page's own style on a box while `then` reads, gives it
+ * back as it was and returns what `then` read.
+ *
+ * Written through the object model, which a policy that refuses inline style
+ * still lets a script write, and with no `style` left on a box the page gave
+ * none.
+ */
+function written(box, set, then) {
+  const bare = box.getAttribute("style") === null;
+  const own = Object.keys(set).map((name) => [name, box.style.getPropertyValue(name), box.style.getPropertyPriority(name)]);
+  for (const [name, value] of Object.entries(set)) box.style.setProperty(name, value);
+  const read = then();
+  for (const [name, value, priority] of own) box.style.setProperty(name, value, priority);
+  // A style emptied that way is left as an empty attribute, which is read
+  // before it is taken off: an engine writes it out only when it is read.
+  if (bare && box.getAttribute("style") === "") box.removeAttribute("style");
   return read;
 }
 
