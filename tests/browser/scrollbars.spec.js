@@ -905,8 +905,9 @@ for (const scale of [1, 1.75]) {
 // pointer off it; and the bar's room is the same throughout, 8 pixels at 96 and
 // 7 at 168. A window's bar does the same where the body asks, and under a
 // high-contrast GTK theme the thumb always shows. A mark that changes no
-// property of the box repaints nothing there. Over a box of 22,000 elements a
-// mark took 0.02 milliseconds of styling, and 72 with that property inherited.
+// property of the box repaints nothing there. Over a box of 22,000 elements in
+// one child a mark took 0.02 milliseconds of styling, and 72 with that property
+// inherited.
 
 /** How long a thumb stays after the last thing that showed it. */
 const IDLE = 1000;
@@ -1265,22 +1266,18 @@ test("an element, a link and a shadow root are roots as the document is, and a f
 });
 
 test("a bar's mark styles its box and nothing the box holds, and a root's its boxes", async ({ playwright, browserName, launchOptions }) => {
-  // THE BOX'S OWN STYLE HAS TO CHANGE WITH THE MARK, since WebKitGTK reads a
-  // bar's rules again only then, and by a property nothing it holds inherits:
-  // an inherited one styled the 8,000 elements here again at each mark.
+  // THE 4,000 ROWS HERE ARE THE BOX'S OWN CHILDREN, which Chromium styles again
+  // at any change of the box's own style, since `base.css` gives every element
+  // a `::selection` that takes its parent's. So the property a mark changes for
+  // WebKitGTK is not written in this engine, and the thumb is painted without.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
     await page.evaluate(async () => {
       (await import("/assets/scrollbars.js")).releaseScrollbars();
-      document.getElementById("hides").firstElementChild.innerHTML = "<p><b>w</b></p>".repeat(4000);
+      document.getElementById("hides").innerHTML = "<p><b>w</b></p>".repeat(4000);
     });
     await still(page);
-    const says = () =>
-      page.evaluate(() => {
-        const box = document.getElementById("hides");
-        return [box, box.firstElementChild].map((one) => getComputedStyle(one).getPropertyValue("--nd-bar-rests"));
-      });
     const cdp = await context.newCDPSession(page);
     /** How many elements the engine styles as `change` is made. */
     const styled = async (change) => {
@@ -1301,13 +1298,47 @@ test("a bar's mark styles its box and nothing the box holds, and a root's its bo
     const call = (name) => styled(() => page.evaluate(async (name) => (await import("/assets/scrollbars.js"))[name](), name));
     const mark = (on) => styled(() => page.evaluate((on) => document.getElementById("hides").toggleAttribute("data-nd-bar-shown", on), on));
     expect(await styled(() => page.evaluate(() => (document.getElementById("hides").style.fontStyle = "italic"))), "what it holds, styled").toBeGreaterThan(8000);
-    expect(await says(), "not heard").toEqual(["", ""]);
-    expect(await call("enhanceScrollbars"), "heard").toBeLessThan(100);
-    expect(await says(), "at rest").toEqual(["1", ""]);
-    expect(await mark(true), "shown").toBeLessThan(100);
-    expect(await says(), "shown").toEqual(["", ""]);
-    expect(await mark(false), "gone").toBeLessThan(100);
-    expect(await says(), "gone").toEqual(["1", ""]);
+    // EACH IS MADE TWICE AND THE LEAST OF THE TWO COUNTS. On a desktop Chromium
+    // styles the whole page once more some time after it starts, for the
+    // system's colours, and that pass fell in one of these windows in 1 run of
+    // 40 to 120. A mark that styled what the box holds would at each.
+    const counts = { heard: [], shown: [], gone: [], released: [] };
+    for (let time = 0; time < 2; time += 1) {
+      counts.heard.push(await call("enhanceScrollbars"));
+      counts.shown.push(await mark(true));
+      counts.gone.push(await mark(false));
+      counts.released.push(await call("releaseScrollbars"));
+    }
+    for (const [what, both] of Object.entries(counts)) {
+      expect(Math.min(...both), `${what}: ${both.join(" and ")} elements styled`).toBeLessThan(100);
+    }
+    await context.close();
+  });
+});
+
+test("where an engine carries no selection down, a mark changes a property of its box that nothing the box holds inherits", async ({ playwright, browserName, launchOptions }) => {
+  // WEBKITGTK READS A BAR'S RULES AGAIN ONLY AS ITS BOX'S OWN STYLE CHANGES, and
+  // a property the box's words inherited would style them all at each mark. Such
+  // an engine is played by asking the sheet's condition of a name none has.
+  await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+    const { context, page } = await open(browser);
+    await page.route(/\/theme\.css$/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+      await route.fulfill({ response, body });
+    });
+    await page.reload();
+    await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
+    const says = (shown) =>
+      page.evaluate((shown) => {
+        const box = document.getElementById("hides");
+        box.toggleAttribute("data-nd-bar-shown", shown);
+        return [box, box.firstElementChild].map((one) => getComputedStyle(one).getPropertyValue("--nd-bar-rests"));
+      }, shown);
+    expect(await says(false), "at rest").toEqual(["1", ""]);
+    expect(await says(true), "shown").toEqual(["", ""]);
+    await page.evaluate(async () => (await import("/assets/scrollbars.js")).releaseScrollbars());
+    expect(await says(false), "not heard").toEqual(["", ""]);
     await context.close();
   });
 });

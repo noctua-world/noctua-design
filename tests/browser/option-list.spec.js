@@ -4232,9 +4232,9 @@ test("in columns a list keeps the columns its room holds beside the bar a page a
               const content = document.getElementById("nd-probe-content");
               content.dataset.ndScrollbars = "auto-hide";
               (await import("/assets/scrollbars.js")).enhanceScrollbars();
-              return getComputedStyle(content).getPropertyValue("--nd-bar-rests");
+              return getComputedStyle(content, "::-webkit-scrollbar-thumb").visibility;
             });
-            expect(rests, `auto-hide, at ${scale}: the box's bar is one that hides`).toBe("1");
+            expect(rests, `auto-hide, at ${scale}: the box's bar is one that hides`).toBe("hidden");
           }
           return { page, thrown };
         };

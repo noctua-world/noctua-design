@@ -2864,23 +2864,27 @@ draws itself region by region calls nothing for a region. Where the body asks, a
 drawn by the body's rules and its scroll is told of the document, so the script takes that scroll
 for the body's. **A mark changes a registered property of the box, `--nd-bar-rests`, that nothing
 reads**: WebKitGTK 2.52.4 reads a bar's rules again only where the box's own style changes, and a
-mark that changed none repainted nothing. **It is not inherited**: over a box of 22,000 elements a
-mark took 0.02 milliseconds of styling there and 72 with it inherited. A fade needs a property the
-thumb inherits in transition, which styles the whole box at each frame, so the bar comes and goes at
-once. **The thumb is hidden by `visibility`, not by its fill**: a page's own thumb, its borders
-among them, is hidden whatever it weighs, and `opacity: 0` hides none in Chromium 150. It shows
-under `:hover`, which both engines keep on a pressed thumb the pointer has left, so a drag needs no
-`:active`. WebKitGTK 2.52.4 keeps it on one let go with the pointer off it as well, until the
-pointer next moves, so that thumb stays till then. And the second mark goes with a box a page
-copies, where no wait takes it off. Both are told in the READMEs and mended nowhere. **The whole of
-the selector left of the part is one `:where()`**: after a state on a scrollbar's part both engines
-read an `:is()`, a `:where()` or a `:host()` on an ancestor as another state of the bar, and the
-rule never matches. **And `:host()` is a selector of its own in the list**: within an `:is()`
-WebKitGTK does not read it again as the host's mark changes. It never hides under
-`(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours and in
-Firefox. What only WebKitGTK shows was measured by hand and is written in `scrollbars.spec.js`,
-which holds the rest. The asks are told in the three READMEs, which `gates.rs` holds for every ask
-and value the shipped sheets read.
+mark that changed none repainted nothing. **It is not inherited**: over a box of 22,000 elements in
+one child a mark took 0.02 milliseconds of styling there, 7 where 25,000 were its own children, and
+72 with it inherited. **And it is not written where an engine carries a selection down**, asked as
+`base.css` asks it: every element there has a `::selection` that takes its parent's, so any change
+of the box's own style styles each of its children again, and Chromium 150 paints the thumb without
+the property. With it a mark on a box with 6,000 rows of its own took 12 to 37 milliseconds, and
+takes under 1. A fade needs a property the thumb inherits in transition, which styles the whole box
+at each frame, so the bar comes and goes at once. **The thumb is hidden by `visibility`, not by its
+fill**: a page's own thumb, its borders among them, is hidden whatever it weighs, and `opacity: 0`
+hides none in Chromium 150. It shows under `:hover`, which both engines keep on a pressed thumb the
+pointer has left, so a drag needs no `:active`. WebKitGTK 2.52.4 keeps it on one let go with the
+pointer off it as well, until the pointer next moves, so that thumb stays till then. And the second
+mark goes with a box a page copies, where no wait takes it off. Both are told in the READMEs and
+mended nowhere. **The whole of the selector left of the part is one `:where()`**: after a state on a
+scrollbar's part both engines read an `:is()`, a `:where()` or a `:host()` on an ancestor as another
+state of the bar, and the rule never matches. **And `:host()` is a selector of its own in the
+list**: within an `:is()` WebKitGTK does not read it again as the host's mark changes. It never
+hides under `(prefers-contrast: more)`, nor where the engine draws its own bar, under forced colours
+and in Firefox. What only WebKitGTK shows was measured by hand and is written in
+`scrollbars.spec.js`, which holds the rest. The asks are told in the three READMEs, which `gates.rs`
+holds for every ask and value the shipped sheets read.
 
 ## The documentation site
 
