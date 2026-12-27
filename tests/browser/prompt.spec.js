@@ -701,7 +701,18 @@ test("an input method composes in the textarea, and Enter that confirms it sends
 
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => window.sent)).toEqual([{ name: "example-prompt", value }]);
+  // With no composition left, a line broken next with no key, as a keyboard on
+  // the screen breaks one, is the reader's.
+  expect(await breaks(box)).toBe(true);
 });
+
+/** Whether the engine may break the line in the text it is about to. */
+const breaks = (box) =>
+  box.evaluate((el) => {
+    const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertLineBreak" });
+    el.dispatchEvent(event);
+    return !event.defaultPrevented;
+  });
 
 // WHAT WEBKITGTK TELLS OF A COMPOSITION THE PAGE LEAVES, and no Chromium does:
 // no `compositionend`, every key after it marked `isComposing` with its own
@@ -735,17 +746,11 @@ test("a composition the page leaves by moving the focus ends there, and the prom
   await leftComposing(page);
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => window.sent), "Enter sent nothing").toEqual(["caf"]);
-  const broken = () =>
-    box.evaluate((el) => {
-      const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertLineBreak" });
-      el.dispatchEvent(event);
-      return !event.defaultPrevented;
-    });
-  expect(await broken(), "the Enter that sent broke the line too").toBe(false);
+  expect(await breaks(box), "the Enter that sent broke the line too").toBe(false);
   // Shift with Enter still breaks it.
   await page.keyboard.press("Shift+Enter");
   await expect(box).toHaveValue("caf\n");
-  expect(await broken()).toBe(true);
+  expect(await breaks(box)).toBe(true);
   // A KEY THE INPUT METHOD TOOK is still its own, with nothing composing.
   await box.evaluate((el) => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, keyCode: 229 }));

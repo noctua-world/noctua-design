@@ -124,11 +124,19 @@ test("the search opens on its keys, and the key that opened it is not typed", as
 
 test("a tag picker adds a tag on its separator, and the separator is not typed", async ({ page }) => {
   await open(page, "tagPicker");
-  await leftComposing(page);
   const picker = page.locator('[data-nd-tag-picker="labels"]');
   const box = picker.locator(".nd-tag-picker-input");
   const tags = picker.locator(".nd-tag-label");
   await box.focus();
+  // With no composition left the key alone is refused, and one pasted after it
+  // is the reader's.
+  await page.keyboard.type("first,");
+  await expect(tags).toHaveText(["first"]);
+  expect(await written(page, ","), "a separator pasted after one that was pressed").toBe(true);
+  await page.keyboard.press("Backspace");
+  await expect(tags).toHaveCount(0);
+
+  await leftComposing(page);
   await page.keyboard.type("alpha");
   expect(await taken(page, ",")).toBe(false);
   await expect(tags).toHaveCount(0);
