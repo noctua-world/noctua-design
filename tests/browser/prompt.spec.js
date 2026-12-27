@@ -517,6 +517,12 @@ test("each line of the text takes its own direction, in both boxes", async ({ pa
   }
   await put(page, rtlFirst, 2);
   await agree(page, "caret 2 on the line from the right", "right");
+  // AT ITS END, where the block stands before no letter and is pointed the way
+  // its line runs. It is one block for every line, so one that kept the way of
+  // the last line it ended, the line from the left above, would stand past the
+  // end of this one.
+  await put(page, rtlFirst, HEBREW.length);
+  await agree(page, "the end of the line from the right", "right");
   // A LINE WITH NO LETTER ON IT runs from the left, whatever is above it.
   await put(page, `${HEBREW}\n`, HEBREW.length + 1);
   await agree(page, "an empty line under one from the right");
