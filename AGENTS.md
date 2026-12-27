@@ -1507,7 +1507,9 @@ keeps the list beside the scrollbar.
 (`scrollerOf`), so a wrapper between that clips, `overflow: hidden` or `overflow-x: hidden`, whose
 `overflow-y` computes to `auto`, is taken for it though it scrolls nothing, and the list stays
 beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
-clip that is passed over.
+clip that is passed over. The body is never taken for it, since its `overflow` is the window's, so a
+body that scrolls itself, under a root whose own is not `visible`, keeps the list beside its
+scrollbar as well, which they say too.
 **Whether it was freed nothing asks**: given its own style back, the list stands in the columns its
 room holds as the engine counts them, and its own new size, told in that frame, has it read again and
 its box let go; a list that was not freed has its reader put back and no size to be told. Counted

@@ -678,6 +678,11 @@ function hear(state, scroller) {
  * scrollbar of the box around it, as in 0.4.3 and as
  * `spec/components/option_list.toml` says; one that clips with `clip` is
  * passed over.
+ *
+ * THE BODY IS THE PAGE, whose window its `overflow` is given to. One that
+ * scrolls itself, under a root with an `overflow` of its own, is taken for the
+ * page all the same, so the list stays beside the body's scrollbar, as in 0.4.3
+ * and as the contract says.
  */
 function scrollerOf(element) {
   for (let box = element.parentElement; box; box = box.parentElement) {

@@ -112,9 +112,12 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # `overflow: hidden`, or with `overflow-x: hidden`, whose `overflow-y` an
 # engine computes as `auto`, is taken for it, though it scrolls nothing: the
 # list stays beside the scrollbar of the box around it, as 0.4.3 left it, and
-# a wrapper that clips with `clip` is passed over. It is looked for no
-# further than a shadow root the list is in, so a list in a shadow root that
-# no box in it scrolls stays beside the scrollbar, as 0.4.3 left it. A box
+# a wrapper that clips with `clip` is passed over. The body is never taken for
+# it, since its `overflow` is the window's: one that scrolls itself, under a
+# root whose own `overflow` is not `visible`, keeps the list beside its
+# scrollbar, as 0.4.3 left it. The box is looked for no further than a shadow
+# root the list is in, so a list in a shadow root that no box in it scrolls
+# stays beside the scrollbar, as 0.4.3 left it. A box
 # whose `overflow` alone changes, what else the box that scrolls the list
 # holds growing or shrinking, a slide that is no CSS transition and ends at a
 # size its box had already, a page whose height alone changes and, where the
