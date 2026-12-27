@@ -25,8 +25,9 @@
 // is all the band costs; a table whose own drawing brings scrollbars, under a
 // `height`, in a page, or both, settles and never turns frame after frame, and
 // one whose drawing brings three, under a `height` in a panel in a page,
-// settles a scrollbar later; and one hidden once judged and shown again in the
-// same box is what it was. A
+// settles a scrollbar later; one in a box that asks for the drawn scrollbar
+// over a page whose own take no room settles too; and one hidden once judged
+// and shown again in the same box is what it was. A
 // box a page pads or borders is judged on what they leave, and settles, with
 // its scrollbars hidden and drawn; and where scrollbars take no room, a
 // stacked table is held to its room, and settles, where its borders are laid
@@ -1590,11 +1591,12 @@ test("with scrollbars that take room, a table stays one while its room holds its
  */
 const BRINGS = ["under a height", "in a page that scrolls", "under a height in a page that scrolls"];
 
-test("with scrollbars that take room, a table whose own drawing brings scrollbars settles, and never turns frame after frame", async ({
-  playwright,
-  browserName,
-  launchOptions,
-}) => {
+/**
+ * Holds a table to its band in each place its own drawing brings scrollbars,
+ * where `asks` says what the table's box and the page around it ask of their
+ * bars, each `null` for one that asks nothing.
+ */
+async function settles(browser, cases) {
   // A SCROLLBAR THE TABLE BRINGS IS NOT ROOM. Two columns whose headings wrap
   // over several lines at its least, and one row: drawn as a table it is
   // taller than its stack, so where only the table makes its box or its page
@@ -1616,13 +1618,13 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   // table for a frame. Thirty widths watched for 24 frames each, in three
   // places, take 27 seconds on a loaded machine, past the runner's 30 once.
   test.setTimeout(120_000);
-  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
-    for (const place of BRINGS) {
+    for (const [where, asks] of cases) {
+      const place = `${where}, asking ${asks.join(" and ")}`;
       // The page's own `fit` example, as the page was served, cut down.
-      await page.evaluate(async (where) => {
+      await page.evaluate(async ([where, [own, around]]) => {
         const { enhanceTables, releaseTables } = await import("/assets/table.js");
         const before = document.querySelector(".nd-probe-holder");
         if (before) {
@@ -1664,21 +1666,28 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
         holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
         holder.style.setProperty("inline-size", `${innerWidth / 2}px`);
         holder.style.setProperty("block-size", `${innerHeight}px`);
+        if (own) frame.querySelector(".nd-table-scroll").setAttribute("data-nd-scrollbars", own);
+        if (around) holder.setAttribute("data-nd-scrollbars", around);
         holder.append(frame);
         document.body.append(holder);
         enhanceTables(holder);
-      }, place);
+      }, [where, asks]);
       await helpers(page, '[data-nd-table="settles"]');
-      const out = await page.evaluate(async (where) => {
+      const out = await page.evaluate(async ([where, [own, around]]) => {
         const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
         const holder = frame.parentElement;
         const paged = where !== "under a height";
-        // The scrollbar a box draws, read off a box of its own.
-        const probe = document.createElement("div");
-        probe.style.setProperty("overflow-y", "scroll");
-        document.body.append(probe);
-        const bar = probe.offsetWidth - probe.clientWidth;
-        probe.remove();
+        // The scrollbar a box draws, read off a box of its own: one that asks
+        // for nothing, and one that asks as the table's or the page does.
+        const [plain, bar] = [null, own ?? around].map((ask) => {
+          const probe = document.createElement("div");
+          if (ask) probe.setAttribute("data-nd-scrollbars", ask);
+          probe.style.setProperty("overflow-y", "scroll");
+          document.body.append(probe);
+          const width = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          return width;
+        });
         // The room the box is given: its frame's width, or the page's width
         // in a page, which a scrollbar of the page's takes from the box.
         const give = (px) => (paged ? holder : frame).style.setProperty("inline-size", `${px}px`);
@@ -1735,10 +1744,11 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
         releaseTables(frame);
         enhanceTables(frame);
         const again = { ...read(), seen: await watch(), laid: gauged().laid };
-        return { bar, heights, steps, again, errors: window.ndFit.errors };
-      }, place);
-      const { bar, heights, steps, again } = out;
+        return { plain, bar, heights, steps, again, errors: window.ndFit.errors };
+      }, [where, asks]);
+      const { plain, bar, heights, steps, again } = out;
       expect(bar, `${place}: a box drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
+      if (asks.some(Boolean)) expect(plain, `${place}: the page's own scrollbar takes room, so this asks nothing`).toBe(0);
       expect(heights.table, `${place}: its table is not taller than its stack, so this asks nothing`).toBeGreaterThan(
         heights.stack,
       );
@@ -1767,6 +1777,38 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   } finally {
     await browser.close();
   }
+}
+
+test("with scrollbars that take room, a table whose own drawing brings scrollbars settles, and never turns frame after frame", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  await settles(browser, BRINGS.map((where) => [where, [null, null]]));
+});
+
+test("in a box that asks for the drawn scrollbar over a page whose own take no room, a table whose own drawing brings one settles", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE ASK DRAWS A BAR THAT TAKES ROOM WHERE THE PAGE'S OWN TAKES NONE, as
+  // WebKitGTK's takes none by default. Held to the page's own bar there was no
+  // band, and a table up to a bar over its least turned on every frame, 59
+  // turns in 60 in Chromium 150 and in WebKitGTK 2.52.4: in its own box, which
+  // asks, and in one that asks around it.
+  const browser = await playwright[browserName].launch({
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  await settles(browser, [
+    ["under a height", ["drawn", null]],
+    ["in a page that scrolls", [null, "auto-hide"]],
+    // The widest bar of the two, where the page around it asks for the engine's.
+    ["under a height in a page that scrolls", ["auto-hide", "engine"]],
+  ]);
 });
 
 test("with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later", async ({

@@ -2102,7 +2102,7 @@ function judge(state) {
   // of 1px or 2px, at 1.25 under one of 1px or 0.3px of padding, and at 1.75
   // under one of 3px. The band is two scrollbars wide, far over that.
   const stacked = table.getAttribute("data-nd-fit") === "stack";
-  const over = stacked ? band(fit) : 0;
+  const over = stacked ? band(fit, state.scroll) : 0;
   const now = (over > 0 ? fit.least + over <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
   if (typeof fit.turned === "number" && !stacked && now === "stack") brought(fit, state.scroll, fit.turned - fit.room);
   fit.turned = stacked && now === "table" ? fit.box : null;
@@ -2134,18 +2134,21 @@ const BARS = 2;
  * page moved. The boxes around it are read only then, which is rare.
  */
 function brought(fit, box, lost) {
-  if (bar.width <= 0 || lost <= band(fit)) return;
-  if (lost <= (1 + scrollers(box)) * bar.width + READ) fit.bars = lost / bar.width;
+  const width = bar(box);
+  if (width <= 0 || lost <= band(fit, box)) return;
+  if (lost <= (1 + scrollers(box)) * width + READ) fit.bars = lost / width;
 }
+
+/** The element around one, out of a shadow root by its host. */
+const outside = (at) => at.parentElement ?? at.getRootNode().host ?? null;
 
 /**
  * How many boxes around `box` may show a scrollbar down: each whose overflow
  * lets it scroll, and the page. More than do, never fewer.
  */
 function scrollers(box) {
-  const around = (at) => at.parentElement ?? at.getRootNode().host ?? null;
   let count = 0;
-  for (let at = around(box); at; at = around(at)) {
+  for (let at = outside(box); at; at = outside(at)) {
     if (at === document.documentElement) return count + 1;
     const down = getComputedStyle(at).overflowY;
     if (down === "auto" || down === "scroll") count += 1;
@@ -2153,28 +2156,57 @@ function scrollers(box) {
   return count;
 }
 
-/** The scrollbar a box shows where scrollbars take room, at the zoom it was read at. */
-let bar = { ratio: 0, width: 0 };
+/** How wide the scrollbar of a box is by what the box asks for, at the zoom they were read at. */
+let probed = { ratio: 0, widths: new Map() };
 
 /**
- * What a stacked table's box must hold over its least to be a table again:
- * `BARS` scrollbars, or what a turn showed it brings (`brought`), the
- * scrollbar read once for each zoom off a box of its own in the page, none
- * where scrollbars take no room. Laid out only where a stacked table is
- * judged, once.
+ * How wide the scrollbar is of a box in the page that asks for `ask`, the
+ * empty string for one that asks for nothing: read once for each zoom off a
+ * box of its own, 0 where scrollbars take no room.
  */
-function band(fit) {
-  if (bar.ratio !== devicePixelRatio) {
+function asked(ask) {
+  if (probed.ratio !== devicePixelRatio) probed = { ratio: devicePixelRatio, widths: new Map() };
+  if (!probed.widths.has(ask)) {
     const probe = document.createElement("div");
     probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";
+    if (ask) probe.setAttribute("data-nd-scrollbars", ask);
     const inside = document.createElement("div");
     inside.style.cssText = "margin: 0; border: 0; padding: 0";
     probe.append(inside);
     (document.body ?? document.documentElement).append(probe);
-    bar = { ratio: devicePixelRatio, width: probe.getBoundingClientRect().width - inside.getBoundingClientRect().width };
+    probed.widths.set(ask, probe.getBoundingClientRect().width - inside.getBoundingClientRect().width);
     probe.remove();
   }
-  return (fit.bars ?? BARS) * bar.width;
+  return probed.widths.get(ask);
+}
+
+/**
+ * The scrollbar a table's drawing may bring to its box: the widest of the
+ * page's own and of each its box or a box around it asks for.
+ *
+ * THE ASK DRAWS A BAR THAT TAKES ROOM IN A PAGE WHOSE OWN TAKE NONE. Read off
+ * the page alone the band was none there, and in a panel that asks for `drawn`
+ * or `auto-hide` and scrolls only while it holds the table as one, a table up
+ * to that bar over its least turned on every frame, 59 turns in 60 in Chromium
+ * 150 and in WebKitGTK 2.52.4 with overlay scrollbars.
+ */
+function bar(box) {
+  let widest = asked("");
+  for (let at = box; at; at = outside(at)) {
+    const ask = at.getAttribute("data-nd-scrollbars");
+    if (ask) widest = Math.max(widest, asked(ask));
+  }
+  return widest;
+}
+
+/**
+ * What a stacked table's box must hold over its least to be a table again:
+ * `BARS` scrollbars (`bar`), or what a turn showed it brings (`brought`), and
+ * nothing where scrollbars take no room. Asked only where a stacked table is
+ * judged.
+ */
+function band(fit, box) {
+  return (fit.bars ?? BARS) * bar(box);
 }
 
 /** The longhands of a box's own padding and borders across it, in its writing mode. */

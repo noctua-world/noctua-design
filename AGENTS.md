@@ -2431,44 +2431,49 @@ settles stacked, at most three turns from a wider box or a narrower one. Only as
 its own box and the boxes around it that may scroll down can show are taken: a test that narrowed a
 box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
 and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
-the frame after such a turn by no more than those widens the band so as well, the limit of it. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
-laid out in the page's body where a stacked table is first judged, and is none under overlay or
-hidden scrollbars, WebKitGTK's default and the runner's, where there is no band. A table not yet
-judged is judged as a table is, so a table that brings a scrollbar from its first draw turns once.
-Nothing else is learned from a box that moves: a box a page narrows for a frame and gives back
-leaves the table to that box. `table-fit.spec.js` holds the band's edges and the settling in a
-browser that draws its scrollbars, under a `height`, in a page that scrolls, and both, and the
-settling a scrollbar later under a `height` in a panel in a page.
-**And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
-`clientWidth`, a least of 609.15 was judged to
-fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
-pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
-since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's
-width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
-the least may stack (one as wide as the least did, at 1.75). What the judgement cannot see is the
-engine's: at a few widths WebKitGTK 2.52.4 draws a table's last column a layout unit past a table
-exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, as the
-same table under `auto` does at the same widths. Where scrollbars take no room, WebKitGTK's
-default, the box scrolls a pixel sideways. **Where they take room it scrolls a scrollbar and a
-pixel**, with overlay scrolling off: where the box ends just under a half pixel and the column
-just past it, the two round a pixel apart, that pixel brings a scrollbar along the box's foot and
-that one a scrollbar down beside it, and the table is not laid out again in what they leave. The
-docs example in a box of 607.47 at a zoom of 1 (its least 544.34) scrolls 22 pixels sideways and
-21 down, its last column and its last row under the scrollbars until a reader scrolls them, and
-stays a table, since its room still holds its least; at 1.75, the zoom said (540.49), 13 and 12 in
-a box of 598.55. **Less than a scrollbar past its least it is stacked instead**, though its box
-holds its least: what the two scrollbars leave of its room does not, so it is stacked where its
-box is next heard, and stays stacked until its box holds the band; drawn fresh there, it is laid
-out as a table first, as any table not yet judged is. The docs example is stacked so in a box of
-544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box at which it already scrolled a
-scrollbar and a pixel**, a box at another such width scrolls only a pixel, with at most the
-scrollbar along its foot, and the table stays one, less than a scrollbar past its least or more
-(the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at 589.48). Swept a
-sixty-fourth of a pixel apart, each width reached from a box of 1280, every width from the least
-to 90 past it at which the docs example scrolled a pixel with overlay scrolling on was stacked
-with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75), and
-scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept at
-boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
+the frame after such a turn by no more than those widens the band so as well, the limit of it. The
+scrollbar is read once at each `devicePixelRatio`, off a box of its own laid out in the page's body
+where a stacked table is first judged, and is none under overlay or hidden scrollbars, WebKitGTK's
+default and the runner's, where there is no band. **And once for each ask on the table's box or a
+box around it** (`data-nd-scrollbars`), off a box that asks the same, the widest of them the band's:
+a box that asks for the drawn bar draws one that takes room over a page whose own take none, and
+held to the page's alone a table up to that bar over its least, in a panel that asks and scrolls
+only while it is a table, turned on every frame, 59 turns in 60 in Chromium 150 and in WebKitGTK
+2.52.4 with overlay scrolling on. A table not yet judged is judged as a table is, so a table that
+brings a scrollbar from its first draw turns once. Nothing else is learned from a box that moves: a
+box a page narrows for a frame and gives back leaves the table to that box. `table-fit.spec.js`
+holds the band's edges and the settling in a browser that draws its scrollbars, under a `height`, in
+a page that scrolls, and both, and the settling a scrollbar later under a `height` in a panel in a
+page, and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
+around it and both. **And both unrounded**: compared as whole pixels, the table's `offsetWidth`
+against the box's `clientWidth`, a least of 609.15 was judged to fit a box of 608.6, both 609, in
+WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device pixel sideways with no tab stop. A
+box within 0.005 pixels of the least may be judged either way, since Chromium 150 writes a computed
+length to six figures; and WebKitGTK at a zoom tells a box's width up to a sixty-fourth of a pixel
+under its layout, so there a box less than that wider than the least may stack (one as wide as the
+least did, at 1.75). What the judgement cannot see is the engine's: at a few widths WebKitGTK 2.52.4
+draws a table's last column a layout unit past a table exactly as wide as its box, a Japanese
+table's 0.75 pixels over its least at a zoom of 1, as the same table under `auto` does at the same
+widths. Where scrollbars take no room, WebKitGTK's default, the box scrolls a pixel sideways.
+**Where they take room it scrolls a scrollbar and a pixel**, with overlay scrolling off: where the
+box ends just under a half pixel and the column just past it, the two round a pixel apart, that
+pixel brings a scrollbar along the box's foot and that one a scrollbar down beside it, and the table
+is not laid out again in what they leave. The docs example in a box of 607.47 at a zoom of 1 (its
+least 544.34) scrolls 22 pixels sideways and 21 down, its last column and its last row under the
+scrollbars until a reader scrolls them, and stays a table, since its room still holds its least; at
+1.75, the zoom said (540.49), 13 and 12 in a box of 598.55. **Less than a scrollbar past its least
+it is stacked instead**, though its box holds its least: what the two scrollbars leave of its room
+does not, so it is stacked where its box is next heard, and stays stacked until its box holds the
+band; drawn fresh there, it is laid out as a table first, as any table not yet judged is. The docs
+example is stacked so in a box of 544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box
+at which it already scrolled a scrollbar and a pixel**, a box at another such width scrolls only a
+pixel, with at most the scrollbar along its foot, and the table stays one, less than a scrollbar
+past its least or more (the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at
+589.48). Swept a sixty-fourth of a pixel apart, each width reached from a box of 1280, every width
+from the least to 90 past it at which the docs example scrolled a pixel with overlay scrolling on
+was stacked with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75),
+and scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept
+at boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
 which each docs table was judged a table drew its last column past its box at a zoom of 1 and up
 to seven at 1.75 (none of the one under a `height`, whose box scrolls down already), and `auto`
 at as many or more; none on the device-pixel grid, and none in Chromium 150 with its scrollbars
