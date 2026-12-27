@@ -268,8 +268,8 @@ function buildList(root_) {
     fits: root_.dataset.ndFit === "true",
     resized: null,
     // The box that scrolls it, while that one is heard (`hear`), and from then
-    // on `saves`, how much shorter it is in the columns its room holds with no
-    // scrollbar (`freeOfBar`).
+    // on `saves`, how much shorter it is, or could be, in the columns its room
+    // holds with no scrollbar (`freeOfBar`).
     scroller: null,
     watched: null,
   };
@@ -516,6 +516,15 @@ function measureColumns(state, told = false) {
  * to spare: a pixel more asked kept a page that two columns filled to a pixel
  * of the window in one column.
  *
+ * NOR READ WHERE ITS LENGTH SAYS IT WOULD. More columns are narrower, so its
+ * options stand no shorter in them, and `more` columns share out all it holds:
+ * it stands in them at least its height over `more`, and saves the rest at
+ * most. Where its box has more to scroll than that, nothing is read, and a
+ * change costs what it cost 0.4.3. Read all the same, a list of a thousand
+ * options in a box of 400 pixels was laid out four times more for each key that
+ * filtered it, and the key took Chromium 150 101 to 112 milliseconds where
+ * 0.4.3 took 59 to 61.
+ *
  * IN ONE LAYOUT, AND NOTHING LEFT WRITTEN. A list held in those columns
  * until the scrollbar went was drawn past its room, under a scrollbar a drawer
  * still sliding kept, for one to three frames in WebKitGTK; held at no size
@@ -526,7 +535,7 @@ function measureColumns(state, told = false) {
  * NOTHING ELSE MOVES. Where scrollbars take no room, where the box shows none
  * or where the list is in as many columns either way, nothing more is read or
  * laid out; where it would scroll in more columns too, it is read held at its
- * size and no more; and the list is drawn as 0.4.3 drew it. A box that keeps
+ * size at most; and the list is drawn as 0.4.3 drew it. A box that keeps
  * its scrollbar's room whatever it holds, `overflow: scroll` or a
  * `scrollbar-gutter` that stays, is read as having no scrollbar to give back:
  * nothing a list there does takes it away, so a list freed there was always
@@ -542,11 +551,13 @@ function freeOfBar(state, style, told) {
   const column = Number.parseFloat(style.columnWidth);
   const gap = Number.parseFloat(style.columnGap);
   const room = Number.parseFloat(style.width);
-  const count = (width) => Math.max(1, Math.floor((width + gap) / (column + gap)));
+  const count = (width) => Math.floor((width + gap) / (column + gap));
   const more = count(room + bar);
   const columns = { "column-count": String(more) };
   const fewer = more > count(room) && reaches(root_, scroller);
   if (fewer) {
+    const tall = Number.parseFloat(style.blockSize);
+    state.saves = tall - tall / more;
     // AND ITS BOX HOLDS ON TO NO ROW FOR IT. An engine that anchors its
     // scrolling keeps a row a reader sees in place from one layout to the next,
     // and these columns stand the rows elsewhere: after this read Chromium 150
@@ -554,9 +565,10 @@ function freeOfBar(state, style, told) {
     // the rows they saw by up to its height, where 0.4.3 moved them by none.
     // Told to hold on to nothing until the list is laid out as it was, it takes
     // a row again at the next change.
-    state.saves =
-      Number.parseFloat(style.blockSize) -
-      written(scroller, { "overflow-anchor": "none" }, () => laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)));
+    if (!scrollsStill(state, scroller)) {
+      state.saves =
+        tall - written(scroller, { "overflow-anchor": "none" }, () => laidOutWith(list, { ...held(style), ...columns }, () => lowest(list, style)));
+    }
   }
   const kept = fewer && scrollsStill(state, scroller);
   // THE BOX THAT SCROLLS IT IS HEARD while the list stands beside its

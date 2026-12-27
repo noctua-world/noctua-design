@@ -77,7 +77,9 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # nothing to scroll, so a reader who scrolled stays there, and a list that would
 # scroll in them too is read once and left alone: its box growing or shrinking
 # alone, as a drawer that slides does at every frame, reads nothing while it has
-# more to scroll than the list would save.
+# more to scroll than the list would save. Nor is a list read in them where its
+# box has more to scroll than its length says they could save, half of it where
+# they are two for one, so a change costs it what it costs with no scrollbar.
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it
@@ -90,7 +92,8 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # a fractional zoom makes it a fraction narrower than the widest name, which
 # wraps there with `fit` as without it. Only the list's block size is held
 # through a read, so such a box also takes the list's width on one line for
-# that moment. And it costs: each read lays the whole list out twice more, so a
+# that moment. And it costs: each read lays the whole list out twice more, and
+# twice again where it is read in more columns beside a scrollbar (above), so a
 # change to its options costs layouts that grow with the list where 0.4.0
 # measured nothing, and in Chromium a list of a thousand options filtered by
 # `hidden` at each keystroke spent two to three times what 0.4.0 spent. A list

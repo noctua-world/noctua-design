@@ -1444,8 +1444,15 @@ a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitG
 column. A list that would scroll in more columns too is read and not laid out: laid out there, it
 kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
 reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
-filled to a pixel of the window in one column. **And the box that scrolls the list holds on to no row
-for that read** (`overflow-anchor: none`, written for it and given back): Chromium 150 keeps a row a
+filled to a pixel of the window in one column. **Nor is it read where its length says it would
+scroll**: `more` columns share out what stands at least as tall as the list does now, so it saves
+in them at most its height less its height over `more`, and where its box has more to scroll than
+that nothing is read. Read all the same, twice at each key that filters it, a list of a thousand
+options in a box of 400 pixels was laid out nine times for a key where 0.4.3 laid it out five, and
+the key took Chromium 150 101 to 112 milliseconds where it takes 60 to 62, and 59 to 61 in 0.4.3.
+`option-list.spec.js` counts the engine's layouts beside 0.4.3's. **And the box that scrolls the
+list holds on to no row for that read** (`overflow-anchor: none`, written for it and given back):
+Chromium 150 keeps a row a
 reader sees in place from one layout to the next, and after a layout in more columns, where the rows
 stand elsewhere, it held on to none, so the next option removed, hidden or added above a reader moved
 the rows they saw by up to its height, at each change, where 0.4.3 moved them by none. And the read
@@ -1468,8 +1475,9 @@ menu stood in one column, scrolled, in a drawer shut and opened, at five widths 
 WebKitGTK 2.52.4 at 96 dpi and at three at 168; heard for the box's size alone, still at the three,
 where the drawer was at its share a frame before its slide ended. It is none at either now, and no
 loop message is said as the drawer shuts and opens. **For either the list is read only once the box
-has no more to scroll than the list would save** (`scrollsStill`), against what the last read found:
-read at every frame its box slid, each list beside the scrollbar was laid out four times at each,
+has no more to scroll than the list would save** (`scrollsStill`), against what the last read found
+or its length says at most: read at every frame its box slid, each list beside the scrollbar was
+laid out four times at each,
 and a panel of eight that opened over 200 milliseconds in WebKitGTK 2.52.4 drew 13 to 16 of its 18
 frames and one of sixteen 7 or 8, where 0.4.3 drew them all, as it does now. **Each list is read by
 itself**: several in one box stay beside a scrollbar that no one of them could free alone, as in

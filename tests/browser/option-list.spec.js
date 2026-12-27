@@ -3305,14 +3305,13 @@ function holdsTheColumnsItsRoomHolds(where, inWindow, inPage, thrown) {
     ) {
       expect(one.written, `${what}: a name written again was read more than once`).toBe(1);
     }
-    // WHERE MORE COLUMNS WOULD SCROLL TOO, A NAME WRITTEN AGAIN IS READ TWICE:
-    // measured, and read held at its size in the columns its room holds,
-    // which still scroll, so it is not laid out in them. Laid out there as
-    // well, it was one layout more at every change, the reader put back after
-    // it, and in WebKitGTK the box took back the place a reader had scrolled
-    // to and laid the list out again at every frame (`freeOfBar`).
+    // AND WHERE MORE COLUMNS WOULD SCROLL TOO, as its length says: it is not
+    // read in the columns its room holds, nor laid out in them. Laid out there
+    // as well, it was one layout more at every change, the reader put back
+    // after it, and in WebKitGTK the box took back the place a reader had
+    // scrolled to and laid the list out again at every frame (`freeOfBar`).
     if (one.name === "there, scrolled to the end, a name written again") {
-      expect(one.written, `${what}: a name written again was laid out in more columns that would scroll too`).toBe(2);
+      expect(one.written, `${what}: a name written again was laid out in more columns that would scroll too`).toBe(1);
     }
     if (
       one.name === "a smaller share, where it scrolls" ||
@@ -4043,9 +4042,9 @@ test("in columns a list whose room is under one column, with its box's scrollbar
 }) => {
   // ONE COLUMN IS THE FEWEST. A list whose room is narrower than its column
   // is in one column all the same, beside its box's scrollbar or without it.
-  // Counted as none beside the scrollbar and one without, as a room under one
-  // column divides, it was read again in the column it stood in at every
-  // change, and its box was heard, for a column it already had.
+  // Its room divides into none beside the scrollbar and one without, and one
+  // saves nothing: read again in the column it stands in at every change, the
+  // list was laid out for a column it already had.
   test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
@@ -4172,13 +4171,25 @@ test("in columns a list whose columns leave its box exactly nothing to scroll is
         box.style.inlineSize = `${wide}px`;
         await settle();
         out.push(read("wide again"));
+        // AND NO LIST IS JUDGED BY WHAT IT SAVED WHEN IT WAS SHORTER: made wide
+        // with two options gone, and again with them back, it saves more.
+        const gone = [...items.children].slice(-2);
+        for (const name of ["two options gone", "and back"]) {
+          box.style.inlineSize = `${column}px`;
+          await settle();
+          if (name === "and back") items.append(...gone);
+          else for (const option of gone) option.remove();
+          box.style.inlineSize = `${wide}px`;
+          await settle();
+          out.push(read(name));
+        }
         return { bar, holds, out, errors: window.ndErrors };
       });
       expect(seen.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
       expect(Number.isInteger(seen.holds), `two columns are ${seen.holds} pixels tall, a fraction past a pixel, so this asks nothing`).toBe(true);
-      const [rest, narrow, wide] = seen.out;
+      const [rest, narrow, ...wide] = seen.out;
       expect({ columns: narrow.columns, scrolls: narrow.scrolls }, "made narrow: one column, and it scrolls").toEqual({ columns: 1, scrolls: true });
-      for (const one of [rest, wide]) {
+      for (const one of [rest, ...wide]) {
         expect({ columns: one.columns, bar: one.bar, scrolls: one.scrolls }, `${one.name}: two columns, no scrollbar and nothing to scroll`).toEqual({
           columns: 2,
           bar: 0,
@@ -4828,11 +4839,12 @@ test("in columns a name written as a reader glides down the box lets the glide g
   // glide its way to the end, as in 0.4.3. AND THE LIST'S OWN ROOT IS A BOX TOO:
   // a page may give it an `overflow` and a height, by the class it has there,
   // and clipped for the read it was no box that scrolls, so its glide ended
-  // where it was. The runner hides every scrollbar, so this browser draws them,
-  // as a window does.
+  // where it was. AND WHERE ITS LENGTH DOES NOT SAY SO: half of it would fit the
+  // box, and its two columns, one an option longer, do not. The runner hides
+  // every scrollbar, so this browser draws them, as a window does.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
-    for (const own of [false, true, "root"]) {
+    for (const own of [false, true, "root", "half"]) {
       const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, reducedMotion: "no-preference" });
       try {
         const page = await context.newPage();
@@ -4867,7 +4879,7 @@ test("in columns a name written as a reader glides down the box lets the glide g
             box.style.inlineSize = "100%";
             await frames(4);
             box.style.blockSize = `${0.6 * root.offsetHeight}px`;
-          } else if (own) {
+          } else if (own === "root") {
             // By a rule, as a page writes it: a style on the root itself wins
             // over whatever the stylesheet writes there for the read.
             const sheet = document.createElement("style");
@@ -4877,6 +4889,13 @@ test("in columns a name written as a reader glides down the box lets the glide g
             outer.style.blockSize = "auto";
           } else {
             box.style.inlineSize = `${two + bar / 2}px`;
+            if (own) {
+              // An option more in the first of two columns than in the second,
+              // and a box a quarter of an option shorter than they are.
+              if (items.children.length % 2 === 0) items.lastElementChild.remove();
+              const margins = box.scrollHeight - items.offsetHeight;
+              box.style.blockSize = `${items.offsetHeight / 2 + items.children[0].offsetHeight / 4 + margins}px`;
+            }
           }
           await frames(10);
           const columns = new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size;
@@ -4894,7 +4913,7 @@ test("in columns a name written as a reader glides down the box lets the glide g
           }
           return { bar, columns, beside: box.offsetWidth - box.clientWidth, end, begun, stopped: box.scrollTop, errors: window.ndErrors };
         }, own);
-        const what = own === "root" ? "down its own root" : own ? "in a wrapper of a width of its own" : "where two columns scroll too";
+        const what = own === "root" ? "down its own root" : own === "half" ? "in a box half of it would fit" : own ? "in a wrapper of a width of its own" : "where two columns scroll too";
         expect(read.bar, `${what}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
         expect({ columns: read.columns, beside: read.beside }, `${what}: one column beside the scrollbar`).toEqual({ columns: 1, beside: read.bar });
         expect(read.begun, `${what}: the box had glided nowhere, so this asks nothing`).toBeGreaterThan(0);
@@ -4932,7 +4951,7 @@ test("in columns an option gone above what a reader sees moves none of the rows 
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     for (const where of ["in a box", "in a box with more under the list", "in a box made wider", "in the page", "in its own root, in a box that scrolls"]) {
-      const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+      const context = await browser.newContext({ viewport: { width: 1200, height: 600 } });
       try {
         const page = await context.newPage();
         const thrown = await openBare(page, where === "in the page" ? LEADER : UNDER(""));
@@ -4948,16 +4967,30 @@ test("in columns an option gone above what a reader sees moves none of the rows 
           const bar = probe.offsetWidth - probe.clientWidth;
           probe.remove();
           const items = document.querySelector(".nd-option-list-items");
-          // Two menus long, so two columns of it scroll what scrolls it too.
-          items.append(...[...items.children].map((item) => item.cloneNode(true)));
+          // Three options, one as tall as nine and two as tall as thirteen, of
+          // one name. Two columns of it are 25 options tall, the last alone in
+          // the second, and three are 13. So in what scrolls it, over a third
+          // of the two, it is read in three at each change and stays in two;
+          // and while it is, a reader near its end is past every row, where the
+          // engine lets go of the one it held.
+          const row = items.children[0].offsetHeight;
+          const option = items.children[0].cloneNode(true);
+          option.style.boxSizing = "border-box";
+          items.replaceChildren(
+            ...[1, 1, 1, 9, 13, 13].map((rows) => {
+              const item = option.cloneNode(true);
+              item.style.blockSize = `${rows * row}px`;
+              return item;
+            }),
+          );
           await frames(4);
           const style = getComputedStyle(items);
           const column = Number.parseFloat(style.columnWidth);
-          const two = 2 * column + (Number.parseFloat(style.columnGap) || 0);
-          const row = items.children[0].offsetHeight;
-          // IN THE BAND: two columns with no scrollbar, one beside it.
-          const [wide, tall] = [Math.ceil(two) + bar / 2, 4.5 * row];
+          const three = 3 * column + 2 * Number.parseFloat(style.columnGap);
+          // IN THE BAND: three columns with no scrollbar, two beside it.
           const box = document.getElementById("nd-probe-box");
+          const margins = (box ? box.scrollHeight : document.body.offsetHeight) - items.offsetHeight;
+          const [wide, tall] = [Math.ceil(three) + bar / 2, 8.5 * row + margins];
           if (box) {
             box.style.blockSize = `${tall}px`;
             if (where === "in a box made wider") {
@@ -4966,7 +4999,7 @@ test("in columns an option gone above what a reader sees moves none of the rows 
             }
             if (where === "in a box with more under the list") {
               const more = document.createElement("div");
-              more.style.blockSize = `${2 * row}px`;
+              more.style.blockSize = `${row / 8}px`;
               box.append(more);
             }
             box.style.inlineSize = `${wide}px`;
@@ -4974,9 +5007,10 @@ test("in columns an option gone above what a reader sees moves none of the rows 
               // Beside its root's scrollbar as well, and that root taller than
               // the box.
               const sheet = document.createElement("style");
-              sheet.textContent = `.nd-probe-scrolls { box-sizing: border-box; overflow-y: auto; max-block-size: ${1.5 * tall}px }`;
+              sheet.textContent = `.nd-probe-scrolls { box-sizing: border-box; overflow-y: auto; max-block-size: ${tall}px }`;
               document.head.append(sheet);
               box.style.inlineSize = `${wide + bar}px`;
+              box.style.blockSize = `${tall - row}px`;
               items.parentElement.classList.add("nd-probe-scrolls");
             }
             await frames(6);
@@ -4996,10 +5030,10 @@ test("in columns an option gone above what a reader sees moves none of the rows 
           const box = where === "in the page" ? page : where.startsWith("in its own root") ? items.parentElement : document.getElementById("nd-probe-box");
           const top = () => (box === page ? 0 : box.getBoundingClientRect().top);
           await frames(6);
-          // Past the middle of the list, short of the end.
-          box.scrollTop = 8.5 * items.children[0].offsetHeight;
+          // Past the 13 options three columns are tall, short of the end.
+          const row = items.children[4];
+          box.scrollTop = 15 * items.children[0].offsetHeight;
           await frames(4);
-          const row = [...items.children].find((item) => item.getBoundingClientRect().top >= top());
           const seen = (change) => ({
             change,
             columns: new Set([...items.children].filter((item) => !item.hidden).map((item) => Math.round(item.getBoundingClientRect().left))).size,
@@ -5008,20 +5042,28 @@ test("in columns an option gone above what a reader sees moves none of the rows 
           });
           const beside = box === page ? innerWidth - page.clientWidth : box.offsetWidth - box.clientWidth;
           const steps = [seen("")];
+          let reads = 0;
+          // Marked for each, and the mark taken off.
+          new MutationObserver((records) => (reads += records.length / 2)).observe(items, { attributeFilter: ["data-nd-measuring"] });
           for (const change of ["removed", "removed", "hidden"]) {
+            reads = 0;
             const option = items.querySelector(".nd-option-item:not([hidden])");
             if (change === "hidden") option.hidden = true;
             else option.remove();
             await frames(3);
-            steps.push(seen(change));
+            steps.push({ ...seen(change), reads });
           }
           return { beside, steps, errors: window.ndErrors };
         }, where);
-        expect({ columns: steps[0].columns, beside }, `${where}: one column beside the scrollbar`).toEqual({ columns: 1, beside: bar });
+        expect({ columns: steps[0].columns, beside }, `${where}: two columns beside the scrollbar`).toEqual({ columns: 2, beside: bar });
         for (const [at, step] of steps.entries()) {
           if (at === 0) continue;
           const what = `${where}, change ${at}, an option ${step.change} above`;
-          expect(step.columns, `${what}: still one column`).toBe(1);
+          expect(step.columns, `${what}: still two columns`).toBe(2);
+          // For the option and for its root's new size, as it stands and in
+          // three columns; and in its own root, which keeps its size, as it
+          // stands.
+          expect(step.reads, `${what}: read as often as told, and in three columns`).toBe(where.startsWith("in its own root") ? 1 : 4);
           expect(Math.abs(step.row - steps[at - 1].row), `${what}: it moved the rows a reader sees`).toBeLessThanOrEqual(1);
           expect(steps[at - 1].scrolled - step.scrolled, `${what}: it moved nothing, so this asks nothing`).toBeGreaterThan(1);
         }
@@ -5029,6 +5071,88 @@ test("in columns an option gone above what a reader sees moves none of the rows 
       } finally {
         await context.close();
       }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("in columns a list its length says would scroll in more is laid out for a change no more than 0.4.3 laid it out, where a scrollbar keeps it in fewer", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // NOTHING IS READ TO LEARN WHAT THE LENGTH OF A LIST SAYS. Read all the same
+  // in the columns its room holds without the scrollbar, twice at each key that
+  // filters it, a list of a thousand options was laid out nine times for a key
+  // where 0.4.3 laid it out five, and the key took nearly twice as long. By the
+  // engine's own count of the layouts it makes, for a name written again as it
+  // was and for options filtered out and back, in a box and in the page. The
+  // runner hides every scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const where of ["in a box", "in the page"]) {
+      const layouts = {};
+      for (const as043 of [true, false]) {
+        const context = await browser.newContext({ viewport: { width: 1000, height: 400 } });
+        try {
+          const page = await context.newPage();
+          const thrown = await openBare(page, where === "in the page" ? LEADER : `<div id="nd-probe-box" style="overflow-y: auto; block-size: 100vh">${LEADER}</div>`, as043);
+          const { wide, bar } = await page.evaluate(async () => {
+            const items = document.querySelector(".nd-option-list-items");
+            // Eight menus long: more than two of the window it is in.
+            const menu = [...items.children];
+            for (let more = 1; more < 8; more += 1) items.append(...menu.map((item) => item.cloneNode(true)));
+            const probe = document.createElement("div");
+            probe.style.overflowY = "scroll";
+            document.body.append(probe);
+            const bar = probe.offsetWidth - probe.clientWidth;
+            probe.remove();
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const style = getComputedStyle(items);
+            return { wide: Math.ceil(2 * Number.parseFloat(style.columnWidth) + Number.parseFloat(style.columnGap)) + Math.floor(bar / 2), bar };
+          });
+          expect(bar, "this browser draws scrollbars that take room").toBeGreaterThan(1);
+          // IN THE BAND: two columns with no scrollbar, one beside it.
+          await page.setViewportSize({ width: wide, height: 400 });
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Performance.enable");
+          const count = async (change) => {
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+            const made = async () => (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "LayoutCount").value;
+            const before = await made();
+            await page.evaluate(async (change) => {
+              const options = [...document.querySelectorAll(".nd-option-item")];
+              const name = options[0].querySelector(".nd-option-item-label").firstChild;
+              if (change === "a name written again") name.data = `${name.data}`;
+              else for (const option of options.slice(0, 7)) option.hidden = change === "options filtered out";
+              await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+            }, change);
+            return (await made()) - before;
+          };
+          const seen = {};
+          for (const change of ["a name written again", "options filtered out", "options filtered back"]) seen[change] = await count(change);
+          layouts[as043] = seen;
+          const beside = await page.evaluate(() => {
+            const items = document.querySelector(".nd-option-list-items");
+            const style = getComputedStyle(items);
+            const box = document.getElementById("nd-probe-box");
+            return {
+              columns: new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+              bar: box ? box.offsetWidth - box.clientWidth : innerWidth - document.documentElement.clientWidth,
+              short: 2 * Number.parseFloat(style.columnWidth) + Number.parseFloat(style.columnGap) - Number.parseFloat(style.width),
+            };
+          });
+          expect({ columns: beside.columns, bar: beside.bar }, `${where}: one column beside the scrollbar`).toEqual({ columns: 1, bar });
+          expect(beside.short, `${where}: two columns fit beside the scrollbar, so this asks nothing`).toBeGreaterThan(0);
+          expect(beside.short, `${where}: two columns fit no more without the scrollbar, so this asks nothing`).toBeLessThan(bar - 0.5);
+          expect([...thrown, ...(await page.evaluate(() => window.ndErrors))], `${where}: an observer loop, or a throw`).toEqual([]);
+        } finally {
+          await context.close();
+        }
+      }
+      for (const [change, made] of Object.entries(layouts.true)) expect(made, `${where}, ${change}: no layout is counted, so this asks nothing`).toBeGreaterThan(0);
+      expect(layouts.false, `${where}: the layouts of each change, to 0.4.3's`).toEqual(layouts.true);
     }
   } finally {
     await browser.close();
