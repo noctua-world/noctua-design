@@ -331,7 +331,8 @@ attribute = "data-nd-fit"
 # scroll down can show and no more, for as long as the table is drawn again as
 # it was, and it settles stacked. A box a page narrows by no more than those
 # in the frame after such a turn widens the band so as well. The scrollbar is
-# read once at each zoom and is none under overlay or hidden scrollbars, so
+# read once at each zoom and for each ask of the page's root
+# (`data-nd-page-scrollbars`), and is none under overlay or hidden scrollbars, so
 # there is no band there, but where the box or one around it asks for the
 # drawn bar (`data-nd-scrollbars`), whose width it then is. The box is the box
 # less any padding and borders a page gives it, which its room leaves out as

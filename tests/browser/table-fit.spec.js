@@ -23,25 +23,25 @@
 // draws its scrollbars: a table while its room holds its least, and stacked, a
 // table again only once its box holds its least and two scrollbars more, which
 // is all the band costs, of the width they are at each zoom; a table whose own
-// drawing brings scrollbars, under a
-// `height`, in a page, or both, settles and never turns frame after frame, and
-// one whose drawing brings three, under a `height` in a panel in a page,
-// settles a scrollbar later; one in a box that asks for the drawn scrollbar
-// over a page whose own take no room settles too; and one hidden once judged
-// and shown again in the same box is what it was. A
-// box a page pads or borders is judged on what they leave, and settles, with
-// its scrollbars hidden and drawn; and where scrollbars take no room, a
-// stacked table is held to its room, and settles, where its borders are laid
-// out wider than its style says. A page's own observer around it, and in a
-// browser that draws its scrollbars the one a second table's box is heard by,
-// is told of a turn of its verdict at most once a turn, and of nothing while
-// the verdict holds or around `auto`. Many tables a change reaches are laid
-// out at their least together, then judged, then measured: as they are first
-// drawn, as they turn, as a cell is written in each, as a face comes and as
-// the window is zoomed. Told of faces they were measured in, they are laid out
-// for nothing; a draw of them is three layouts however many there are; stacked,
-// they read a scrollbar once for each ask, however their box moves; and what
-// is around them is heard once for all, until the last is released.
+// drawing brings scrollbars, under a `height`, in a page, or both, settles and
+// never turns frame after frame, and one whose drawing brings three, under a
+// `height` in a panel in a page, settles a scrollbar later; one in a box that
+// asks for the drawn scrollbar over a page whose own take no room settles too,
+// and in a page that asks for it once a table is judged; and one hidden once
+// judged and shown again in the same box is what it was. A box a page pads or
+// borders is judged on what they leave, and settles, with its scrollbars
+// hidden and drawn; and where scrollbars take no room, a stacked table is held
+// to its room, and settles, where its borders are laid out wider than its
+// style says. A page's own observer around it, and in a browser that draws its
+// scrollbars the one a second table's box is heard by, is told of a turn of
+// its verdict at most once a turn, and of nothing while the verdict holds or
+// around `auto`. Many tables a change reaches are laid out at their least
+// together, then judged, then measured: as they are first drawn, as they turn,
+// as a cell is written in each, as a face comes and as the window is zoomed.
+// Told of faces they were measured in, they are laid out for nothing; a draw
+// of them is three layouts however many there are; stacked, they read a
+// scrollbar once for each ask, however their box moves; and what is around
+// them is heard once for all, until the last is released.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -1657,8 +1657,9 @@ const BRINGS = ["under a height", "in a page that scrolls", "under a height in a
 /**
  * Holds a table to its band in each place its own drawing brings scrollbars,
  * where `asks` says what the table's box and the page around it ask of their
- * bars, each `null` for one that asks nothing, and `shadow` that the table is
- * in a shadow root in that page.
+ * bars, each `null` for one that asks nothing, `shadow` that the table is in a
+ * shadow root in that page, and `root` what the document's root is given to ask
+ * for before that table is made and once those of the cases before were judged.
  */
 async function settles(browser, cases) {
   // A SCROLLBAR THE TABLE BRINGS IS NOT ROOM. Two columns whose headings wrap
@@ -1685,8 +1686,9 @@ async function settles(browser, cases) {
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
-    for (const [where, asks, shadow = false] of cases) {
-      const place = `${where}, asking ${asks.join(" and ")}${shadow ? ", in a shadow root" : ""}`;
+    for (const [where, asks, shadow = false, root = null] of cases) {
+      const place = `${where}, asking ${asks.join(" and ")}${shadow ? ", in a shadow root" : ""}${root ? `, its root asking ${root} since` : ""}`;
+      if (root) await page.evaluate((root) => document.documentElement.setAttribute("data-nd-page-scrollbars", root), root);
       // The page's own `fit` example, as the page was served, cut down.
       await page.evaluate(async ([where, [own, around], shadow]) => {
         const { enhanceTables, releaseTables } = await import("/assets/table.js");
@@ -1861,8 +1863,10 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   browserName,
   launchOptions,
 }) => {
+  // And where the page asks for the drawn bar, narrower than its own, once
+  // those tables are judged: a table only two of that bar over its least.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
-  await settles(browser, BRINGS.map((where) => [where, [null, null]]));
+  await settles(browser, [...BRINGS.map((where) => [where, [null, null]]), ["in a page that scrolls", [null, null], false, "drawn"]]);
 });
 
 test("in a box that asks for the drawn scrollbar over a page whose own take no room, a table whose own drawing brings one settles", async ({
@@ -1875,7 +1879,8 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
   // band, and a table up to a bar over its least turned on every frame, 59
   // turns in 60 in Chromium 150 and in WebKitGTK 2.52.4: in its own box, which
   // asks, and in one that asks around it, the table in its tree or in a shadow
-  // root in it.
+  // root in it. So it did where the page asks on its root once a table has been
+  // judged, the band left at the page's own bar, read before.
   const browser = await playwright[browserName].launch({
     ...launchOptions,
     args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
@@ -1887,6 +1892,7 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
     // The widest bar of the two, where the page around it asks for the engine's.
     ["under a height in a page that scrolls", ["auto-hide", "engine"]],
     ["in a page that scrolls", [null, "drawn"], true],
+    ["in a page that scrolls", [null, null], false, "drawn"],
   ]);
 });
 

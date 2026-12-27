@@ -2166,16 +2166,22 @@ function scrollers(box) {
   return count;
 }
 
-/** How wide the scrollbar of a box is by what the box asks for, at the zoom they were read at. */
-let probed = { ratio: 0, widths: new Map() };
+/** How wide the scrollbar of a box is by what the box asks for, at the zoom and under the page's ask they were read at. */
+let probed = { ratio: 0, page: null, widths: new Map() };
 
 /**
  * How wide the scrollbar is of a box in the page that asks for `ask`, the
  * empty string for one that asks for nothing: read once for each zoom off a
  * box of its own, 0 where scrollbars take no room.
+ *
+ * AND ONCE FOR EACH ASK OF THE PAGE'S, on its root, which draws every box's
+ * bar. One written once a table was judged left the band at the bar before:
+ * where that took no room, a table up to the drawn bar over its least turned
+ * on every frame in Chromium 150 and in WebKitGTK 2.52.4.
  */
 function asked(ask) {
-  if (probed.ratio !== devicePixelRatio) probed = { ratio: devicePixelRatio, widths: new Map() };
+  const page = document.documentElement.getAttribute("data-nd-page-scrollbars");
+  if (probed.ratio !== devicePixelRatio || probed.page !== page) probed = { ratio: devicePixelRatio, page, widths: new Map() };
   if (!probed.widths.has(ask)) {
     const probe = document.createElement("div");
     probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";

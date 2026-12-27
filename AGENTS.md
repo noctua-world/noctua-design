@@ -2450,9 +2450,11 @@ its own box and the boxes around it that may scroll down can show are taken: a t
 box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
 and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
 the frame after such a turn by no more than those widens the band so as well, the limit of it. The
-scrollbar is read once at each `devicePixelRatio`, off a box of its own laid out in the page's body
-where a stacked table is first judged, and is none under overlay or hidden scrollbars, WebKitGTK's
-default and the runner's, where there is no band. **And once for each ask on the table's box or a
+scrollbar is read once at each `devicePixelRatio` and for each ask of the page's root
+(`data-nd-page-scrollbars`: one written once a table was judged left the band at the bar before, and
+over a bar that took no room a table turned on every frame), off a box of its own laid out in the
+page's body where a stacked table is first judged, and is none under overlay or hidden scrollbars,
+WebKitGTK's default and the runner's, where there is no band. **And once for each ask on the table's box or a
 box around it** (`data-nd-scrollbars`), off a box that asks the same, the widest of them the band's:
 a box that asks for the drawn bar draws one that takes room over a page whose own take none, and
 held to the page's alone a table up to that bar over its least, in a panel that asks and scrolls
