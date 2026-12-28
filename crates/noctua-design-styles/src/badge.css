@@ -99,16 +99,18 @@
    share. The mark holds its digits and nothing else, so each rule names the
    mark alone. */
 @layer noctua-defaults {
-  .nd-badge .nd-badge-mark::selection {
-    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
-    color: var(--nc-color-on-danger);
-  }
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-badge .nd-badge-mark::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-danger);
+    }
 
-  .nd-badge[data-nd-tone] .nd-badge-mark::selection {
-    color: var(--nd-tone-on);
-  }
+    .nd-badge[data-nd-tone] .nd-badge-mark::selection {
+      color: var(--nd-tone-on);
+    }
 
-  .nd-badge[data-nd-tone="neutral"] .nd-badge-mark::selection {
-    background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    .nd-badge[data-nd-tone="neutral"] .nd-badge-mark::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
   }
 }

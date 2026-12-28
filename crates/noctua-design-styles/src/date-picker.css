@@ -296,11 +296,13 @@
  * answer: a window dragged over a breakpoint or a zoom key. The gate
  * `gates::queries_hold_rules` refuses one. */
 @layer noctua-defaults {
-  @media (prefers-contrast: more) {
-    .nd-date-picker-cell[data-nd-in-range]::selection,
-    .nd-date-picker-input:checked + .nd-date-picker-cell::selection {
-      background-color: color-mix(in oklab, var(--nc-color-accent) calc(var(--nd-veil-selection) * 0.8), transparent);
-      color: var(--nc-color-fg);
+  @supports (color: color-mix(in oklab, red, red)) {
+    @media (prefers-contrast: more) {
+      .nd-date-picker-cell[data-nd-in-range]::selection,
+      .nd-date-picker-input:checked + .nd-date-picker-cell::selection {
+        background-color: color-mix(in oklab, var(--nc-color-accent) calc(var(--nd-veil-selection) * 0.8), transparent);
+        color: var(--nc-color-fg);
+      }
     }
   }
 }

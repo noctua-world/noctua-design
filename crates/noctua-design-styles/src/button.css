@@ -257,25 +257,27 @@
    the surface, so it takes the page's selection. Nor is what an AI slot
    holds: a chip with a box and an ink of its own. */
 @layer noctua-defaults {
-  .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone])::selection,
-  .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
-    color: var(--nc-color-on-accent);
-  }
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone])::selection,
+    .nd-button[data-nd-variant="solid"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-accent);
+    }
 
-  .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone])::selection,
-  .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    color: var(--nc-color-on-subtle);
-  }
+    .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone])::selection,
+    .nd-button[data-nd-variant="solid"][data-nd-tone="neutral"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      color: var(--nc-color-on-subtle);
+    }
 
-  .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone])::selection,
-  .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    color: var(--nc-color-on-danger);
-  }
+    .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone])::selection,
+    .nd-button[data-nd-variant="solid"][data-nd-tone="danger"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      color: var(--nc-color-on-danger);
+    }
 
-  .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone])::selection,
-  .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    color: var(--nc-color-on-success);
+    .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone])::selection,
+    .nd-button[data-nd-variant="solid"][data-nd-tone="success"]:not([data-nd-glass="true"][data-nd-tone]) *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      color: var(--nc-color-on-success);
+    }
   }
 }
 

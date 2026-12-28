@@ -53,8 +53,10 @@ all**, because this system's default palette is scope-anchored. (A page with no
 theme switcher can write `<body data-palette="blue-balanced" data-theme="dark">`
 instead.)
 
-**A selection is drawn in the palette**, from 0.4.4, in every engine and on
-every desktop: a wash of the accent under the page's ink, heavier where a reader
+**A selection is drawn in the palette**, from 0.4.4, on every desktop and in
+every engine that reads `color-mix()` (Chromium 111, Safari 16.2 and Firefox 113
+on; an older one is given no rule and draws its own highlight, as in 0.4.3): a
+wash of the accent under the page's ink, heavier where a reader
 asks for more contrast, and on a solid fill the fill's own ink on the fill made
 darker in light mode and lighter in dark. In light mode the wash stands only
 1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a

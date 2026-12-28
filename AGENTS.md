@@ -749,7 +749,8 @@ at-rule in a media query that is not a condition of its own.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
 
-**A selection is drawn in the palette, in every engine and on every desktop.** Until 0.4.4 no sheet
+**A selection is drawn in the palette, in every engine that reads `color-mix()` and on every
+desktop.** Until 0.4.4 no sheet
 named a `::selection`, so each engine drew its own: Chromium a saturated blue with every word on it
 turned white, and WebKitGTK the GTK theme's, which stood 1.05:1 from a solid accent button under
 Adwaita and left the muted line at 3.49:1 under Adwaita's dark theme. `base.css` draws a wash of the
@@ -797,9 +798,14 @@ shadow root, which no rule of a page's sheet matches: under Adwaita, WebKitGTK 2
 words in the theme's 194, 218, 247 beside the page's 202, 220, 242, and in the page's once that root
 linked these sheets or wrote a rule of its own, as the READMEs say. Which engine carries it down
 is asked of `:host-context()`, which only Chromium has, together with `::scroll-marker`, which
-Chromium parses from 135: Chromium from 83 to 133 has `:host-context()` and carries nothing down,
-and asked of that alone it would be left with the engine's own colours on every word (`base.css`
-says why the two, and what Chromium 134 draws). **`--nd-veil-selection` is internal**, no API: a
+Chromium parses from 135: Chromium up to 133 has `:host-context()` and carries nothing down, and
+asked of that alone it would be left with the engine's own colours on every word (`base.css` says
+why the two, and what Chromium 134 draws). **Every `::selection` rule stands under `@supports
+(color: color-mix(in oklab, red, red))`**, which Chromium answers from 111, Safari from 16.2 and
+Firefox from 113: an older engine keeps a mix that holds a `var()` as it reads the sheet and finds
+no colour in it as it draws, so the ground was transparent, and the rule took the engine's own
+highlight away, so no word looked selected, where 0.4.3 had that highlight and a page has it there
+again. **`--nd-veil-selection` is internal**, no API: a
 page draws a selection of its own with a `::selection` rule of its own.
 `tests/browser/selection.spec.js` holds the wash, its ink and how far it stands in every palette,
 mode and surface; every fill site in every palette, every tone and the neutral tone in every

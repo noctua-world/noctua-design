@@ -195,15 +195,17 @@
    share. What an AI slot in the line holds is a chip with a box and an ink
    of its own, so it takes the page's selection. */
 @layer noctua-defaults {
-  .nd-message-bar[data-nd-presentation="line"][data-nd-tone]::selection,
-  .nd-message-bar[data-nd-presentation="line"][data-nd-tone] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
-    color: var(--nd-tone-on);
-  }
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone]::selection,
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nd-tone-on);
+    }
 
-  .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"]::selection,
-  .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"]::selection,
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
   }
 }
 

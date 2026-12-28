@@ -1,4 +1,5 @@
-// A selection, drawn in the palette in every engine and on every desktop.
+// A selection, drawn in the palette on every desktop and in every engine that
+// reads `color-mix()`, and in the engine's own colours in an older one.
 //
 // WHAT IS BEING GUARDED. Until 0.4.4 no sheet of this system said what a
 // selection looks like, so each engine drew its platform's highlight under
@@ -1326,20 +1327,8 @@ test.describe("where a reader asks for more contrast", () => {
 
 // --- Forced colours -------------------------------------------------------------
 
-test("under forced colours a selection is the system's, as if the sheets said nothing of it", async ({ page }) => {
-  // The engine forces a selection's colours as it forces every other, so the
-  // system's highlight is drawn whatever a sheet says. Held so: a rule a sheet
-  // writes under forced colours, or one that takes a box out of them, is a
-  // selection drawn in a colour the reader's system did not choose.
-  await page.emulateMedia({ forcedColors: "active" });
-  await page.goto(url(PAGE.button));
-  await forceColours(page);
-  await showParts(page);
-  const main = page.locator("main");
-  const shot = () => page.screenshot({ animations: "disabled" });
-  const before = await shot();
-  await select(page, main);
-  const system = await shot();
+/** Takes every rule of a selection off the page's sheets, as 0.4.3's had none, and says how many it took. */
+async function takeRules(page) {
   const removed = await page.evaluate(() => {
     let count = 0;
     const strip = (rules) => {
@@ -1356,7 +1345,25 @@ test("under forced colours a selection is the system's, as if the sheets said no
     for (const sheet of document.styleSheets) strip(sheet.cssRules);
     return count;
   });
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await frames(page);
+  return removed;
+}
+
+test("under forced colours a selection is the system's, as if the sheets said nothing of it", async ({ page }) => {
+  // The engine forces a selection's colours as it forces every other, so the
+  // system's highlight is drawn whatever a sheet says. Held so: a rule a sheet
+  // writes under forced colours, or one that takes a box out of them, is a
+  // selection drawn in a colour the reader's system did not choose.
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(url(PAGE.button));
+  await forceColours(page);
+  await showParts(page);
+  const main = page.locator("main");
+  const shot = () => page.screenshot({ animations: "disabled" });
+  const before = await shot();
+  await select(page, main);
+  const system = await shot();
+  const removed = await takeRules(page);
   const without = await shot();
   expect(removed, "no rule of a selection was found to take away").toBeGreaterThan(9);
   expect(await differing(page, before, system), "nothing on the page was selected").toBeGreaterThan(0);
@@ -1386,32 +1393,20 @@ test("every rule of a selection names its box outside `:is()` and `:where()`, so
   expect(preludes.filter((prelude) => /:(?:is|where)\(/.test(prelude))).toEqual([]);
 });
 
-// --- Which engine is given a wash on every element -----------------------------
+// --- Which engine is given a wash, and on every element ------------------------
+
+/** What an engine answers that reads the mix a selection is drawn with. */
+const MIXES = "(color: color-mix(in oklab, red, red))";
 
 /** What an engine answers that carries a selection down: Chromium's `:host-context()`, and a selector it parses from 135. */
 const CARRIES = "selector(:host-context(*)) and selector(::scroll-marker)";
 
-test("only an engine that carries no selection down is given a wash on every element", async ({ page }) => {
-  // CHROMIUM FROM 83 TO 133 HAS `:host-context()` AND CARRIES NOTHING DOWN, so
-  // asked of `:host-context()` alone, whether to write the wash would leave
-  // every word there in the engine's own colours. This suite runs one
-  // Chromium, past 134, so the condition is held on the sheet the site serves:
-  // the wash on every element is written under the exact negation of the
-  // selector Chromium parses only from the release after the one that began
-  // carrying a selection down, as well as of `:host-context()`. And this
-  // Chromium answers the two, so what `a page's own selection` holds below is
-  // held with no rule on every element.
-  //
-  // AND NO RULE TAKES ITS PARENT'S, `inherit`. Where an engine carries a
-  // selection down that is what no rule at all takes, but a page's selection in
-  // a layer named before the system's loses to it; and where none is carried it
-  // is the element's own ground, transparent on a paragraph, which Chromium
-  // before 134 draws as no selection at all.
+/** Every rule of a selection on the sheet the site serves, with the `@supports` conditions it is inside. */
+function selectionRules() {
   const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
   );
-  // Every rule of a selection, with the `@supports` conditions it is inside.
   const rules = [];
   const open = [];
   let from = 0;
@@ -1430,12 +1425,83 @@ test("only an engine that carries no selection down is given a wash on every ele
       rules.push({ prelude, body: text, conditions });
     }
   }
+  return rules;
+}
+
+test("every rule of a selection stands where the engine reads the mix it is drawn with", async ({ page }) => {
+  // CHROMIUM BEFORE 111, SAFARI BEFORE 16.2 AND FIREFOX BEFORE 113 READ NO
+  // `color-mix()`. Each keeps one that holds a `var()` as it reads the sheet
+  // and finds no colour in it as it draws, and a rule that matches takes the
+  // engine's own highlight away, whichever of the two properties it names: so
+  // no rule of a selection may reach one, a rule that gives its ink alone
+  // among them.
+  const rules = selectionRules();
+  expect(rules.length, "no rule of a selection was found").toBeGreaterThan(9);
+  expect(rules.filter(({ conditions }) => !conditions.includes(MIXES)).map(({ prelude }) => prelude)).toEqual([]);
+  expect(await page.evaluate((condition) => CSS.supports(condition), MIXES), "this Chromium reads the mix").toBe(true);
+});
+
+test("in an engine that reads no `color-mix()` a selection is the engine's own, as in 0.4.3", async ({ page }) => {
+  // THE FUNCTION UNDER A NAME NO ENGINE HAS, in every sheet, which is how an
+  // older engine reads it: kept where it holds a `var()`, no colour as it is
+  // drawn, and no to the sheet's question. The other question is answered no
+  // too, as every engine that old answers it. Held against the page with every
+  // rule of a selection taken off it, as 0.4.3's sheets had none: a rule that
+  // is read there leaves the selected words with no ground at all.
+  let mixed = 0;
+  await page.route(
+    (at) => at.pathname.endsWith(".css"),
+    async (route) => {
+      const response = await route.fetch();
+      const sheet = await response.text();
+      const read = sheet.replaceAll("color-mix(", "nd-none(").replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+      if (read !== sheet) mixed += 1;
+      await route.fulfill({ response, body: read });
+    },
+  );
+  await page.goto(url(PAGE.button));
+  await showParts(page);
+  // An edit of the sheet the rules are in, as taking them off is one: after the
+  // first of a page Chromium drew one row of a button's words a level apart,
+  // whatever the edit changed.
+  await page.evaluate(() => {
+    const sheet = [...document.styleSheets].find((one) => one.href?.endsWith("/components.css"));
+    sheet.deleteRule(sheet.insertRule(".nd-none {}", sheet.cssRules.length));
+  });
+  const shot = () => page.screenshot({ animations: "disabled" });
+  const before = await shot();
+  await select(page, page.locator("main"));
+  const selected = await shot();
+  await takeRules(page);
+  const without = await shot();
+  expect(mixed, "no sheet of the page mixes a colour, so this asks nothing").toBeGreaterThan(0);
+  expect(await differing(page, before, selected), "nothing on the page was selected").toBeGreaterThan(0);
+  expect(await differing(page, selected, without), "the sheets' selection is drawn in an engine that cannot mix it").toBe(0);
+});
+
+test("only an engine that carries no selection down is given a wash on every element", async ({ page }) => {
+  // CHROMIUM UP TO 133 HAS `:host-context()` AND CARRIES NOTHING DOWN, so
+  // asked of `:host-context()` alone, whether to write the wash would leave
+  // every word there in the engine's own colours. This suite runs one
+  // Chromium, past 134, so the condition is held on the sheet the site serves:
+  // the wash on every element is written under the exact negation of the
+  // selector Chromium parses only from the release after the one that began
+  // carrying a selection down, as well as of `:host-context()`. And this
+  // Chromium answers the two, so what `a page's own selection` holds below is
+  // held with no rule on every element.
+  //
+  // AND NO RULE TAKES ITS PARENT'S, `inherit`. Where an engine carries a
+  // selection down that is what no rule at all takes, but a page's selection in
+  // a layer named before the system's loses to it; and where none is carried it
+  // is the element's own ground, transparent on a paragraph, which Chromium
+  // before 134 draws as no selection at all.
+  const rules = selectionRules();
   expect(rules.filter(({ body }) => /:\s*inherit\b/.test(body)).map(({ prelude }) => prelude), "told to take its parent's selection").toEqual([]);
   const everywhere = rules.filter(({ prelude }) => prelude.split(",").some((one) => /^\*?::selection$/.test(one.trim())));
   expect(
     everywhere.map(({ prelude, conditions, body }) => ({ prelude, conditions, wash: /color-mix\(/.test(body) })),
     "the wash on every element, under the negation of what an engine answers that carries a selection down",
-  ).toEqual([{ prelude: "::selection", conditions: [`not (${CARRIES})`], wash: true }]);
+  ).toEqual([{ prelude: "::selection", conditions: [MIXES, `not (${CARRIES})`], wash: true }]);
   expect(await page.evaluate((condition) => CSS.supports(condition), CARRIES), "this Chromium carries a selection down").toBe(true);
 });
 

@@ -216,28 +216,30 @@
    pressed tag of any tone; the neutral tone's weighs more, and its ground
    wins over both. */
 @layer noctua-defaults {
-  .nd-tag[data-nd-variant="solid"]::selection,
-  .nd-tag[data-nd-variant="solid"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
-    color: var(--nc-color-on-subtle);
-  }
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-tag[data-nd-variant="solid"]::selection,
+    .nd-tag[data-nd-variant="solid"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-subtle);
+    }
 
-  .nd-tag[data-nd-variant="solid"][data-nd-tone]::selection,
-  .nd-tag[data-nd-variant="solid"][data-nd-tone] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
-    color: var(--nd-tone-on);
-  }
+    .nd-tag[data-nd-variant="solid"][data-nd-tone]::selection,
+    .nd-tag[data-nd-variant="solid"][data-nd-tone] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      color: var(--nd-tone-on);
+    }
 
-  .nd-tag[data-nd-variant]:has(> [aria-pressed="true"])::selection,
-  .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
-    color: var(--nd-tone-on, var(--nc-color-on-accent));
-  }
+    .nd-tag[data-nd-variant]:has(> [aria-pressed="true"])::selection,
+    .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nd-tone-on, var(--nc-color-on-accent));
+    }
 
-  .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"]::selection,
-  .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection,
-  .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"])::selection,
-  .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
-    background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"]::selection,
+    .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection,
+    .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"])::selection,
+    .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
   }
 }
 
