@@ -311,13 +311,23 @@ for (const scheme of ["light", "dark"]) {
           await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--nc-color-fg")),
           "the system's ink resolves on this page, so this asks nothing",
         ).toBe("");
-        expect(
-          await page.evaluate(() => getComputedStyle(document.body, "::-webkit-scrollbar-thumb").backgroundColor),
-          "the thumb of a page that asks nothing is not what 0.4.3 made it",
-        ).toBe("rgba(0, 0, 0, 0)"); // allow-literal: what an engine answers for no colour at all
         // A box that asks on a page that asks nothing, one whose bar hides
-        // itself, shown with no script, then the window of a page that asks.
-        const { token, facts } = await scrollers(page, [{ id: "asks", ask: "drawn" }, { id: "hides", ask: "auto-hide" }]);
+        // itself, shown with no script, and one that asks nothing and is given
+        // the drawn bar's room by the page's own style, then the window of a
+        // page that asks.
+        const { token, facts } = await scrollers(page, [
+          { id: "asks", ask: "drawn" },
+          { id: "hides", ask: "auto-hide" },
+          { id: "own" },
+        ]);
+        const own = await page.evaluate(() => {
+          const box = document.getElementById("own");
+          Object.assign(box.style, { scrollbarWidth: "auto", scrollbarColor: "auto" });
+          return box.offsetWidth - box.clientWidth;
+        });
+        expect(own, "the box that asks nothing has not the drawn bar's room, so this asks nothing").toBe(token);
+        const quiet = await thumbOf(page, 1, facts.own, token);
+        expect(quiet.thumb, "a thumb is drawn where nothing asks, and 0.4.3 drew none").toEqual(quiet.ground);
         await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
         const { width } = page.viewportSize();
         const seen = { "the window": { rect: { left: width / 2, top: 0, right: width } }, ...facts };
