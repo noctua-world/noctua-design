@@ -164,9 +164,11 @@ async function agree(page, what, edge = "left", name) {
 
 // Written as escapes, so what each text holds can be read and no editor
 // reorders it: a combining acute, an emoji of four people held by three
-// zero-width joiners, and two scripts written from the right.
+// zero-width joiners, one that starts its text, a hand and its skin tone, and
+// two scripts written from the right.
 const ACUTE = "cafe\u0301 noir";
 const FAMILY = "a\u{1F469}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}b";
+const THUMB = "\u{1F44D}\u{1F3FD} noir";
 const HEBREW = "\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD";
 const ARABIC = "\u0633\u0644\u0627\u0645 \u0639\u0644\u064A\u0643\u0645";
 
@@ -261,6 +263,8 @@ test("a block at the end of a full line takes no room, so the line does not turn
 });
 
 test("the block is a whole cluster: a letter with its mark, an emoji with its joiners", async ({ page }) => {
+  const thrown = [];
+  page.on("pageerror", (error) => thrown.push(String(error)));
   await open(page);
   // Before the `e` that carries the acute: the block is both.
   await put(page, ACUTE, 3);
@@ -282,6 +286,14 @@ test("the block is a whole cluster: a letter with its mark, an emoji with its jo
   await put(page, FAMILY, FAMILY.length - 1);
   expect((await drawn(page)).under).toBe("b");
   await agree(page, "after a joined emoji");
+
+  // AND INSIDE THE FIRST CLUSTER OF THE TEXT, which has no text before it for
+  // the turn of a line to be looked for in: looked for, every draw threw.
+  for (const caret of [1, 2, 3]) {
+    await put(page, THUMB, caret);
+    expect(await drawn(page), `caret ${caret} of the first cluster`).toMatchObject({ before: "", under: THUMB.slice(0, 4) });
+  }
+  expect(thrown, "what the page threw").toEqual([]);
 });
 
 test("an engine with no segmenter still keeps a cluster whole", async ({ page }) => {
