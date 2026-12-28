@@ -3487,6 +3487,14 @@ anything.
   from 11 seconds to 21, against a budget of 30; as a list of selectors, `BOX::selection` and
   `BOX *::selection`, to 12 to 16. `selection.spec.js` holds the form, since a clock on a loaded
   machine is too loud a test.
+- **WebKit paints a selection slower the more pieces of text it covers, and slower still under a
+  `::selection` rule**, a limit 0.4.4 brings. Dragged in WebKitGTK 2.52.4 at 96 dpi over 1,501
+  pieces, highlighted code set smaller than the design sets it, a frame took the page's main thread
+  59 to 68 ms, against 29 to 33 in 0.4.3; over a window full of a `CodeBlock` at its own size, each
+  word a token of its own, some 570 pieces, 16 to 22 against 8 to 16; and over prose 4 against 3. In
+  one window that swapped its rules, the 1,501 took 48 to 74 with the system's, 37 to 38 with one
+  plain rule in their place and 24 to 30 with none. That the engine works the style out for each
+  piece at each paint is read off those numbers, not in its source.
 - **A `::selection` rule that matches every element takes a box's selection from what it holds
   in Chromium**, which since 134 draws an element in its parent's selection where no rule of the
   element's gives a colour: a page's `.x::selection` reached x's paragraphs and bold words under
