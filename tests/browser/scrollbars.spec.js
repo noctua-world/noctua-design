@@ -917,14 +917,14 @@ for (const scale of [1, 1.75]) {
 // browser: the thumb is painted and gone as the mark comes and goes, at rest,
 // scrolled, in a box that reads from the right, in one inside another and in a
 // shadow root; it shows under a pointer and while it is dragged with the
-// pointer off it; and the bar's room is the same throughout, 8 pixels at 96 and
-// 7 at 168. A window's bar does the same where the body asks, and under a
-// high-contrast GTK theme the thumb always shows. A mark that changes no
-// property of the box repaints nothing there. Over a box of 22,000 elements in
-// one child a mark took 0.02 milliseconds of styling, and 72 with that property
-// inherited. A list box's thumb follows the page's theme with the thin bar and
-// did not with the drawn one, and a frame that asks for `auto-hide` has its bar,
-// at both resolutions.
+// pointer off it; and the bar's room is the same throughout, 8 pixels at both.
+// A window's bar does the same where the body asks, and under a high-contrast
+// GTK theme the thumb always shows. A mark that changes no property of the box
+// repaints nothing there. Over a box of 22,000 elements in one child a mark took
+// 0.02 milliseconds of styling, and 72 with that property inherited. A list
+// box's thumb follows the page's theme with the thin bar and did not with the
+// drawn one, and a frame that asks for `auto-hide` has its bar, at both
+// resolutions.
 
 /** How long a thumb stays after the last thing that showed it. */
 const IDLE = 1000;

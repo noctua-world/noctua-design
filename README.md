@@ -487,26 +487,27 @@ zoom asks, on its root:
 ```
 
 Every scroller in it then draws the bar the theme draws, `--noctua-space-2` wide
-in the page's pixels: 8 at every scale in Chromium, and 8, 7, 8 and 7 in
-WebKitGTK at those four resolutions, which rounds a bar to its own pixels. It is
-always there and takes its room beside what it scrolls, where an overlay bar
-took none, so a box that fitted its content beside an overlay bar may scroll
-beside this one: ask only where that is wanted. Its thumb is the page's ink,
-mixed as the thin one's is, so a page whose tokens make it red has red bars;
-under more contrast it is the muted ink, and under forced colours the engine
-draws its own bar again, in the system's colours. Its thumb is never shorter
-than `--noctua-space-8` where its track is as long. A component that draws no
-bar, a drawer's rail, draws none under the ask, and a page's own rule for a
-scroller still wins over it, a length it gives its own
-`::-webkit-scrollbar-thumb` included, but in a cascade layer named before these
-sheets. An engine with no `::-webkit-scrollbar`, Firefox, draws the thin bar as
-a page that asks nothing. A `Prompt`'s field keeps the thin bar under every ask,
-as in 0.4.3: WebKitGTK gives a box that scrolls nothing its own bar's room and
-one that scrolls the drawn bar's, so the field and the copy of its text that
-draws the caret would break their lines apart once the text ran past the field's
-height. So do a list box, a `<select>` with a `size` or `multiple`, whose drawn
-thumb WebKitGTK would leave in the ink of the theme it was first laid out in,
-and a frame: the page in it asks for itself, on its own root.
+in the page's pixels: 8 at every scale in Chromium and at each of those four
+resolutions in WebKitGTK, which draws a bar in whole pixels of the screen, so
+less than one of them under 8 at a resolution between. It is always there and
+takes its room beside what it scrolls, where an overlay bar took none, so a box
+that fitted its content beside an overlay bar may scroll beside this one: ask
+only where that is wanted. Its thumb is the page's ink, mixed as the thin one's
+is, so a page whose tokens make it red has red bars; under more contrast it is
+the muted ink, and under forced colours the engine draws its own bar again, in
+the system's colours. Its thumb is never shorter than `--noctua-space-8` where
+its track is as long. A component that draws no bar, a drawer's rail, draws none
+under the ask, and a page's own rule for a scroller still wins over it, a length
+it gives its own `::-webkit-scrollbar-thumb` included, but in a cascade layer
+named before these sheets. An engine with no `::-webkit-scrollbar`, Firefox,
+draws the thin bar as a page that asks nothing. A `Prompt`'s field keeps the
+thin bar under every ask, as in 0.4.3: WebKitGTK gives a box that scrolls
+nothing its own bar's room and one that scrolls the drawn bar's, so the field
+and the copy of its text that draws the caret would break their lines apart once
+the text ran past the field's height. So do a list box, a `<select>` with a
+`size` or `multiple`, whose drawn thumb WebKitGTK would leave in the ink of the
+theme it was first laid out in, and a frame: the page in it asks for itself, on
+its own root.
 
 WebKitGTK reads an ask as it makes a scroller's bar, when the box is first laid
 out to scroll, and keeps that bar. So write the page's ask in the `<html>` the

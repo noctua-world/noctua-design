@@ -2863,67 +2863,69 @@ the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it
 four. An engine draws `::-webkit-scrollbar` only where both standard properties are `auto`, so
 `data-nd-page-scrollbars="drawn"` on the root, or `data-nd-scrollbars="drawn"` on one scroller, sets
 exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar is
-`--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150, and 8, 7, 8 and 7 in
-WebKitGTK 2.52.4, which rounds the bar to its own pixels (its thumb 8, 7.2, 8 and 6.9 to 7.4). **Its
-thumb is never shorter than `--noctua-space-8`**, set with the physical `min-height` and
-`min-width`, of which an engine reads the one along the bar. Left to the engine, the thumb of a box
-whose content is many times its size was as long as the engine's own bar is thick: 21 of the
-screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the page's at 96, 120,
-144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the page's in Chromium 150.
-With the rule it was 32, 32, 31.3 and 32 in WebKitGTK and 32 in Chromium at a scale of 1 and 1.75;
-`scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no thumb, as each
-engine does under its own. **A page's own length for its thumb wins.** A page written for 0.4.3 may
-set both standard properties to `auto` and give `::-webkit-scrollbar-thumb` a least of its own,
-asking nothing: a rule of the system's for each axis's thumb outweighed that one and, with nothing
-to read, computed to `auto`, so a thumb of 60 pixels fell to 17 in Chromium 150 and to 21 and 12 in
-WebKitGTK 2.52.4 at 96 and 168 dots an inch. So the least is one rule in a layer, whose value where
-nothing asks is `revert-layer`: a page that asks nothing draws the length it gives its thumb
-wherever it writes it, and under the ask a page's own wins but in a layer named before the system's
-sheets. `scrollbars.spec.js` holds each case. The ask sets a length the thumb's plain rule reads,
-`--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any element's bar
-is tried on every element an engine styles, and with the ask on both thumbs' and the corner's, each
-climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK 2.52.4 124
-milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the corner's rule a
-selector for each ask, and a test in `appearance.rs` holds both. `data-nd-scrollbars="engine"` gives
-one box the thin bar back. **A `Prompt`'s two boxes keep the thin bar under every ask**
-(`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4 reserves a box that scrolls
-nothing at its own bar's width and one that scrolls at the drawn bar's, so under `drawn` the
-textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text ran past its height,
-the mirror's did not, and at 168 the two broke a line apart at 163 words and drew the caret a line
-off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0 with overlay scrolling on,
-and no line broke apart; `prompt.spec.js` holds both boxes at the thin bar under the page's ask and
-a box's. **A list box and a frame keep it too**, with no weight in `theme.css`: WebKitGTK 2.52.4
-reads the rules of the bar of a `<select>` with a `size` or `multiple` once, as it lays the box out,
-so after a page went dark a drawn thumb stood in the light theme's ink, 1.04 to 1 on its ground, and
-one hidden at rest came back for no mark. And it draws a frame's bar by the rules of the frame's
-element where the page in it draws none, and tells its scrolls to that page alone, so one that asked
-for `auto-hide` never showed its thumb; Chromium draws a frame's bar by its own page.
-`scrollbars.spec.js` holds both at the thin bar under every ask. **And WebKitGTK reads an ask only
-as it makes a scroller's bar**: `drawn` or `engine` written on the root or on a box already laid
-out, neither changed its bar (21 stayed 21 at 96 dots an inch, 12 at 168) until the box was laid out
-again from `display: none`, and taking the page's ask off left the drawn 8; Chromium draws the bar
-afresh at once. So the READMEs say to write the asks in the markup a page serves. **And beside a
-window's bar that takes room WebKitGTK 2.52.4 draws a page that reads from the right as far left of
-where it answers the pointer as that bar is wide**: 8 beside the drawn one at 96 and 168 dots an
-inch, and 21 and 12 beside its own with overlay scrolling off, on a page with no sheet of ours too.
-It draws none so beside an overlay bar, nor a box that scrolls inside such a page. Nothing a
-stylesheet says mends it, so the READMEs have such a page scroll in a box or ask on its boxes. **And
-with its compositing off it paints no page under a window's bar that takes room**: the strip was
-white under a red page and 30, 30, 30 under a dark one beside the drawn bar, at 96 and 168 dots an
-inch, and white beside its own under 0.4.3's sheets, a dark page's too. A ground on the track mends
-it and is not written here: the ground under a window is the page's to say, and `--noctua-backdrop`
-on the track covered the one a page wrote on its root, which Chromium 150 draws there. The READMEs
-give a page the rule. **And in a flex or a grid layout, however far out, it gives a box the room of
-a bar along its foot only once all around the box is laid out**: a box as tall as what it holds then
-lies past its container by the bar, or scrolls down by it. Under the ask, in a window 820 pixels
-wide, all 13 code blocks that scrolled on the site's own page had the whole bar cut off by their
-surface, and tables and carousels drew a second bar down their side; beside GTK's own bar where it
-takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under the asks, out of
-its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the height of one with no
-bar, and the READMEs give a page `overflow-x: scroll` for the others, which leaves the room under a
-table that fits. Under forced colours the drawn thumb was the window's white on the window's white,
-a fill the system forces, so there the asks set `scrollbar-width: thin` and the engine draws its own
-bar.
+`--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150 and at those four
+resolutions in WebKitGTK 2.52.4, its thumb as wide, 8, 10, 12 and 14 of the screen's. WebKitGTK
+rounds a bar down to a whole one of those, so a screen that is not at one of the four exactly gets a
+little less: 7.3 where the page is zoomed by 1.4976, as an X server asked for 144 dots an inch says
+of itself. **Its thumb is never shorter than `--noctua-space-8`**, set with the physical
+`min-height` and `min-width`, of which an engine reads the one along the bar. Left to the engine,
+the thumb of a box whose content is many times its size was as long as the engine's own bar is
+thick: 21 of the screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the
+page's at 96, 120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the
+page's in Chromium 150. With the rule it was 32 at all four in WebKitGTK and in Chromium at a scale
+of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no
+thumb, as each engine does under its own. **A page's own length for its thumb wins.** A page written
+for 0.4.3 may set both standard properties to `auto` and give `::-webkit-scrollbar-thumb` a least of
+its own, asking nothing: a rule of the system's for each axis's thumb outweighed that one and, with
+nothing to read, computed to `auto`, so a thumb of 60 pixels fell to 17 in Chromium 150 and to 21
+and 12 in WebKitGTK 2.52.4 at 96 and 168 dots an inch. So the least is one rule in a layer, whose
+value where nothing asks is `revert-layer`: a page that asks nothing draws the length it gives its
+thumb wherever it writes it, and under the ask a page's own wins but in a layer named before the
+system's sheets. `scrollbars.spec.js` holds each case. The ask sets a length the thumb's plain rule
+reads, `--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any
+element's bar is tried on every element an engine styles, and with the ask on both thumbs' and the
+corner's, each climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK
+2.52.4 124 milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the
+corner's rule a selector for each ask, and a test in `appearance.rs` holds both.
+`data-nd-scrollbars="engine"` gives one box the thin bar back. **A `Prompt`'s two boxes keep the
+thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
+reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
+so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text
+ran past its height, the mirror's did not, and at 168 the two broke a line apart at 163 words and
+drew the caret a line off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0 with
+overlay scrolling on, and no line broke apart; `prompt.spec.js` holds both boxes at the thin bar
+under the page's ask and a box's. **A list box and a frame keep it too**, with no weight in
+`theme.css`: WebKitGTK 2.52.4 reads the rules of the bar of a `<select>` with a `size` or `multiple`
+once, as it lays the box out, so after a page went dark a drawn thumb stood in the light theme's
+ink, 1.04 to 1 on its ground, and one hidden at rest came back for no mark. And it draws a frame's
+bar by the rules of the frame's element where the page in it draws none, and tells its scrolls to
+that page alone, so one that asked for `auto-hide` never showed its thumb; Chromium draws a frame's
+bar by its own page. `scrollbars.spec.js` holds both at the thin bar under every ask. **And
+WebKitGTK reads an ask only as it makes a scroller's bar**: `drawn` or `engine` written on the root
+or on a box already laid out, neither changed its bar (21 stayed 21 at 96 dots an inch, 12 at 168)
+until the box was laid out again from `display: none`, and taking the page's ask off left the drawn
+8; Chromium draws the bar afresh at once. So the READMEs say to write the asks in the markup a page
+serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws a page that reads from
+the right as far left of where it answers the pointer as that bar is wide**: 8 beside the drawn one
+at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling off, on a page with
+no sheet of ours too. It draws none so beside an overlay bar, nor a box that scrolls inside such a
+page. Nothing a stylesheet says mends it, so the READMEs have such a page scroll in a box or ask on
+its boxes. **And with its compositing off it paints no page under a window's bar that takes room**:
+the strip was white under a red page and 30, 30, 30 under a dark one beside the drawn bar, at 96 and
+168 dots an inch, and white beside its own under 0.4.3's sheets, a dark page's too. A ground on the
+track mends it and is not written here: the ground under a window is the page's to say, and
+`--noctua-backdrop` on the track covered the one a page wrote on its root, which Chromium 150 draws
+there. The READMEs give a page the rule. **And in a flex or a grid layout, however far out, it gives
+a box the room of a bar along its foot only once all around the box is laid out**: a box as tall as
+what it holds then lies past its container by the bar, or scrolls down by it. Under the ask, in a
+window 820 pixels wide, all 13 code blocks that scrolled on the site's own page had the whole bar
+cut off by their surface, and tables and carousels drew a second bar down their side; beside GTK's
+own bar where it takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under
+the asks, out of its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the
+height of one with no bar, and the READMEs give a page `overflow-x: scroll` for the others, which
+leaves the room under a table that fits. Under forced colours the drawn thumb was the window's white
+on the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and
+the engine draws its own bar.
 
 **`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
 selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,
