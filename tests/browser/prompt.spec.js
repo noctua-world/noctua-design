@@ -968,7 +968,7 @@ test("the block blinks, and for a reader who asked for less movement it stays", 
 // WebKitGTK with compositing off leaves a block drawn where it was when it is
 // taken out of the mirror, and when it is hidden in the layout that moves it.
 // No engine here paints so, so this holds what the pictures taken there need:
-// one block, moved, and hidden only after.
+// one block, moved, never taken out to be put back, and hidden only after.
 test("the block is one element that moves, and is hidden only once it has", async ({ page }) => {
   await open(page);
   await put(page, "one two\nthree four", 12);
@@ -1006,6 +1006,11 @@ test("the block is one element that moves, and is hidden only once it has", asyn
     const turns = await block(page).evaluate((span) => span.getAnimations().map((turn) => turn.currentTime));
     expect(turns.length, `${what}: the block does not blink`).toBe(1);
     expect(turns[0], `${what} left the blink where it was`).toBeLessThan(hour);
+    // THE SAME BLOCK PUT BACK IS STILL ONE TAKEN OUT, and its place is what that
+    // engine leaves drawn.
+    const drew = await page.evaluate(() => window.moves.splice(0));
+    expect(drew, `${what} drew nothing`).toContain("characterData");
+    expect(drew, `${what} took the block out of the mirror`).not.toContain("childList");
   }
 
   await put(page, "one two three", 5);
@@ -1017,6 +1022,7 @@ test("the block is one element that moves, and is hidden only once it has", asyn
   await expect(prompt(page)).toHaveAttribute("data-nd-selecting", "");
   const moves = await page.evaluate(() => window.moves);
   expect(moves, "the selection moved no block").toContain("characterData");
+  expect(moves, "the selection took the block out of the mirror").not.toContain("childList");
   expect(moves.indexOf("attributes"), "the block was hidden before it moved").toBeGreaterThan(moves.lastIndexOf("characterData"));
   expect(await same()).toBe(true);
 
