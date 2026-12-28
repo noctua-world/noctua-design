@@ -136,15 +136,18 @@ darker in light mode and lighter in dark. In light mode the wash stands only
 mark, and that is a deliberate trade: the words on it read 8.5:1 or better on
 the page's own surfaces. Where no palette applies, as around the one part of a
 page that names one, the wash is a neutral grey and the words keep their own
-ink, where 0.4.3 left the engine's own highlight. A `::selection` rule of yours
-beats it, outside any layer or in one named after these links; name its `color`
-as well as its background, because the system names both and the cascade takes
-each on its own. One written on a box reaches what the box holds in Chromium 135
-and later, which carry a selection down, as they did in 0.4.3, but for what
-draws its own there: a scope inside it (`data-palette`, `data-theme`), what a
-fill holds on a ground of its own (the `AILabel` a solid `Button` or an alert
-line holds, the note a solid or pressed `Tag` holds), and the words of a solid
-fill, which keep the fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed
+ink, where 0.4.3 left the engine's own highlight. In WebKit, and in Chromium
+before 135, it does not reach the elements inside a shadow root, whose words
+keep the platform's selection, as in 0.4.3, until that root links these sheets
+or writes a `::selection` rule of its own. A `::selection` rule of yours beats
+it, outside any layer or in one named after these links; name its `color` as
+well as its background, because the system names both and the cascade takes each
+on its own. One written on a box reaches what the box holds in Chromium 135 and
+later, which carry a selection down, as they did in 0.4.3, but for what draws
+its own there: a scope inside it (`data-palette`, `data-theme`), what a fill
+holds on a ground of its own (the `AILabel` a solid `Button` or an alert line
+holds, the note a solid or pressed `Tag` holds), and the words of a solid fill,
+which keep the fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed
 `Tag`, a `Badge`'s mark, an alert line, the active option of a `Select` or a
 `DateInput`, the chosen one of a `TagPicker` and a `Log`'s resume control), and
 the days chosen in a `DatePicker` where a reader asks for more contrast. The

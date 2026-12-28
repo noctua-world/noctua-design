@@ -792,7 +792,10 @@ soft tag's note, 62 levels off in Chromium 151. No rule can give a fill its own 
 page's box, so the READMEs name it, and a selection on the root alone, as the first of four things a
 page written for 0.4.3 may see change, with the cure, `.x ::selection` beside `.x::selection`, which
 outside a layer beats every rule here. WebKit carries nothing down and draws an element no rule
-matches in the platform's colours, so there every element has the wash. Which engine carries it down
+matches in the platform's colours, so there every element has the wash, but the elements inside a
+shadow root, which no rule of a page's sheet matches: under Adwaita, WebKitGTK 2.52.4 drew one's
+words in the theme's 194, 218, 247 beside the page's 202, 220, 242, and in the page's once that root
+linked these sheets or wrote a rule of its own, as the READMEs say. Which engine carries it down
 is asked of `:host-context()`, which only Chromium has, together with `::scroll-marker`, which
 Chromium parses from 135: Chromium from 83 to 133 has `:host-context()` and carries nothing down,
 and asked of that alone it would be left with the engine's own colours on every word (`base.css`
