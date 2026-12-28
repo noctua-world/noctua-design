@@ -1531,6 +1531,79 @@ for (const [where, sheet, first, on, carries = true] of [
   });
 }
 
+/**
+ * A page's own selection written on its root, and which element of the page
+ * names its palette, the root or the body, as the READMEs' own page has it.
+ * Carried down, it reaches the words where no rule of the system's stands
+ * between, and what the page adds to have it reach them is what the READMEs
+ * say: what the root holds, `:root ::selection`.
+ */
+for (const [name, selector, first, names, drawn] of [
+  ["on the root alone is drawn on the words, where the root names the palette", ":root::selection", false, "root", true],
+  ["on the root alone stops at a body that names the palette", ":root::selection", false, "body", false],
+  ["on the root and on what it holds is drawn on the words, where the body names the palette", ":root::selection, :root ::selection", false, "body", true],
+  ["on the root alone, in a layer named before the system's sheets, is drawn on no word", "html::selection", true, "root", false],
+  ["on the root and on what it holds, in a layer named before the system's sheets, is drawn on the words", ":root::selection, :root ::selection", true, "body", true],
+]) {
+  test(`a page's own selection ${name}`, async ({ page }) => {
+    await page.goto(url(PAGE.intro));
+    const boxes = await page.evaluate(
+      ([selector, first, names]) => {
+        const rule = `${selector} { background-color: color-mix(in oklab, var(--nc-gray-10) 40%, transparent); color: var(--nc-gray-1); }`;
+        const own = document.createElement("style");
+        // In colours of the neutral ramp, which resolve on a root that names
+        // no palette too.
+        own.textContent = first ? `@layer page { ${rule} }` : rule;
+        document.head.append(own);
+        const root = document.documentElement;
+        if (first) {
+          const ahead = document.createElement("style");
+          ahead.textContent = "@layer page;";
+          document.head.prepend(ahead);
+        }
+        if (names === "body") for (const one of ["data-palette", "data-theme"]) {
+          document.body.setAttribute(one, root.getAttribute(one));
+          root.removeAttribute(one);
+        }
+        const board = document.createElement("div");
+        board.className = "nd-probe-board";
+        const words = document.createElement("p");
+        words.className = "nd-paragraph";
+        words.append("Words of the page, ");
+        words.append(Object.assign(document.createElement("b"), { textContent: "and bold words" }));
+        const marks = ["--nc-gray-10", "--nc-color-accent"].map((colour) => {
+          const mark = document.createElement("i");
+          mark.style.setProperty("display", "inline-block");
+          mark.style.setProperty("inline-size", "var(--noctua-space-8)");
+          mark.style.setProperty("block-size", "var(--noctua-space-8)");
+          mark.style.setProperty("background-color", `var(${colour})`);
+          return mark;
+        });
+        board.append(...marks, words);
+        document.body.replaceChildren(board);
+        const box = (one, by) => {
+          const { left, top, right, bottom } = one;
+          return [left + by, top + by, right - by, bottom - by];
+        };
+        return [...words.childNodes].map((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return box(range.getClientRects()[0], 1);
+        }).concat(marks.map((mark) => box(mark.getBoundingClientRect(), 2)));
+      },
+      [selector, first, names],
+    );
+    await page.evaluate(() => document.fonts.ready);
+    const rest = await decoded(page, await page.screenshot(), boxes, 1);
+    await select(page, page.locator(".nd-probe-board"));
+    const chosen = await decoded(page, await page.screenshot(), boxes, 1);
+    const wash = drawn ? laid(rest[2].ground, rest[0].ground, 0.4) : laid(rest[3].ground, rest[0].ground, SHARE.rest);
+    for (const at of [0, 1]) {
+      expect(apart(chosen[at].ground, wash.map(Math.round)), `selected ${chosen[at].ground}, not ${wash.map(Math.round)}`).toBeLessThanOrEqual(ROUNDING);
+    }
+  });
+}
+
 // EVERY SHEET THAT DRAWS A FILL PUTS ITS RULE IN THE LAYER, each by itself:
 // one written outside it beats a page's own selection, which names no box.
 for (const name of [

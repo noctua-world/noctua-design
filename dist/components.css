@@ -157,42 +157,44 @@
    highlight whatever a sheet says, and `tests/browser/selection.spec.js`
    holds that no sheet takes a box out of it.
 
-   WRITTEN WHERE THE PAGE'S COLOURS CHANGE, AND CARRIED DOWN FROM THERE,
-   WHERE AN ENGINE CARRIES A SELECTION DOWN. Chromium 134 and later draw an
-   element in its parent's selection where no `::selection` rule of the
-   element's gives a colour, so a page of 0.4.3 that wrote its selection
-   once, on a box, had it drawn over everything the box held. A wash this
-   system wrote on every element was each element's own there: the box's own
-   words kept the page's colours, and every paragraph and bold word inside it
-   took the wash. So that engine is given the wash on the root, on every
-   scope that names its palette or its mode, whose colours are its own, and
-   on what a fill's rule leaves out, the AI slot a solid button or an alert
-   line holds and the note a solid or a pressed tag holds, there alone: an AI
-   slot or a note anywhere else, a soft or an outline tag's too, is drawn on
-   the page's ground and is the page's, as in 0.4.3. NO RULE HERE REACHES ANY
-   OTHER ELEMENT THERE, so a page's selection is drawn on it as in 0.4.3,
-   wherever the page writes it: on a box, or in a layer named before the
-   system's sheets, which loses to a rule of this layer's and has none to
-   lose to. Told to take their parent's instead, `inherit`, those elements
-   were drawn as no rule at all draws them, and such a layered selection lost
-   on every one of them. What a rule of the system's matches itself keeps the
-   system's: such a scope, what a fill holds that its rule leaves out, and
-   the words of a solid fill. A bare `data-noctua-scope`,
-   which names neither, resolves its parent's colours again, so it takes its
-   parent's selection, a page's box's as in 0.4.3. A rule that matches an
-   element beats what it would inherit, so there the page's box is not
-   carried down, where 0.4.3 carried it to the fill's words too; CSS cannot
-   give a fill its own ink and the page's box both, so the READMEs tell a
-   page to name what its box holds, `.x ::selection`, which beats every rule
-   here. WebKit carries nothing down: an element is drawn in its own rule's
-   colours or the platform's, the GTK theme's in WebKitGTK, so there the wash
-   is written on every element, and a page's box reaches its own words alone,
-   as it did in 0.4.3. Which engine carries it down is not something a sheet
-   can ask, so it is asked of two selectors together: `:host-context()`, which
-   Chromium has and WebKit and Gecko have both declined, and
-   `::scroll-marker`, which Chromium parses from 135, the release after the
-   one that began carrying a selection down (HighlightInheritance is stable
-   from 134.0.6998 in Chromium's runtime_enabled_features.json5,
+   WRITTEN WHERE THE PAGE'S COLOURS CHANGE, AND CARRIED DOWN FROM THERE, WHERE
+   AN ENGINE CARRIES A SELECTION DOWN. Chromium 134 and later draw an element
+   in its parent's selection where no `::selection` rule of the element's gives
+   a colour, so a page of 0.4.3 that wrote its selection once, on a box, had it
+   drawn over everything the box held. A wash this system wrote on every
+   element was each element's own there: the box's own words kept the page's
+   colours, and every paragraph and bold word inside it took the wash. So that
+   engine is given the wash on the root, on every scope that names its palette
+   or its mode, whose colours are its own, and on what a fill's rule leaves
+   out, the AI slot a solid button or an alert line holds and the note a solid
+   or a pressed tag holds, there alone: an AI slot or a note anywhere else, a
+   soft or an outline tag's too, is drawn on the page's ground and is the
+   page's, as in 0.4.3. NO RULE HERE REACHES ANY OTHER ELEMENT THERE, so a
+   page's selection that names it, or a box around it, is drawn on it as in
+   0.4.3, one in a layer named before the system's sheets too, which loses to a
+   rule of this layer's and has none to lose to. Told to take their parent's
+   instead, `inherit`, those elements were drawn as no rule at all draws them,
+   and such a layered selection lost on every one of them. A SELECTION WRITTEN
+   ON THE ROOT ALONE MEETS A RULE HERE: in such a layer it loses to the root's
+   own, and so on every word, and outside any layer it stops at a body that
+   names the page's palette, which is such a scope. The READMEs say both. What
+   a rule of the system's matches itself keeps the system's: such a scope, what
+   a fill holds that its rule leaves out, and the words of a solid fill. A bare
+   `data-noctua-scope`, which names neither, resolves its parent's colours
+   again, so it takes its parent's selection, a page's box's as in 0.4.3. A
+   rule that matches an element beats what it would inherit, so there the
+   page's box is not carried down, where 0.4.3 carried it to the fill's words
+   too; CSS cannot give a fill its own ink and the page's box both, so the
+   READMEs tell a page to name what its box holds, `.x ::selection`, which
+   beats every rule here. WebKit carries nothing down: an element is drawn in
+   its own rule's colours or the platform's, the GTK theme's in WebKitGTK, so
+   there the wash is written on every element, and a page's box reaches its own
+   words alone, as it did in 0.4.3. Which engine carries it down is not
+   something a sheet can ask, so it is asked of two selectors together:
+   `:host-context()`, which Chromium has and WebKit and Gecko have both
+   declined, and `::scroll-marker`, which Chromium parses from 135, the release
+   after the one that began carrying a selection down (HighlightInheritance is
+   stable from 134.0.6998 in Chromium's runtime_enabled_features.json5,
    CSSPseudoScrollMarkers from 135.0.7049, and nothing a sheet can ask turned
    on with the first). `:host-context()` alone was not enough: Chromium from
    83, the first to answer `selector()`, to 133 has it and carries nothing
