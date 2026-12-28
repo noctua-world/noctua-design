@@ -409,15 +409,16 @@ the name twice.
 
 A `Tooltip` around such a control empties that `title` as it is enhanced,
 whatever the page asks: under 0.4.3's script the platform's hint opened beside
-the bubble, and the name was the description again. It is emptied and not taken
-off, because an element with no `title` is given the hint of the nearest element
-around it that has one: a close button in a row that carries its full text as a
-`title` drew the row's words beside the bubble. `dist/tooltip.js` gives the
-`title` back when it releases the control, unless something wrote one since. A
-`title` written on the control after it is enhanced, as a framework writes one
-again where it renames a toggle, stays until the control is enhanced again: a
-page that renames its controls as it runs asks for none, below, which keeps it
-empty. With no script the `title` stays, as there is no bubble.
+the bubble, and where the bubble drew the name itself, the name was the
+description again. It is emptied and not taken off, because an element with no
+`title` is given the hint of the nearest element around it that has one: a close
+button in a row that carries its full text as a `title` drew the row's words
+beside the bubble. `dist/tooltip.js` gives the `title` back when it releases the
+control, unless something wrote one since. A `title` written on the control
+after it is enhanced, as a framework writes one again where it renames a toggle,
+stays until the control is enhanced again: a page that renames its controls as
+it runs asks for none, below, which keeps it empty. With no script the `title`
+stays, as there is no bubble.
 
 A page that names its controls elsewhere, as a window whose info line names
 what is under the pointer, asks for no such `title` at all, on an element
