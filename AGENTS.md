@@ -1382,8 +1382,8 @@ is heard as it starts loading** (`loading`) and measured once the page's faces a
 `fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
 column it measured in the face before, and a list enhanced while a face loads, which heard none of
 its `loading`, waits for the set too. One listener hears them for every list that fits, and a list
-is measured again only where the faces loaded, or the zoom of the window, are not those it was
-measured in, since WebKitGTK tells `loading` for each face a page draws at every change of its
+is measured again only where the faces loaded or failed, or the zoom of the window, are not those it
+was measured in, since WebKitGTK tells `loading` for each face a page draws at every change of its
 resolution, with none that came. That `loading` is all that tells a list in a box of one size of the
 zoom: a menu in Russian needed a column of 322.69 pixels at 96 dots an inch and 313.98 at 168, and
 kept in the narrower it wrapped its widest name at 96. A list that is not drawn is asked once for

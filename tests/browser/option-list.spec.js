@@ -529,8 +529,8 @@ test("in columns a list that does not ask to fit is enhanced as 0.4.0 enhanced i
  * drawer of a window this wide, its two rails taken off, and as tall as the
  * drawer holds it, whatever face its names are drawn in, so no box changes
  * size for the face. Told a face has loaded as `engine` tells it
- * (`faces.js`). Returns the list, what lets the face in, and the column the
- * list was measured at before it came.
+ * (`faces.js`). Returns the list, what lets the face in, or answers for it
+ * otherwise, and the column the list was measured at before it came.
  */
 async function heldFace(page, engine) {
   if (engine) await page.addInitScript(engine);
@@ -541,8 +541,7 @@ async function heldFace(page, engine) {
     arrive = done;
   });
   await page.route("**/nd-probe-late-option.woff2", async (route) => {
-    await held;
-    await route.fulfill({ body: face, contentType: "font/woff2" });
+    await route.fulfill((await held) ?? { body: face, contentType: "font/woff2" });
   });
   await open(page, "pt-BR");
   const root = list(page, "leader");
@@ -708,6 +707,46 @@ for (const [told, engine] of Object.entries(TOLD)) {
     expect(after.column, "a list released while a face loads has its column written back").toBe("");
   });
 }
+
+test("in columns a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family", async ({
+  page,
+}) => {
+  // A FACE A PAGE NAMES AND CANNOT HAVE, as a page served without the
+  // typefaces names them. While it loads, WebKitGTK 2.52.4 lays its words out
+  // in a stand-in of its own, and once it has failed in the next of the
+  // family, and with the column measured in the stand-in a name wraps, or the
+  // list has fewer columns than its names fit in. Chromium lays the words out
+  // in the next of the family at once, so the test plays the swap: the family
+  // it falls to is written before the face fails, by a sheet the list does
+  // not hear.
+  const { root, arrive, before } = await heldFace(page, null);
+  const frames = () =>
+    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));
+  await page.addStyleTag({
+    content: '[data-nd-probe-late] .nd-option-item-label { font-family: "NdProbeLateOption", monospace; }', // allow-literal: the face held back, then the one it falls to
+  });
+  await frames();
+  const next = await root.evaluate(widest);
+  expect(next, "the names are no wider in the next of the family, so this asks nothing").toBeGreaterThan(before + 1);
+  expect(await column(), "the list heard the swap by itself, so this asks nothing").toBe(before);
+  arrive({ status: 404 });
+  await page.evaluate(() => document.fonts.ready);
+  await frames();
+  const status = await page.evaluate(
+    () => [...document.fonts].find((one) => one.family.includes("NdProbeLateOption")).status, // allow-literal: the face held back
+  );
+  expect(status, "the face loaded, so this asks nothing").toBe("error");
+  expect(await column(), "a list is not measured once a face it waited for failed").toBeCloseTo(next, 1);
+  const wrapped = await root.evaluate((one) => {
+    const range = document.createRange();
+    return [...one.querySelectorAll(".nd-option-item-label")].filter((label) => {
+      range.selectNodeContents(label);
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1;
+    }).length;
+  });
+  expect(wrapped, "a name wraps in a column measured in the stand-in").toBe(0);
+});
 
 test("in columns many lists told of a face that has loaded already are measured once for one that came, and not where none did", async ({
   page,

@@ -405,16 +405,19 @@ function settle() {
   });
 }
 
-/** The faces the document had loaded when they were last asked for. */
+/** The faces the document was done with when they were last asked for. */
 let had = new Set();
 
 /**
- * The faces the document has loaded, which a late face changes: the same set
- * as was last answered, while they are the same ones. `table.js` keeps the
- * same and says why the faces and not how many.
+ * The faces the document is done with, loaded or failed, which a late face
+ * changes: the same set as was last answered, while they are the same ones.
+ * `table.js` keeps the same and says why the faces and not how many, and why
+ * one that failed: a list measured in WebKitGTK 2.52.4's stand-in for a face
+ * that then failed kept a column of 237.31 pixels where the next of the
+ * family made it 227.45.
  */
 function faces() {
-  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded"));
+  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded" || face.status === "error"));
   if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
   return had;
 }
