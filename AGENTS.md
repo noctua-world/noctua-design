@@ -2884,7 +2884,8 @@ moves. The ask is told in the three READMEs and, in both languages, in the docs 
 
 **A scroller's bar is the engine's unless a page or the box asks.** `dist/theme.css` gives every
 scroller the thin bar in the page's colours, as 0.4.3 did, and `scrollbars.spec.js` holds a page
-that asks nothing to 0.4.3's rules (`tests/browser/theme-0.4.3.css`). WebKitGTK draws that bar in
+that asks nothing to what 0.4.3's rules draw (`tests/browser/theme-0.4.3.css`). WebKitGTK draws that
+bar in
 the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it took 21, 17, 14 and
 12 of the page's pixels with overlay scrolling off, and its overlay thumb was 3 device pixels at all
 four. An engine draws `::-webkit-scrollbar` only where both standard properties are `auto`, so
@@ -2920,12 +2921,13 @@ page that names a palette the system's ink is no colour, and mixed from it with 
 the thumb was none either, so a bar asked for there was an empty strip in both engines, the window's
 too, where the page had the engine's own until it asked. Not the grey a selection falls to there:
 the words' ink follows a light page and a dark one, and at the thumb's share the grey stands 1.3:1
-from white where it stands 1.8:1. **The ask names that ink** (`--nd-scrollbar-ink`) and two rules
-after 0.4.3's read it where the token resolves to nothing, so 0.4.3's rules stand as they were, a
-page that asks nothing draws by them, and a scope inside a box that asks keeps its own ink. The two
-cost WebKitGTK 2.52.4 3 milliseconds of the 325 it styles 22,000 elements in. `scrollbars.spec.js`
-holds it on both, at rest, under a pointer and under more contrast, and that nothing is drawn where
-nothing asks. **A `Prompt`'s two boxes keep the
+from white where it stands 1.8:1. **The ask names that ink** (`--nd-scrollbar-ink`) and 0.4.3's own
+two rules for the thumb read it where the token resolves to nothing: where nothing asks there is
+none, so a page that asks nothing has the thumb 0.4.3 gave it, and a scope inside a box that asks
+keeps its own ink. `scrollbars.spec.js` holds it on both, at rest, under a pointer and under more
+contrast, that nothing is drawn where nothing asks, and that where a palette resolves a box that
+asks nothing, both standard properties `auto` by the page's own style, has 0.4.3's thumb at rest and
+under a pointer. **A `Prompt`'s two boxes keep the
 thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
 reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
 so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text

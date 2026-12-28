@@ -3,9 +3,10 @@
  * The rules of 0.4.3's `dist/theme.css` that draw a scrollbar, every one of
  * them, copied byte for byte from that sheet as the tag `v0.4.3` holds it
  * (lines 54 to 83), their own comment included. `scrollbars.spec.js` asks that the sheet the site serves
- * still holds them as they are, and that a page that asks for no scrollbar is
- * drawn the same with every rule of the site's sheets that draws one taken
- * out and these put in their place. Never edit it: it is what 0.4.3 shipped,
+ * still holds them, with the ink an ask names for its thumb in the thumb's
+ * two, and that a page that asks for no scrollbar is drawn the same with every
+ * rule of the site's sheets that draws one taken out and these put in their
+ * place. Never edit it: it is what 0.4.3 shipped,
  * and a page that asks nothing draws its bars as 0.4.3 drew them.
  */
 

@@ -725,6 +725,16 @@ const V043 = readFileSync(new URL("./theme-0.4.3.css", import.meta.url), "utf8")
 const RULES_043 = V043.slice(V043.indexOf("/* One scrollbar treatment"));
 
 /**
+ * The same rules as the site's `theme.css` holds them, byte for byte but for
+ * one name in the thumb's two: the ink an ask says for its thumb, in the place
+ * of the system's where no palette resolves, and nothing where nothing asks.
+ */
+const RULES = RULES_043.replaceAll(
+  "  background: color-mix(in oklab, var(--nc-color-fg) ",
+  "  background: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) ",
+);
+
+/**
  * Takes out of the page's sheets every rule that draws a scrollbar, and puts
  * 0.4.3's in their place: out of `theme.css` every rule that names a
  * scrollbar at all, with 0.4.3's rules where that sheet stands in the
@@ -917,24 +927,41 @@ for (const scale of [1, 1.75]) {
   ]) {
     test(`a page that asks nothing draws every scrollbar as 0.4.3 did, at a scale of ${scale}${where}`, async ({ playwright, browserName, launchOptions }) => {
       // NOTHING CHANGES FOR A PAGE THAT ASKS NOTHING. The site's `theme.css`
-      // still holds 0.4.3's rules for the bar, byte for byte, and the page is
-      // drawn twice: with the sheets the site serves, and with every rule of
-      // theirs that draws a scrollbar taken out and 0.4.3's put back, as
-      // 0.4.3's sheets drew it. Every scroller of the page and three of the
-      // test's own take the same room and compute the same standard
+      // still holds 0.4.3's rules for the bar, with the name of an ask's ink
+      // in the thumb's two (`RULES`), and the page is drawn twice: with the
+      // sheets the site serves, and with every rule of theirs that draws a
+      // scrollbar taken out and 0.4.3's put back, as 0.4.3's sheets drew it.
+      // Every scroller of the page and four of the test's own, one of them
+      // given the bar the thumb's rules draw as a page written for 0.4.3 gives
+      // it, both standard properties `auto` by the page's own style, which no
+      // other here is drawn by, take the same room and compute the same standard
       // properties, and the two pictures are the same, light and dark, in
       // every strip a bar of the page is drawn in, the window's and each
       // scroller's, to the pixel: not elsewhere, where a loaded machine drew
       // an icon of the page a level apart in two pictures of the same page.
+      // And the same again with the pointer on that one's thumb.
       // On the prompt's page each field holds more than it shows, so the bar
       // the prompt gives its field again is drawn and held to 0.4.3's too.
       const theme = readFileSync(new URL("../../docs-site/dist/theme.css", import.meta.url), "utf8");
-      expect(theme, "the site's theme.css holds 0.4.3's scrollbar rules").toContain(RULES_043);
+      expect(RULES.split("--nd-scrollbar-ink").length, "0.4.3's thumb had two rules, and an ask's ink is named in each").toBe(3);
+      expect(theme, "the site's theme.css holds 0.4.3's scrollbar rules, an ask's ink named in the thumb's").toContain(RULES);
       await drawing({ playwright, browserName, launchOptions }, async (browser) => {
         for (const scheme of ["light", "dark"]) {
           const { context, page } = await open(browser, { scale, scheme, page: path });
           if (prepare) await prepare(page);
-          await scrollers(page, [{ id: "plain" }, { id: "both", wide: true }, { id: "third" }]);
+          const { token, facts } = await scrollers(page, [
+            { id: "plain" },
+            { id: "both", wide: true },
+            { id: "third" },
+            { id: "own" },
+          ]);
+          const own = await page.evaluate(() => {
+            const box = document.getElementById("own");
+            Object.assign(box.style, { scrollbarWidth: "auto", scrollbarColor: "auto" });
+            return box.offsetWidth - box.clientWidth;
+          });
+          expect(own, `${scheme}: the box a page of 0.4.3's gives the drawn bar has not its room`).toBe(token);
+          const thumb = [facts.own.rect.right - token / 2, facts.own.rect.top + token * 1.5];
           // BOTH PICTURES COME AFTER AN EDIT OF THE SHEETS, as `asIn043` makes
           // one for the second. An edit of a sheet through the object model
           // has Chromium build the page's faces again, and a face that came
@@ -954,15 +981,26 @@ for (const scale of [1, 1.75]) {
           // The page settled: its faces in, and two frames with nothing left to lay out.
           await page.evaluate(() => document.fonts.ready);
           await frames(page);
-          const now = { facts: await everyScroller(page), strips: await barStrips(page), shot: await still(page) };
+          const drawn = async () => {
+            await page.mouse.move(0, 0);
+            const rest = { facts: await everyScroller(page), strips: await barStrips(page), shot: await still(page) };
+            await page.mouse.move(...thumb);
+            return { ...rest, under: await still(page) };
+          };
+          const now = await drawn();
           await asIn043(page);
-          const then = { facts: await everyScroller(page), strips: await barStrips(page), shot: await still(page) };
+          const then = await drawn();
           expect(now.facts.length, `${scheme}: the page has scrollers`).toBeGreaterThan(4);
           expect(now.facts, `${scheme}: every scroller as 0.4.3 had it`).toEqual(then.facts);
           expect(now.strips, `${scheme}: every bar where 0.4.3 had it`).toEqual(then.strips);
-          const apart = await differIn(page, now.shot, then.shot, now.strips, scale);
-          expect(apart.compared, `${scheme}: the page's bars are drawn in no pixel`).toBeGreaterThan(1000);
-          expect(apart.differ, `${scheme}: the page's bars as 0.4.3 drew them, ${apart.count} pixels apart`).toEqual([]);
+          const reads = async (shot) => pixelAt(page, shot, ...thumb.map((one) => one * scale));
+          const [atRest, underPointer] = [await reads(then.shot), await reads(then.under)];
+          expect(underPointer, `${scheme}: the pointer is on no thumb, ${atRest} at rest`).not.toEqual(atRest);
+          for (const [state, one, other] of [["at rest", now.shot, then.shot], ["under a pointer", now.under, then.under]]) {
+            const apart = await differIn(page, one, other, now.strips, scale);
+            expect(apart.compared, `${scheme}, ${state}: the page's bars are drawn in no pixel`).toBeGreaterThan(1000);
+            expect(apart.differ, `${scheme}, ${state}: the page's bars as 0.4.3 drew them, ${apart.count} pixels apart`).toEqual([]);
+          }
           await context.close();
         }
       });

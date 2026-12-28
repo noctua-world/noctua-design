@@ -190,12 +190,11 @@ fn radius_presets(out: &mut String, spec: &Spec, prefix: &str) {
 /// thumb a page or a box asks for is mixed from the ink of the scroller's own
 /// words: with nothing in the token's place it was no color, and the bar was an
 /// empty strip, in Chromium 150 and in `WebKitGTK` 2.52.4. The ask names that
-/// ink and two rules after 0.4.3's read it, so 0.4.3's stand as they were and a
-/// page that asks nothing draws by them; and the token comes first in them, so
-/// a scope inside a box that asks keeps the ink of its own. The two are tried on
-/// every element: they took `WebKitGTK` 3 milliseconds of the 325 it styles
-/// 22,000 in, and none of the 35 it lays them out in. The standard property
-/// needs none: a value that resolves to no color leaves the engine's own.
+/// ink and 0.4.3's own two rules read it in the token's place, so where nothing
+/// asks nothing is there and the thumb is no color, as 0.4.3 drew it; and the
+/// token comes first, so a scope inside a box that asks keeps the ink of its
+/// own. The standard property needs none: a value that resolves to no color
+/// leaves the engine's own.
 fn scrollbars(out: &mut String, prefix: &str) {
     writeln!(
         out,
@@ -219,23 +218,18 @@ fn scrollbars(out: &mut String, prefix: &str) {
         \x20 background: transparent;\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 24%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 24%, transparent);\n\
         \x20 border-radius: var(--{prefix}-radius-pill);\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb:hover {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 38%, transparent);\n\
         }}\n\n\
-        /* In the ink a page or a box that asks for this bar says, below, where no\n\
-        \x20  palette resolves, as around the one part of a page that names one: with\n\
-        \x20  no color the bar is an empty strip. Where nothing asks these draw what\n\
-        \x20  the two above draw. */\n\
-        ::-webkit-scrollbar-thumb {{\n\
-        \x20 background-color: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 24%, transparent);\n\
-        }}\n\n\
-        ::-webkit-scrollbar-thumb:hover {{\n\
-        \x20 background-color: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 38%, transparent);\n\
-        }}\n\n\
-        /* No shorter than a page or a box that asks for this bar says, below. In a\n\
+        /* The ink of the two above, where no palette resolves, as around the one\n\
+        \x20  part of a page that names one, is what a page or a box that asks for this\n\
+        \x20  bar says, below: with no color the bar is an empty strip. Where nothing\n\
+        \x20  asks, no ink is said and the thumb is what 0.4.3 made it.\n\
+        \x20\n\
+        \x20  And the thumb is no shorter than that page or box says, below too. In a\n\
         \x20  layer, so a page's own length for its thumb wins, whichever of the two\n\
         \x20  sheets is linked first; and where nothing asks it is no rule at all: the\n\
         \x20  thumb has the length a page gives it in any layer, or the engine's own\n\

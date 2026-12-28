@@ -5322,18 +5322,17 @@ mod tests {
     }
 
     /// The component sheet is the only shipped sheet with a state rule in it,
-    /// but for four the rule cannot reach.
+    /// but for three the rule cannot reach.
     ///
     /// [`seat_twin`] reads the component sources, and the other sheets in
     /// `dist/` are written by emitters it never sees. One of them does hold
     /// state rules: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`,
-    /// the same hover once more in the ink an ask names, the same hover where
-    /// a page or a box asks for the drawn bar and a reader for more contrast,
-    /// and the one that shows the thumb of a bar that hides itself. That is a
-    /// part the engine draws, with no element behind it to carry an attribute,
-    /// so no seat can be shown there and the four are the named exception.
-    /// Anything else arriving in an emitted sheet would be a state no gate held
-    /// to the rule.
+    /// the same hover where a page or a box asks for the drawn bar and a
+    /// reader for more contrast, and the one that shows the thumb of a bar
+    /// that hides itself. That is a part the engine draws, with no element
+    /// behind it to carry an attribute, so no seat can be shown there and the
+    /// three are the named exception. Anything else arriving in an emitted
+    /// sheet would be a state no gate held to the rule.
     #[test]
     fn no_other_shipped_sheet_holds_a_state_a_seat_could_reach() {
         let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
@@ -5360,7 +5359,6 @@ mod tests {
         assert_eq!(
             stated,
             [
-                "::-webkit-scrollbar-thumb:hover",
                 "::-webkit-scrollbar-thumb:hover",
                 ":where([data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, \
                  [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"])\
