@@ -805,7 +805,10 @@ why the two, and what Chromium 134 draws). **Every `::selection` rule stands und
 Firefox from 113: an older engine keeps a mix that holds a `var()` as it reads the sheet and finds
 no colour in it as it draws, so the ground was transparent, and the rule took the engine's own
 highlight away, so no word looked selected, where 0.4.3 had that highlight and a page has it there
-again. **`--nd-veil-selection` is internal**, no API: a
+again. **And a box that has no other rule for its ground shares no list with one named by
+`:has()`**: Firefox before 121 drops the whole of such a list, and a neutral solid tag's words,
+listed with a pressed tag's, looked not selected there. **`--nd-veil-selection` is internal**, no
+API: a
 page draws a selection of its own with a `::selection` rule of its own.
 `tests/browser/selection.spec.js` holds the wash, its ink and how far it stands in every palette,
 mode and surface; every fill site in every palette, every tone and the neutral tone in every

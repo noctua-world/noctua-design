@@ -1152,10 +1152,14 @@ test.describe("what a fill holds that is not drawn on it", () => {
  * Serves `page` the sheet as an engine that carries no selection down reads
  * it: the question such an engine answers no to is asked of a selector no
  * engine has. This Chromium still carries a selection down, but there every
- * element has a rule of its own, which beats what it would inherit.
+ * element has a rule of its own, which beats what it would inherit. With
+ * `has` false every `:has()` is one no engine has too, as Firefox before 121,
+ * which mixes a colour from 113, reads it: it drops the whole of a rule that
+ * names one, whatever else its list of selectors names.
  */
-async function carriesNoneDown(page) {
-  const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
+async function carriesNoneDown(page, { has = true } = {}) {
+  let sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
+  if (!has) sheet = sheet.replaceAll(":has(", ":nd-none(");
   const asked = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
   expect(asked, "the sheet asks nothing of the engine").not.toBe(sheet);
   // And the root's own wash is taken off the root, as such an engine draws it
@@ -1181,6 +1185,16 @@ test.describe("in an engine that carries no selection down", () => {
       expect(await fills(page, site, few(site))).toEqual([]);
     });
   }
+
+  test("a solid tag of a tone keeps its own ink where the engine reads no `:has()`", async ({ page }) => {
+    // THE NEUTRAL TONE'S GROUND IS ITS OWN RULE'S. Listed with the pressed
+    // tag's, which is found by `:has()`, it went with it: the fill is the
+    // page's ink, mixed there with the page's ink, and its words looked not
+    // selected.
+    await carriesNoneDown(page, { has: false });
+    const site = SITES.find(({ name }) => name === "a solid tag of a tone");
+    expect(await fills(page, site, few(site))).toEqual([]);
+  });
 
   test("a page's own selection on a box is drawn on the box's own words alone", async ({ page }) => {
     await page.goto(url(PAGE.prose));
