@@ -12,7 +12,7 @@
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, where it is laid out at its least on none
 // of them, as a face arrives late, enhanced as it starts loading or while it
-// loads, as its root's text size, the page's zoom or the zoom it says on its
+// loads, or fails to, as its root's text size, the page's zoom or the zoom it says on its
 // root changes, as what the table holds changes, a fold in a cell a reader
 // opens or closes included, and as a page draws it again in another font or
 // once a face arrived while it was released, and not when a page draws it
@@ -642,6 +642,62 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   }, script);
   holds(again, `drawn again after the face arrived, in a box of ${box}`);
   expect(again.fit).toBe("stack");
+});
+
+test("a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family", async ({ page }) => {
+  // A FACE A PAGE NAMES AND CANNOT HAVE, as a page served without the
+  // typefaces names them. While it loads, WebKitGTK 2.52.4 lays its words out
+  // in a stand-in of its own, and once it has failed in the next of the
+  // family. The docs example was over 20 pixels narrower in the stand-in, and
+  // with the least measured there it stayed a table in a box that much under
+  // its least and scrolled sideways, where 0.4.3 measured it again. Chromium
+  // lays the words out in the next of the family at once, so the test plays
+  // the swap: the family it falls to is written as the face fails, on the
+  // table's own style, which the script does not hear.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let fail;
+  const held = new Promise((done) => {
+    fail = done;
+  });
+  await page.route("**/nd-probe-fails.woff2", async (route) => {
+    await held;
+    await route.fulfill({ status: 404 });
+  });
+  await page.route("**/nd-probe-next.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
+  await open(page);
+  await helpers(page);
+  const loading = await page.evaluate(async () => {
+    const { table, frame, frames, width, least } = window.ndFit;
+    await width(1280);
+    const next = new FontFace("NdProbeNext", 'url("/nd-probe-next.woff2")'); // allow-literal: a face the test loads, which no token names
+    const fails = new FontFace("NdProbeFails", 'url("/nd-probe-fails.woff2")'); // allow-literal: a face the test holds back and fails, which no token names
+    document.fonts.add(next);
+    document.fonts.add(fails);
+    await next.load();
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    table.style.setProperty("font-family", `"NdProbeFails", ${getComputedStyle(table).fontFamily}`);
+    enhanceTables(frame);
+    await frames();
+    const at = { least: least(), status: fails.status };
+    table.style.setProperty("font-family", '"NdProbeFails", "NdProbeNext", monospace');
+    await frames();
+    return { ...at, next: least() };
+  });
+  expect(loading.status, "the face failed before the table was judged").toBe("loading");
+  expect(loading.next, "it is no wider in the next of the family, so this asks nothing").toBeGreaterThan(loading.least + 4);
+  fail();
+  const failed = await page.evaluate(async (px) => {
+    const { frames, width, read } = window.ndFit;
+    await document.fonts.ready;
+    await frames();
+    await width(px);
+    return { status: [...document.fonts].find((one) => one.family.includes("NdProbeFails")).status, read: read() };
+  }, loading.next - 2);
+  expect(failed.status, "the face loaded, so this asks nothing").toBe("error");
+  holds(failed.read, `after the face failed, two pixels under its least of ${loading.next}`);
+  expect(failed.read.fit).toBe("stack");
 });
 
 test("a table drawn again in a font it was not measured in is measured again", async ({ page }) => {

@@ -2255,21 +2255,28 @@ function keptLeast(table, now) {
   return { least, faces: loaded, font, ratio, bars };
 }
 
-/** The faces the document had loaded when they were last asked for. */
+/** The faces the document was done with when they were last asked for. */
 let had = new Set();
 
 /**
- * The faces the document has loaded, which a late font changes: the same set
- * as was last answered, while they are the same ones.
+ * The faces the document is done with, loaded or failed, which a late font
+ * changes: the same set as was last answered, while they are the same ones.
  *
  * THE FACES, NOT HOW MANY. A page that takes a face off and loads another
  * under its name has as many loaded as before, and compared by their count
  * its tables kept the least they measured in the first. Held here while they
  * are loaded, since WebKitGTK makes the object a page reads a face by anew
  * once nothing holds it.
+ *
+ * AND ONE THAT FAILED, as each does on a page served without the typefaces.
+ * WebKitGTK 2.52.4 lays words out in a stand-in while their face loads, over
+ * 20 pixels narrower for the docs example, and in the next of the family once
+ * it has failed: with the loaded ones compared alone, a table first measured
+ * in the stand-in kept that least and scrolled sideways, where 0.4.3 measured
+ * it again.
  */
 function faces() {
-  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded"));
+  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded" || face.status === "error"));
   if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
   return had;
 }
