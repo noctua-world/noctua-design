@@ -975,8 +975,11 @@ test("the block is one element that moves, and is hidden only once it has", asyn
   await prompt(page).evaluate((root) => {
     window.block = root.querySelector(".nd-prompt-cursor");
     window.moves = [];
+    // `parts` is the mirror's own three nodes put in or taken out. The letter
+    // under the block is written in the block, which is a `childList` too.
+    const mirror = root.querySelector(".nd-prompt-mirror");
     new MutationObserver((records) => {
-      for (const record of records) window.moves.push(record.type);
+      for (const record of records) window.moves.push(record.target === mirror ? "parts" : record.type);
     }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-nd-selecting"] });
   });
   const same = () =>
@@ -1010,7 +1013,7 @@ test("the block is one element that moves, and is hidden only once it has", asyn
     // engine leaves drawn.
     const drew = await page.evaluate(() => window.moves.splice(0));
     expect(drew, `${what} drew nothing`).toContain("characterData");
-    expect(drew, `${what} took the block out of the mirror`).not.toContain("childList");
+    expect(drew, `${what} took the block out of the mirror`).not.toContain("parts");
   }
 
   await put(page, "one two three", 5);
@@ -1022,7 +1025,7 @@ test("the block is one element that moves, and is hidden only once it has", asyn
   await expect(prompt(page)).toHaveAttribute("data-nd-selecting", "");
   const moves = await page.evaluate(() => window.moves);
   expect(moves, "the selection moved no block").toContain("characterData");
-  expect(moves, "the selection took the block out of the mirror").not.toContain("childList");
+  expect(moves, "the selection took the block out of the mirror").not.toContain("parts");
   expect(moves.indexOf("attributes"), "the block was hidden before it moved").toBeGreaterThan(moves.lastIndexOf("characterData"));
   expect(await same()).toBe(true);
 
@@ -1030,9 +1033,14 @@ test("the block is one element that moves, and is hidden only once it has", asyn
   // is drawn again.
   await page.keyboard.press("ArrowLeft");
   await prompt(page).locator(".nd-prompt-mirror").evaluate((mirror) => mirror.replaceChildren());
+  await settle(page);
+  await page.evaluate(() => {
+    window.moves = [];
+  });
   await page.keyboard.press("ArrowRight");
   await settle(page);
   expect(await drawn(page)).toMatchObject({ before: "one t", under: "w" });
+  expect(await page.evaluate(() => window.moves), "parts put back that this did not hear, so it asks nothing above").toContain("parts");
 });
 
 // THE TEXT OF A WHOLE PAGE IS OTHER SCRIPTS' TOO, the mirror's with it. A
