@@ -334,14 +334,16 @@ attribute = "data-nd-fit"
 # read once at each zoom and for each ask of the page's root
 # (`data-nd-page-scrollbars`), and is none under overlay or hidden scrollbars, so
 # there is no band there, but where the box or one around it asks for the
-# drawn bar (`data-nd-scrollbars`), whose width it then is. The box is the box
-# less any padding and borders a page gives it, which its room leaves out as
-# well: held to the box with them in it, a stacked table turned on every
-# frame. Where there is no band a stacked table is held to its room, as a
-# table is: WebKitGTK 2.52.4 lays a fractional border or padding out up to a
-# layout unit wider than its style says, and held to the box less what its
-# style says, a stacked table a layout unit short of its least turned on every
-# frame there.
+# drawn bar (`data-nd-scrollbars`), whose width it then is. One around a slot
+# the table is drawn in is one around it, but in a closed shadow root, which
+# tells no script its slots: there the root's host makes the same ask, or the
+# table may turn on every frame. The box is the box less any padding and
+# borders a page gives it, which its room leaves out as well: held to the box
+# with them in it, a stacked table turned on every frame. Where there is no
+# band a stacked table is held to its room, as a table is: WebKitGTK 2.52.4
+# lays a fractional border or padding out up to a layout unit wider than its
+# style says, and held to the box less what its style says, a stacked table a
+# layout unit short of its least turned on every frame there.
 #
 # WHAT IT CANNOT SEE IS THE ENGINE'S. At a few box widths off the device-pixel
 # grid WebKitGTK 2.52.4 draws a table judged to fit, as one under `auto` at the

@@ -2149,8 +2149,12 @@ function brought(fit, box, lost) {
   if (lost <= (1 + scrollers(box)) * width + READ) fit.bars = lost / width;
 }
 
-/** The element around one, out of a shadow root by its host. */
-const outside = (at) => at.parentElement ?? at.getRootNode().host ?? null;
+/**
+ * The element around one as it is drawn: the slot it is drawn in, or its
+ * parent, or the host of the shadow root it is in. A closed shadow root tells
+ * no script its slots, so no box in it is seen from what a slot of it holds.
+ */
+const outside = (at) => at.assignedSlot ?? at.parentElement ?? at.getRootNode().host ?? null;
 
 /**
  * How many boxes around `box` may show a scrollbar down: each whose overflow
@@ -2204,7 +2208,9 @@ function asked(ask) {
  * the page alone the band was none there, and in a panel that asks for `drawn`
  * or `auto-hide` and scrolls only while it holds the table as one, a table up
  * to that bar over its least turned on every frame, 59 turns in 60 in Chromium
- * 150 and in WebKitGTK 2.52.4 with overlay scrollbars.
+ * 150 and in WebKitGTK 2.52.4 with overlay scrollbars. And in a panel around a
+ * slot the table is drawn in, which is no ancestor of it. A panel in a closed
+ * shadow root is not seen (`outside`), so its host asks as the panel does.
  */
 function bar(box) {
   let widest = asked("");

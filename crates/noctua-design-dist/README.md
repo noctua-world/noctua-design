@@ -220,7 +220,10 @@ the document, one drawn later too, and reads nothing laid out; before it runs,
 after `releaseScrollbars()`, for a reader who asks for more contrast and under
 forced colours the thumb always shows. A page that copies a box takes
 `data-nd-bar-shown`, the mark of a thumb that shows, off the copy, whose thumb
-would not hide with it.
+would not hide with it. Where a box in a closed shadow root scrolls a `fit`
+`Table` that stands in a slot of it, the root's host makes the same ask: no
+script sees that box from the table, which may otherwise turn between a table
+and a stack on every frame.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

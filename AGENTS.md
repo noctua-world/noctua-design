@@ -2488,17 +2488,21 @@ scrollbar is read once at each `devicePixelRatio` and for each ask of the page's
 over a bar that took no room a table turned on every frame), off a box of its own laid out in the
 page's body where a stacked table is first judged, and is none under overlay or hidden scrollbars,
 WebKitGTK's default and the runner's, where there is no band. **And once for each ask on the table's box or a
-box around it** (`data-nd-scrollbars`), off a box that asks the same, the widest of them the band's:
+box around it** (`data-nd-scrollbars`), off a box that asks the same, the widest of them the band's,
+and one around a slot the table is drawn in is around it, though no ancestor of it:
 a box that asks for the drawn bar draws one that takes room over a page whose own take none, and
 held to the page's alone a table up to that bar over its least, in a panel that asks and scrolls
 only while it is a table, turned on every frame, 59 turns in 60 in Chromium 150 and in WebKitGTK
-2.52.4 with overlay scrolling on. A table not yet judged is judged as a table is, so a table that
+2.52.4 with overlay scrolling on. A closed shadow root tells no script its slots, so a panel in one
+is not seen from a table slotted into it, and the READMEs have the root's host make the same ask. A
+table not yet judged is judged as a table is, so a table that
 brings a scrollbar from its first draw turns once. Nothing else is learned from a box that moves: a
 box a page narrows for a frame and gives back leaves the table to that box. `table-fit.spec.js`
 holds the band's edges and the settling in a browser that draws its scrollbars, under a `height`, in
 a page that scrolls, and both, and the settling a scrollbar later under a `height` in a panel in a
 page, and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
-around it and both, the table in its tree or in a shadow root in it. It holds the band to the width
+around it and both, the table in its tree, in a shadow root in it or in a slot of it. It holds the
+band to the width
 the scrollbar has at each zoom, and many stacked tables in a box that slides to one read of it for
 each ask. **And both unrounded**: compared as whole pixels, the table's `offsetWidth`
 against the box's `clientWidth`, a least of 609.15 was judged to fit a box of 608.6, both 609, in

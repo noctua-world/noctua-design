@@ -1693,9 +1693,11 @@ const BRINGS = ["under a height", "in a page that scrolls", "under a height in a
 /**
  * Holds a table to its band in each place its own drawing brings scrollbars,
  * where `asks` says what the table's box and the page around it ask of their
- * bars, each `null` for one that asks nothing, `shadow` that the table is in a
- * shadow root in that page, and `root` what the document's root is given to ask
- * for before that table is made and once those of the cases before were judged.
+ * bars, each `null` for one that asks nothing, `within` that the table is in a
+ * shadow root in that page, or in a slot of it with the page itself in the
+ * shadow root around the slot, and `root` what the document's root is given to
+ * ask for before that table is made and once those of the cases before were
+ * judged.
  */
 async function settles(browser, cases) {
   // A SCROLLBAR THE TABLE BRINGS IS NOT ROOM. Two columns whose headings wrap
@@ -1722,15 +1724,16 @@ async function settles(browser, cases) {
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
-    for (const [where, asks, shadow = false, root = null] of cases) {
-      const place = `${where}, asking ${asks.join(" and ")}${shadow ? ", in a shadow root" : ""}${root ? `, its root asking ${root} since` : ""}`;
+    for (const [where, asks, within = null, root = null] of cases) {
+      const place = `${where}, asking ${asks.join(" and ")}${within ? `, in ${within}` : ""}${root ? `, its root asking ${root} since` : ""}`;
       if (root) await page.evaluate((root) => document.documentElement.setAttribute("data-nd-page-scrollbars", root), root);
       // The page's own `fit` example, as the page was served, cut down.
-      await page.evaluate(async ([where, [own, around], shadow]) => {
+      await page.evaluate(async ([where, [own, around], within]) => {
         const { enhanceTables, releaseTables } = await import("/assets/table.js");
         if (window.ndRoot) {
           releaseTables(window.ndRoot);
-          document.querySelector(".nd-probe-holder").remove();
+          window.ndHolder.remove();
+          document.querySelector(".nd-probe-host")?.remove();
         }
         const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
         const frame = document.importNode(
@@ -1769,28 +1772,35 @@ async function settles(browser, cases) {
         holder.style.setProperty("block-size", `${innerHeight}px`);
         if (own) frame.querySelector(".nd-table-scroll").setAttribute("data-nd-scrollbars", own);
         if (around) holder.setAttribute("data-nd-scrollbars", around);
-        document.body.append(holder);
+        window.ndHolder = holder;
         window.ndRoot = holder;
-        if (shadow) {
-          const host = document.createElement("div");
-          holder.append(host);
-          window.ndRoot = host.attachShadow({ mode: "open" });
+        const host = Object.assign(document.createElement("div"), { className: "nd-probe-host" });
+        if (within === "a slot") document.body.append(host);
+        else document.body.append(holder);
+        if (within) {
+          if (within === "a shadow root") holder.append(host);
+          const shadow = host.attachShadow({ mode: "open" });
           await Promise.all(
             [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => {
               const sheet = link.cloneNode();
               const loaded = new Promise((done) => sheet.addEventListener("load", done));
-              window.ndRoot.append(sheet);
+              shadow.append(sheet);
               return loaded;
             }),
           );
+          window.ndRoot = within === "a slot" ? host : shadow;
+          if (within === "a slot") {
+            holder.append(document.createElement("slot"));
+            shadow.append(holder);
+          }
         }
         window.ndRoot.append(frame);
         enhanceTables(window.ndRoot);
-      }, [where, asks, shadow]);
+      }, [where, asks, within]);
       await helpers(page, '[data-nd-table="settles"]');
       const out = await page.evaluate(async ([where, [own, around]]) => {
         const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
-        const holder = document.querySelector(".nd-probe-holder");
+        const holder = window.ndHolder;
         const paged = where !== "under a height";
         // The scrollbar a box draws, read off a box of its own: one that asks
         // for nothing, and one that asks as the table's or the page does.
@@ -1902,7 +1912,7 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   // And where the page asks for the drawn bar, narrower than its own, once
   // those tables are judged: a table only two of that bar over its least.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
-  await settles(browser, [...BRINGS.map((where) => [where, [null, null]]), ["in a page that scrolls", [null, null], false, "drawn"]]);
+  await settles(browser, [...BRINGS.map((where) => [where, [null, null]]), ["in a page that scrolls", [null, null], null, "drawn"]]);
 });
 
 test("in a box that asks for the drawn scrollbar over a page whose own take no room, a table whose own drawing brings one settles", async ({
@@ -1914,9 +1924,10 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
   // WebKitGTK's takes none by default. Held to the page's own bar there was no
   // band, and a table up to a bar over its least turned on every frame, 59
   // turns in 60 in Chromium 150 and in WebKitGTK 2.52.4: in its own box, which
-  // asks, and in one that asks around it, the table in its tree or in a shadow
-  // root in it. So it did where the page asks on its root once a table has been
-  // judged, the band left at the page's own bar, read before.
+  // asks, and in one that asks around it, the table in its tree, in a shadow
+  // root in it or in a slot of it, which it is no child of. So it did where the
+  // page asks on its root once a table has been judged, the band left at the
+  // page's own bar, read before.
   const browser = await playwright[browserName].launch({
     ...launchOptions,
     args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
@@ -1927,8 +1938,9 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
     ["in a page that scrolls", [null, "auto-hide"]],
     // The widest bar of the two, where the page around it asks for the engine's.
     ["under a height in a page that scrolls", ["auto-hide", "engine"]],
-    ["in a page that scrolls", [null, "drawn"], true],
-    ["in a page that scrolls", [null, null], false, "drawn"],
+    ["in a page that scrolls", [null, "drawn"], "a shadow root"],
+    ["in a page that scrolls", [null, "drawn"], "a slot"],
+    ["in a page that scrolls", [null, null], null, "drawn"],
   ]);
 });
 
