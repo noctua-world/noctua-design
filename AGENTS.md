@@ -2980,17 +2980,17 @@ the strip was white under a red page and 30, 30, 30 under a dark one beside the 
 168 dots an inch, and white beside its own under 0.4.3's sheets, a dark page's too. A ground on the
 track mends it and is not written here: the ground under a window is the page's to say, and
 `--noctua-backdrop` on the track covered the one a page wrote on its root, which Chromium 150 draws
-there. The READMEs give a page the rule. **And in a flex or a grid layout, however far out, it gives
-a box the room of a bar along its foot only once all around the box is laid out**: a box as tall as
-what it holds then lies past its container by the bar, or scrolls down by it. Under the ask, in a
-window 820 pixels wide, all 13 code blocks that scrolled on the site's own page had the whole bar
-cut off by their surface, and tables and carousels drew a second bar down their side; beside GTK's
-own bar where it takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under
-the asks, out of its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the
-height of one with no bar, and the READMEs give a page `overflow-x: scroll` for the others, which
-leaves the room under a table that fits. Under forced colours the drawn thumb was the window's white
-on the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and
-the engine draws its own bar.
+there. The READMEs give a page the rule. **And in a flex or a grid layout, however far out, a
+`Table`'s and a `Carousel`'s own root among them, it gives a box the room of a bar along its foot
+only once all around the box is laid out**: a box as tall as what it holds then lies past its
+container by the bar, or scrolls down by it. Under the ask, in a window 820 pixels wide, all 13 code
+blocks that scrolled on the site's own page had the whole bar cut off by their surface, and tables
+and carousels drew a second bar down their side; beside GTK's own bar where it takes room it is so
+in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under the asks, out of its foot's padding
+(`code-block.css`), which `scrollbars.spec.js` holds to the height of one with no bar, and the
+READMEs give a page `overflow-x: scroll` for the others, which leaves the room under a table that
+fits. Under forced colours the drawn thumb was the window's white on the window's white, a fill the
+system forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
 
 **`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
 selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,
@@ -3032,7 +3032,7 @@ host's mark changes. It never hides under `(prefers-contrast: more)`, nor where 
 own bar, under forced colours, in Firefox, and in a list box and a frame, which have the thin one.
 What only WebKitGTK shows was measured by hand and is written in `scrollbars.spec.js`, which holds
 the rest. The asks are told in the three READMEs, which `gates.rs` holds for every ask and value the
-shipped sheets read.
+shipped sheets read, and for the limits of the drawn bar and of the one that hides itself.
 
 ## The documentation site
 

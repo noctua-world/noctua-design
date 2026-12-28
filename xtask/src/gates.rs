@@ -3797,6 +3797,48 @@ mod tests {
         }
     }
 
+    /// Each of the three READMEs a consumer reads tells the limits of the drawn
+    /// bar and of the one that hides itself. The npm package's and the crate's
+    /// left two of them to the repository's: that `auto-hide` on the root is
+    /// the drawn bar, so whoever wrote it on `<html>` and ran
+    /// `enhanceScrollbars()` had a window's thumb that never hides and nothing
+    /// there that says why, and that under forced colours the engine draws its
+    /// own bar. And none said that a `Table` and a `Carousel` are flex layouts
+    /// of their own, so whoever has neither a flex nor a grid layout took the
+    /// second bar `WebKitGTK` draws down their side for no matter of theirs.
+    #[test]
+    fn every_readme_a_consumer_reads_tells_the_limits_of_a_drawn_scrollbar() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            for said in [
+                "where an overlay bar took none",
+                "under forced colours the engine draws its own bar again",
+                "a `<select>` with a `size` or `multiple`",
+                "a frame: the page in it asks",
+                "reads an ask as it makes a scroller's bar",
+                "a page that reads from the right",
+                "`WEBKIT_DISABLE_COMPOSITING_MODE=1`",
+                "a `Table` or a `Carousel`, each a flex layout of its own",
+                "`overflow-x: scroll` on the box that scrolls",
+                "on the root it is the drawn bar",
+                "for a reader who asks for more contrast and under forced colours",
+                "let go with the pointer off it stays until the pointer moves again",
+                "`data-nd-bar-shown`",
+                "the root's host makes the same ask",
+            ] {
+                assert!(
+                    told.to_lowercase().contains(&said.to_lowercase()),
+                    "{readme} does not say `{said}` of a drawn scrollbar"
+                );
+            }
+        }
+    }
+
     /// Every component whose markup writes a `title`, in either half, and every
     /// behaviour that writes one, is in the list of them the repository's
     /// README gives under "A control's name, drawn by the platform", where a

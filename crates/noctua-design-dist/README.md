@@ -185,7 +185,8 @@ pixels, in the page's ink, or in that of its own words where no palette applies,
 in Chromium and in WebKit, its thumb no shorter than `--noctua-space-8` but
 where a rule of the page's for its own thumb says so, outside a cascade layer
 named before these links; it takes its room where an overlay bar took none, so
-ask only where that is wanted. Firefox draws the thin bar, and so does a
+ask only where that is wanted. Under forced colours the engine draws its own bar
+again, in the system's colours. Firefox draws the thin bar, and so does a
 `Prompt`'s field under every ask, as in 0.4.3, so its lines break where the copy
 that draws its caret breaks them. So do a `<select>` with a `size` or
 `multiple`, whose drawn thumb WebKitGTK would leave in the ink of the theme it
@@ -203,15 +204,16 @@ grey, beside its own bar in 0.4.3 too:
 `body::-webkit-scrollbar-track { background: var(--noctua-backdrop) }` gives it
 the page's colour. And inside a flex or a grid layout it gives a box as tall as
 what it holds the room of a bar along its foot only once all around it is laid
-out, so as that bar comes a `Table` or a `Carousel` draws a second one down its
-side, and a box of the page's own lies past what holds it, until something lays
-the page out again: `overflow-x: scroll` on the box that scrolls,
-`.nd-table-scroll` or `.nd-carousel-track`, keeps the room always and ends that,
-as a `CodeBlock` does itself under the ask. Nor may anything lay the page out
-before its stylesheets have loaded: WebKitGTK runs a module before the
-stylesheets in the page's head have loaded, and a size or a place a module reads
-then, as `enhanceOptionLists()` reads for a list that fits, gives every scroller
-the engine's bar for the life of the page. So a page that asks for the drawn bar
+out, so as that bar comes a `Table` or a `Carousel`, each a flex layout of its
+own, may draw a second one down its side wherever it stands, and a box of the
+page's own lies past what holds it, until something lays the page out again:
+`overflow-x: scroll` on the box that scrolls, `.nd-table-scroll` or
+`.nd-carousel-track`, keeps the room always and ends that, as a `CodeBlock` does
+itself under the ask. Nor may anything lay the page out before its stylesheets
+have loaded: WebKitGTK runs a module before the stylesheets in the page's head
+have loaded, and a size or a place a module reads then, as
+`enhanceOptionLists()` reads for a list that fits, gives every scroller the
+engine's bar for the life of the page. So a page that asks for the drawn bar
 puts a classic script, external or written inline and neither `async` nor
 `defer`, after its sheets and before its modules, which then run only once the
 sheets have loaded, or has its modules wait for each sheet's `load`. One
@@ -220,7 +222,8 @@ scroller asks for itself and wins over the page: `data-nd-scrollbars="drawn"`,
 `data-nd-scrollbars="auto-hide"` for the drawn bar in the same room, its thumb
 shown while the box scrolls or a pointer moves over it, and gone a second after,
 and shown for as long as a pointer is on it or drags it, though in WebKitGTK one
-let go with the pointer off it stays until the pointer moves again.
+let go with the pointer off it stays until the pointer moves again. That ask is
+a box's: on the root it is the drawn bar, whose thumb never hides.
 `enhanceScrollbars()` in `dist/scrollbars.js`, called once, hears every box of
 the document, one drawn later too, and reads nothing laid out; before it runs,
 after `releaseScrollbars()`, for a reader who asks for more contrast and under
