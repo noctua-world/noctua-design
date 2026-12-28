@@ -2094,12 +2094,12 @@ function judge(state) {
   // stacked again where its box is next heard, its room under the box it
   // turned in by more than its band, has shown what its drawing brings, and
   // its band takes that, kept while it is drawn again as it was (`gauged`):
-  // stacked again once, it holds. Only as much as its box and the boxes
-  // around it that may scroll down can show in scrollbars (`brought`): a test
-  // that narrowed a box from 1280 pixels to 320 in the frame after a turn
-  // took 96 scrollbars from it, the page's move, and held a table stacked 21
-  // pixels over its least. One a page narrows in that frame by no more than
-  // those widens the band so as well, the limit of it.
+  // stacked again once, it holds, but at the zooms `brought` says. Only as much
+  // as its box and the boxes around it that may scroll down can show in
+  // scrollbars: a test that narrowed a box from 1280 pixels to 320 in the
+  // frame after a turn took 96 scrollbars from it, the page's move, and held a
+  // table stacked 21 pixels over its least. One a page narrows in that frame by
+  // no more than those widens the band so as well, the limit of it.
   //
   // WHERE SCROLLBARS TAKE NO ROOM, overlay or hidden, there is no band, and a
   // stacked table is held to its room, as a table is. The box less the
@@ -2142,6 +2142,13 @@ const BARS = 2;
  * can show, it is what its drawing brings, and its band takes it, in
  * scrollbars, so a zoom that resizes them resizes it. Anything else is a box a
  * page moved. The boxes around it are read only then, which is rare.
+ *
+ * AT SOME ZOOMS AS MANY AS CAN SHOW TAKE A HAIR MORE than that many read off a
+ * box, since an engine lays each out in whole units of its own. In Chromium
+ * 150 it is up to 0.0047 pixels at 67%, which the slack takes, and 0.009 to
+ * 0.014 at 90%, 110% and 175%, which it does not: a table that brings them all
+ * may be taken there for one whose box a page moved, and turn on every frame,
+ * as in 0.4.3 (`[state.fit]` in the contract).
  */
 function brought(fit, box, lost) {
   const width = bar(box);

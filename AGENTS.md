@@ -2494,7 +2494,17 @@ scrollbar it does not need). So **a turn back to a table that its own drawing un
 band by what it showed the drawing brings**: a stacked table turned into a table and stacked again
 where its box is next heard, its room under the box it turned in by more than its band, has shown
 what its drawing takes, its band takes that, kept while it is drawn again as it was, and it
-settles stacked, at most three turns from a wider box or a narrower one. Only as many scrollbars as
+settles stacked, at most three turns from a wider box or a narrower one. **Not at every zoom, a
+limit 0.4.3 has too**: where a zoom draws a scrollbar a fraction of a pixel wide, as many as can show
+may take more room than that many read off a box, by more than the 0.005 pixels a width is read to,
+and a table that brings all of them, in a page that scrolls itself, is taken for one whose box a page
+moved and turns on every frame, at some widths between two and three scrollbars over its least.
+Measured at 17 of those widths: Chromium 150 with its scrollbars drawn at a zoom of 90%, 110% and
+175%, where they take 0.009 to 0.014 pixels more, and not at 50%, 67% (0.0047), 75%, 80%, 100%, 125%
+or 150%; WebKitGTK 2.52.4 with overlay scrolling off at 120, 124, 125, 150 and 200 dots an inch, and
+not at 96, 100, 110, 144, 168, 175 or 192; and under the drawn bar in Chromium at 110%, and in
+WebKitGTK at 110, 150, 175 and 200, and at 100, 124 and 125 at the three widths asked there. With a
+sixteenth of a pixel in place of the 0.005 it settled at every one of them. Only as many scrollbars as
 its own box and the boxes around it that may scroll down can show are taken: a test that narrowed a
 box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
 and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
