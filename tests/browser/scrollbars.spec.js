@@ -289,7 +289,9 @@ for (const scheme of ["light", "dark"]) {
     // palette, so the system's ink resolves nowhere around the part. Mixed
     // from it with nothing in its place, the thumb was no colour, and a bar
     // asked for there was an empty strip, at rest and under a pointer, where
-    // the page had the engine's own bar until it asked.
+    // the page had the engine's own bar until it asked. AND WHERE NOTHING ASKS
+    // THE THUMB IS WHAT 0.4.3 MADE IT, no colour: a page written for it that
+    // sets both standard properties to `auto` itself draws there what it drew.
     await drawing({ playwright, browserName, launchOptions }, async (browser) => {
       for (const contrastMore of [false, true]) {
         const { context, page } = await open(browser, { scheme, contrastMore });
@@ -309,6 +311,10 @@ for (const scheme of ["light", "dark"]) {
           await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--nc-color-fg")),
           "the system's ink resolves on this page, so this asks nothing",
         ).toBe("");
+        expect(
+          await page.evaluate(() => getComputedStyle(document.body, "::-webkit-scrollbar-thumb").backgroundColor),
+          "the thumb of a page that asks nothing is not what 0.4.3 made it",
+        ).toBe("rgba(0, 0, 0, 0)"); // allow-literal: what an engine answers for no colour at all
         // A box that asks on a page that asks nothing, one whose bar hides
         // itself, shown with no script, then the window of a page that asks.
         const { token, facts } = await scrollers(page, [{ id: "asks", ask: "drawn" }, { id: "hides", ask: "auto-hide" }]);

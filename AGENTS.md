@@ -2911,8 +2911,12 @@ page that names a palette the system's ink is no colour, and mixed from it with 
 the thumb was none either, so a bar asked for there was an empty strip in both engines, the window's
 too, where the page had the engine's own until it asked. Not the grey a selection falls to there:
 the words' ink follows a light page and a dark one, and at the thumb's share the grey stands 1.3:1
-from white where it stands 1.8:1. `scrollbars.spec.js` holds it on both, at rest, under a pointer
-and under more contrast. **A `Prompt`'s two boxes keep the
+from white where it stands 1.8:1. **The ask names that ink** (`--nd-scrollbar-ink`) and two rules
+after 0.4.3's read it where the token resolves to nothing, so 0.4.3's rules stand as they were, a
+page that asks nothing draws by them, and a scope inside a box that asks keeps its own ink. The two
+cost WebKitGTK 2.52.4 3 milliseconds of the 325 it styles 22,000 elements in. `scrollbars.spec.js`
+holds it on both, at rest, under a pointer and under more contrast, and that nothing is drawn where
+nothing asks. **A `Prompt`'s two boxes keep the
 thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
 reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
 so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text

@@ -184,11 +184,18 @@ fn radius_presets(out: &mut String, spec: &Spec, prefix: &str) {
 ///
 /// The thumb is mixed from the foreground color at the point of use, so a
 /// scroller inside a themed subtree gets that theme's thumb rather than the
-/// page's. Where no palette resolves, around the one part of a page that names
-/// one, it is mixed from the ink of the scroller's own words: with nothing in
-/// the token's place it was no color, and a bar asked for there was an empty
-/// strip, in Chromium 150 and in `WebKitGTK` 2.52.4. The standard property needs
-/// none: a value that resolves to no color leaves the engine's own.
+/// page's.
+///
+/// WHERE NO PALETTE RESOLVES, around the one part of a page that names one, a
+/// thumb a page or a box asks for is mixed from the ink of the scroller's own
+/// words: with nothing in the token's place it was no color, and the bar was an
+/// empty strip, in Chromium 150 and in `WebKitGTK` 2.52.4. The ask names that
+/// ink and two rules after 0.4.3's read it, so 0.4.3's stand as they were and a
+/// page that asks nothing draws by them; and the token comes first in them, so
+/// a scope inside a box that asks keeps the ink of its own. The two are tried on
+/// every element: they took `WebKitGTK` 3 milliseconds of the 325 it styles
+/// 22,000 in, and none of the 35 it lays them out in. The standard property
+/// needs none: a value that resolves to no color leaves the engine's own.
 fn scrollbars(out: &mut String, prefix: &str) {
     writeln!(
         out,
@@ -211,14 +218,22 @@ fn scrollbars(out: &mut String, prefix: &str) {
         ::-webkit-scrollbar-track {{\n\
         \x20 background: transparent;\n\
         }}\n\n\
-        /* The words' own ink where no palette resolves, around the one part of a\n\
-        \x20  page that names one: with no color the bar is an empty strip. */\n\
         ::-webkit-scrollbar-thumb {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg, currentcolor) 24%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg) 24%, transparent);\n\
         \x20 border-radius: var(--{prefix}-radius-pill);\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb:hover {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg, currentcolor) 38%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
+        }}\n\n\
+        /* In the ink a page or a box that asks for this bar says, below, where no\n\
+        \x20  palette resolves, as around the one part of a page that names one: with\n\
+        \x20  no color the bar is an empty strip. Where nothing asks these draw what\n\
+        \x20  the two above draw. */\n\
+        ::-webkit-scrollbar-thumb {{\n\
+        \x20 background-color: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 24%, transparent);\n\
+        }}\n\n\
+        ::-webkit-scrollbar-thumb:hover {{\n\
+        \x20 background-color: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 38%, transparent);\n\
         }}\n\n\
         /* No shorter than a page or a box that asks for this bar says, below. In a\n\
         \x20  layer, so a page's own length for its thumb wins, whichever of the two\n\
@@ -312,6 +327,7 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20    one a page that asks nothing pays for. */\n\
         \x20 :where({DRAWN}) {{\n\
         \x20   --nd-scrollbar-least: var(--{prefix}-space-8);\n\
+        \x20   --nd-scrollbar-ink: currentcolor;\n\
         \x20   scrollbar-width: auto;\n\
         \x20   scrollbar-color: auto;\n\
         \x20 }}\n\
