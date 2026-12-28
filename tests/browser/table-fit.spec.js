@@ -617,7 +617,7 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
     expect(judged.before, "the face was not loading, and said so, before the table was enhanced").toEqual({
       said: true,
       status: "loading",
-      late: "loading",
+      late: engine ? "error" : "loading",
     });
   }
   expect(judged.fit, `its least in the face it has fits a box of ${box}`).toBe("table");
@@ -644,7 +644,7 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   expect(again.fit).toBe("stack");
 });
 
-test("a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family", async ({ page }) => {
+for (const [told, engine] of Object.entries(TOLD)) test(`a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family, ${told}`, async ({ page }) => {
   // A FACE A PAGE NAMES AND CANNOT HAVE, as a page served without the
   // typefaces names them. While it loads, WebKitGTK 2.52.4 lays its words out
   // in a stand-in of its own, and once it has failed in the next of the
@@ -654,6 +654,7 @@ test("a face that fails to load is measured again, as WebKitGTK swaps its stand-
   // lays the words out in the next of the family at once, so the test plays
   // the swap: the family it falls to is written as the face fails, on the
   // table's own style, which the script does not hear.
+  if (engine) await page.addInitScript(engine);
   await page.setViewportSize({ width: 1400, height: 900 });
   const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
   let fail;
@@ -680,12 +681,13 @@ test("a face that fails to load is measured again, as WebKitGTK swaps its stand-
     table.style.setProperty("font-family", `"NdProbeFails", ${getComputedStyle(table).fontFamily}`);
     enhanceTables(frame);
     await frames();
-    const at = { least: least(), status: fails.status };
+    const at = { least: least(), status: fails.status, set: document.fonts.status };
     table.style.setProperty("font-family", '"NdProbeFails", "NdProbeNext", monospace');
     await frames();
     return { ...at, next: least() };
   });
-  expect(loading.status, "the face failed before the table was judged").toBe("loading");
+  expect(loading.set, "the face failed before the table was judged").toBe("loading");
+  expect(loading.status, "the face says of itself what the engine says of one that loads").toBe(engine ? "error" : "loading");
   expect(loading.next, "it is no wider in the next of the family, so this asks nothing").toBeGreaterThan(loading.least + 4);
   fail();
   const failed = await page.evaluate(async (px) => {

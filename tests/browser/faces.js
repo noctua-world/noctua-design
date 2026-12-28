@@ -9,12 +9,18 @@
 // measured in the face before in that window. So a test of a face that arrives
 // late runs once as each engine tells it, and the suite, which runs Chromium
 // alone, is told as WebKitGTK tells it by a script added before the page's own:
-// every `loadingdone` a listener asks for is never fired.
+// every `loadingdone` a listener asks for is never fired, and a face says
+// `error` for as long as it loads. WebKitGTK 2.52.4 says so of one whose
+// `font-display` is `swap`, as the faces of the other alphabets are, and
+// `loaded` of the same object once it came, with the set's own `status` at
+// `loading` until then; of any other it says `loading`, as Chromium does. A
+// script that took the face's word for a failure had the same faces before one
+// came and after it, and measured nothing again.
 
 /** Each engine's way of telling, as a script to add to the page first; Chromium's adds none. */
 export const TOLD = {
   "as Chromium tells it": null,
-  "as WebKitGTK tells it, with no loadingdone": () => {
+  "as WebKitGTK tells it, with no loadingdone and a loading face in error": () => {
     // The set's own prototype: Chromium has no `FontFaceSet` on the window.
     const set = Object.getPrototypeOf(document.fonts);
     const add = set.addEventListener;
@@ -23,6 +29,14 @@ export const TOLD = {
       return add.call(this, type, listener, options);
     };
     Object.defineProperty(set, "onloadingdone", { configurable: true, get: () => null, set() {} });
+    const { get } = Object.getOwnPropertyDescriptor(FontFace.prototype, "status");
+    Object.defineProperty(FontFace.prototype, "status", {
+      configurable: true,
+      get() {
+        const status = get.call(this);
+        return status === "loading" ? "error" : status;
+      },
+    });
   },
 };
 

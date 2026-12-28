@@ -1391,8 +1391,9 @@ is heard as it starts loading** (`loading`) and measured once the page's faces a
 `fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
 column it measured in the face before, and a list enhanced while a face loads, which heard none of
 its `loading`, waits for the set too. One listener hears them for every list that fits, and a list
-is measured again only where the faces loaded or failed, or the zoom of the window, are not those it
-was measured in, since WebKitGTK tells `loading` for each face a page draws at every change of its
+is measured again only where the faces loaded, or failed once none loads, or the zoom of the window,
+are not those it was measured in, since WebKitGTK tells `loading` for each face a page draws at
+every change of its
 resolution, with none that came. That `loading` is all that tells a list in a box of one size of the
 zoom: a menu in Russian needed a column of 322.69 pixels at 96 dots an inch and 313.98 at 168, and
 kept in the narrower it wrapped its widest name at 96. A list that is not drawn is asked once for
@@ -2560,10 +2561,12 @@ again, where a face came or went: WebKitGTK 2.52.4 fires `loading` and never `lo
 table that waited for that kept the least it measured in the face before, and it fires `loading` for
 each face a page draws at every change of its resolution, taken from its memory, `ready` already
 resolved, so the faces loaded are compared, not counted, since one taken off and another loaded
-under its name leave as many, and with them the ones that failed: WebKitGTK lays words out in a
-stand-in while their face loads, and on a page served without the typefaces a table measured in it
-kept a least over 20 pixels short of the one it has in the next of the family, and scrolled sideways
-where 0.4.3 measured it again; and as the zoom changes, a window's `resize` at another
+under its name leave as many, and with them the ones that failed, once none loads: WebKitGTK lays
+words out in a stand-in while their face loads, and on a page served without the typefaces a table
+measured in it kept a least over 20 pixels short of the one it has in the next of the family, and
+scrolled sideways where 0.4.3 measured it again, and it says `error` of a face with `font-display:
+swap` for as long as that one loads, so a failure is the set's to say and not the face's; and as the
+zoom changes, a window's `resize` at another
 `devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
 zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as its

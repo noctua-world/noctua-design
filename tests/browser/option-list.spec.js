@@ -708,7 +708,7 @@ for (const [told, engine] of Object.entries(TOLD)) {
   });
 }
 
-test("in columns a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family", async ({
+for (const [told, engine] of Object.entries(TOLD)) test(`in columns a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family, ${told}`, async ({
   page,
 }) => {
   // A FACE A PAGE NAMES AND CANNOT HAVE, as a page served without the
@@ -719,7 +719,7 @@ test("in columns a face that fails to load is measured again, as WebKitGTK swaps
   // in the next of the family at once, so the test plays the swap: the family
   // it falls to is written before the face fails, by a sheet the list does
   // not hear.
-  const { root, arrive, before } = await heldFace(page, null);
+  const { root, arrive, before } = await heldFace(page, engine);
   const frames = () =>
     page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const column = () => root.evaluate((one) => Number.parseFloat(one.style.getPropertyValue("--nd-option-column")));

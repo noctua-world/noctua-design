@@ -422,12 +422,14 @@ let had = new Set();
  * The faces the document is done with, loaded or failed, which a late face
  * changes: the same set as was last answered, while they are the same ones.
  * `table.js` keeps the same and says why the faces and not how many, and why
- * one that failed: a list measured in WebKitGTK 2.52.4's stand-in for a face
- * that then failed kept a column of 237.31 pixels where the next of the
- * family made it 227.45.
+ * one that failed, once none loads: a list measured in WebKitGTK 2.52.4's
+ * stand-in for a face that then failed kept a column of 237.31 pixels where
+ * the next of the family made it 227.45, and one measured in the stand-in for
+ * a face that came kept 382.84 where the names in it need 403.05.
  */
 function faces() {
-  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded" || face.status === "error"));
+  const failed = (status) => status === "error" && document.fonts.status !== "loading";
+  const now = new Set([...(document.fonts ?? [])].filter(({ status }) => status === "loaded" || failed(status)));
   if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
   return had;
 }

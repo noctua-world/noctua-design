@@ -2268,15 +2268,20 @@ let had = new Set();
  * are loaded, since WebKitGTK makes the object a page reads a face by anew
  * once nothing holds it.
  *
- * AND ONE THAT FAILED, as each does on a page served without the typefaces.
- * WebKitGTK 2.52.4 lays words out in a stand-in while their face loads, over
- * 20 pixels narrower for the docs example, and in the next of the family once
- * it has failed: with the loaded ones compared alone, a table first measured
- * in the stand-in kept that least and scrolled sideways, where 0.4.3 measured
- * it again.
+ * AND ONE THAT FAILED, ONCE NONE LOADS, as each does on a page served without
+ * the typefaces. WebKitGTK 2.52.4 lays words out in a stand-in while their
+ * face loads, over 20 pixels narrower for the docs example, and in the next of
+ * the family once it has failed: with the loaded ones compared alone, a table
+ * first measured in the stand-in kept that least and scrolled sideways, where
+ * 0.4.3 measured it again. The set says when, not the face: that engine says
+ * `error` of one with `font-display: swap` for as long as it loads, and
+ * `loaded` of the same object once it came, so taken at its word it was the
+ * same face before and after, and the table kept the stand-in's least, up to
+ * 43 pixels past its box.
  */
 function faces() {
-  const now = new Set([...(document.fonts ?? [])].filter((face) => face.status === "loaded" || face.status === "error"));
+  const failed = (status) => status === "error" && document.fonts.status !== "loading";
+  const now = new Set([...(document.fonts ?? [])].filter(({ status }) => status === "loaded" || failed(status)));
   if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
   return had;
 }
