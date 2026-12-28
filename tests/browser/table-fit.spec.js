@@ -26,7 +26,9 @@
 // drawing brings scrollbars, under a `height`, in a page, or both, settles and
 // never turns frame after frame, and one whose drawing brings three, under a
 // `height` in a panel in a page, settles a scrollbar later, the table in the
-// page's tree, in a shadow root or in a slot; one in a box that
+// page's tree, in a shadow root or in a slot, where the page itself is the one
+// that scrolls, at the browser's own zoom too, and in boxes that ask for the
+// drawn scrollbar over a page whose own take no room; one in a box that
 // asks for the drawn scrollbar over a page whose own take no room settles too,
 // and in a page that asks for it once a table is judged; and one hidden once
 // judged and shown again in the same box is what it was. A box a page pads or
@@ -52,7 +54,8 @@
 // layout and of density, and every box, every pinned column's start and every
 // attribute either writes is the same.
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
@@ -2020,11 +2023,27 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
   ]);
 });
 
-for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later${within ? `, in ${within}` : ""}`, async ({
+/**
+ * Where a table whose own drawing brings three scrollbars stands: in the
+ * page's tree, or `within` a shadow root or a slot (`stands`); in a page that
+ * is a box over the document, or `itself` the one that scrolls, at the `zoom`
+ * of the browser's own; and in boxes that ask for the bar `asks` names over a
+ * page whose own take no room.
+ */
+const THREE = {
+  "": {},
+  ", in a shadow root": { within: "a shadow root" },
+  ", in a slot": { within: "a slot" },
+  ", where the page itself scrolls": { itself: true },
+  ", where the page itself scrolls at a browser zoom of 67%": { itself: true, zoom: 0.67 },
+  ", in boxes that ask for the drawn one over a page whose own take none": { asks: "drawn" },
+};
+
+for (const [place, { within = null, itself = false, zoom = 1, asks = null }] of Object.entries(THREE)) test(`with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later${place}`, async ({
   playwright,
   browserName,
   launchOptions,
-}) => {
+}, testInfo) => {
   // THREE IS MORE THAN THE BAND. A box under a `height`, in a panel that
   // scrolls only while it is a table, in a page that does too: drawn as a
   // table, three scrollbars take the box's room. A table two and a half
@@ -2046,13 +2065,46 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
   // or a slot they are no parents of it. Not counted there, its band took no
   // more than two, and two and a half over its least the table turned on every
   // frame.
+  //
+  // AND WHERE THE PAGE ITSELF IS THE ONE THAT SCROLLS, the commonest page
+  // there is: its root's `overflow` says nothing of it, so the walk counts it
+  // apart, and in a box over the document that count was one to spare and held
+  // nothing. The three it brings are then as many as are counted, and at a
+  // browser zoom of 67% they take up to 0.0047 pixels more than three read off
+  // a box, which is what the slack in `brought` is for: with none, the table
+  // turned on every frame there, as at 100 and 110 dots an inch in WebKitGTK
+  // 2.52.4 with overlay scrolling off. An emulated resolution keeps a
+  // scrollbar's width in the page's pixels, so the zoom is the browser's,
+  // given in its profile. At 90%, 110% and 175% they may take more than the
+  // slack, and the table turns on every frame there, as in 0.4.3
+  // (`[state.fit]` in the contract), so none of those is asked.
+  //
+  // AND IN BOXES THAT ASK FOR THE DRAWN BAR over a page whose own take no
+  // room, where the bar read is the widest the boxes ask for: read off the
+  // page's own it was none, and nothing was learned from a turn.
   test.setTimeout(120_000);
-  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const options = {
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), ...(asks ? ["--enable-features=OverlayScrollbar"] : [])],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  };
+  const viewport = { width: 1400, height: 900 };
+  const profile = zoom === 1 ? null : testInfo.outputPath("profile");
+  if (profile) {
+    // What the browser zooms each page to: a power of 1.2, for its one partition.
+    mkdirSync(join(profile, "Default"), { recursive: true });
+    const partition = { default_zoom_level: { x: Math.log(zoom) / Math.log(1.2) } };
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ partition }));
+  }
+  const browser = await (profile
+    ? playwright[browserName].launchPersistentContext(profile, { ...options, viewport })
+    : playwright[browserName].launch(options));
   try {
-    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    const page = await (profile ? browser.newPage() : browser.newPage({ viewport }));
     await open(page);
+    expect(await page.evaluate(() => devicePixelRatio), "the zoom the page is drawn at").toBeCloseTo(zoom, 5);
     await stands(page);
-    await page.evaluate(async (within) => {
+    await page.evaluate(async ([within, itself, asks]) => {
       const { enhanceTables } = await import("/assets/table.js");
       const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
       const frame = document.importNode(
@@ -2074,32 +2126,50 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
       client.textContent = Array.from({ length: 60 }, (_, at) => ["one", "two", "six", "ten", "red", "big"][at % 6]).join(" ");
       // A page of its own over the page, which scrolls only once it is told a
       // height, and in it a panel that scrolls only once it is told one.
+      // Or the document itself, holding nothing else, as wide as its root is
+      // told: less than the window by as much as it is to be narrower.
       const holder = document.createElement("div");
       holder.className = "nd-probe-holder";
-      holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
-      holder.style.setProperty("block-size", `${innerHeight}px`);
+      if (itself) {
+        document.body.replaceChildren();
+        document.body.style.cssText = "display: block; min-block-size: 0; margin: 0; padding: 0";
+        window.ndWhole = document.documentElement.getBoundingClientRect().width;
+      } else {
+        holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
+        holder.style.setProperty("block-size", `${innerHeight}px`);
+      }
       const spacer = document.createElement("div");
       spacer.style.setProperty("block-size", "100px"); // allow-literal: a page's own spacer above the panel, not a step of the scale
       const panel = document.createElement("div");
       panel.style.setProperty("overflow-y", "auto");
       holder.append(spacer, panel);
+      if (asks) for (const box of [frame.querySelector(".nd-table-scroll"), panel, holder]) box.setAttribute("data-nd-scrollbars", asks);
+      window.ndSpacer = spacer;
       window.ndPanel = panel;
-      window.ndHolder = holder;
+      window.ndHolder = itself ? document.documentElement : holder;
       await window.ndStand(frame, holder, panel, within);
       enhanceTables(window.ndRoot);
-    }, within);
+    }, [within, itself, asks]);
     await helpers(page, '[data-nd-table="nested"]');
-    const out = await page.evaluate(async () => {
+    const out = await page.evaluate(async ([itself, asks]) => {
       const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
-      const { ndPanel: panel, ndHolder: holder, ndRoot: root } = window;
-      const probe = document.createElement("div");
-      probe.style.setProperty("overflow-y", "scroll");
-      document.body.append(probe);
-      const bar = probe.offsetWidth - probe.clientWidth;
-      probe.remove();
+      const { ndSpacer: spacer, ndPanel: panel, ndHolder: holder, ndRoot: root } = window;
+      // The scrollbar a box draws, and one that asks as those around the table
+      // do, unrounded, since a zoom gives it a fraction of a pixel.
+      const [plain, bar] = [null, asks].map((ask) => {
+        const probe = document.createElement("div");
+        if (ask) probe.setAttribute("data-nd-scrollbars", ask);
+        probe.style.setProperty("overflow-y", "scroll");
+        const inside = document.createElement("div");
+        probe.append(inside);
+        document.body.append(probe);
+        const width = probe.getBoundingClientRect().width - inside.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      });
       frame.style.setProperty("max-inline-size", "none");
       frame.style.setProperty("flex", "none");
-      const give = (px) => holder.style.setProperty("inline-size", `${px}px`);
+      const give = (px) => holder.style.setProperty("inline-size", itself ? `calc(100% - ${window.ndWhole - px}px)` : `${px}px`);
       give(innerWidth / 2);
       await frames();
       const at = least();
@@ -2119,7 +2189,9 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
       const heights = { table: drawn("table", tall), stack: drawn("stack", tall) };
       const stop = (heights.table + heights.stack) / 2;
       panel.style.setProperty("max-block-size", `${stop}px`);
-      holder.style.setProperty("block-size", `${100 + (stop + heights.stack) / 2}px`);
+      const holds = (stop + heights.stack) / 2;
+      if (itself) spacer.style.setProperty("block-size", `${innerHeight - holds}px`);
+      else holder.style.setProperty("block-size", `${100 + holds}px`);
       await frames();
       const scrolled = () => ({
         box: scroll.scrollHeight > scroll.clientHeight + 1,
@@ -2127,6 +2199,12 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
         page: holder.scrollHeight > holder.clientHeight + 1,
       });
       const brings = { table: drawn("table", scrolled), stack: drawn("stack", scrolled) };
+      // `read` takes off the scrollbar the box shows in whole pixels, as the
+      // engine says one, so it is given back the fraction a zoom draws.
+      const told = () => {
+        const [at, whole] = [read(), scroll.offsetWidth - scroll.clientWidth];
+        return { ...at, over: at.over - (whole > 0 ? whole - bar : 0) };
+      };
       const watch = async () => {
         const seen = [];
         for (let index = 0; index < 30; index += 1) {
@@ -2153,7 +2231,7 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
           const before = table.getAttribute("data-nd-fit");
           give(at + over);
           const seen = await watch();
-          steps.push({ from: from - at, over, before, at: { ...read(), seen } });
+          steps.push({ from: from - at, over, before, at: { ...told(), seen } });
         }
       }
       // Drawn again as it was, held a scrollbar under three, as a page draws
@@ -2170,11 +2248,12 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
       gauged();
       releaseTables(root);
       enhanceTables(root);
-      const again = { ...read(), seen: await watch(), laid: gauged().laid };
-      return { bar, heights, brings, steps, again, errors: window.ndFit.errors };
-    });
-    const { bar, heights, brings, steps, again } = out;
+      const again = { ...told(), seen: await watch(), laid: gauged().laid };
+      return { plain, bar, heights, brings, steps, again, errors: window.ndFit.errors };
+    }, [itself, asks]);
+    const { plain, bar, heights, brings, steps, again } = out;
     expect(bar, "a box drew no scrollbar, so this asks nothing").toBeGreaterThan(1);
+    if (asks) expect(plain, "the page's own scrollbar takes room, so this asks nothing").toBe(0);
     expect(heights.table, "its table is not taller than its stack, so this asks nothing").toBeGreaterThan(heights.stack);
     expect(brings.table, "drawn as a table, its box, the panel and the page do not all scroll, so this asks nothing").toEqual({
       box: true,
@@ -2204,6 +2283,7 @@ for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars th
     expect(out.errors, "what the window heard").toEqual([]);
   } finally {
     await browser.close();
+    if (profile) rmSync(profile, { recursive: true, force: true });
   }
 });
 
