@@ -263,13 +263,16 @@ box around the wrapper, as in 0.4.3. Clip such a wrapper with `overflow: clip`
 or `overflow-x: clip` instead. The body is never taken for it, since its
 `overflow` is the window's: a body that scrolls itself, as under a root with an
 `overflow` of its own, keeps the list beside its scrollbar, as in 0.4.3. Scroll
-such a page in a box inside the body instead. The box is looked for no further
-than a shadow root the list is in, so a list in a shadow root that no box in it
-scrolls stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is
-read in whole pixels, so a list whose room holds a column more without the
-scrollbar by less than a pixel may stay beside it. What the box has to scroll is
-read so too, and a list whose columns would leave it fewer than two pixels to
-spare may stay beside its scrollbar, as in 0.4.3.
+such a page in a box inside the body instead. To keep the window's scrollbar at
+all times, write `overflow-y: scroll` on `html` and not on the body: on the body
+it is not read as one that stays, and at some widths each change then lays the
+list out in more columns and puts it back, which ends a glide of the reader's.
+The box is looked for no further than a shadow root the list is in, so a list in
+a shadow root that no box in it scrolls stays beside the scrollbar, as in 0.4.3.
+The room a scrollbar takes is read in whole pixels, so a list whose room holds a
+column more without the scrollbar by less than a pixel may stay beside it. What
+the box has to scroll is read so too, and a list whose columns would leave it
+fewer than two pixels to spare may stay beside its scrollbar, as in 0.4.3.
 
 In WebKitGTK a letter left half composed, a dead key with the focus moved away
 before the letter after it, has the engine do what each later key does though a

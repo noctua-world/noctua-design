@@ -1566,12 +1566,18 @@ keeps the list beside the scrollbar.
 beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
 clip that is passed over. The body is never taken for it, since its `overflow` is the window's, so a
 body that scrolls itself, under a root whose own is not `visible`, keeps the list beside its
-scrollbar as well, which they say too. **The list's own root is the first box asked**, so a list whose
-root scrolls, or clips with `hidden`, stays beside the scrollbars, as in 0.4.3, which they say as
-well: counted against the scrollbar of a box around it, it was laid out in more columns at every
-change, and its root had less to scroll for that layout and took back the place its reader had
-scrolled to. A name written again put a reader 234 pixels down at 9, and ended a glide, in WebKitGTK
-2.52.4 at 96 dpi, and an option removed moved one up in Chromium 150.
+scrollbar as well, which they say too. **Nor is a body's `overflow-y: scroll` read as a scrollbar
+that stays** where the window takes it, since the root's own computes to `visible` still: a menu
+that would fit the window in two columns is laid out in them at each change there and put back, its
+reader in place but a glide of theirs over. So it was at 10 window widths of 160 in Chromium 150 and
+at 11 of 90 in WebKitGTK 2.52.4 at 96 dpi with overlay scrolling off, where a glide to 120 pixels
+down stopped at 84 to 99 and went all the way with 0.4.3's script. On `html` it is read, which the
+contract and the READMEs say. **The list's own root is the first box asked**, so a list whose root
+scrolls, or clips with `hidden`, stays beside the scrollbars, as in 0.4.3, which they say as well:
+counted against the scrollbar of a box around it, it was laid out in more columns at every change,
+and its root had less to scroll for that layout and took back the place its reader had scrolled to.
+A name written again put a reader 234 pixels down at 9, and ended a glide, in WebKitGTK 2.52.4 at 96
+dpi, and an option removed moved one up in Chromium 150.
 **Whether it was freed nothing asks**: given its own style back, the list stands in the columns its
 room holds as the engine counts them, and its own new size, told in that frame, has it read again and
 its box let go; a list that was not freed has its reader put back and no size to be told. Counted
