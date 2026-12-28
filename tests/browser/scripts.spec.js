@@ -647,18 +647,18 @@ const UNCOMPOSED = `s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336 u\u0332n\u0332d\u
 
 /**
  * The page `ANY` is, its head as the site serves it and a line of `text` in
- * every role and style for its body, with `sheet` in place of `fonts.css`
+ * each of `roles` for its body, with `sheet` in place of `fonts.css`
  * where one is given, and every face missing, every default face late, or
  * every face served, each the head preloads come before the first paint.
  * What each line is drawn in, as Chrome names it, its box, and every face
  * fetched once the fetching has stopped.
  */
-async function drawnAs(browser, sheet, fate, text = LATIN) {
+async function drawnAs(browser, sheet, fate, text = LATIN, roles = ROLES) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const served = readFileSync(new URL(`../../docs-site/dist/en/${ANY}index.html`, import.meta.url), "utf8");
   const head = served.slice(0, served.indexOf("</head>") + "</head>".length);
-  const lines = ROLES.map(
+  const lines = roles.map(
     ([, family, style, weight], at) =>
       `<p><span id="nd-latin-${at}" style="font-family: ${family}; font-style: ${style}; font-weight: ${weight}; white-space: pre">${text}</span></p>`, // allow-literal: the family is the role's own variable, `ROLES`
   ).join("\n");
@@ -714,7 +714,7 @@ async function drawnAs(browser, sheet, fate, text = LATIN) {
   await cdp.send("CSS.enable");
   const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
   const drawn = [];
-  for (const [at, [role]] of ROLES.entries()) {
+  for (const [at, [role]] of roles.entries()) {
     const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#nd-latin-${at}` });
     const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
     const box = await page.locator(`#nd-latin-${at}`).evaluate((span) => {
@@ -790,4 +790,30 @@ test("a Latin line with a mark its default face composes into none of its letter
     "fetched beyond 0.4.3's sheet",
   ).toEqual([...new Set(alphabets)].sort());
   expect(then.fetched.filter((name) => !now.fetched.includes(name)), "0.4.3's sheet fetched more").toEqual([]);
+});
+
+test("a display line with a mark no face of the system draws fetches the sans role's alphabets as well as its own, and a line in another role its own alone", async ({
+  browser,
+}) => {
+  // THE DISPLAY STACK GOES ON TO THE SANS ONE'S, whose alphabets hold the marks
+  // too, so Chromium looks for the mark there as well: six faces for one line,
+  // 664,580 bytes upright, where a line in any other role fetches three. The
+  // READMEs of the faces say both, and said three for every role: the test
+  // above draws every role on one page, which cannot tell the two apart.
+  const own = {
+    sans: ["NotoSans"],
+    serif: ["NotoSerif"],
+    display: ["NotoSansDisplay", "NotoSans"],
+    "display italic": ["NotoSansDisplay-Italic", "NotoSans-Italic"],
+    mono: ["NoctuaIosevka-Regular"],
+  };
+  for (const [role, faces] of Object.entries(own)) {
+    const line = ROLES.filter(([name]) => name === role);
+    expect(line.length, `${role} is a role`).toBe(1);
+    const { fetched } = await drawnAs(browser, null, "served", UNCOMPOSED, line);
+    expect(
+      fetched.filter((name) => /-(Greek|Cyrillic|LatinExt)\.woff2$/.test(name)),
+      `the alphabets a line in the ${role} role fetches`,
+    ).toEqual(faces.flatMap((face) => ["Cyrillic", "Greek", "LatinExt"].map((part) => `${face}-${part}.woff2`)).sort());
+  }
 });

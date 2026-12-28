@@ -3975,11 +3975,12 @@ mod tests {
 
     /// The READMEs of the faces a Latin page draws tell a page written for
     /// 0.4.3 what a mark typed after its letter now fetches: in Chromium the
-    /// role's alphabet faces of the line's style, where the default face
-    /// composes the mark into none of its letters, and in `WebKitGTK` the role's
-    /// extended Latin face for any letter typed decomposed; and in Chromium,
-    /// where a default face cannot be used on a machine with no face of its
-    /// family's name, the role's alphabet faces for any letter typed
+    /// role's alphabet faces of the line's style, where it draws the mark in
+    /// none of this system's faces, and the sans role's as well for a line in
+    /// the display role, whose stack goes on to the sans one's; in `WebKitGTK`
+    /// the role's extended Latin face for any letter typed decomposed; and in
+    /// Chromium, where a default face cannot be used on a machine with no face
+    /// of its family's name, the role's alphabet faces for any letter typed
     /// decomposed. None asked for by 0.4.3, and drawn with only where Chromium
     /// draws a letter whole in the face that holds the letter it composes
     /// into: a Vietnamese ạ or ờ typed decomposed in the extended Latin face,
@@ -3996,7 +3997,9 @@ mod tests {
     /// drew a serif line of thirty such letters, ạ to ự, 410.83 pixels wide
     /// with 0.4.3's sheet and 464.25 with this one, in Noto Serif's faces
     /// alone, where with 0.4.3's it drew 30 of the line's 61 glyphs in Times
-    /// New Roman.
+    /// New Roman. And they said a line fetches its role's three whatever the
+    /// role, where Chromium 150 fetched six, 664,580 bytes, for a display line
+    /// of x̃ or of a word struck through.
     #[test]
     fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -4009,7 +4012,9 @@ mod tests {
             for said in [
                 "Three things a page written for 0.4.3 may see change",
                 "a mark typed after its letter",
+                "draws in none of this system's faces",
                 "Greek, Cyrillic and extended Latin faces of the line's style",
+                "in the display role, whose stack goes on to the sans one's, the sans role's three as well, 664,580 bytes",
                 "2,580,764 bytes, which 0.4.3 never asked for",
                 "any letter typed decomposed",
                 "makes WebKitGTK fetch the extended Latin face of the line's role and style",

@@ -25,29 +25,31 @@ but itself: the stacks fall back to the system's fonts, and a face is fetched
 only when a page draws a character in its range.
 
 Three things a page written for 0.4.3 may see change. A line with a mark typed
-after its letter that the default face composes into none of its letters, as
-Vietnamese typed decomposed, the way a Mac writes a file name, or x̃, makes
-Chromium fetch the role's Greek, Cyrillic and extended Latin faces of the line's
-style, 334,304 bytes for Noto Sans. With every role and style on a page that is
-all 27, 2,580,764 bytes, which 0.4.3 never asked for. Chromium draws a letter
-typed so whole in the face that holds the letter it composes into: a Vietnamese
-ạ or ờ in the extended Latin face, where 0.4.3 drew it in a face of the
-machine's, so the line may be wider or narrower than 0.4.3 drew it. A vowel with
-a circumflex or a breve and a tone over it, as ấ or ằ, and a mark that composes
-into no letter, as x̃ or a word struck through, are drawn in none of those
-faces but in a face of the machine's, as 0.4.3 drew them. A line with any
-letter typed decomposed, as Café with its accent typed after the e, makes
-WebKitGTK fetch the extended Latin face of the line's role and style, 193,948
-bytes for Noto Sans, and draw nothing with it: with every role and style on a
-page that is all nine, 1,446,608 bytes. And where a default face cannot be used,
-a preloaded `optional` face that missed the first paint or a file answered 404,
-on a machine with no face of that family's name, the same line makes Chromium
-fetch the role's three alphabet faces of its style, 334,304 bytes for Noto Sans,
-and draw nothing with them: with every role and style on a page that is 15
-faces, 1,034,972 bytes, where the five preloaded faces are late, and all 27
-where every default face is answered 404. WebKitGTK draws each of these lines as
-0.4.3 drew it, and Chromium each but the letters it now draws in the extended
-Latin face.
+after its letter that Chromium draws in none of this system's faces, as x̃, a
+word struck through, or a Vietnamese ấ or ằ typed decomposed, the way a Mac
+writes a file name, makes Chromium fetch the role's Greek, Cyrillic and extended
+Latin faces of the line's style, 334,304 bytes for Noto Sans, and in the display
+role, whose stack goes on to the sans one's, the sans role's three as well,
+664,580 bytes for the six. With every role and style on a page that is all 27,
+2,580,764 bytes, which 0.4.3 never asked for. Chromium draws a letter typed so
+whole in the face that holds the letter it composes into: a Vietnamese ạ or ờ in
+the extended Latin face, where 0.4.3 drew it in a face of the machine's, so the
+line may be wider or narrower than 0.4.3 drew it. A vowel with a circumflex or a
+breve and a tone over it, as ấ or ằ, and a mark that composes into no letter, as
+x̃ or a word struck through, are drawn in none of those faces but in a face of
+the machine's, as 0.4.3 drew them. A line with any letter typed decomposed, as
+Café with its accent typed after the e, makes WebKitGTK fetch the extended Latin
+face of the line's role and style, 193,948 bytes for Noto Sans, and draw nothing
+with it: with every role and style on a page that is all nine, 1,446,608 bytes.
+And where a default face cannot be used, a preloaded `optional` face that missed
+the first paint or a file answered 404, on a machine with no face of that
+family's name, the same line makes Chromium fetch the role's three alphabet
+faces of its style, 334,304 bytes for Noto Sans, the display role's line the
+sans role's three as well where that face cannot be used either, and draw
+nothing with them: with every role and style on a page that is 15 faces,
+1,034,972 bytes, where the five preloaded faces are late, and all 27 where every
+default face is answered 404. WebKitGTK draws each of these lines as 0.4.3 drew
+it, and Chromium each but the letters it now draws in the extended Latin face.
 
 ## Licence
 

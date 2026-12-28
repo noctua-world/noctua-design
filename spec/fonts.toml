@@ -94,12 +94,13 @@ ui = "var(--noctua-font-sans)"
 # circumflex or a breve, ấ ầ ẩ ẫ, ắ ằ ẳ ẵ, ế ề ể ễ, ố ồ ổ ỗ and their capitals:
 # Chromium draws each as 0.4.3 did, its mark in a face of the machine's, and a
 # Latin line holding one fetches the role's extended Latin, Cyrillic and Greek
-# faces of the line's style, none of which draws it. With every role and style
-# on the page, that is all 27, 2.6 MB (2,580,764 bytes), which 0.4.3 never
-# asked for; a stressed Cyrillic vowel fetches the extended Latin face of its
-# role. Typed composed, each Vietnamese letter is drawn in ours; what such a
-# line is drawn in and fetches is held by a test (`tests/browser/scripts.spec.js`,
-# `crates/noctua-design-emit/src/fonts.rs`).
+# faces of the line's style, none of which draws it, and a line in the display
+# role, whose stack goes on to the sans one's, the sans role's three as well.
+# With every role and style on the page, that is all 27, 2.6 MB (2,580,764
+# bytes), which 0.4.3 never asked for; a stressed Cyrillic vowel fetches the
+# extended Latin face of its role. Typed composed, each Vietnamese letter is
+# drawn in ours; what such a line is drawn in and fetches is held by a test
+# (`tests/browser/scripts.spec.js`, `crates/noctua-design-emit/src/fonts.rs`).
 
 [range]
 latin = "U+0020-007E, U+00A0-00FF, U+0100-017F, U+0300-036F, U+2010-2027, U+2030-205E, U+2070-209F, U+20A0-20BF, U+2122, U+2190-2199, U+21D0-21D2, U+2206, U+2212, U+2248, U+2260, U+2264-2265, U+25A0, U+25CF, U+2713, U+2717, U+FEFF, U+FFFD"
