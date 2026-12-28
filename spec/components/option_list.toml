@@ -135,7 +135,10 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # though the box would then have nothing to scroll, as 0.4.3 left it. And the
 # room a scrollbar takes is read in the whole pixels a box says the room inside
 # it in, half a pixel short, so a list whose room holds a column more without
-# the scrollbar by less than a pixel or so may stay beside it.
+# the scrollbar by less than a pixel or so may stay beside it. What the box has
+# to scroll is read in whole pixels as well, so a list whose columns would leave
+# it fewer than two pixels to spare may stay beside its scrollbar, as 0.4.3 left
+# it.
 #
 # Read when the list is enhanced. A list given `fit` after that is measured
 # from its next enhancement, and one that loses it stands at the floor at once.

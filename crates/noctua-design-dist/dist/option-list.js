@@ -514,7 +514,12 @@ function measureColumns(state, told = false) {
  * every frame, and in WebKitGTK the box took back the place a reader had
  * scrolled to. And read to the pixel the box says its heights in, with none
  * to spare: a pixel more asked kept a page that two columns filled to a pixel
- * of the window in one column.
+ * of the window in one column. Those are whole pixels, and what the list saves
+ * is not, so one whose columns would leave the box fewer than two to spare may
+ * stay beside its scrollbar, as in 0.4.3 and as
+ * `spec/components/option_list.toml` says: with what it saves rounded up,
+ * WebKitGTK 2.52.4 laid a list out in more columns, and put it back, at every
+ * change in boxes up to a pixel and a half too short for them.
  *
  * NOR READ WHERE ITS LENGTH SAYS IT WOULD. More columns are narrower, so its
  * options stand no shorter in them, and `more` columns share out all it holds:

@@ -1459,12 +1459,20 @@ a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitG
 column. A list that would scroll in more columns too is read and not laid out: laid out there, it
 kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
 reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
-filled to a pixel of the window in one column. **Nor is it read where its length says it would
-scroll**: `more` columns share out what stands at least as tall as the list does now, so it saves
-in them at most its height less its height over `more`, and where its box has more to scroll than
-that nothing is read. Read all the same, twice at each key that filters it, a list of a thousand
-options in a box of 400 pixels was laid out nine times for a key where 0.4.3 laid it out five, and
-the key took Chromium 150 101 to 112 milliseconds where it takes 60 to 62, and 59 to 61 in 0.4.3.
+filled to a pixel of the window in one column. What a box has to scroll is said in whole pixels, and
+what the list saves is a fraction of one, so a list whose columns would leave its box fewer than two
+pixels to spare may stay beside its scrollbar, as in 0.4.3, which the contract and the READMEs say:
+with up to 1.2 to spare in WebKitGTK 2.52.4 at 100 to 168 dpi, in boxes stepped a quarter of a pixel,
+and in Chromium 150 only in a box within a pixel of its columns' height. What it saves rounded up drew
+most of those in their columns, and had WebKitGTK lay out 15 lists of 36 in more columns and put them
+back, at each change, in boxes up to a pixel and a half too short for them, which 0.4.3 read once.
+`option-list.spec.js` holds a list a fraction of a pixel tall whose box has a pixel to spare. **Nor is
+it read where its length says it would scroll**: `more` columns share out what stands at least as tall
+as the list does now, so it saves in them at most its height less its height over `more`, and where its
+box has more to scroll than that nothing is read. Read all the same, twice at each key that filters it,
+a list of a thousand options in a box of 400 pixels was laid out nine times for a key where 0.4.3 laid
+it out five, and the key took Chromium 150 101 to 112 milliseconds where it takes 60 to 62, and 59 to
+61 in 0.4.3.
 `option-list.spec.js` counts the engine's layouts beside 0.4.3's. **And the box that scrolls the
 list holds on to no row for that read** (`overflow-anchor: none`, written for it and given back):
 Chromium 150 keeps a row a

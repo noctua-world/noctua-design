@@ -277,7 +277,9 @@ such a page in a box inside the body instead. The box is looked for no further
 than a shadow root the list is in, so a list in a shadow root that no box in it
 scrolls stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is
 read in whole pixels, so a list whose room holds a column more without the
-scrollbar by less than a pixel may stay beside it.
+scrollbar by less than a pixel may stay beside it. What the box has to scroll is
+read so too, and a list whose columns would leave it fewer than two pixels to
+spare may stay beside its scrollbar, as in 0.4.3.
 
 In WebKitGTK a letter left half composed, a dead key with the focus moved away
 before the letter after it, has the engine do what each later key does though a

@@ -4114,21 +4114,28 @@ test("in columns a list whose room is under one column, with its box's scrollbar
   }
 });
 
-test("in columns a list whose columns leave its box exactly nothing to scroll is drawn in them", async ({ playwright, browserName, launchOptions }) => {
+/** A `menu` in a box `spare` pixels taller than its two columns. */
+const heldInTwo = (menu, spare) => async ({ playwright, browserName, launchOptions }) => {
   // NOTHING LEFT TO SCROLL IS NOTHING TO SCROLL. A box as tall as what it
   // holds in two columns, to the pixel, has nothing to scroll in them and no
   // scrollbar, and a list kept beside that box's scrollbar only where what
   // more columns save falls short of what it scrolls is freed into them when
   // the two are the same: kept there as well, it stayed in one column beside
   // a scrollbar two would take away.
+  //
+  // AND A LIST A FRACTION OF A PIXEL TALL HAS A PIXEL TO SPARE. A box says its
+  // heights in whole pixels, so in one less than that taller than its columns
+  // such a list may stay beside the scrollbar, as in 0.4.3 and as the contract
+  // says. What it saves is read in fractions of one: with either height it is
+  // read from rounded, it stayed there with the pixel to spare too.
   test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
     try {
       const page = await context.newPage();
-      const thrown = await openBare(page, `<div id="nd-probe-box" style="overflow-y: auto">${LEADER}</div>`);
-      const seen = await page.evaluate(async () => {
+      const thrown = await openBare(page, `<div id="nd-probe-box" style="overflow-y: auto">${menu}</div>`);
+      const seen = await page.evaluate(async (spare) => {
         const frames = (count = 2) =>
           new Promise((done) => {
             const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
@@ -4154,9 +4161,9 @@ test("in columns a list whose columns leave its box exactly nothing to scroll is
         box.style.inlineSize = `${wide}px`;
         await settle();
         // As tall as what it holds in two columns, to the pixel, the note's
-        // margins in it.
+        // margins in it, and what it has to spare.
         const holds = box.getBoundingClientRect().height;
-        box.style.blockSize = `${holds}px`;
+        box.style.blockSize = `${holds + spare}px`;
         await settle();
         const read = (name) => ({
           name,
@@ -4184,9 +4191,9 @@ test("in columns a list whose columns leave its box exactly nothing to scroll is
           out.push(read(name));
         }
         return { bar, holds, out, errors: window.ndErrors };
-      });
+      }, spare);
       expect(seen.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
-      expect(Number.isInteger(seen.holds), `two columns are ${seen.holds} pixels tall, a fraction past a pixel, so this asks nothing`).toBe(true);
+      expect(Number.isInteger(seen.holds), `two columns are ${seen.holds} pixels tall, so this asks nothing`).toBe(spare === 0);
       const [rest, narrow, ...wide] = seen.out;
       expect({ columns: narrow.columns, scrolls: narrow.scrolls }, "made narrow: one column, and it scrolls").toEqual({ columns: 1, scrolls: true });
       for (const one of [rest, ...wide]) {
@@ -4203,7 +4210,15 @@ test("in columns a list whose columns leave its box exactly nothing to scroll is
   } finally {
     await browser.close();
   }
-});
+};
+
+test("in columns a list whose columns leave its box exactly nothing to scroll is drawn in them", heldInTwo(LEADER, 0));
+
+test(
+  "in columns a list a fraction of a pixel tall whose columns leave its box a pixel to spare is drawn in them",
+  // Small, and of eight, so either height rounded is read past the pixel.
+  heldInTwo(LEADER.replace('"medium"', '"small"').replace("</ul>", `${LEADER.match(/<li [\s\S]*?<\/li>/)[0]}</ul>`), 1),
+);
 
 test("in columns a list keeps the columns its room holds beside the bar a page asks to be drawn, and beside one that hides itself", async ({
   playwright,
