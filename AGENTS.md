@@ -1430,7 +1430,13 @@ reader's glide at each name written, in Chromium 150 and WebKitGTK 2.52.4; and a
 shorter than the list took what runs past it from the box around for the read, whose reader was back
 at its start. 0.4.3 did neither. With nothing clipped down the list, a root that scrolls and has
 nothing to drew its scrollbar for the read and kept a list of two columns in one, at seven widths of
-twelve in WebKitGTK at 96 dpi.
+twelve in WebKitGTK at 96 dpi. **And the list clips with `hidden`, not `clip`**: a list read in no
+columns is a box that keeps its children's margins in only if its `overflow` makes it one, and
+`clip` does not. On a page with no reset the first group's label has a browser's margin, which ran
+out over the list for the read and made what scrolls it taller, so a box with less than that to
+spare drew its scrollbar and the list in one column as it was made wider, at 16 frames of 30 in
+WebKitGTK at 96 dpi. A `display: flow-root` holds it too, and makes the options' boxes again at each
+key of a filter.
 `option-list.spec.js` reads what scrolls the list down and across inside a read, and holds the menu in
 a drawer and in the page, where scrollbars take no room, to 0.4.3's band and script
 (`tests/browser/option-list-0.4.3.css`, `tests/browser/option-list-0.4.3.js`). It is written through the object model, as the column is: a style written as

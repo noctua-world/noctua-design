@@ -170,11 +170,20 @@
    its room by its root, which the script clips (`CLIPPED`), so a box around it
    is as tall and as wide to scroll through the read as it was drawn. Where
    scrollbars take room, one that a read brought was drawn beside the list, and
-   a column fewer fitted (`dist/option-list.js`). */
+   a column fewer fitted (`dist/option-list.js`).
+
+   `hidden`, AND NOT `clip`, SO THE LIST KEEPS ITS CHILDREN'S MARGINS IN. Drawn
+   in columns it is a box no margin passes the edge of, and read in none it is
+   one only if its `overflow` makes it one, which `clip` does not. On a page
+   with no reset a group's label has a browser's margins, and through a read
+   the first of them ran out over the list and made what scrolls it taller by
+   as much: a box with less than that to spare drew a scrollbar beside the list
+   in one column, frame after frame as it was made wider, and the engine said
+   at each that a size was not delivered. */
 .nd-option-list[data-nd-layout="columns"][data-nd-fit="true"] > .nd-option-list-items[data-nd-measuring] {
   column-width: auto;
   inline-size: max-content;
-  overflow-y: clip;
+  overflow-y: hidden;
 }
 
 .nd-option-item {

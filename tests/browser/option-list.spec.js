@@ -5371,6 +5371,73 @@ test("in columns a list whose box drops its scrollbar for it says nothing undeli
   }
 });
 
+test("in columns a grouped list on a page with no reset stays in the columns its room holds at every frame its box is made wider in", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A GROUP'S LABEL HAS THE BROWSER'S MARGINS where a page takes none away, as
+  // this one does. A list drawn in columns keeps them in. Read as one column
+  // it let the first of them out through its edge, so the box that scrolls it
+  // had more to scroll for the read, and one with less than that to spare drew
+  // a scrollbar, beside which the list was laid out in one column, at 16
+  // frames of these 30 in WebKitGTK 2.52.4 at 96 dots an inch and at 5 in
+  // Chromium 150, with a size the engine said it did not deliver at each. The
+  // runner hides every scrollbar, so this browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 600 } });
+    const page = await context.newPage();
+    const options = LEADER.match(/<li class="nd-option-item"[\s\S]*?<\/li>/g);
+    const group = (name, held) =>
+      `<li class="nd-option-group" role="group" aria-label="${name}"><p class="nd-option-group-label" aria-hidden="true">${name}</p><ul class="nd-option-group-list" role="none">${held.join("")}</ul></li>`;
+    const grouped = LEADER.replace(options.join(""), group("Pages", options.slice(0, 3)) + group("Windows", options.slice(3)));
+    expect(grouped, "no option of the menu is in a group").not.toBe(LEADER);
+    const thrown = await openBare(page, UNDER("").replace(LEADER, grouped));
+    const read = await page.evaluate(async () => {
+      const frames = (count) =>
+        new Promise((done) => {
+          const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+          next(count);
+        });
+      const box = document.getElementById("nd-probe-box");
+      const items = document.getElementById("nd-probe");
+      const stood = () => ({
+        columns: new Set([...items.querySelectorAll(".nd-option-item")].map((item) => Math.round(item.getBoundingClientRect().left))).size,
+        bar: box.offsetWidth - box.clientWidth,
+      });
+      box.style.overflowY = "scroll";
+      const bar = stood().bar;
+      box.style.overflowY = "auto";
+      await frames(4);
+      const style = getComputedStyle(items);
+      const wide = Math.ceil(2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0));
+      const margin = Number.parseFloat(getComputedStyle(items.querySelector(".nd-option-group-label")).marginTop);
+      box.style.blockSize = "auto";
+      box.style.inlineSize = `${wide}px`;
+      await frames(6);
+      // As tall as two columns hold it, and half a label's margin to spare.
+      box.style.blockSize = `${box.getBoundingClientRect().height + margin / 2}px`;
+      await frames(6);
+      const still = stood();
+      const moving = [];
+      for (let by = 1; by <= 30; by += 1) {
+        box.style.inlineSize = `${wide + by}px`;
+        await frames(1);
+        moving.push(stood());
+      }
+      return { bar, margin, still, moving, errors: window.ndErrors };
+    });
+    expect(read.bar, "this browser draws scrollbars that take room").toBeGreaterThan(0);
+    expect(read.margin, "the page takes a label's margins away, so this asks nothing").toBeGreaterThan(4);
+    expect(read.still, "two columns and no scrollbar, or this asks nothing").toEqual({ columns: 2, bar: 0 });
+    expect(read.moving.filter(({ columns, bar }) => columns !== 2 || bar !== 0), "frames of the way in one column, or beside a scrollbar").toEqual([]);
+    expect([...thrown, ...read.errors], "an observer loop, or a throw").toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 /**
  * Where the room a scrollbar gives back as it goes does not reach the list, or
  * reaches it short of a column: a wrapper around the list whose `size` is two
