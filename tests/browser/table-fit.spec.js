@@ -1304,6 +1304,42 @@ test("its box is a stop while it scrolls either way, and only then", async ({ pa
   expect(capped[1].role).toBe("region");
 });
 
+test("rows written in a box of one height make it a stop as they come to scroll it, and no stop as they go", async ({ page }) => {
+  // NEITHER THE BOX NOR THE WIDTH OF WHAT IT HOLDS CHANGES, as in a panel a
+  // page lays out and appends to: a row is heard by what the table holds
+  // alone, and the box is read again there or by nothing.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, scroll, width, frames, read, errors } = window.ndFit;
+    const out = [];
+    for (const [px, verdict] of [[1280, "a table"], [320, "stacked"]]) {
+      await width(px);
+      // As tall as what it holds and a little more.
+      scroll.style.setProperty("block-size", `${scroll.scrollHeight + 24}px`);
+      await frames();
+      const box = JSON.stringify(scroll.getBoundingClientRect());
+      out.push([`${verdict}, before`, read()]);
+      const body = table.tBodies[table.tBodies.length - 1];
+      const added = Array.from({ length: 12 }, () => body.lastElementChild.cloneNode(true));
+      body.append(...added);
+      await frames();
+      out.push([`${verdict}, rows appended`, read()]);
+      for (const row of added) row.remove();
+      await frames();
+      out.push([`${verdict}, rows taken out`, read()]);
+      if (JSON.stringify(scroll.getBoundingClientRect()) !== box) throw new Error("the box changed size, so this asks nothing");
+      scroll.style.removeProperty("block-size");
+    }
+    return { out, errors };
+  });
+  expect(steps.out.map(([, at]) => at.tall), "the rows scrolled nothing, so this asks nothing").toEqual([false, true, false, false, true, false]);
+  expect(steps.out.map(([, at]) => at.fit)).toEqual(["table", "table", "table", "stack", "stack", "stack"]);
+  for (const [where, at] of steps.out) holds(at, where);
+  expect(steps.errors).toEqual([]);
+});
+
 test("a table that scrolls nothing is no stop once enhanceTables returns, one in skipped content included", async ({ page }) => {
   // THE STOP IS SERVED, AND IT GOES BEFORE THE CALL RETURNS, as 0.4.3 took it
   // off. Left to where the box is heard, which is where a table is judged, it
