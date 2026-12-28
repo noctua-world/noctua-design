@@ -134,40 +134,41 @@ asks for more contrast, and on a solid fill the fill's own ink on the fill made
 darker in light mode and lighter in dark. In light mode the wash stands only
 1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a
 mark, and that is a deliberate trade: the words on it read 8.5:1 or better on
-the page's own surfaces. A `::selection` rule of yours beats it, outside any
-layer or in one named after these links; name its `color` as well as its
-background, because the system names both and the cascade takes each on its own.
-One written on a box reaches what the box holds in Chromium 135 and later, which
-carry a selection down, as they did in 0.4.3, but for what draws its own there:
-a scope inside it (`data-palette`, `data-theme`), what a fill holds on a ground
-of its own (the `AILabel` a solid `Button` or an alert line holds, the note a
-solid or pressed `Tag` holds), and the words of a solid fill, which keep the
-fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed `Tag`, a `Badge`'s
-mark, an alert line, the active option of a `Select` or a `DateInput`, the
-chosen one of a `TagPicker` and a `Log`'s resume control), and the days chosen
-in a `DatePicker` where a reader asks for more contrast. WebKit draws it on
-the box's own words alone, as it always has, and so does Chromium before 135, as
-it did before
-134. So name `.x ::selection` as well as `.x::selection`: the two reach
-everything the box holds, in every engine. **Four things a page written for
-0.4.3 may see change:** a selection of its own written on a box alone,
-`.x::selection`, no longer reaches a solid fill the box holds, or what that fill
-holds, in Chromium 135 and later, where 0.4.3 drew it there too, until it names
-`.x ::selection` as well; a part it draws on a ground of its own, as a code
-theme's dark block on a light page, and gives no `::selection`, has its selected
-words drawn in the page's ink on the wash laid over that ground, where 0.4.3
-drew the engine's own colours, and they may not read there (1.6:1 for a light
-page's ink on a dark block in Chromium 150 and WebKitGTK 2.52.4), until it names
-`.part::selection` and `.part ::selection`, its `color` and its background; a
-`::selection` of its own that names its background alone has every word it
-covers drawn in the page's ink, where 0.4.3 left a link, and in places a muted
-word, in its own colour, until it names its `color` too; and a selection it
-draws in a cascade layer named before these links, as Tailwind's `selection:`
-utilities are where the entry stylesheet is linked first, which 0.4.3 allowed a
-page that loads no `footer-line.js`, is drawn as the system's on what draws its
-own above, a solid fill's words among it, in Chromium 135 and later, and on
-every word in WebKit and in Chromium before 135, until that stylesheet is linked
-after them.
+the page's own surfaces. Where no palette applies, as around the one part of a
+page that names one, the wash is a neutral grey and the words keep their own
+ink, where 0.4.3 left the engine's own highlight. A `::selection` rule of yours
+beats it, outside any layer or in one named after these links; name its `color`
+as well as its background, because the system names both and the cascade takes
+each on its own. One written on a box reaches what the box holds in Chromium 135
+and later, which carry a selection down, as they did in 0.4.3, but for what
+draws its own there: a scope inside it (`data-palette`, `data-theme`), what a
+fill holds on a ground of its own (the `AILabel` a solid `Button` or an alert
+line holds, the note a solid or pressed `Tag` holds), and the words of a solid
+fill, which keep the fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed
+`Tag`, a `Badge`'s mark, an alert line, the active option of a `Select` or a
+`DateInput`, the chosen one of a `TagPicker` and a `Log`'s resume control), and
+the days chosen in a `DatePicker` where a reader asks for more contrast. WebKit
+draws it on the box's own words alone, as it always has, and so does Chromium
+before 135, as it did before 134. So name `.x ::selection` as well as
+`.x::selection`: the two reach everything the box holds, in every engine. **Four
+things a page written for 0.4.3 may see change:** a selection of its own written
+on a box alone, `.x::selection`, no longer reaches a solid fill the box holds,
+or what that fill holds, in Chromium 135 and later, where 0.4.3 drew it there
+too, until it names `.x ::selection` as well; a part it draws on a ground of its
+own, as a code theme's dark block on a light page, and gives no `::selection`,
+has its selected words drawn in the page's ink on the wash laid over that
+ground, where 0.4.3 drew the engine's own colours, and they may not read there
+(1.6:1 for a light page's ink on a dark block in Chromium 150 and WebKitGTK
+2.52.4), until it names `.part::selection` and `.part ::selection`, its `color`
+and its background; a `::selection` of its own that names its background alone
+has every word it covers drawn in the page's ink, where 0.4.3 left a link, and
+in places a muted word, in its own colour, until it names its `color` too; and a
+selection it draws in a cascade layer named before these links, as Tailwind's
+`selection:` utilities are where the entry stylesheet is linked first, which
+0.4.3 allowed a page that loads no `footer-line.js`, is drawn as the system's on
+what draws its own above, a solid fill's words among it, in Chromium 135 and
+later, and on every word in WebKit and in Chromium before 135, until that
+stylesheet is linked after them.
 
 ### 2. Components, if you use React or Rust
 

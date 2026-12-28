@@ -484,6 +484,89 @@ test("a subtree that names its palette alone draws a selection in that palette's
   }
 });
 
+for (const carries of [true, false]) {
+  for (const mode of MODES) {
+    test(`around the one part of a ${mode} page that names a palette, words are selected in a neutral wash and their own ink${carries ? "" : ", in an engine that carries no selection down"}`, async ({
+      page,
+    }) => {
+      // A PAGE THAT USES THE SYSTEM IN ONE PART OF ITSELF: its root names no
+      // palette, so the accent resolves nowhere around the part. Mixed from
+      // it with nothing in its place, the wash was no colour there, and
+      // every word around the part, a text field's too, was drawn as not
+      // selected, where 0.4.3 left the engine's own highlight.
+      if (!carries) await carriesNoneDown(page);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(url(PAGE.intro));
+      const boxes = await page.evaluate((mode) => {
+        const root = document.documentElement;
+        const palette = root.dataset.palette;
+        for (const name of ["data-palette", "data-theme"]) root.removeAttribute(name);
+        const board = document.createElement("div");
+        board.className = "nd-probe-board";
+        board.style.setProperty("padding", "var(--noctua-space-8)");
+        board.style.setProperty("background-color", `var(--nc-gray-${mode === "light" ? 24 : 5})`);
+        board.style.setProperty("color", `var(--nc-gray-${mode === "light" ? 2 : 23})`);
+        const mark = (colour) => {
+          const one = document.createElement("i");
+          one.style.setProperty("display", "inline-block");
+          one.style.setProperty("inline-size", "var(--noctua-space-8)");
+          one.style.setProperty("block-size", "var(--noctua-space-8)");
+          one.style.setProperty("background-color", `var(${colour})`);
+          return one;
+        };
+        const words = (name, text) => Object.assign(document.createElement(name), { textContent: text });
+        const field = Object.assign(document.createElement("textarea"), { value: "Words of a field of the page's" });
+        for (const name of ["background-color", "color"]) field.style.setProperty(name, "inherit");
+        const part = document.createElement("div");
+        part.setAttribute("data-palette", palette);
+        part.setAttribute("data-theme", mode);
+        const held = words("p", "Words of the part");
+        held.style.setProperty("color", "var(--nc-color-fg)");
+        part.style.setProperty("background-color", "var(--nc-color-surface)");
+        part.append(held, mark("--nc-color-accent"), mark("--nc-color-fg"));
+        const before = words("h2", "A page that was here before");
+        const after = words("p", "Words after the part");
+        const neutral = mark("--nc-gray-14");
+        board.append(neutral, before, part, after, field);
+        document.body.replaceChildren(board);
+        const run = (element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const { left, top, right, bottom } = range.getClientRects()[0];
+          return [left + 1, top + 1, right - 1, bottom - 1];
+        };
+        const inside = (element, by = 2) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect();
+          return [left + by, top + by, right - by, bottom - by];
+        };
+        // The start of the field's one line, under its words.
+        const [left, top] = inside(field, 4);
+        return [run(before), run(after), [left, top, left + 60, top + 10], run(held), inside(neutral), ...[...part.querySelectorAll("i")].map((one) => inside(one))];
+      }, mode);
+      await page.evaluate(() => document.fonts.ready);
+      const rest = await decoded(page, await page.screenshot(), boxes, 1);
+      await select(page, page.locator(".nd-probe-board"));
+      const chosen = await decoded(page, await page.screenshot(), boxes, 1);
+      await unselect(page);
+      await select(page, page.locator(".nd-probe-board textarea"));
+      const [field] = await decoded(page, await page.screenshot(), [boxes[2]], 1);
+      const neutral = rest[4].ground;
+      for (const [name, was, seen] of [
+        ["a heading before the part", rest[0], chosen[0]],
+        ["words after the part", rest[1], chosen[1]],
+        ["a text field", rest[2], field],
+      ]) {
+        const wash = laid(neutral, was.ground, SHARE.rest).map(Math.round);
+        expect(apart(seen.ground, wash), `${name}: selected ${seen.ground}, where the wash over ${was.ground} is ${wash}`).toBeLessThanOrEqual(ROUNDING);
+        expect(contrast(seen.ground, was.ground), `${name}: how far the selection stands`).toBeGreaterThan(STANDS.light);
+        expect(apart(seen.ink, was.ink), `${name}: the words are ${seen.ink}, not their own ${was.ink}`).toBeLessThanOrEqual(ROUNDING);
+      }
+      const part = { rest: rest[3], chosen: chosen[3], accent: rest[5].ground, fg: rest[6].ground };
+      expect(judgeWords("the part's words", part, SHARE.rest, mode)).toEqual([]);
+    });
+  }
+}
+
 test("a subtree that names its mode alone draws a selection in its own ink and wash, under a page whose own are others", async ({
   page,
 }) => {
@@ -1072,8 +1155,13 @@ test.describe("what a fill holds that is not drawn on it", () => {
  */
 async function carriesNoneDown(page) {
   const sheet = readFileSync(new URL("../../docs-site/dist/components.css", import.meta.url), "utf8");
-  const read = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
-  expect(read, "the sheet asks nothing of the engine").not.toBe(sheet);
+  const asked = sheet.replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+  expect(asked, "the sheet asks nothing of the engine").not.toBe(sheet);
+  // And the root's own wash is taken off the root, as such an engine draws it
+  // on the root alone: carried down here, it stood in for a wash on every
+  // element that resolves to nothing.
+  const read = asked.replace(":root::selection,", "");
+  expect(read, "the sheet gives the root no wash").not.toBe(asked);
   await page.route(
     (at) => at.pathname.endsWith("/components.css"),
     (route) => route.fulfill({ status: 200, contentType: "text/css", body: read }),

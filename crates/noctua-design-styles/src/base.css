@@ -112,6 +112,16 @@
    is drawn in the page's ink, which reads 8.16:1 or better on this one in
    every palette, mode and surface.
 
+   WHERE NO PALETTE RESOLVES, a page that names one on a part of itself alone,
+   the words around that part have a wash of the neutral ramp, which `ramp.css`
+   declares on the root for every page, and keep their own ink. With no accent
+   and nothing in its place the ground was invalid, so transparent, and both
+   engines drew every selected word there as one not selected. One step does for
+   a light page and a dark one, since nothing says which the page around is: it
+   stands 1.41:1 from white and 1.5:1 or more from the dark grounds. The
+   system's own highlight, mixed as thin, stood 1.13:1 from a near black in
+   Chromium 150, and is the desktop's.
+
    A DELIBERATE TRADE IN LIGHT MODE: there the wash stands 1.34–1.50:1 from
    the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a mark and,
    in places, under Adwaita's own 1.43:1, to keep the page's ink at 8.5:1 or
@@ -190,13 +200,13 @@
   .nd-message-bar[data-nd-presentation="line"][data-nd-tone] .nd-ai-slot::selection,
   .nd-tag[data-nd-variant="solid"] .nd-note::selection,
   .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) .nd-note::selection {
-    background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
+    background-color: color-mix(in oklab, var(--nc-color-accent, var(--nc-gray-14)) var(--nd-veil-selection), transparent);
     color: var(--nc-color-fg);
   }
 
   @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {
     ::selection {
-      background-color: color-mix(in oklab, var(--nc-color-accent) var(--nd-veil-selection), transparent);
+      background-color: color-mix(in oklab, var(--nc-color-accent, var(--nc-gray-14)) var(--nd-veil-selection), transparent);
       color: var(--nc-color-fg);
     }
   }
