@@ -58,7 +58,8 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # read again when the options change, a name changes where it stands, or the
 # list's `size`, `layout`, `fit`, class or width changes, when a face
 # finishes loading, and at another zoom of the window in an engine that lays
-# words out at it. The list is read where it stands, so nothing is added to
+# words out at it, on a page that draws a face a stylesheet names (one that
+# draws none is below). The list is read where it stands, so nothing is added to
 # the page, in layouts of its own, so the rows a reader sees stay put as
 # options above them change, and held at its block size, its least and its
 # most, with what it holds past that clipped by it and its width on one line by
@@ -83,7 +84,13 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 #
 # WHAT IT DOES NOT PROMISE. Words an option draws in a shadow root are counted
 # as drawn at a read, but a change inside a shadow root is heard only where it
-# changes the list's size: no observer hears into one. A list that scrolls
+# changes the list's size: no observer hears into one. What tells a list in a
+# box that keeps its size of another zoom of the window is the `loading`
+# WebKitGTK says of each face a stylesheet names that the page draws. A page
+# that draws none, its words in faces of the reader's own or of a script's, or
+# its files all failed, says none: there the list keeps the column of the zoom
+# before until its next read, as 0.4.3 left it, and may wrap its widest name or
+# stand in fewer columns than its room holds. A list that scrolls
 # itself, an `overflow` and a block size of the page's on the listbox, runs
 # over along its columns, and each read puts it back at its start that way,
 # since on one line it has nothing to scroll there. A box that takes its width

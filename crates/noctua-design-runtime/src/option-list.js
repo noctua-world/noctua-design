@@ -397,6 +397,13 @@ function fitColumns(state) {
  * narrower of the two it wrapped its widest name. So the zoom a list was
  * measured at is compared as the faces are. `table.js` hears faces the same
  * way, and the zoom by the window's `resize`.
+ *
+ * A PAGE THAT DRAWS NO FACE A STYLESHEET NAMES SAYS NO `loading` AT A ZOOM,
+ * its words in faces of the reader's own or of a script's, or its files all
+ * failed. There a list in a box that keeps its size keeps the column of the
+ * zoom before until its next read, as 0.4.3 left it, and the contract promises
+ * no more: a menu that needed 358.13 pixels at 120 dots an inch kept them at
+ * 168, where it needs 348.30, and drew one column where two fit.
  */
 function settle() {
   document.fonts.ready.then(() => {

@@ -1396,7 +1396,10 @@ are not those it was measured in, since WebKitGTK tells `loading` for each face 
 every change of its
 resolution, with none that came. That `loading` is all that tells a list in a box of one size of the
 zoom: a menu in Russian needed a column of 322.69 pixels at 96 dots an inch and 313.98 at 168, and
-kept in the narrower it wrapped its widest name at 96. A list that is not drawn is asked once for
+kept in the narrower it wrapped its widest name at 96. A page that draws no face a stylesheet names
+says no `loading` at a zoom, its words in faces of the reader's own or of a script's, or its files
+all failed, so there the list keeps the column of the zoom before until its next read, as 0.4.3 left
+it: the contract says so, and promises no more. A list that is not drawn is asked once for
 each of them as well: asked at every wait, 80 of them enhanced in a closed panel while a face loaded
 held WebKitGTK for 355 to 370 milliseconds as it came, where 0.4.3 took 35 to 37;
 `option-list.spec.js` tells a page of a face as each engine tells it (`tests/browser/faces.js`), and
