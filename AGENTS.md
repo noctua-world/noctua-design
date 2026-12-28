@@ -2516,7 +2516,8 @@ brings a scrollbar from its first draw turns once. Nothing else is learned from 
 box a page narrows for a frame and gives back leaves the table to that box. `table-fit.spec.js`
 holds the band's edges and the settling in a browser that draws its scrollbars, under a `height`, in
 a page that scrolls, and both, and the settling a scrollbar later under a `height` in a panel in a
-page, and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
+page, the table in the page's tree, in a shadow root in the panel and in a slot in it,
+and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
 around it and both, the table in its tree, in a shadow root in it or in a slot of it. It holds the
 band to the width
 the scrollbar has at each zoom, and many stacked tables in a box that slides to one read of it for

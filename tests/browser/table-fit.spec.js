@@ -25,7 +25,8 @@
 // is all the band costs, of the width they are at each zoom; a table whose own
 // drawing brings scrollbars, under a `height`, in a page, or both, settles and
 // never turns frame after frame, and one whose drawing brings three, under a
-// `height` in a panel in a page, settles a scrollbar later; one in a box that
+// `height` in a panel in a page, settles a scrollbar later, the table in the
+// page's tree, in a shadow root or in a slot; one in a box that
 // asks for the drawn scrollbar over a page whose own take no room settles too,
 // and in a page that asks for it once a table is judged; and one hidden once
 // judged and shown again in the same box is what it was. A box a page pads or
@@ -1742,6 +1743,43 @@ test("with scrollbars that take another width at another zoom, a stacked table i
 });
 
 /**
+ * Gives a page `ndStand`, which puts a table's `frame` in the box `scroller`
+ * of the page `holder`, both the test's own: in the page's tree, or `within` a
+ * shadow root in that box, or a slot in it, with `holder` in the shadow root
+ * around the slot and the table in the page's tree. `ndRoot` is then what a
+ * script is given to enhance, and `helpers` to find, the table in.
+ */
+async function stands(page) {
+  await page.evaluate(() => {
+    window.ndStand = async (frame, holder, scroller, within) => {
+      const host = Object.assign(document.createElement("div"), { className: "nd-probe-host" });
+      document.body.append(within === "a slot" ? host : holder);
+      if (!within) {
+        window.ndRoot = holder;
+        scroller.append(frame);
+        return;
+      }
+      if (within === "a shadow root") scroller.append(host);
+      const shadow = host.attachShadow({ mode: "open" });
+      await Promise.all(
+        [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => {
+          const sheet = link.cloneNode();
+          const loaded = new Promise((done) => sheet.addEventListener("load", done));
+          shadow.append(sheet);
+          return loaded;
+        }),
+      );
+      if (within === "a slot") {
+        scroller.append(document.createElement("slot"));
+        shadow.append(holder);
+      }
+      window.ndRoot = within === "a slot" ? host : shadow;
+      window.ndRoot.append(frame);
+    };
+  });
+}
+
+/**
  * Where a table's own drawing brings a scrollbar its stack does not: its box,
  * under a `height`; the page around it, which scrolls only while it is a
  * table; and both at once.
@@ -1782,6 +1820,7 @@ async function settles(browser, cases) {
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
+    await stands(page);
     for (const [where, asks, within = null, root = null] of cases) {
       const place = `${where}, asking ${asks.join(" and ")}${within ? `, in ${within}` : ""}${root ? `, its root asking ${root} since` : ""}`;
       if (root) await page.evaluate((root) => document.documentElement.setAttribute("data-nd-page-scrollbars", root), root);
@@ -1831,28 +1870,7 @@ async function settles(browser, cases) {
         if (own) frame.querySelector(".nd-table-scroll").setAttribute("data-nd-scrollbars", own);
         if (around) holder.setAttribute("data-nd-scrollbars", around);
         window.ndHolder = holder;
-        window.ndRoot = holder;
-        const host = Object.assign(document.createElement("div"), { className: "nd-probe-host" });
-        if (within === "a slot") document.body.append(host);
-        else document.body.append(holder);
-        if (within) {
-          if (within === "a shadow root") holder.append(host);
-          const shadow = host.attachShadow({ mode: "open" });
-          await Promise.all(
-            [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => {
-              const sheet = link.cloneNode();
-              const loaded = new Promise((done) => sheet.addEventListener("load", done));
-              shadow.append(sheet);
-              return loaded;
-            }),
-          );
-          window.ndRoot = within === "a slot" ? host : shadow;
-          if (within === "a slot") {
-            holder.append(document.createElement("slot"));
-            shadow.append(holder);
-          }
-        }
-        window.ndRoot.append(frame);
+        await window.ndStand(frame, holder, holder, within);
         enhanceTables(window.ndRoot);
       }, [where, asks, within]);
       await helpers(page, '[data-nd-table="settles"]');
@@ -2002,7 +2020,7 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
   ]);
 });
 
-test("with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later", async ({
+for (const within of [null, "a shadow root", "a slot"]) test(`with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later${within ? `, in ${within}` : ""}`, async ({
   playwright,
   browserName,
   launchOptions,
@@ -2021,12 +2039,20 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
   // it is stacked from either side, and three and a pixel over, a table. And
   // drawn again as it was, held stacked two and a half over, it is not laid
   // out at its least, nor drawn as a table for a frame.
+  //
+  // AND IN A SHADOW ROOT IN THAT PANEL, OR A SLOT OF ONE THAT HOLDS IT. What
+  // three scrollbars take is the drawing's only as far as the boxes around the
+  // table can show as many (`scrollers`), and around a table in a shadow root
+  // or a slot they are no parents of it. Not counted there, its band took no
+  // more than two, and two and a half over its least the table turned on every
+  // frame.
   test.setTimeout(120_000);
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
-    await page.evaluate(async () => {
+    await stands(page);
+    await page.evaluate(async (within) => {
       const { enhanceTables } = await import("/assets/table.js");
       const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
       const frame = document.importNode(
@@ -2056,16 +2082,16 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       spacer.style.setProperty("block-size", "100px"); // allow-literal: a page's own spacer above the panel, not a step of the scale
       const panel = document.createElement("div");
       panel.style.setProperty("overflow-y", "auto");
-      panel.append(frame);
       holder.append(spacer, panel);
-      document.body.append(holder);
-      enhanceTables(holder);
-    });
+      window.ndPanel = panel;
+      window.ndHolder = holder;
+      await window.ndStand(frame, holder, panel, within);
+      enhanceTables(window.ndRoot);
+    }, within);
     await helpers(page, '[data-nd-table="nested"]');
     const out = await page.evaluate(async () => {
       const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
-      const panel = frame.parentElement;
-      const holder = panel.parentElement;
+      const { ndPanel: panel, ndHolder: holder, ndRoot: root } = window;
       const probe = document.createElement("div");
       probe.style.setProperty("overflow-y", "scroll");
       document.body.append(probe);
@@ -2113,9 +2139,9 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       // learned again: a table drawn again where it changed is measured again.
       const fresh = async () => {
         const { releaseTables, enhanceTables } = await import("/assets/table.js");
-        releaseTables(holder);
+        releaseTables(root);
         table.querySelector("tbody tr").dataset.ndStep = String(Math.random());
-        enhanceTables(holder);
+        enhanceTables(root);
       };
       const steps = [];
       for (const from of [at - 100, at + 200]) {
@@ -2142,8 +2168,8 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       await frames();
       const { releaseTables, enhanceTables } = await import("/assets/table.js");
       gauged();
-      releaseTables(holder);
-      enhanceTables(holder);
+      releaseTables(root);
+      enhanceTables(root);
       const again = { ...read(), seen: await watch(), laid: gauged().laid };
       return { bar, heights, brings, steps, again, errors: window.ndFit.errors };
     });
