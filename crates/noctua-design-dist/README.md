@@ -176,21 +176,22 @@ ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no
 the zoom: with overlay scrolling off, 12 of the page's pixels at 168 dots an
 inch where it is 21 at 96. With `data-nd-page-scrollbars="drawn"` on the root
 every scroller draws the theme's bar, `--noctua-space-2` wide in the page's
-pixels, in the page's ink, in Chromium and in WebKit, its thumb no shorter than
-`--noctua-space-8` but where a rule of the page's for its own thumb says so,
-outside a cascade layer named before these links; it takes its room where an
-overlay bar took none, so ask only where that is wanted. Firefox draws the thin
-bar, and so does a `Prompt`'s field under every ask, as in 0.4.3, so its lines
-break where the copy that draws its caret breaks them. So do a `<select>` with a
-`size` or `multiple`, whose drawn thumb WebKitGTK would leave in the ink of the
-theme it was first laid out in, and a frame: the page in it asks on its own
-root. WebKitGTK reads an ask as it makes a scroller's bar, and keeps it: write
-each in the markup the page serves, since one written, changed or taken off
-later reaches there only a box laid out after it, where Chromium draws the bar
-afresh. On a page that reads from the right, WebKitGTK 2.52.4 draws a window
-that scrolls beside a bar that takes room as far left of where it answers the
-pointer as that bar is wide, 8 pixels beside the drawn one: scroll such a page
-in a box, or ask on its boxes. With its compositing off,
+pixels, in the page's ink, or in that of its own words where no palette applies,
+in Chromium and in WebKit, its thumb no shorter than `--noctua-space-8` but
+where a rule of the page's for its own thumb says so, outside a cascade layer
+named before these links; it takes its room where an overlay bar took none, so
+ask only where that is wanted. Firefox draws the thin bar, and so does a
+`Prompt`'s field under every ask, as in 0.4.3, so its lines break where the copy
+that draws its caret breaks them. So do a `<select>` with a `size` or
+`multiple`, whose drawn thumb WebKitGTK would leave in the ink of the theme it
+was first laid out in, and a frame: the page in it asks on its own root.
+WebKitGTK reads an ask as it makes a scroller's bar, and keeps it: write each in
+the markup the page serves, since one written, changed or taken off later
+reaches there only a box laid out after it, where Chromium draws the bar afresh.
+On a page that reads from the right, WebKitGTK 2.52.4 draws a window that
+scrolls beside a bar that takes room as far left of where it answers the pointer
+as that bar is wide, 8 pixels beside the drawn one: scroll such a page in a box,
+or ask on its boxes. With its compositing off,
 `WEBKIT_DISABLE_COMPOSITING_MODE=1`, it paints no page under the bar of a window
 that scrolls where that bar takes room, so the strip there is white or dark
 grey, beside its own bar in 0.4.3 too:

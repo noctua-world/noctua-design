@@ -284,6 +284,56 @@ for (const scheme of ["light", "dark"]) {
 }
 
 for (const scheme of ["light", "dark"]) {
+  test(`around the one part of a ${scheme} page that names a palette, the drawn thumb is drawn in the ink of the page's own words`, async ({ playwright, browserName, launchOptions }) => {
+    // A PAGE THAT USES THE SYSTEM IN ONE PART OF ITSELF: its root names no
+    // palette, so the system's ink resolves nowhere around the part. Mixed
+    // from it with nothing in its place, the thumb was no colour, and a bar
+    // asked for there was an empty strip, at rest and under a pointer, where
+    // the page had the engine's own bar until it asked.
+    await drawing({ playwright, browserName, launchOptions }, async (browser) => {
+      for (const contrastMore of [false, true]) {
+        const { context, page } = await open(browser, { scheme, contrastMore });
+        await page.evaluate((light) => {
+          const root = document.documentElement;
+          for (const name of ["data-palette", "data-theme"]) root.removeAttribute(name);
+          const long = document.createElement("div");
+          long.style.blockSize = "calc(64 * var(--noctua-space-64))";
+          const { style } = document.body;
+          style.background = `var(--nc-gray-${light ? 24 : 5})`;
+          style.color = `var(--nc-gray-${light ? 2 : 23})`;
+          style.overflow = "visible";
+          root.style.overflow = "auto";
+          document.body.replaceChildren(long);
+        }, scheme === "light");
+        expect(
+          await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--nc-color-fg")),
+          "the system's ink resolves on this page, so this asks nothing",
+        ).toBe("");
+        // A box that asks on a page that asks nothing, one whose bar hides
+        // itself, shown with no script, then the window of a page that asks.
+        const { token, facts } = await scrollers(page, [{ id: "asks", ask: "drawn" }, { id: "hides", ask: "auto-hide" }]);
+        await page.evaluate(() => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn"));
+        const { width } = page.viewportSize();
+        const seen = { "the window": { rect: { left: width / 2, top: 0, right: width } }, ...facts };
+        for (const [who, at] of Object.entries(seen)) {
+          const what = `${who}${contrastMore ? ", more contrast" : ""}`;
+          await page.mouse.move(at.rect.left + token, at.rect.top + token * 3);
+          const { ground, thumb } = await thumbOf(page, 1, at, token);
+          await page.mouse.move(at.rect.right - token / 2, at.rect.top + token * 1.5);
+          const { thumb: under } = await thumbOf(page, 1, at, token);
+          for (const [state, rgb, least] of [["at rest", thumb, 1.2], ["under a pointer", under, 1.5]]) {
+            expect(contrast(rgb, ground), `${what}, ${state}: a thumb is drawn, ${rgb} on ${ground}`).toBeGreaterThan(
+              contrastMore ? 3 : least,
+            );
+          }
+        }
+        await context.close();
+      }
+    });
+  });
+}
+
+for (const scheme of ["light", "dark"]) {
   test(`where both drawn bars meet, the corner between them is the box's own ground, in ${scheme}`, async ({ playwright, browserName, launchOptions }) => {
     // THE CORNER IS THE BOX'S GROUND. A box that scrolls both ways under the
     // drawn bar has a square where its two bars meet, which Chromium fills

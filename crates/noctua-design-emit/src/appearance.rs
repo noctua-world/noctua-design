@@ -184,7 +184,11 @@ fn radius_presets(out: &mut String, spec: &Spec, prefix: &str) {
 ///
 /// The thumb is mixed from the foreground color at the point of use, so a
 /// scroller inside a themed subtree gets that theme's thumb rather than the
-/// page's.
+/// page's. Where no palette resolves, around the one part of a page that names
+/// one, it is mixed from the ink of the scroller's own words: with nothing in
+/// the token's place it was no color, and a bar asked for there was an empty
+/// strip, in Chromium 150 and in `WebKitGTK` 2.52.4. The standard property needs
+/// none: a value that resolves to no color leaves the engine's own.
 fn scrollbars(out: &mut String, prefix: &str) {
     writeln!(
         out,
@@ -207,12 +211,14 @@ fn scrollbars(out: &mut String, prefix: &str) {
         ::-webkit-scrollbar-track {{\n\
         \x20 background: transparent;\n\
         }}\n\n\
+        /* The words' own ink where no palette resolves, around the one part of a\n\
+        \x20  page that names one: with no color the bar is an empty strip. */\n\
         ::-webkit-scrollbar-thumb {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 24%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, currentcolor) 24%, transparent);\n\
         \x20 border-radius: var(--{prefix}-radius-pill);\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb:hover {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, currentcolor) 38%, transparent);\n\
         }}\n\n\
         /* No shorter than a page or a box that asks for this bar says, below. In a\n\
         \x20  layer, so a page's own length for its thumb wins, whichever of the two\n\
@@ -339,11 +345,11 @@ fn drawn(out: &mut String, prefix: &str) {
         \x20  ink, and in the ink itself under a pointer. */\n\
         @media (prefers-contrast: more) {{\n\
         \x20 :where({DRAWN})::-webkit-scrollbar-thumb {{\n\
-        \x20   background: var(--nc-color-fg-muted);\n\
+        \x20   background: var(--nc-color-fg-muted, currentcolor);\n\
         \x20 }}\n\
         \n\
         \x20 :where({DRAWN})::-webkit-scrollbar-thumb:hover {{\n\
-        \x20   background: var(--nc-color-fg);\n\
+        \x20   background: var(--nc-color-fg, currentcolor);\n\
         \x20 }}\n\
         }}\n\
         \n\
