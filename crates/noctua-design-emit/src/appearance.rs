@@ -366,11 +366,14 @@ fn drawn(out: &mut String, prefix: &str) {
 /// `WebKitGTK` 2.52.4 reads a bar's own rules again only as its box's own style
 /// changes, and on the attribute alone it painted the thumb neither as the mark
 /// came nor as it went. AND THE PROPERTY IS REGISTERED AS NOT INHERITED, or
-/// each mark styled all the box holds again. Chromium 150, which paints the
-/// thumb without the property, styles the box alone too: a mark on a box with
-/// 6,000 rows of its own takes it under a millisecond, and took 12 to 16 where
-/// a rule told every row to take its parent's `::selection`, which `base.css`
-/// does not.
+/// each mark styled all the box holds again. IT IS NOT WRITTEN WHERE AN ENGINE
+/// CARRIES A SELECTION DOWN: a box that has a `::selection` of its own hands it
+/// to its children there, so Chromium 150 styles each child again at a change
+/// of any property of the box, inherited or not. `base.css` gives each palette
+/// and each theme one, so a box that names either has it, and a page may write
+/// one on any box. A mark on such a box with 4,000 rows of its own styled all
+/// 8,000 elements it held, and without the property styles the box alone. That
+/// engine paints the thumb without.
 ///
 /// `visibility` and not a clear fill, so it hides a thumb a page draws in its
 /// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
@@ -406,9 +409,14 @@ fn auto_hide(out: &mut String) {
         \n\
         @media not (prefers-contrast: more) {{\n\
         \x20 /* Read by nothing: WebKitGTK reads a bar's rules again only as its box's\n\
-        \x20    own style changes. */\n\
-        \x20 {RESTS} {{\n\
-        \x20   --nd-bar-rests: 1;\n\
+        \x20    own style changes. Not in an engine that carries a selection down,\n\
+        \x20    asked as `components.css` asks: that one paints the thumb without, and\n\
+        \x20    of a box with a selection of its own, as one that names a palette or a\n\
+        \x20    theme has, it would style each child again. */\n\
+        \x20 @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {{\n\
+        \x20   {RESTS} {{\n\
+        \x20     --nd-bar-rests: 1;\n\
+        \x20   }}\n\
         \x20 }}\n\
         \n\
         \x20 :where({RESTS})::-webkit-scrollbar-thumb:not(:hover) {{\n\

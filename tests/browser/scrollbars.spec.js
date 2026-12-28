@@ -1335,11 +1335,11 @@ test("an element, a link and a shadow root are roots as the document is, and a f
 });
 
 test("a bar's mark styles its box and nothing the box holds, and a root's its boxes", async ({ playwright, browserName, launchOptions }) => {
-  // A MARK CHANGES A PROPERTY OF ITS BOX, for WebKitGTK (below), and the 4,000
-  // rows here are the box's own children: a rule that tells an element to take
-  // its parent's `::selection` has Chromium style each of them again at any
-  // change of the box's own style, and a property they inherited, all they hold
-  // too.
+  // THE 4,000 ROWS HERE ARE THE BOX'S OWN CHILDREN, which Chromium styles again
+  // at any change of the box's own style where the box has a `::selection` of
+  // its own: `base.css` gives each palette and each theme one, and a page may
+  // give one to any box. So the property a mark changes for WebKitGTK is not
+  // written in this engine, and the thumb is painted without.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
     await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
@@ -1367,30 +1367,50 @@ test("a bar's mark styles its box and nothing the box holds, and a root's its bo
     };
     const call = (name) => styled(() => page.evaluate(async (name) => (await import("/assets/scrollbars.js"))[name](), name));
     const mark = (on) => styled(() => page.evaluate((on) => document.getElementById("hides").toggleAttribute("data-nd-bar-shown", on), on));
+    /** Has the box name a scope of its own, or none. */
+    const names = (scope) =>
+      page.evaluate((scope) => {
+        const box = document.getElementById("hides");
+        for (const name of ["data-palette", "data-theme"]) box.removeAttribute(name);
+        if (scope) box.setAttribute(...scope);
+      }, scope);
     expect(await styled(() => page.evaluate(() => (document.getElementById("hides").style.fontStyle = "italic"))), "what it holds, styled").toBeGreaterThan(8000);
     // EACH IS MADE TWICE AND THE LEAST OF THE TWO COUNTS. On a desktop Chromium
     // styles the whole page once more some time after it starts, for the
     // system's colours, and that pass fell in one of these windows in 1 run of
     // 40 to 120. A mark that styled what the box holds would at each.
-    const counts = { heard: [], shown: [], gone: [], released: [] };
-    for (let time = 0; time < 2; time += 1) {
-      counts.heard.push(await call("enhanceScrollbars"));
-      counts.shown.push(await mark(true));
-      counts.gone.push(await mark(false));
-      counts.released.push(await call("releaseScrollbars"));
+    const over = [];
+    for (const scope of [null, ["data-palette", "ember"], ["data-theme", "dark"]]) {
+      await names(scope);
+      await still(page);
+      const counts = { heard: [], shown: [], gone: [], released: [] };
+      for (let time = 0; time < 2; time += 1) {
+        counts.heard.push(await call("enhanceScrollbars"));
+        counts.shown.push(await mark(true));
+        counts.gone.push(await mark(false));
+        counts.released.push(await call("releaseScrollbars"));
+      }
+      for (const [what, both] of Object.entries(counts)) {
+        if (Math.min(...both) >= 100) over.push(`${scope?.join(" ") ?? "a plain box"}, ${what}: ${both.join(" and ")} elements styled`);
+      }
     }
-    for (const [what, both] of Object.entries(counts)) {
-      expect(Math.min(...both), `${what}: ${both.join(" and ")} elements styled`).toBeLessThan(100);
-    }
+    expect(over, "marks that styled what the box holds").toEqual([]);
     await context.close();
   });
 });
 
-test("a mark changes a property of its box that nothing the box holds inherits", async ({ playwright, browserName, launchOptions }) => {
+test("where an engine carries no selection down, a mark changes a property of its box that nothing the box holds inherits", async ({ playwright, browserName, launchOptions }) => {
   // WEBKITGTK READS A BAR'S RULES AGAIN ONLY AS ITS BOX'S OWN STYLE CHANGES, and
-  // a property the box's words inherited would style them all at each mark.
+  // a property the box's words inherited would style them all at each mark. Such
+  // an engine is played by asking the sheet's condition of a name none has.
   await drawing({ playwright, browserName, launchOptions }, async (browser) => {
     const { context, page } = await open(browser);
+    await page.route(/\/theme\.css$/, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll("selector(::scroll-marker)", "selector(::nd-none)");
+      await route.fulfill({ response, body });
+    });
+    await page.reload();
     await scrollers(page, [{ id: "hides", ask: "auto-hide" }]);
     const says = (shown) =>
       page.evaluate((shown) => {
