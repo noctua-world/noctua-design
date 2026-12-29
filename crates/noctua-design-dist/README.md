@@ -198,12 +198,12 @@ links these sheets, asks for itself. WebKitGTK reads an ask as it makes a
 scroller's bar, and keeps it: write each in the markup the page serves, since
 one written, changed or taken off later reaches there only a box laid out after
 it, where Chromium draws the bar afresh. On a page that reads from the right,
-WebKitGTK 2.52.4 draws a window that scrolls beside a bar that takes room as far
-left of where it answers the pointer as that bar is wide, 8 pixels beside the
-drawn one: scroll such a page in a box, or ask on its boxes. With its
-compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, it paints no page under
-the bar of a window that scrolls where that bar takes room, so the strip there
-is white or dark grey, beside its own bar in 0.4.3 too:
+WebKitGTK 2.52.4 with its compositing on draws a window that scrolls beside a
+bar that takes room as far left of where it answers the pointer as that bar is
+wide, 8 pixels beside the drawn one: scroll such a page in a box, or ask on its
+boxes. With its compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, it paints
+no page under the bar of a window that scrolls where that bar takes room, so the
+strip there is white or dark grey, beside its own bar in 0.4.3 too:
 `body::-webkit-scrollbar-track { background: var(--noctua-backdrop) }` gives it
 the page's colour. And inside a flex or a grid layout it gives a box as tall as
 what it holds the room of a bar along its foot only once all around it is laid

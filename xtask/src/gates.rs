@@ -3809,7 +3809,11 @@ mod tests {
     /// And each said of `auto-hide` alone that a box in a closed shadow root
     /// has the root's host make its ask, where a `fit` `Table` in a slot of a
     /// box that asked for `drawn` turned on every frame too, and none said that
-    /// the page's ask reaches no scroller in a shadow root.
+    /// the page's ask reaches no scroller in a shadow root. And each said of
+    /// `WebKitGTK`, whole, that it draws a window that reads from the right
+    /// beside where it answers the pointer, which it does with its compositing
+    /// on alone, so a host that turns it off moved a page into a box for
+    /// nothing.
     #[test]
     fn every_readme_a_consumer_reads_tells_the_limits_of_a_drawn_scrollbar() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3827,6 +3831,7 @@ mod tests {
                 "the page's ask does not reach into a shadow root",
                 "reads an ask as it makes a scroller's bar",
                 "a page that reads from the right",
+                "with its compositing on draws a window that scrolls beside a bar that takes room",
                 "`WEBKIT_DISABLE_COMPOSITING_MODE=1`",
                 "a `Table` or a `Carousel`, each a flex layout of its own",
                 "`overflow-x: scroll` on the box that scrolls",

@@ -2988,27 +2988,28 @@ WebKitGTK reads an ask only as it makes a scroller's bar**: `drawn` or `engine` 
 or on a box already laid out, neither changed its bar (21 stayed 21 at 96 dots an inch, 12 at 168)
 until the box was laid out again from `display: none`, and taking the page's ask off left the drawn
 8; Chromium draws the bar afresh at once. So the READMEs say to write the asks in the markup a page
-serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 draws a page that reads from
-the right as far left of where it answers the pointer as that bar is wide**: 8 beside the drawn one
-at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling off, on a page with
-no sheet of ours too. It draws none so beside an overlay bar, nor a box that scrolls inside such a
-page. Nothing a stylesheet says mends it, so the READMEs have such a page scroll in a box or ask on
-its boxes. **And with its compositing off it paints no page under a window's bar that takes room**:
-the strip was white under a red page and 30, 30, 30 under a dark one beside the drawn bar, at 96 and
-168 dots an inch, and white beside its own under 0.4.3's sheets, a dark page's too. A ground on the
-track mends it and is not written here: the ground under a window is the page's to say, and
-`--noctua-backdrop` on the track covered the one a page wrote on its root, which Chromium 150 draws
-there. The READMEs give a page the rule. **And in a flex or a grid layout, however far out, a
-`Table`'s and a `Carousel`'s own root among them, it gives a box the room of a bar along its foot
-only once all around the box is laid out**: a box as tall as what it holds then lies past its
-container by the bar, or scrolls down by it. Under the ask, in a window 820 pixels wide, all 13 code
-blocks that scrolled on the site's own page had the whole bar cut off by their surface, and tables
-and carousels drew a second bar down their side; beside GTK's own bar where it takes room it is so
-in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under the asks, out of its foot's padding
-(`code-block.css`), which `scrollbars.spec.js` holds to the height of one with no bar, and the
-READMEs give a page `overflow-x: scroll` for the others, which leaves the room under a table that
-fits. Under forced colours the drawn thumb was the window's white on the window's white, a fill the
-system forces, so there the asks set `scrollbar-width: thin` and the engine draws its own bar.
+serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 with its compositing on draws a
+page that reads from the right as far left of where it answers the pointer as that bar is wide**: 8
+beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling
+off, on a page with no sheet of ours too. It draws none so beside an overlay bar or with its
+compositing off, nor a box that scrolls inside such a page. Nothing a stylesheet says mends it, so
+the READMEs have such a page scroll in a box or ask on its boxes. **And with its compositing off it
+paints no page under a window's bar that takes room**: the strip was white under a red page and 30,
+30, 30 under a dark one beside the drawn bar, at 96 and 168 dots an inch, and white beside its own
+under 0.4.3's sheets, a dark page's too. A ground on the track mends it and is not written here: the
+ground under a window is the page's to say, and `--noctua-backdrop` on the track covered the one a
+page wrote on its root, which Chromium 150 draws there. The READMEs give a page the rule. **And in a
+flex or a grid layout, however far out, a `Table`'s and a `Carousel`'s own root among them, it gives
+a box the room of a bar along its foot only once all around the box is laid out**: a box as tall as
+what it holds then lies past its container by the bar, or scrolls down by it. Under the ask, in a
+window 820 pixels wide, all 13 code blocks that scrolled on the site's own page had the whole bar
+cut off by their surface, and tables and carousels drew a second bar down their side; beside GTK's
+own bar where it takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under
+the asks, out of its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the
+height of one with no bar, and the READMEs give a page `overflow-x: scroll` for the others, which
+leaves the room under a table that fits. Under forced colours the drawn thumb was the window's white
+on the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and
+the engine draws its own bar.
 
 **`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
 selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,

@@ -543,14 +543,15 @@ page serves, and a box's in its markup: written, changed or taken off later, an
 ask reaches there only a scroller laid out after it, or one shown again after
 `display: none`. Chromium draws a bar afresh whenever an ask changes.
 
-On a page that reads from the right, `<html dir="rtl">`, WebKitGTK 2.52.4 draws
-a window that scrolls beside a bar that takes room as far left of where it
-answers the pointer as that bar is wide, so a press lands beside what it was
-aimed at: by 8 pixels beside the drawn bar, and beside its own, in 0.4.3 as now,
-by 21 at 96 dots an inch and 12 at 168 with overlay scrolling off. A window
-beside an overlay bar is not drawn so, nor is a box that scrolls inside such a
-page, whatever its bar. So a page that reads from the right scrolls in a box and
-not in its window, or asks for `drawn` on its boxes and not on its root.
+On a page that reads from the right, `<html dir="rtl">`, WebKitGTK 2.52.4 with
+its compositing on draws a window that scrolls beside a bar that takes room as
+far left of where it answers the pointer as that bar is wide, so a press lands
+beside what it was aimed at: by 8 pixels beside the drawn bar, and beside its
+own, in 0.4.3 as now, by 21 at 96 dots an inch and 12 at 168 with overlay
+scrolling off. A window beside an overlay bar is not drawn so, nor is one with
+its compositing off, nor a box that scrolls inside such a page, whatever its
+bar. So with it on, a page that reads from the right scrolls in a box and not in
+its window, or asks for `drawn` on its boxes and not on its root.
 
 With its compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, WebKitGTK 2.52.4
 does not paint the page under the bar of a window that scrolls where that bar
