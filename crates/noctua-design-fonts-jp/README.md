@@ -8,8 +8,8 @@ unified ideographs. About 3.7 MB. A browser fetches only the slices a page draws
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.3"
-noctua-design-fonts-jp = "0.4.3"
+noctua-design-dist = "0.4.4"
+noctua-design-fonts-jp = "0.4.4"
 ```
 
 ```rust

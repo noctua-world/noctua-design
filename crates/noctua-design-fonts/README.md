@@ -10,8 +10,8 @@ Mongolian. About 6 MB, most of it the extended alphabets and the symbols.
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.3"
-noctua-design-fonts = "0.4.3"
+noctua-design-dist = "0.4.4"
+noctua-design-fonts = "0.4.4"
 ```
 
 ```rust
