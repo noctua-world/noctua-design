@@ -3972,6 +3972,12 @@ mod tests {
     /// what the box holds, `.x ::selection`, as well. And they named the note
     /// of every `Tag` among what keeps its own selection, where only a solid
     /// or a pressed one is a fill: a soft tag's note takes the page's box.
+    /// And they gave Chromium before 135 as what draws no wash inside a shadow
+    /// root, where 134 does, since it carries a selection down (134.0.6998
+    /// drew the words there in the wash, 133.0.6943 in its own blue); and did
+    /// not say that a page's box, red on a paragraph of its own in 134 under
+    /// 0.4.3, stops there at every element it holds, since 134 parses no
+    /// `::scroll-marker` and is given the wash on every one.
     #[test]
     fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
         const OPENS: &str = "**A selection is drawn in the palette**";
@@ -3989,6 +3995,8 @@ mod tests {
         for said in [
             "Chromium 135 and later",
             "Chromium before 135",
+            "In WebKit, and in Chromium before 134, it does not reach the elements inside a shadow root",
+            "nor any element the box holds in Chromium 134, where 0.4.3 drew it there too",
             "names its background alone",
             "in the page's ink",
             "Four things a page written for 0.4.3 may see change",

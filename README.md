@@ -139,7 +139,7 @@ mark, and that is a deliberate trade: the words on it read 8.5:1 or better on
 the page's own surfaces. Where no palette applies, as around the one part of a
 page that names one, the wash is a neutral grey and the words keep their own
 ink, where 0.4.3 left the engine's own highlight. In WebKit, and in Chromium
-before 135, it does not reach the elements inside a shadow root, whose words
+before 134, it does not reach the elements inside a shadow root, whose words
 keep the platform's selection, as in 0.4.3, until that root links these sheets
 or writes a `::selection` rule of its own. A `::selection` rule of yours beats
 it, outside any layer or in one named after these links; name its `color` as
@@ -162,9 +162,10 @@ words alone, as it always has, and so does Chromium before 135, as it did before
 everything the box holds, in every engine. **Four things a page written for
 0.4.3 may see change:** a selection of its own written on a box alone,
 `.x::selection`, no longer reaches a solid fill the box holds, or what that fill
-holds, or a scope inside the box, in Chromium 135 and later, where 0.4.3 drew it
-there too, until it names `.x ::selection` as well, and one written on the root
-alone may so reach no word at all, as above, until it names `:root ::selection`;
+holds, or a scope inside the box, in Chromium 135 and later, nor any element
+the box holds in Chromium 134, where 0.4.3 drew it there too, until it names
+`.x ::selection` as well, and one written on the root alone may so reach no
+word at all, as above, until it names `:root ::selection`;
 a part it draws on a ground of its own, as a code theme's dark block on a light
 page, and gives no `::selection`, has its selected words drawn in the page's ink
 on the wash laid over that ground, where 0.4.3 drew the engine's own colours,

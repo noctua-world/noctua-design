@@ -800,12 +800,14 @@ linked these sheets or wrote a rule of its own, as the READMEs say. Which engine
 is asked of `:host-context()`, which only Chromium has, together with `::scroll-marker`, which
 Chromium parses from 135: Chromium up to 133 has `:host-context()` and carries nothing down, and
 asked of that alone it would be left with the engine's own colours on every word (`base.css` says
-why the two, and what Chromium 134 draws). **Every `::selection` rule stands under `@supports
-(color: color-mix(in oklab, red, red))`**, which Chromium answers from 111, Safari from 16.2 and
-Firefox from 113: an older engine keeps a mix that holds a `var()` as it reads the sheet and finds
-no colour in it as it draws, so the ground was transparent, and the rule took the engine's own
-highlight away, so no word looked selected, where 0.4.3 had that highlight and a page has it there
-again. **And a box that has no other rule for its ground shares no list with one named by
+why the two). Chromium 134 carries a selection down and parses no `::scroll-marker`, so it has the
+wash on every element, and a page's box stops there at its own words, as the READMEs say. **Every
+`::selection` rule stands under `@supports (color: color-mix(in oklab, red, red))`**, which Chromium
+answers from 111, Safari from 16.2 and Firefox from 113: an older engine keeps a mix that holds a
+`var()` as it reads the sheet and finds no colour in it as it draws, so the ground was transparent,
+and the rule took the engine's own highlight away, so no word looked selected, where 0.4.3 had that
+highlight and a page has it there again.
+**And a box that has no other rule for its ground shares no list with one named by
 `:has()`**: Firefox before 121 drops the whole of such a list, and a neutral solid tag's words,
 listed with a pressed tag's, looked not selected there. **`--nd-veil-selection` is internal**, no
 API: a
