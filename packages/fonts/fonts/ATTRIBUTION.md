@@ -326,10 +326,12 @@ into none of its letters, which fetches all three of its role and style, above.
 On a page that draws one in every role and style, that is all 27, 2,580,764
 bytes. WebKitGTK fetches the extended Latin face of the role and style for a
 line with any letter typed decomposed, and draws nothing with it: all nine on
-such a page, 1,446,608 bytes. No range meets `latin` but in the combining marks,
-which all four share. The numero sign, `U+2116` (№), is in the Cyrillic range:
-Russian and Ukrainian number with it, and `latin` does not carry it, so a Latin
-page that draws one fetches the Cyrillic face of its style.
+such a page, 1,446,608 bytes. Where that line is italic, or drawn in Noctua
+Iosevka, it fetches the default family's upright faces too, those the page has
+not loaded, and draws nothing with them either. No range meets `latin` but in
+the combining marks, which all four share. The numero sign, `U+2116` (№), is in
+the Cyrillic range: Russian and Ukrainian number with it, and `latin` does not
+carry it, so a Latin page that draws one fetches the Cyrillic face of its style.
 
 | Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
 |---|---|---|---|

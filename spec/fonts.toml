@@ -86,7 +86,16 @@ ui = "var(--noctua-font-sans)"
 # is fetched for them, and Chromium draws a mark the file lacks from the next
 # face, as it did in 0.4.3. WebKitGTK reads the file, and draws as without
 # them; it still fetches the extended Latin face of the role for such a line,
-# which 0.4.3 had none of, and draws nothing with it.
+# which 0.4.3 had none of, and draws nothing with it. And as every face of the
+# default family declares the marks here and none holds them, it looks for one
+# in each of them it may draw the line with, an upright line's own and the other
+# upright ones, an italic line's own and the upright ones: a mono line fetches
+# the other weight of Noctua Iosevka, 17,528 bytes, or both where it is italic,
+# and an italic line of Noto Sans, Noto Serif or Noto Sans Display the upright
+# face, 52,740, 52,828 or 55,088, each where the page has not loaded it, to draw
+# nothing with. With the marks taken out of this range it fetches none of those
+# (WebKitGTK 2.52.4). A page that preloads the five faces below pays for the
+# upright serif or display one alone, on an italic line of that role.
 #
 # NOT FOR A MARK THE DEFAULT FACE COMPOSES INTO NONE OF ITS LETTERS. A word
 # struck through or underlined with U+0336 or U+0332, a letter no alphabet has
@@ -299,7 +308,12 @@ preload = true
 # out and fetches as 0.4.3's did. The serif and display stacks name no other
 # script, so theirs come right after the default family and before the
 # machine's faces, which hold Greek and Cyrillic of their own. Their faces are
-# `swap`: one that comes late is drawn as 0.4.3 drew it once it has come.
+# `swap`: one that comes late is drawn as 0.4.3 drew it once it has come. One
+# answered 404 where these three are served, on a machine with no face of its
+# family's name, has its role's Latin lines laid out on the extended Latin face,
+# fetched for any of them: with every default face answered so, and DejaVu and
+# Liberation alone on the machine, a line at 32 pixels is 44 tall where 0.4.3's
+# was 38 in the serif role and 68 in the display one, with the same words in it.
 # Where every face is answered 404, a page is laid out as 0.4.3's was, and
 # asks for the alphabets of its roles as well, each answered 404 too: up to
 # fifteen requests more, beside the 151 of 0.4.3's, on a machine with no Noto
@@ -313,9 +327,13 @@ preload = true
 # composes into none of its letters: that line fetches all three of its role
 # (above, under `latin`). WebKitGTK fetches the extended Latin face of the
 # role and style for a line with any letter typed decomposed, and draws
-# nothing with it (above, under `latin`). Declared Greek, Cyrillic, then
-# extended Latin: faces of one family that hold a character are tried
-# last-declared first, so a mark is asked of the extended Latin one first.
+# nothing with it (above, under `latin`). Where it draws such a letter in a face
+# of the machine's, its line may be a pixel or two shorter than 0.4.3's if its
+# `line-height` is `normal`: 43 pixels at 32 where 0.4.3's was 44, on a machine
+# with DejaVu and Liberation alone, and as 0.4.3's with the marks taken out of
+# these three ranges. Declared Greek, Cyrillic, then extended Latin: faces of
+# one family that hold a character are tried last-declared first, so a mark is
+# asked of the extended Latin one first.
 
 [[face]]
 family = "Noto Sans Alphabets"

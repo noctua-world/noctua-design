@@ -4020,7 +4020,8 @@ mod tests {
     /// role's alphabet faces of the line's style, where it draws the mark in
     /// none of this system's faces, and the sans role's as well for a line in
     /// the display role, whose stack goes on to the sans one's; in `WebKitGTK`
-    /// the role's extended Latin face for any letter typed decomposed; and in
+    /// the role's extended Latin face for any letter typed decomposed, and its
+    /// upright default faces where the line is italic or in the mono role; and in
     /// Chromium, where a default face cannot be used on a machine with no face
     /// of its family's name, the role's alphabet faces for any letter typed
     /// decomposed. None asked for by 0.4.3, and drawn with only where Chromium
@@ -4041,7 +4042,13 @@ mod tests {
     /// alone, where with 0.4.3's it drew 30 of the line's 61 glyphs in Times
     /// New Roman. And they said a line fetches its role's three whatever the
     /// role, where Chromium 150 fetched six, 664,580 bytes, for a display line
-    /// of x̃ or of a word struck through.
+    /// of x̃ or of a word struck through. And they said `WebKitGTK` fetched the
+    /// extended Latin face alone, where 2.52.4 also fetched every upright
+    /// default face of the family for an italic line or a mono one, 35,056
+    /// bytes for a mono line in italic; and that it drew each line as 0.4.3
+    /// did, where one whose `line-height` is `normal` was 43 pixels tall at 32
+    /// for 0.4.3's 44, and one in the serif role 44 for 38 where the default
+    /// faces were answered 404 and the extended Latin one was not.
     #[test]
     fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -4061,6 +4068,10 @@ mod tests {
                 "any letter typed decomposed",
                 "makes WebKitGTK fetch the extended Latin face of the line's role and style",
                 "1,446,608 bytes",
+                "Where such a line is italic, or in the mono role, WebKitGTK fetches the role's upright default faces as well, those the page has not loaded",
+                "52,740 bytes for Noto Sans in italic, 17,528 for Noctua Iosevka in regular or in bold and 35,056 in italic",
+                "a pixel or two shorter where its `line-height` is `normal`",
+                "WebKitGTK fetches the latter for any Latin line and lays the line out on it",
                 "where a default face cannot be used",
                 "on a machine with no face of that family's name",
                 "the same line makes Chromium fetch the role's three alphabet faces of its style",
@@ -4076,10 +4087,11 @@ mod tests {
             for unsaid in [
                 "draw nothing on the line with them",
                 "Each line is drawn as 0.4.3 drew it",
+                "WebKitGTK draws each of these lines as 0.4.3 drew it",
             ] {
                 assert!(
                     !told.contains(unsaid),
-                    "{readme} says `{unsaid}`, where Chromium draws a Vietnamese letter typed decomposed in the extended Latin face"
+                    "{readme} says `{unsaid}`, where Chromium draws a Vietnamese letter typed decomposed in the extended Latin face and WebKitGTK may lay the line out at another height"
                 );
             }
         }
