@@ -434,6 +434,30 @@ test("a title written on the control after it is enhanced stays through release"
   expect(titles.released, "release wrote the old title over the one the page wrote since").toBe("Close the report");
 });
 
+test("a title written on an enhanced control stays when its page enhances again, and is emptied once released and enhanced", async ({ page }) => {
+  // CALLED TWICE IS NOT ENHANCED AGAIN. `enhanceTooltips()` passes over a
+  // tooltip it holds, so a page that renames a toggle and only calls it again
+  // keeps the platform's hint beside the bubble. The three READMEs say what
+  // empties it, and this is that: the Tooltip released, then enhanced.
+  await tooltips(page);
+  const titles = await page.evaluate(async () => {
+    const { enhanceTooltips, releaseTooltips } = await import("/assets/tooltip.js");
+    const control = document.querySelector('[data-nd-tooltip="tooltip-name"] button');
+    const taken = control.getAttribute("title");
+    // The control renamed as a framework renames one, name and hint together.
+    control.setAttribute("aria-label", "Close the report");
+    control.setAttribute("title", "Close the report");
+    enhanceTooltips();
+    const held = control.getAttribute("title");
+    releaseTooltips();
+    enhanceTooltips();
+    return { taken, held, again: control.getAttribute("title") };
+  });
+  expect(titles.taken, "the Tooltip emptied no title, so this asks nothing").toBe("");
+  expect(titles.held, "a Tooltip already held is enhanced by a second call, which the READMEs say it is not").toBe("Close the report");
+  expect(titles.again, "released and enhanced again, the title that repeats the new name stayed").toBe("");
+});
+
 test("a title given back once is not given back again on a control whose title a page empties after", async ({ page }) => {
   // RELEASED, A TOOLTIP KEEPS NOTHING OF ITS CONTROL. A page that empties the
   // title itself once the Tooltip is released, so its control has no hint, and

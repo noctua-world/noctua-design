@@ -164,9 +164,10 @@ and a marked or refused day's, say something else and stay. A page that asks
 nothing keeps every `title`, and nothing watches it. `none` is the one value
 offered. A `Tooltip` around such a control empties its `title`, asked or not, as
 it is enhanced, and gives it back on release. A `title` written on the control
-after that stays until it is enhanced again, so a page that renames its controls
-as it runs asks for `none` as well. The repository's README lists every `title`
-the components write.
+after that stays until the `Tooltip` is released and enhanced again, since
+`enhanceTooltips()` passes over one it holds, so a page that renames its
+controls as it runs asks for `none` as well. The repository's README lists every
+`title` the components write.
 
 **A scrollbar at one size at every zoom, or one that hides itself, where you
 ask.** WebKitGTK draws its own scrollbar in the screen's pixels and reads no

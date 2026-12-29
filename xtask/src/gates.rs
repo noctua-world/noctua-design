@@ -3845,6 +3845,37 @@ mod tests {
         }
     }
 
+    /// The three READMEs a consumer reads say what empties a `title` written on
+    /// a `Tooltip`'s control after it is enhanced: the `Tooltip` released, then
+    /// enhanced. They said it stayed "until it is enhanced again", and a second
+    /// `enhanceTooltips()` passes over a tooltip it holds, so a page that
+    /// renamed a toggle and only enhanced again kept the platform's hint beside
+    /// the bubble. `tooltip.spec.js` holds the script to both.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_what_empties_a_title_written_after_a_tooltip() {
+        const OPENS: &str = "A `title` written on the control after";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let text = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a title written later"));
+            let rest = &text[start..];
+            let told = &rest[..rest.find(". ").unwrap_or(rest.len())];
+            assert!(
+                told.contains(
+                    "stays until the `Tooltip` is released and enhanced again, since \
+                     `enhanceTooltips()` passes over one it holds"
+                ),
+                "{readme} does not say what empties a title written later:\n{told}"
+            );
+        }
+    }
+
     /// Every component whose markup writes a `title`, in either half, and every
     /// behaviour that writes one, is in the list of them the repository's
     /// README gives under "A control's name, drawn by the platform", where a

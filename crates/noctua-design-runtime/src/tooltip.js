@@ -38,8 +38,9 @@
 //    it that has one, which then opened beside the bubble: a row's full text
 //    on a close button (`titles.js` says what was measured). One written on
 //    the control after that, as a framework writes it again where it renames
-//    a toggle, stays until the control is enhanced again: nothing here
-//    watches it, and a page whose controls are renamed as it runs asks
+//    a toggle, stays until the tooltip is released and enhanced again:
+//    nothing here watches it, `enhanceTooltips` passes over a tooltip it
+//    holds, and a page whose controls are renamed as it runs asks
 //    `data-nd-page-titles="none"`, which `titles.js` keeps empty. The
 //    platform's own bubble cannot be styled, cannot be reached from a
 //    keyboard, and opened beside this one under the same resting pointer, in
