@@ -520,7 +520,8 @@ its text that draws the caret would break their lines apart once the text ran
 past the field's height. So do a list box, a `<select>` with a `size` or
 `multiple`, whose drawn thumb WebKitGTK would leave in the ink of the theme it
 was first laid out in, and a frame: the page in it asks for itself, on its own
-root.
+root. The page's ask does not reach into a shadow root: a scroller in one, where
+that root links these sheets, asks for itself.
 
 WebKitGTK reads an ask as it makes a scroller's bar, when the box is first laid
 out to scroll, and keeps that bar. So write the page's ask in the `<html>` the
@@ -578,7 +579,14 @@ One scroller asks for itself, and its ask wins over the page's:
 `data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
 `data-nd-scrollbars="engine"` for the thin one under a page that asks for the
 drawn one, and `data-nd-scrollbars="auto-hide"` for the drawn bar with its thumb
-hidden while nothing scrolls. That one needs `dist/scrollbars.js`:
+hidden while nothing scrolls.
+
+Where a box in a closed shadow root asks for `drawn` or `auto-hide` and scrolls
+a `fit` `Table` that stands in a slot of it, the root's host makes the same ask:
+no script sees that box from the table, which may otherwise turn between a table
+and a stack on every frame.
+
+`auto-hide` needs `dist/scrollbars.js`:
 
 ```html
 <div class="pane" data-nd-scrollbars="auto-hide" tabindex="0">…</div>
@@ -598,9 +606,7 @@ with the pointer off it stays until the pointer moves again. Before the script
 runs, or without it, the thumb always shows, and so it does for a reader who
 asks for more contrast and under forced colours. Firefox draws its thin bar,
 always shown. The ask is a box's: on the root it is the drawn bar, always shown
-too. Where a box in a closed shadow root scrolls a `fit` `Table` that stands in
-a slot of it, the root's host makes the same ask: no script sees that box from
-the table, which may otherwise turn between a table and a stack on every frame.
+too.
 
 `enhanceScrollbars(root)` hears `scroll` and `pointermove` once each on the root
 it is given, the document where it is given none. So one call covers every box

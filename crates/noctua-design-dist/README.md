@@ -191,17 +191,18 @@ again, in the system's colours. Firefox draws the thin bar, and so does a
 `Prompt`'s field under every ask, as in 0.4.3, so its lines break where the copy
 that draws its caret breaks them. So do a `<select>` with a `size` or
 `multiple`, whose drawn thumb WebKitGTK would leave in the ink of the theme it
-was first laid out in, and a frame: the page in it asks on its own root.
-WebKitGTK reads an ask as it makes a scroller's bar, and keeps it: write each in
-the markup the page serves, since one written, changed or taken off later
-reaches there only a box laid out after it, where Chromium draws the bar afresh.
-On a page that reads from the right, WebKitGTK 2.52.4 draws a window that
-scrolls beside a bar that takes room as far left of where it answers the pointer
-as that bar is wide, 8 pixels beside the drawn one: scroll such a page in a box,
-or ask on its boxes. With its compositing off,
-`WEBKIT_DISABLE_COMPOSITING_MODE=1`, it paints no page under the bar of a window
-that scrolls where that bar takes room, so the strip there is white or dark
-grey, beside its own bar in 0.4.3 too:
+was first laid out in, and a frame: the page in it asks on its own root. The
+page's ask does not reach into a shadow root: a scroller in one, where that root
+links these sheets, asks for itself. WebKitGTK reads an ask as it makes a
+scroller's bar, and keeps it: write each in the markup the page serves, since
+one written, changed or taken off later reaches there only a box laid out after
+it, where Chromium draws the bar afresh. On a page that reads from the right,
+WebKitGTK 2.52.4 draws a window that scrolls beside a bar that takes room as far
+left of where it answers the pointer as that bar is wide, 8 pixels beside the
+drawn one: scroll such a page in a box, or ask on its boxes. With its
+compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, it paints no page under
+the bar of a window that scrolls where that bar takes room, so the strip there
+is white or dark grey, beside its own bar in 0.4.3 too:
 `body::-webkit-scrollbar-track { background: var(--noctua-backdrop) }` gives it
 the page's colour. And inside a flex or a grid layout it gives a box as tall as
 what it holds the room of a bar along its foot only once all around it is laid
@@ -230,10 +231,10 @@ the document, one drawn later too, and reads nothing laid out; before it runs,
 after `releaseScrollbars()`, for a reader who asks for more contrast and under
 forced colours the thumb always shows. A page that copies a box takes
 `data-nd-bar-shown`, the mark of a thumb that shows, off the copy, whose thumb
-would not hide with it. Where a box in a closed shadow root scrolls a `fit`
-`Table` that stands in a slot of it, the root's host makes the same ask: no
-script sees that box from the table, which may otherwise turn between a table
-and a stack on every frame.
+would not hide with it. Where a box in a closed shadow root asks for `drawn` or
+`auto-hide` and scrolls a `fit` `Table` that stands in a slot of it, the root's
+host makes the same ask: no script sees that box from the table, which may
+otherwise turn between a table and a stack on every frame.
 
 **The typefaces are crates of their own.** `dist/fonts.css` asks for each at
 `../assets/fonts/<file>`, beside the directory you wrote, and <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->

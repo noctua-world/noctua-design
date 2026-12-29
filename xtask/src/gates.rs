@@ -3806,6 +3806,10 @@ mod tests {
     /// own bar. And none said that a `Table` and a `Carousel` are flex layouts
     /// of their own, so whoever has neither a flex nor a grid layout took the
     /// second bar `WebKitGTK` draws down their side for no matter of theirs.
+    /// And each said of `auto-hide` alone that a box in a closed shadow root
+    /// has the root's host make its ask, where a `fit` `Table` in a slot of a
+    /// box that asked for `drawn` turned on every frame too, and none said that
+    /// the page's ask reaches no scroller in a shadow root.
     #[test]
     fn every_readme_a_consumer_reads_tells_the_limits_of_a_drawn_scrollbar() {
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
@@ -3820,6 +3824,7 @@ mod tests {
                 "under forced colours the engine draws its own bar again",
                 "a `<select>` with a `size` or `multiple`",
                 "a frame: the page in it asks",
+                "the page's ask does not reach into a shadow root",
                 "reads an ask as it makes a scroller's bar",
                 "a page that reads from the right",
                 "`WEBKIT_DISABLE_COMPOSITING_MODE=1`",
@@ -3829,6 +3834,7 @@ mod tests {
                 "for a reader who asks for more contrast and under forced colours",
                 "let go with the pointer off it stays until the pointer moves again",
                 "`data-nd-bar-shown`",
+                "a box in a closed shadow root asks for `drawn` or `auto-hide` and scrolls a `fit` `Table`",
                 "the root's host makes the same ask",
             ] {
                 assert!(
