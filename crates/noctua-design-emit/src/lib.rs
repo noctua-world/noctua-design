@@ -615,6 +615,7 @@ mod tests {
                     noctua_design_runtime::KEY_CAPTURE_SOURCE,
                     noctua_design_runtime::LOG_SOURCE,
                     noctua_design_runtime::FOOTER_LINE_SOURCE,
+                    noctua_design_runtime::SCROLLBARS_SOURCE,
                     noctua_design_runtime::TASK_FLOW_SOURCE,
                     noctua_design_runtime::TABS_SOURCE,
                     noctua_design_runtime::DATE_INPUT_SOURCE,
@@ -622,6 +623,7 @@ mod tests {
                     noctua_design_runtime::SEARCH_SOURCE,
                     noctua_design_runtime::SEARCH_MATCH_SOURCE,
                     noctua_design_runtime::SEATS_SOURCE,
+                    noctua_design_runtime::TITLES_SOURCE,
                     noctua_design_styles::SOURCE_DIR,
                     noctua_design_spec::vendor::VENDOR,
                 ]

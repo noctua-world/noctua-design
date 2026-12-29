@@ -161,6 +161,7 @@ import { enhanceSplits, releaseSplits } from "./split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "./key-capture.js";
 import { enhanceLogs, releaseLogs } from "./log.js";
 import { enhanceFooterLines, releaseFooterLines } from "./footer-line.js";
+import { enhanceScrollbars } from "./scrollbars.js";
 import { enhanceTaskFlows, isSecret, releaseTaskFlows } from "./task-flow.js";
 import { enhanceTabs, releaseTabs } from "./tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "./date-input.js";
@@ -2244,6 +2245,9 @@ export function releaseAll(root = document) {
 }
 
 enhanceAll();
+// ONCE, FOR THE DOCUMENT, and so in neither list: it hears a box that arrives
+// later too.
+enhanceScrollbars();
 /**
  * The example rail's axis, kept true at both widths.
  *

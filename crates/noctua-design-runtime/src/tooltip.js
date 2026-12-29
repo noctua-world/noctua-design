@@ -29,9 +29,24 @@
 //
 // 1. It never moves focus. Nothing in the bubble is focusable and the bubble is
 //    never a tab stop, so there is nowhere for focus to go.
-// 2. It never writes `title`. The platform's own bubble cannot be styled,
-//    cannot be reached from a keyboard, and several screen readers announce it
-//    beside the description this already provides.
+// 2. It never writes a `title` of its own. The one its control carries where
+//    that `title` is the control's `aria-label` again, as
+//    `Button { hide_label }` writes it, is emptied as the bubble is made the
+//    control's hint and given back on release (`repeatsLabel` in `titles.js`
+//    says which `title` that is). Emptied and not taken off, because a
+//    control with no `title` is given the hint of the nearest element around
+//    it that has one, which then opened beside the bubble: a row's full text
+//    on a close button (`titles.js` says what was measured). One written on
+//    the control after that, as a framework writes it again where it renames
+//    a toggle, stays until the tooltip is released and enhanced again:
+//    nothing here watches it, `enhanceTooltips` passes over a tooltip it
+//    holds, and a page whose controls are renamed as it runs asks
+//    `data-nd-page-titles="none"`, which `titles.js` keeps empty. The
+//    platform's own bubble cannot be styled, cannot be reached from a
+//    keyboard, and opened beside this one under the same resting pointer, in
+//    WebKitGTK as a GTK window in the toolkit's face; and Chromium and
+//    WebKitGTK read such a `title` as the control's description, the name
+//    said twice that the rule below keeps out.
 // 3. It never names the control. `aria-describedby` is a description, and
 //    assistive technology may read it late or skip it on a reader's setting.
 //
@@ -46,6 +61,7 @@
 // hold tabs and nothing else.
 
 import { keepAnchored, releaseAnchor } from "./anchor.js";
+import { repeatsLabel } from "./titles.js";
 
 /** How much room a bubble wants below the control before it flips above. */
 const ROOM = 120;
@@ -55,6 +71,9 @@ const CONTROL = "a[href], button, input, select, textarea, summary, [tabindex]";
 
 /** Every enhanced tooltip's teardown, so a subtree can be released. */
 const tooltips = new WeakMap();
+
+/** The `title` each control carried before its bubble became its hint. */
+const titles = new WeakMap();
 
 export function enhanceTooltips(root = document) {
   for (const element of root.querySelectorAll("[data-nd-tooltip]")) {
@@ -92,6 +111,12 @@ export function releaseTooltips(root = document) {
     }
     // And what was written on the bubble for a hint that repeats a name.
     bubble?.removeAttribute("aria-hidden");
+    // The title is given back, unless something wrote one since: the empty
+    // one is the one `enhance` wrote.
+    if (titles.has(control)) {
+      if (!control.getAttribute("title")) control.setAttribute("title", titles.get(control));
+      titles.delete(control);
+    }
     tooltips.get(element)?.abort();
     tooltips.delete(element);
     delete element.dataset.ndEnhanced;
@@ -142,6 +167,12 @@ function enhance(root, signal) {
     // A control that already has a description keeps it. Two hints about one
     // control is a caller saying something this file cannot arbitrate.
     control.setAttribute("aria-describedby", bubble.id);
+  }
+
+  // THE BUBBLE IS THE HINT, so the platform's is emptied: see the header.
+  if (repeatsLabel(control)) {
+    titles.set(control, control.getAttribute("title"));
+    control.setAttribute("title", "");
   }
 
   /** Whether Escape has refused it until the reader leaves and comes back. */

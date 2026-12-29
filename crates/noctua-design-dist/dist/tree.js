@@ -287,7 +287,9 @@ function chooseNode(state, node, { add = false, range = false } = {}) {
 }
 
 function onTreeKey(state, event) {
-  if (event.isComposing) return;
+  // A key an input method took, which comes as 229. Not `isComposing`, which
+  // WebKitGTK says of every key after a composition the page left.
+  if (event.keyCode === 229) return;
   const node = event.target.closest?.(".nd-tree-item");
   if (!node || !state.root.contains(node)) return;
   const nodes = visibleNodes(state);

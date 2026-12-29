@@ -113,19 +113,73 @@ body { font-family: var(--noctua-font-ui); }
 
 1. **The link order is load-bearing.** `base.html` is that list, generated —
    copy from it rather than retyping. `components.css` is last so your own
-   stylesheet, linked after it, still wins. The two rules the system writes
-   in a cascade layer, `noctua-defaults`, are the cut a footer line makes
-   across the part of yours that gives way once `footer-line.js` runs, so a
-   part that cuts itself keeps its own cut, and the least rows of a footer
-   line with an expanded notice once that script runs; a rule of yours on
-   that part or that line beats them, in a layer named after these links or
-   in none. Nothing else is
-   in a layer, as in 0.4.0, and the margins a browser gives a component's
-   paragraph, heading or list are your page's: a page with no reset draws
-   them with the browser's.
+   stylesheet, linked after it, still wins. The system writes three things
+   in a cascade layer, `noctua-defaults`: the cut a footer line makes across
+   the part of yours that gives way once `footer-line.js` runs, so a part
+   that cuts itself keeps its own cut; the least rows of a footer line with
+   an expanded notice once that script runs; and a selection's colours,
+   below. A rule of yours on that part, on that line or on `::selection`
+   beats them, in a layer named after these links or in none. Nothing else
+   is in a layer, as in 0.4.0, but the least length of the drawn scrollbar's
+   thumb, below, and the margins a browser gives a component's paragraph,
+   heading or list are your page's: a page with no reset draws them with the
+   browser's.
 2. **`bootstrap.html` has to run**, inline, in `<head>`. It stamps the theme
    attributes before the first paint. Without it — and without writing
    `data-palette` yourself, as above — the page has **no palette at all**.
+
+**A selection is drawn in the palette**, from 0.4.4, on every desktop and in
+every engine that reads `color-mix()` (Chromium 111, Safari 16.2 and Firefox 113
+on; an older one is given no rule and draws its own highlight, as in 0.4.3): a
+wash of the accent under the page's ink, heavier where a reader
+asks for more contrast, and on a solid fill the fill's own ink on the fill made
+darker in light mode and lighter in dark. In light mode the wash stands only
+1.34–1.50:1 from the surface it is drawn on, under the 3:1 WCAG 1.4.11 asks of a
+mark, and that is a deliberate trade: the words on it read 8.5:1 or better on
+the page's own surfaces. Where no palette applies, as around the one part of a
+page that names one, the wash is a neutral grey and the words keep their own
+ink, where 0.4.3 left the engine's own highlight. In WebKit, and in Chromium
+before 134, it does not reach the elements inside a shadow root, whose words
+keep the platform's selection, as in 0.4.3, until that root links these sheets
+or writes a `::selection` rule of its own. A `::selection` rule of yours beats
+it, outside any layer or in one named after these links; name its `color` as
+well as its background, because the system names both and the cascade takes each
+on its own. One written on a box reaches what the box holds in Chromium 135 and
+later, which carry a selection down, as they did in 0.4.3, but for what draws
+its own there: a scope inside it (`data-palette`, `data-theme`), what a fill
+holds on a ground of its own (the `AILabel` a solid `Button` or an alert line
+holds, the note a solid or pressed `Tag` holds), and the words of a solid fill,
+which keep the fill's ink (a solid `Button`, `Tag` or `AILabel`, a pressed
+`Tag`, a `Badge`'s mark, an alert line, the active option of a `Select` or a
+`DateInput`, the chosen one of a `TagPicker` and a `Log`'s resume control), and
+the days chosen in a `DatePicker` where a reader asks for more contrast. The
+root is such a box, and a body that names the page's palette, as the one above
+does, is a scope inside it: a selection written on the root alone,
+`:root::selection`, reaches no word of that page, and in a layer named before
+these links it reaches no word of any page. WebKit draws it on the box's own
+words alone, as it always has, and so does Chromium before 135, as it did before
+134. So name `.x ::selection` as well as `.x::selection`: the two reach
+everything the box holds, in every engine. **Four things a page written for
+0.4.3 may see change:** a selection of its own written on a box alone,
+`.x::selection`, no longer reaches a solid fill the box holds, or what that fill
+holds, or a scope inside the box, in Chromium 135 and later, nor any element
+the box holds in Chromium 134, where 0.4.3 drew it there too, until it names
+`.x ::selection` as well, and one written on the root alone may so reach no
+word at all, as above, until it names `:root ::selection`;
+a part it draws on a ground of its own, as a code theme's dark block on a light
+page, and gives no `::selection`, has its selected words drawn in the page's ink
+on the wash laid over that ground, where 0.4.3 drew the engine's own colours,
+and they may not read there (1.6:1 for a light page's ink on a dark block in
+Chromium 150 and WebKitGTK 2.52.4), until it names `.part::selection` and `.part
+::selection`, its `color` and its background; a `::selection` of its own that
+names its background alone has every word it covers drawn in the page's ink,
+where 0.4.3 left a link, and in places a muted word, in its own colour, until it
+names its `color` too; and a selection it draws in a cascade layer named before
+these links, as Tailwind's `selection:` utilities are where the entry stylesheet
+is linked first, which 0.4.3 allowed a page that loads no `footer-line.js`, is
+drawn as the system's on what draws its own above, a solid fill's words among
+it, in Chromium 135 and later, and on every word in WebKit and in Chromium
+before 135, until that stylesheet is linked after them.
 
 ### 2. Components, if you use React or Rust
 
@@ -142,11 +196,11 @@ export default () => <Button label="Save" />;
 ```toml
 # Cargo.toml
 [dependencies]
-noctua-design = "0.4.3"
+noctua-design = "0.4.4"
 dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals", "hooks"] }
 
 [build-dependencies]
-noctua-design-dist = "0.4.3"
+noctua-design-dist = "0.4.4"
 ```
 
 ```rust
@@ -185,6 +239,67 @@ again as rows, words, `hidden` or a `Disclosure`'s `open` change inside it; a
 class, a style or another attribute inside it, and a font around it set anywhere
 but in the root's `style`, are measured where you change them between
 `releaseTables` and `enhanceTables`. A CSS `zoom` around it is not followed.
+
+An `OptionList` in `columns` with `fit` is drawn in the columns its room holds
+where a scrollbar takes room, whatever brought the scrollbar, in a box that
+scrolls it with `overflow: auto`. A box given `overflow: scroll` or a
+`scrollbar-gutter` that stays keeps it in the columns beside its scrollbar. A
+box whose `overflow` alone you change, what else the box that scrolls it holds
+growing or shrinking, a page whose height alone changes and, where the page
+scrolls the list, the window's height alone are followed at the list's next
+change. Each list is read by itself: several in one box stay beside a scrollbar
+that no one of them could free alone, as in 0.4.3. Only what the list saves is
+counted: where words beside it in the box take fewer lines without the
+scrollbar, the list may stay beside it, as in 0.4.3. It is laid out in more
+columns only where it, and every box between it and the box that scrolls it,
+takes the whole width of what holds it at no cap of its own: a list in a wrapper
+of a width of its own, in a column at its `max-inline-size` or in a fixed box
+over a page that scrolls stays beside the scrollbar, as in 0.4.3, and so does
+one whose own root you give a class with an `overflow` other than `visible` or
+`clip`. Where a column more would leave the box that scrolls it nothing to
+scroll and the scrollbar's width would make room for it, but the list gets less
+of that width, each change lays the list out in more columns and puts it back
+beside the scrollbar: its reader stays where they were, but a glide of theirs
+ends there, which went on in 0.4.3. It is so in a wrapper that would stand at
+its `max-inline-size` with the scrollbar gone, in one centred by `auto` margins
+at a width of its own, and where you cap the list itself. A box may scroll still
+though the list saves as much height as the box has to scroll, as around a
+wrapper with a `min-block-size` or a height of its own: each change does the
+same there, but a glide ends only where its reader is further down than the box
+scrolls with the list in more columns. Write `overflow-y: scroll` on the box
+that scrolls it, or on `html` where the page does, and the list is left alone,
+beside a scrollbar that always shows. The box taken to scroll it is the nearest
+around it whose `overflow-y` is neither `visible` nor `clip`: a wrapper that
+clips what it holds with `overflow: hidden`, or with `overflow-x: hidden`, which
+turns its `overflow-y` to `auto`, is taken for that box, so the list stays
+beside the scrollbar of the box around the wrapper, as in 0.4.3. Clip such a
+wrapper with `overflow: clip` or `overflow-x: clip` instead. The body is never
+taken for it, since its `overflow` is the window's: a body that scrolls itself,
+as under a root with an `overflow` of its own, keeps the list beside its
+scrollbar, as in 0.4.3. Scroll such a page in a box inside the body instead. To
+keep the window's scrollbar at all times, write `overflow-y: scroll` on `html`
+and not on the body: on the body it is not read as one that stays, and at some
+widths each change then lays the list out in more columns and puts it back,
+which ends a glide of the reader's. The box is looked for no further than a
+shadow root the list is in, so a list in a shadow root that no box in it scrolls
+stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is read in
+whole pixels, so a list whose room holds a column more without the scrollbar by
+less than a pixel may stay beside it. What the box has to scroll is read so too,
+and a list whose columns would leave it fewer than two pixels to spare may stay
+beside its scrollbar, as in 0.4.3.
+
+In WebKitGTK a letter left half composed, a dead key with the focus moved away
+before the letter after it, has the engine do what each later key does though a
+script prevented it, until another letter is composed. So there the Enter that
+picks an option of an `OptionList`, or a tag of a `TagPicker`, also submits the
+form its field is in, or breaks the line of a text area, as that Enter did in
+0.4.3, where it picked nothing. A field with `form=""` written on it is in no
+form, and submits none. A `Prompt` breaks no line there for the Enter that sent,
+and keeps its caret where the page wrote its text meanwhile. One released and
+enhanced again before that other letter knows nothing of the first: it may break
+the line, or lose its caret and what is typed next, as in 0.4.3. So release a
+prompt only as the page takes it away: `enhancePrompts()` passes over one it
+holds.
 
 ### A drawer, and the window it stands in
 
@@ -296,6 +411,234 @@ ask only where that is wanted. No box is wider or narrower at its least for
 the ask. An engine with no dictionary for the language draws them as a page
 that asks nothing.
 
+### A control's name, drawn by the platform
+
+A control that shows an icon and no words carries its name twice: in
+`aria-label`, which names it, and in `title`, which every engine draws under a
+resting pointer as a hint of its own, in the platform's face, size and theme
+rather than the page's. WebKitGTK draws it as a GTK window in the toolkit's
+face, at the same size whatever the page's zoom. Chromium and WebKitGTK also
+read such a `title` as the control's description, so a screen reader may hear
+the name twice.
+
+A `Tooltip` around such a control empties that `title` as it is enhanced,
+whatever the page asks: under 0.4.3's script the platform's hint opened beside
+the bubble, and where the bubble drew the name itself, the name was the
+description again. It is emptied and not taken off, because an element with no
+`title` is given the hint of the nearest element around it that has one: a close
+button in a row that carries its full text as a `title` drew the row's words
+beside the bubble. `dist/tooltip.js` gives the `title` back when it releases the
+control, unless something wrote one since. A `title` written on the control
+after it is enhanced, as a framework writes one again where it renames a toggle,
+stays until the `Tooltip` is released and enhanced again, since
+`enhanceTooltips()` passes over one it holds: a page that renames its controls
+as it runs asks for none, below, which keeps it empty. With no script the
+`title` stays, as there is no bubble.
+
+A page that names its controls elsewhere, as a window whose info line names
+what is under the pointer, asks for no such `title` at all, on an element
+around the components, and runs `dist/titles.js`:
+
+```html
+<html data-nd-page-titles="none">
+```
+
+```js
+import { enhanceTitles } from "/static/dist/titles.js";
+enhanceTitles();
+```
+
+Every element under the ask whose `title` is its own `aria-label`, word for
+word however it is spaced or broken across lines, has that `title` emptied, and
+emptied again whenever a script or a framework writes it back, the page's own
+elements as much as the components', so no hint of an element around it reaches
+it either. The name stays where it was, and the description that repeated it
+goes. Ask before `enhanceTitles()` runs: on a
+page that asks nothing it watches nothing, and every `title` but a `Tooltip`'s
+control's stays as 0.4.3 wrote it. A `title` the page is served with is drawn
+until the module runs, and where no script runs it stays. The ask does not reach
+into a shadow root, which asks for itself: an ask on an element inside it, and
+`enhanceTitles(shadowRoot)`. `releaseTitles()` stops the watching and gives no
+`title` back.
+
+These are the `title`s the components write, the same in Dioxus and in React,
+and what the ask does with each:
+
+| Written by | On | It says | Under the ask |
+|---|---|---|---|
+| `Button { hide_label }`, and every icon-only button a component draws with it: `Tag`'s remove, `Prompt`'s send, `TableRow`'s select and expand, `ColorPicker`'s close and eyedropper | the button | its `label` | emptied |
+| `CodeBlock` | its wrap and copy controls | their names | emptied |
+| `Disclosure` with an `icon` | its summary | its `summary` | emptied |
+| `Carousel` | its rotation, previous and next controls | their names | emptied |
+| `NumberInput` | its two steps | their names | emptied |
+| `Input` | its clear and reveal controls | their names | emptied |
+| `Search` | its clear and close controls | their names | emptied |
+| `Select` | its clear control | its name | emptied |
+| `Table` | its search control, and that search's clear | their names | emptied |
+| `TagPicker` | its clear control | its name | emptied |
+| `dist/carousel.js` | each dot, and the rotation as it pauses and plays | their names | emptied |
+| `dist/info.js` | the close it draws | its name | emptied |
+| `dist/tag-picker.js` | each tag's remove | its name | emptied |
+| `dist/inputs.js` | the reveal, as it shows and hides the password, and each file's remove | their names | emptied |
+| `dist/color-picker.js` | each copy, remove and swatch | their names | emptied |
+| `dist/tree.js` | each toggle, as it opens and closes | its name | emptied |
+| `dist/table.js` | each column's resize | its name | emptied |
+| `Abbr` | the abbreviation | the caller's `title` | stays |
+| `Truncate` | the cut text | the caller's `title` | stays |
+| `dist/date-picker.js` | each marked or refused day | that day's words | stays |
+| an icon-only `Button` whose `label` is empty, as the templates of `TagPicker`, `FileInput` and `ColorPicker` hold | the button | nothing | stays |
+
+None of the last four repeats an `aria-label`, so nothing empties them: a
+page that wants no platform hint at all leaves `Abbr`'s and `Truncate`'s
+`title` unset. An empty `title` says that no hint of an element around it
+reaches it, and taking it off would let one through. `none` is the one value
+offered. A value such as `design`, drawing this system's own bubble in place of
+each `title` emptied, is not: it would bring a wait, a held touch and a
+description to every icon-only control. Any other value is a page that asks
+nothing.
+
+### Scrollbars at one size, and one that hides itself
+
+Every scroller draws the engine's own scrollbar, thin and in the page's
+colours, as it did in 0.4.3. WebKitGTK draws that bar in the screen's pixels
+and reads no `thin`, so where it zooms a page by the screen's resolution the
+bar is smaller against the text the larger the zoom: with overlay scrolling off
+it took 21, 17, 14 and 12 of the page's pixels at 96, 120, 144 and 168 dots an
+inch, and with it on its thumb was 3, 2.4, 2 and 1.7 of them wide. Nothing a
+stylesheet says to that bar changes it. A page that wants one bar at every
+zoom asks, on its root:
+
+```html
+<html data-nd-page-scrollbars="drawn">
+```
+
+Every scroller in it then draws the bar the theme draws, `--noctua-space-2` wide
+in the page's pixels: 8 at every scale in Chromium and at each of those four
+resolutions in WebKitGTK, which draws a bar in whole pixels of the screen, so
+less than one of them under 8 at a resolution between. It is always there and
+takes its room beside what it scrolls, where an overlay bar took none, so a box
+that fitted its content beside an overlay bar may scroll beside this one: ask
+only where that is wanted. Its thumb is the page's ink, mixed as the thin one's
+is, so a page whose tokens make it red has red bars, and the ink of the page's
+own words where no palette applies; under more contrast it is the muted ink, and
+under forced colours the engine draws its own bar again, in the system's
+colours. Its thumb is never shorter than `--noctua-space-8` where its track is
+as long. A component that draws no bar, a drawer's rail, draws none under the
+ask, and a page's own rule for a scroller still wins over it, a length it gives
+its own `::-webkit-scrollbar-thumb` included, but in a cascade layer named
+before these sheets. An engine with no `::-webkit-scrollbar`, Firefox, draws the
+thin bar as a page that asks nothing. A `Prompt`'s field keeps the thin bar
+under every ask, as in 0.4.3: WebKitGTK gives a box that scrolls nothing its own
+bar's room and one that scrolls the drawn bar's, so the field and the copy of
+its text that draws the caret would break their lines apart once the text ran
+past the field's height. So do a list box, a `<select>` with a `size` or
+`multiple`, whose drawn thumb WebKitGTK would leave in the ink of the theme it
+was first laid out in, and a frame: the page in it asks for itself, on its own
+root. The page's ask does not reach into a shadow root: a scroller in one, where
+that root links these sheets, asks for itself.
+
+WebKitGTK reads an ask as it makes a scroller's bar, when the box is first laid
+out to scroll, and keeps that bar. So write the page's ask in the `<html>` the
+page serves, and a box's in its markup: written, changed or taken off later, an
+ask reaches there only a scroller laid out after it, or one shown again after
+`display: none`. Chromium draws a bar afresh whenever an ask changes.
+
+On a page that reads from the right, `<html dir="rtl">`, WebKitGTK 2.52.4 with
+its compositing on draws a window that scrolls beside a bar that takes room as
+far left of where it answers the pointer as that bar is wide, so a press lands
+beside what it was aimed at: by 8 pixels beside the drawn bar, and beside its
+own, in 0.4.3 as now, by 21 at 96 dots an inch and 12 at 168 with overlay
+scrolling off. A window beside an overlay bar is not drawn so, nor is one with
+its compositing off, nor a box that scrolls inside such a page, whatever its
+bar. So with it on, a page that reads from the right scrolls in a box and not in
+its window, or asks for `drawn` on its boxes and not on its root.
+
+With its compositing off, `WEBKIT_DISABLE_COMPOSITING_MODE=1`, WebKitGTK 2.52.4
+does not paint the page under the bar of a window that scrolls where that bar
+takes room, so the strip it stands on is white or dark grey, whatever the page's
+colour: the drawn bar's, and its own, in 0.4.3 as now. A box that scrolls has
+its own ground there. A page shown so, and scrolling in its window, gives the
+strip its colour:
+
+```css
+body::-webkit-scrollbar-track { background: var(--noctua-backdrop); }
+```
+
+In WebKitGTK 2.52.4 a box as tall as what it holds, anywhere inside a flex or a
+grid layout, is given the room of a bar along its foot only once all around it
+is laid out. So as that bar comes, in a window made narrower or with a longer
+line, a `Table` or a `Carousel`, each a flex layout of its own, may draw a
+second bar down its side wherever it stands, and a box of the page's own lies
+past what holds it by the bar's height, until something lays the page out again.
+Beside its own bar, where that takes room, it does the same, in 0.4.3 as now. A
+box with a height of its own is not drawn so, nor one that always keeps the
+room: `overflow-x: scroll` on the box that scrolls, `.nd-table-scroll` or
+`.nd-carousel-track`, does that, under a table that fits too. A `CodeBlock`
+keeps it itself where the drawn bar is asked for, out of the padding at its
+foot, and is as tall as one with no bar.
+
+Nor may anything lay the page out before its stylesheets have loaded. WebKitGTK
+runs a module before the stylesheets in the page's head have loaded, inline or
+not, and a script that reads a size or a place then, as `enhanceOptionLists()`
+does for a list that fits, lays out every scroller there is, the window's too:
+each makes its bar before it can read the ask, and keeps the engine's for the
+life of the page. That is so wherever a sheet comes after such a module runs,
+from a cold cache or a slow server. A page that asks for the drawn bar, on its
+root or on a box, runs its modules only once its sheets have loaded: put a
+classic script, external or written inline and neither `async` nor `defer`,
+after the sheets and before the modules, which WebKit runs only once the sheets
+before it have loaded and the modules only after it; or have a module wait for
+each sheet's `load` before it enhances anything.
+
+One scroller asks for itself, and its ask wins over the page's:
+`data-nd-scrollbars="drawn"` for the drawn bar on a page that asks nothing,
+`data-nd-scrollbars="engine"` for the thin one under a page that asks for the
+drawn one, and `data-nd-scrollbars="auto-hide"` for the drawn bar with its thumb
+hidden while nothing scrolls.
+
+Where a box in a closed shadow root asks for `drawn` or `auto-hide` and scrolls
+a `fit` `Table` that stands in a slot of it, the root's host makes the same ask:
+no script sees that box from the table, which may otherwise turn between a table
+and a stack on every frame.
+
+`auto-hide` needs `dist/scrollbars.js`:
+
+```html
+<div class="pane" data-nd-scrollbars="auto-hide" tabindex="0">…</div>
+<script type="module">
+  import { enhanceScrollbars } from "./static/dist/scrollbars.js";
+  enhanceScrollbars();
+</script>
+```
+
+It is the drawn bar in every other respect, and keeps its room while the thumb
+is hidden, so nothing moves as it comes and goes. The thumb shows while the box
+scrolls, whatever scrolls it, and while a pointer moves over the box, and goes a
+second after the last of either, at once. It also shows for as long as a pointer
+is on it or drags it, and no longer: past that second it goes as the pointer
+leaves the box, or lets go of it outside the box. In WebKitGTK a thumb let go
+with the pointer off it stays until the pointer moves again. Before the script
+runs, or without it, the thumb always shows, and so it does for a reader who
+asks for more contrast and under forced colours. Firefox draws its thin bar,
+always shown. The ask is a box's: on the root it is the drawn bar, always shown
+too.
+
+`enhanceScrollbars(root)` hears `scroll` and `pointermove` once each on the root
+it is given, the document where it is given none. So one call covers every box
+in it, one a page draws later too, and none is needed after a region is drawn
+again; a shadow root is given a call of its own. It reads no style and nothing
+laid out. `releaseScrollbars(root)` stops it, and the thumbs under that root
+show again. The script writes two marks of its own, `data-nd-bars-heard` on the
+root, or on what holds it, and `data-nd-bar-shown` on a box while its thumb
+shows. A page that copies a box, or draws its saved markup, takes the second off
+the copy: with it, the copy's thumb does not hide until the copy has scrolled or
+a pointer has moved over it.
+
+WebView2 is Chromium, and draws as Chromium does. WKWebView is WebKit, and by
+the same rules draws the drawn bar where both standard properties are `auto`;
+on a Mac whose own bars are overlays it then takes room where they took none.
+Neither was measured here.
+
 ### With Tailwind
 
 Nothing here needs Tailwind, and an application built on this system may use it.
@@ -312,18 +655,26 @@ stylesheet:
 @import "./static/dist/tailwind/bridge.css";
 ```
 
-**With `footer-line.js`, link the entry stylesheet after the system's sheets.**
-`@import "tailwindcss"` names Tailwind's cascade layers, and a layer ranks by
-where it is first named. Named before `components.css`, they rank under
-`noctua-defaults`: the cut a footer line makes across the part of yours that
-gives way beats an overflow utility on that part, and the least rows the system
-gives a footer line with an expanded notice, new in 0.4.3, beat an
-`auto-rows-*` utility on that line. Both reach only a line the script has
-enhanced. A bundler that injects the entry stylesheet decides where it lands.
-Nothing else of the system's is in a layer, so a page that does not load that
-script may link its sheets in either order, as with 0.4.0, and Tailwind's
-preflight, in its `base` layer, takes the browser's margins off a component's
-paragraph, heading and list as it did.
+**With `footer-line.js`, or a selection of your own, link the entry stylesheet
+after the system's sheets.** `@import "tailwindcss"` names Tailwind's cascade
+layers, and a layer ranks by where it is first named. Named before
+`components.css`, they rank under `noctua-defaults`: the cut a footer line makes
+across the part of yours that gives way beats an overflow utility on that part,
+and the least rows the system gives a footer line with an expanded notice, new
+in 0.4.3, beat an `auto-rows-*` utility on that line. Both reach only a line the
+script has enhanced. The selection the system draws, new in 0.4.4, beats a
+`selection:` utility on a solid fill, and on every word in WebKit and in
+Chromium before 135, so a page of 0.4.3's that linked the entry stylesheet first
+and draws its selection with one moves that link after the system's sheets to
+have it there too, an edit 0.4.4 may ask of it, as it may ask a selection that
+names its background alone to name its `color` too. A bundler that injects the
+entry stylesheet decides where it lands. Nothing else of the system's is in a
+layer but the least length of the drawn scrollbar's thumb, new in 0.4.4, which
+beats a length a utility gives the thumb of a bar the page asked for, and no
+other. So a page that does not load that script and draws no selection and no
+such thumb of its own may link its sheets in either order, as with 0.4.0, and
+Tailwind's preflight, in its `base` layer, takes the browser's margins off a
+component's paragraph, heading and list as it did.
 
 `bg-surface`, `text-fg` and `border-border` then follow the palette, the mode and
 a theme scope exactly as the components do, and `gap-4`, `p-inset`, `min-w-0`,
@@ -352,13 +703,13 @@ lengths, and the scene tokens have no utility.
 ### The typefaces are packages of their own
 
 `fonts.css` asks for every face at `../assets/fonts/<file>`: in `assets/fonts/`, <!-- allow-reference: a URL relative to wherever the consumer put the sheet, not a path in this repository -->
-beside the directory you copied `dist/` to. The faces are 17 MB, more than a
+beside the directory you copied `dist/` to. The faces are 19 MB, more than a
 registry lets one crate hold, so they are not in the package that carries the
 sheets.
 
 | Registry | Package | Faces |
 |---|---|---|
-| crates.io | `noctua-design-fonts` | the Latin faces, the code face, the symbols and eight other scripts, about 3 MB |
+| crates.io | `noctua-design-fonts` | the Latin faces and their Greek, Cyrillic and extended Latin, the code face, the symbols and eight other scripts, about 6 MB |
 | crates.io | `noctua-design-fonts-jp`, `-kr`, `-sc` | one CJK family each, cut into slices |
 | npm | `@noctua-world/design-fonts` | all of them, listed by set in `fonts.json` |
 
@@ -375,8 +726,43 @@ stylesheet uses, with the licence of each family beside it. A host that serves
 from memory serves each entry of `FILES` at `assets/fonts/<name>` instead. A
 face that is not served costs nothing but itself: the stacks fall back to the
 system's fonts, and a face is fetched only when a page draws a character in its
-range. The archive every release attaches carries `dist/`, the faces and their
-licences together:
+range. Three things a page written for 0.4.3 may see change. A line with a mark
+typed after its letter that Chromium draws in none of this system's faces, as
+x̃, a word struck through, or a Vietnamese ấ or ằ typed decomposed, the way a
+Mac writes a file name, makes Chromium fetch the role's Greek, Cyrillic and
+extended Latin faces of the line's style, 334,304 bytes for Noto Sans, and in
+the display role, whose stack goes on to the sans one's, the sans role's three
+as well, 664,580 bytes for the six. With every role and style on a page that is
+all 27, 2,580,764 bytes, which 0.4.3 never asked for. Chromium draws a letter
+typed so whole in the face that holds the letter it composes into: a Vietnamese
+ạ or ờ in the extended Latin face, where 0.4.3 drew it in a face of the
+machine's, so the line may be wider or narrower than 0.4.3 drew it. A vowel with
+a circumflex or a breve and a tone over it, as ấ or ằ, and a mark that composes
+into no letter, as x̃ or a word struck through, are drawn in none of those faces
+but in a face of the machine's, as 0.4.3 drew them. A line with any letter typed
+decomposed, as Café with its accent typed after the e, makes WebKitGTK fetch the
+extended Latin face of the line's role and style, 193,948 bytes for Noto Sans,
+and draw nothing with it: with every role and style on a page that is all nine,
+1,446,608 bytes. Where such a line is italic, or in the mono role, WebKitGTK
+fetches the role's upright default faces as well, those the page has not loaded,
+and draws nothing with them either: 52,740 bytes for Noto Sans in italic, 17,528
+for Noctua Iosevka in regular or in bold and 35,056 in italic. And where a
+default face cannot be used, a preloaded `optional` face that missed the first
+paint or a file answered 404, on a machine with no face of that family's name,
+the same line makes Chromium fetch the role's three alphabet faces of its style,
+334,304 bytes for Noto Sans, the display role's line the sans role's three as
+well where that face cannot be used either, and draw nothing with them: with
+every role and style on a page that is 15 faces, 1,034,972 bytes, where the five
+preloaded faces are late, and all 27 where every default face is answered 404.
+Chromium draws each of these lines as 0.4.3 drew it but the letters it now draws
+in the extended Latin face. WebKitGTK draws the words of each as 0.4.3 drew
+them, in a line that may be a pixel or two shorter where its `line-height` is
+`normal`. And in the serif and display roles, where the default face is not
+served and the extended Latin one is, on a machine with no face of that family's
+name, WebKitGTK fetches the latter for any Latin line and lays the line out on
+it, so the line may be taller or shorter than 0.4.3's, and its words higher or
+lower in it. The archive every release attaches carries `dist/`, the faces and
+their licences together:
 <https://github.com/noctua-world/noctua-design/releases/latest>.
 
 ### Working from a clone instead
@@ -394,7 +780,7 @@ package produces:
 Cargo can take the crate straight from a tag:
 
 ```toml
-noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.3" }
+noctua-design = { git = "https://github.com/noctua-world/noctua-design", tag = "v0.4.4" }
 ```
 
 A project inside the workspace, as `noctua-central` is, depends on

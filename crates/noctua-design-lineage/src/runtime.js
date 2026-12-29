@@ -892,7 +892,9 @@ function turn(delta) {
 }
 
 function onKey(scene, event, wake) {
-  if (event.isComposing) return;
+  // A key an input method took, which comes as 229. Not `isComposing`, which
+  // WebKitGTK says of every key after a composition the page left.
+  if (event.keyCode === 229) return;
   const here = scene.pieces[scene.at] ?? scene.pieces[0];
   const step = (list) => {
     if (list.length === 0) return false;

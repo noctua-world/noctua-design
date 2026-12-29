@@ -144,6 +144,12 @@ export function enhancePrompts(root = document) {
  *
  * The textarea gets its own `value` back, the mirror is emptied, and the
  * engine's caret returns with the attribute the stylesheet hid it by.
+ *
+ * FOR A PROMPT THE PAGE TAKES AWAY. What is known of a composition the page
+ * left goes with it, so in WebKitGTK one released and enhanced again before
+ * another letter is composed may break the line for the Enter that sent, or
+ * lose its caret where its value was written meanwhile, as in 0.4.3. Nothing
+ * asks for that: `enhancePrompts` passes over a prompt it holds.
  */
 export function releasePrompts(root = document) {
   for (const element of root.querySelectorAll(PROMPT)) {
@@ -171,6 +177,10 @@ function buildPrompt(root_) {
     input,
     mirror,
     name: root_.dataset.ndPrompt,
+    // What the mirror holds: the text before the block, the block, the rest.
+    before: new Text(),
+    cursor: document.createElement("span"),
+    rest: new Text(),
     // What the mirror was last drawn from. `null` is "never".
     value: null,
     start: -1,
@@ -183,10 +193,17 @@ function buildPrompt(root_) {
     cause: null,
     press: null,
     composing: false,
+    // Whether one began and the engine has not said that it ended, which it
+    // never says of one the page left.
+    open: false,
+    // Whether the last key sent the prompt with a composition open by the
+    // engine's account, which breaks the line all the same.
+    sent: false,
     observer: null,
     sizes: null,
     unwatch: () => {},
   };
+  state.cursor.className = "nd-prompt-cursor";
 
   const redraw = () => draw(state);
   // `input` is the text changing, and an edit leaves the caret where the
@@ -215,17 +232,32 @@ function buildPrompt(root_) {
   }, { signal });
   input.addEventListener("scroll", () => follow(state), { signal, passive: true });
 
-  root_.addEventListener("compositionstart", () => {
-    state.composing = true;
-    root_.dataset.ndComposing = "";
-  }, { signal });
-  root_.addEventListener("compositionend", () => {
-    state.composing = false;
-    delete root_.dataset.ndComposing;
-    draw(state);
-  }, { signal });
+  // A COMPOSITION ENDS AS THE KEYBOARD LEAVES IT, TOO. WebKitGTK tells no
+  // `compositionend` for one the page left by moving the focus, and the prompt
+  // waited for it for ever. Nor does it tell a start of the next one, which
+  // goes on with the one left: its first word is an update.
+  for (const type of ["compositionstart", "compositionupdate"]) {
+    root_.addEventListener(type, () => {
+      state.composing = true;
+      state.open = true;
+      root_.dataset.ndComposing = "";
+    }, { signal });
+  }
+  for (const type of ["compositionend", "focusout"]) {
+    root_.addEventListener(type, () => {
+      state.composing = false;
+      if (type === "compositionend") state.open = false;
+      delete root_.dataset.ndComposing;
+      draw(state);
+    }, { signal });
+  }
 
   input.addEventListener("keydown", (event) => onKey(state, event), { signal });
+  // THE ENTER THAT SENT BREAKS NO LINE. After a composition the page left,
+  // WebKitGTK goes on to break the line though the key was prevented.
+  input.addEventListener("beforeinput", (event) => {
+    if (state.sent && event.inputType === "insertLineBreak") event.preventDefault();
+  }, { signal });
   root_.addEventListener("click", (event) => {
     if (event.target.closest?.(".nd-prompt-send")) send(state);
   }, { signal });
@@ -320,21 +352,28 @@ function follow(state) {
  * engine's highlight is what shows. The mirror is still drawn, because it is
  * also what sizes the prompt.
  *
- * NOTHING IS REBUILT THAT DID NOT CHANGE. Several events report one keystroke,
- * and a new span restarts the blink: rebuilt on each of them, the block would
- * never be seen to blink while a reader typed, and rebuilt on none, it would
- * blink out in the middle of a word.
+ * NOTHING IS DRAWN AGAIN THAT DID NOT CHANGE. Several events report one
+ * keystroke, and drawing restarts the blink: restarted on each of them, the
+ * block would never be seen to blink while a reader typed, and on none, it
+ * would blink out in the middle of a word.
  *
  * `ended` is the click that ends a press, which spends the press even where
  * the offset did not move.
  */
 function draw(state, ended = false) {
   const { input, root } = state;
+  // THE CARET WEBKITGTK LOSES. A composition the page left is still open there,
+  // and where the value was written since, the next letter composed goes to the
+  // text that went: it is lost, and the caret with it, so every key after it
+  // would type nothing. One under way is the input method's, and is left alone:
+  // an engine may count no range in the document for a caret in a text field.
+  const left = state.open && !state.composing;
+  if (left && document.activeElement === input && document.getSelection().rangeCount === 0) {
+    input.setSelectionRange(state.start, state.start);
+  }
   const value = input.value;
   const start = input.selectionStart ?? value.length;
   const end = input.selectionEnd ?? start;
-  if (start === end) delete root.dataset.ndSelecting;
-  else root.dataset.ndSelecting = "";
 
   // A press can put the caret at the other end of the offset it was at, so a
   // press is drawn again where the offset did not move. It is spent only by a
@@ -350,45 +389,51 @@ function draw(state, ended = false) {
     if (after) place(state, value, start, true);
     state.after = after;
     if (moved || ended) state.press = null;
-    follow(state);
     state.line = lineOf(state);
+    for (const turn of state.cursor.getAnimations()) turn.currentTime = 0;
     hold(state);
-    return;
   }
   follow(state);
+  // SAID ONCE THE BLOCK HAS MOVED: WebKitGTK leaves one that is hidden and
+  // moved in one layout drawn where it was, beside the selection.
+  if (start === end) delete root.dataset.ndSelecting;
+  else root.dataset.ndSelecting = "";
 }
 
 /**
  * Writes the mirror: the text, with the block before the caret's cluster, or
  * with `after`, at the end of the line above a turn.
+ *
+ * ONE BLOCK, MOVED, AND NEVER ONE MADE ANEW. WebKitGTK with compositing off,
+ * as an application's window may run it, does not paint again the place of a
+ * visible box taken out of a hidden one, so a new block for every place left
+ * the last one drawn wherever the caret had been. The three are put together
+ * again only where a script has split, wrapped or taken out one of them, as a
+ * highlighter, a translator or `normalize()` does to the text of a whole page.
  */
 function place(state, value, start, after) {
-  const { mirror } = state;
-  const cursor = document.createElement("span");
-  cursor.className = "nd-prompt-cursor";
-  if (after) {
-    // EMPTY, AND NOT A ZERO-WIDTH SPACE: a character here is somewhere the
-    // line may turn, and the engine turns it before a space that hangs, which
-    // puts the block on the line below. An empty box stays with what it
-    // follows and still has the height of the text.
-    cursor.dataset.ndAt = "end";
-    orient(cursor, value, start);
-    mirror.replaceChildren(value.slice(0, start), cursor, value.slice(start) + LAST);
-    return;
+  const { mirror, before, cursor, rest } = state;
+  if (mirror.firstChild !== before || before.nextSibling !== cursor || cursor.nextSibling !== rest || rest.nextSibling) {
+    mirror.replaceChildren(before, cursor, rest);
   }
-  const [from, to] = cluster(value, start);
+  const [from, to] = after ? [start, start] : cluster(value, start);
   const under = value.slice(from, to);
-  if (under === "" || under === "\n") {
-    // Before no character: the block takes no room, and the line break it
-    // stands before stays where it was.
+  // Before no character: the block takes no room, and the line break it stands
+  // before stays where it was.
+  const none = under === "" || under === "\n";
+  if (none) {
     cursor.dataset.ndAt = "end";
     orient(cursor, value, from);
-    cursor.textContent = LAST;
-    mirror.replaceChildren(value.slice(0, from), cursor, value.slice(from) + LAST);
   } else {
-    cursor.textContent = under;
-    mirror.replaceChildren(value.slice(0, from), cursor, value.slice(to) + LAST);
+    delete cursor.dataset.ndAt;
   }
+  // EMPTY AT THE END OF A LINE THAT TURNS, AND NOT A ZERO-WIDTH SPACE: a
+  // character here is somewhere the line may turn, and the engine turns it
+  // before a space that hangs, which puts the block on the line below. An empty
+  // box stays with what it follows and still has the height of the text.
+  cursor.textContent = after ? "" : none ? LAST : under;
+  before.data = value.slice(0, from);
+  rest.data = value.slice(none ? from : to) + LAST;
 }
 
 /**
@@ -426,10 +471,8 @@ function orient(cursor, value, at) {
  */
 function turned(state, value, start, moved, was) {
   if (start === 0 || start >= value.length || value[start - 1] === "\n") return false;
-  const { mirror } = state;
-  const before = mirror.firstChild;
-  const cursor = mirror.querySelector(".nd-prompt-cursor");
-  if (!cursor || before?.nodeType !== Node.TEXT_NODE || before.length === 0) return false;
+  const { mirror, before, cursor } = state;
+  if (before.length === 0) return false;
   const range = document.createRange();
   range.setStart(before, cluster(value, before.length - 1)[0]);
   range.setEnd(before, before.length);
@@ -458,8 +501,8 @@ function turned(state, value, start, moved, was) {
 
 /** The top of the block's line, from the top of the mirror's text. */
 function lineOf(state) {
-  const { mirror } = state;
-  const box = mirror.querySelector(".nd-prompt-cursor")?.getClientRects()[0];
+  const { mirror, cursor } = state;
+  const box = cursor.getClientRects()[0];
   if (!box) return null;
   return box.top - mirror.getBoundingClientRect().top + mirror.scrollTop;
 }
@@ -472,9 +515,7 @@ function lineOf(state) {
  * box's on either side, so a line written from the right is held at its left.
  */
 function hold(state) {
-  const { mirror } = state;
-  const cursor = mirror.querySelector(".nd-prompt-cursor");
-  if (!cursor) return;
+  const { mirror, cursor } = state;
   cursor.style.removeProperty("left");
   const box = cursor.getClientRects()[0];
   if (!box) return;
@@ -518,15 +559,18 @@ function heading(event) {
 
 function onKey(state, event) {
   state.cause = heading(event);
+  state.sent = false;
   if (event.key !== "Enter" || event.defaultPrevented) return;
-  // THE INPUT METHOD'S ENTER. `isComposing` is the standard's word for it, 229
-  // is what an engine reports for a key the input method took before the
-  // event was made, and the flag covers an engine that says neither.
-  if (event.isComposing || event.keyCode === 229 || state.composing) return;
+  // THE INPUT METHOD'S ENTER. 229 is what an engine reports for a key the
+  // input method took, and the flag covers a composition under way in one that
+  // reports the key. NOT `isComposing`, which WebKitGTK says of every key
+  // pressed after a composition the page left, until another one ends.
+  if (event.keyCode === 229 || state.composing) return;
   // Shift breaks the line, and a chord with another modifier is somebody's
   // shortcut.
   if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
   event.preventDefault();
+  state.sent = event.isComposing;
   send(state);
 }
 

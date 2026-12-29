@@ -7,6 +7,12 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
+// The two servers' ports, NOCTUA_SITE_PORT and NOCTUA_CONSUMER_PORT, 8731 and
+// 8732 when unset. Two suites on one machine need a pair each, because both
+// servers below are reused when something already listens on their port
+// (`tests/servers.js` says why that is silent).
+import { CONSUMER, CONSUMER_PORT, HOST, SITE, SITE_PORT } from "./tests/servers.js";
+
 // ONE PART OF THE SUITE, when NOCTUA_SHARD names one, as `2/4`. CI's `browser`
 // job runs the suite in four parts, because a runner's two workers would take
 // longer over the whole of it than the rest of CI together; unset, the whole
@@ -35,7 +41,7 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? "github" : [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:8731",
+    baseURL: SITE,
     // Colors are read from screenshots, never from getComputedStyle, so the
     // rendering has to be deterministic across machines.
     deviceScaleFactor: 1,
@@ -78,8 +84,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "python3 -m http.server 8731 --directory docs-site/dist",
-      url: "http://127.0.0.1:8731/en/intro/",
+      command: `python3 -m http.server ${SITE_PORT} --bind ${HOST} --directory docs-site/dist`,
+      url: `${SITE}/en/intro/`,
       reuseExistingServer: true,
       timeout: 30_000,
     },
@@ -89,8 +95,8 @@ export default defineConfig({
     // which Chrome refuses — so the one thing the example exists to prove
     // could not be proved.
     {
-      command: "python3 -m http.server 8732 --directory .",
-      url: "http://127.0.0.1:8732/examples/consumer-web/index.html",
+      command: `python3 -m http.server ${CONSUMER_PORT} --bind ${HOST} --directory .`,
+      url: `${CONSUMER}/examples/consumer-web/index.html`,
       reuseExistingServer: true,
       timeout: 30_000,
     },

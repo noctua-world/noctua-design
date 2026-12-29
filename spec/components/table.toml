@@ -329,16 +329,28 @@ attribute = "data-nd-fit"
 # box is next heard widens the band by what the turn showed the drawing
 # brings, as many scrollbars as its box and the boxes around it that may
 # scroll down can show and no more, for as long as the table is drawn again as
-# it was, and it settles stacked. A box a page narrows by no more than those
-# in the frame after such a turn widens the band so as well. The
-# scrollbar is read once at each zoom and is none under overlay or hidden
-# scrollbars, so there is no band there. The box is the box less any padding
-# and borders a page gives it, which its room leaves out as well: held to the
-# box with them in it, a stacked table turned on every frame. Where there is
-# no band a stacked table is held to its room, as a table is: WebKitGTK
-# 2.52.4 lays a fractional border or padding out up to a layout unit wider
-# than its style says, and held to the box less what its style says, a
-# stacked table a layout unit short of its least turned on every frame there.
+# it was, and it settles stacked. BUT NOT AT EVERY ZOOM: an engine lays out in
+# whole units of its own, and where a zoom draws a scrollbar a fraction of a
+# pixel wide, as many as can show may take more room than that many read off a
+# box, by more than the 0.005 pixels a width is read to. A table that brings
+# every scrollbar that can show then turns on every frame at some widths between
+# two and three over its least, as in 0.4.3: in Chromium 150 at a zoom of 90%,
+# 110% and 175%, and in WebKitGTK 2.52.4 at 120, 125, 150 and 200 dots an inch,
+# and at 100, 110 and 175 under the drawn bar, among others. A box a page
+# narrows by no more than those in the frame after such a turn widens the band
+# so as well. The scrollbar is read once at each zoom and for each ask of the
+# page's root (`data-nd-page-scrollbars`), and is none under overlay or hidden
+# scrollbars, so there is no band there, but where the box or one around it
+# asks for the drawn bar (`data-nd-scrollbars`), whose width it then is. One
+# around a slot the table is drawn in is one around it, but in a closed shadow
+# root, which tells no script its slots: there the root's host makes the same
+# ask, or the table may turn on every frame. The box is the box less any padding
+# and borders a page gives it, which its room leaves out as well: held to the box
+# with them in it, a stacked table turned on every frame. Where there is no
+# band a stacked table is held to its room, as a table is: WebKitGTK 2.52.4
+# lays a fractional border or padding out up to a layout unit wider than its
+# style says, and held to the box less what its style says, a stacked table a
+# layout unit short of its least turned on every frame there.
 #
 # WHAT IT CANNOT SEE IS THE ENGINE'S. At a few box widths off the device-pixel
 # grid WebKitGTK 2.52.4 draws a table judged to fit, as one under `auto` at the

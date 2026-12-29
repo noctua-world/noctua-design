@@ -32,12 +32,14 @@
 //! | `key-capture.js` | `enhanceKeyCaptures()` — listening for a shortcut, recording it as a chord of physical keys, the labels the layout prints, and the event that says what was recorded |
 //! | `log.js` | `enhanceLogs()` — keeping a `Log`'s newest line in view, stopping when the reader scrolls away or holds a selection, and the event that says which |
 //! | `footer-line.js` | `enhanceFooterLines()` — saying, as `data-nd-cut`, that a `FooterLine` holds more than it shows, so the control that expands it shows, and naming, as `data-nd-gives-way`, the part of an info line that gives way |
+//! | `scrollbars.js` | `enhanceScrollbars()` — hiding the drawn bar of a box that asks with `data-nd-scrollbars="auto-hide"` but while it scrolls or a pointer moves over it |
 //! | `task-flow.js` | `enhanceTaskFlows()` — the draft, the finish and the go a `TaskFlow` says, and the focus on the new task's heading |
 //! | `tabs.js` | `enhanceTabs()` — the panel that shows and the ones that stop being on the page |
 //! | `date-input.js` | `enhanceDateInputs()` — the three boxes: stepping, paste, the locale's own order |
 //! | `choice.js` | `enhanceChoices()` — a switch turns on, an item in a group becomes the chosen one, and a `change` says so |
 //! | `search.js`, `search-match.js` | `enhanceSearches()` — the listbox, the hotkey, the recent queries, and the ranking behind them |
 //! | `seats.js` | `seatHover()`, `seatFocus()`, `seatPress()`, `seatDrag()`, `seatOption()` — a second seat's state, written as the attributes every state rule is twinned with |
+//! | `titles.js` | `enhanceTitles()` — under `data-nd-page-titles="none"`, no `title` that only repeats its control's `aria-label`, now or when one is written again |
 //!
 //! # Why a crate holds JavaScript
 //!
@@ -158,6 +160,10 @@ pub const LOG_SOURCE: &str = "crates/noctua-design-runtime/src/log.js";
 /// gives way, measured again as it changes.
 pub const FOOTER_LINE_SOURCE: &str = "crates/noctua-design-runtime/src/footer-line.js";
 
+/// `scrollbars.js`: when the drawn bar of a box that asks for it to hide
+/// itself shows.
+pub const SCROLLBARS_SOURCE: &str = "crates/noctua-design-runtime/src/scrollbars.js";
+
 /// `task-flow.js`: what a `TaskFlow` says, and the focus a new task takes.
 pub const TASK_FLOW_SOURCE: &str = "crates/noctua-design-runtime/src/task-flow.js";
 
@@ -180,6 +186,11 @@ pub const SEATS_SOURCE: &str = "crates/noctua-design-runtime/src/seats.js";
 /// `date-input.js`, likewise — the three boxes, not the month behind them.
 pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input.js";
 
+/// `titles.js`, likewise — the platform's hint emptied on a control whose name
+/// it repeats, where a page asks, and the rule that says which hint that is,
+/// which `tooltip.js` asks too.
+pub const TITLES_SOURCE: &str = "crates/noctua-design-runtime/src/titles.js";
+
 /// Every file this crate carries, as `(path, contents)`.
 ///
 /// `include_str!` rather than a read at build time: a file renamed out from
@@ -187,7 +198,7 @@ pub const DATE_INPUT_SOURCE: &str = "crates/noctua-design-runtime/src/date-input
 /// `xtask` that runs and writes an empty artifact. The paths above are what
 /// name it; these are what it says.
 #[must_use]
-pub fn sources() -> [(&'static str, &'static str); 35] {
+pub fn sources() -> [(&'static str, &'static str); 37] {
     [
         (ANCHOR_SOURCE, include_str!("anchor.js")),
         (COLOR_SOURCE, include_str!("color.js")),
@@ -217,6 +228,7 @@ pub fn sources() -> [(&'static str, &'static str); 35] {
         (KEY_CAPTURE_SOURCE, include_str!("key-capture.js")),
         (LOG_SOURCE, include_str!("log.js")),
         (FOOTER_LINE_SOURCE, include_str!("footer-line.js")),
+        (SCROLLBARS_SOURCE, include_str!("scrollbars.js")),
         (TASK_FLOW_SOURCE, include_str!("task-flow.js")),
         (TABS_SOURCE, include_str!("tabs.js")),
         (DATE_INPUT_SOURCE, include_str!("date-input.js")),
@@ -224,6 +236,7 @@ pub fn sources() -> [(&'static str, &'static str); 35] {
         (SEARCH_SOURCE, include_str!("search.js")),
         (SEARCH_MATCH_SOURCE, include_str!("search-match.js")),
         (SEATS_SOURCE, include_str!("seats.js")),
+        (TITLES_SOURCE, include_str!("titles.js")),
     ]
 }
 

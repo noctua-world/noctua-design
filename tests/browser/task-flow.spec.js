@@ -7,8 +7,8 @@
 // alone walks a flow and the focus lands on each new task's heading once, that
 // a narrow box puts the list away for a progress sentence by a query on the
 // flow's own width, that a flow kept by its caller comes back after a reload
-// with its drafts and without a password, that each way a secret is told
-// keeps one out of a draft alone, that a press outside takes the reader out
+// with its drafts and without a password, that a letter being composed is in no
+// draft, that each way a secret is told keeps one out of a draft alone, that a press outside takes the reader out
 // only once the focus has left, the accessibility tree, a second seat's hover
 // and focus drawn as the first's, and the page with the script blocked.
 
@@ -314,6 +314,54 @@ test("a draft holds no password, and a finish carries the whole form", async ({ 
   // And so the caller kept none: the page's storage holds no password.
   const kept = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
   expect(kept).not.toContain("correct horse");
+});
+
+test("a letter an input method is composing is in no draft until it is finished, or left", async ({ page }) => {
+  await open(page);
+  const heard = await listen(page);
+  const name = field(page, HERO, "name");
+  const drafts = async () =>
+    (await heard()).filter((one) => one.type === "nd-task-flow-draft").map((one) => one.draft[0][1]);
+  await name.focus();
+  await page.keyboard.type("ca");
+  expect(await drafts()).toEqual(["c", "ca"]);
+
+  // AS CHROMIUM TELLS IT, by its own input method: two edits, and the end.
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.imeSetComposition", { text: "\u306B", selectionStart: 1, selectionEnd: 1 });
+  await expect(name).toHaveValue("ca\u306B");
+  expect(await drafts(), "a letter being composed was said").toEqual(["c", "ca"]);
+  await session.send("Input.insertText", { text: "\u65E5" });
+  await expect(name).toHaveValue("ca\u65E5");
+  expect(await drafts()).toEqual(["c", "ca", "ca\u65E5"]);
+
+  // AS WEBKITGTK TELLS A DEAD KEY AND ITS LETTER: the mark taken away, an end
+  // told then, the letter written as an edit of the composition, and an end
+  // told again.
+  const tell = (steps) =>
+    name.evaluate((el, all) => {
+      for (const [type, value] of all) {
+        el.value = value;
+        el.dispatchEvent(
+          type === "input"
+            ? new InputEvent("input", { bubbles: true, isComposing: true })
+            : type === "change"
+              ? new Event("change", { bubbles: true })
+              : new CompositionEvent(type, { bubbles: true }),
+        );
+      }
+    }, steps);
+  await tell([["compositionstart", "ca\u65E5"], ["input", "ca\u65E5\u00B4"], ["input", "ca\u65E5"], ["compositionend", "ca\u65E5"]]);
+  expect(await drafts(), "the mark was said").toEqual(["c", "ca", "ca\u65E5"]);
+  await tell([["input", "ca\u65E5\u00E9"], ["compositionend", "ca\u65E5\u00E9"]]);
+  expect(await drafts()).toEqual(["c", "ca", "ca\u65E5", "ca\u65E5\u00E9"]);
+
+  // ONE THE KEYBOARD LEAVES HAS NO END THERE. The control says that it changed
+  // as the focus goes, and what was left in it is what it holds.
+  await tell([["compositionstart", "ca"], ["input", "ca\u00B4"]]);
+  expect((await drafts()).length).toBe(4);
+  await tell([["change", "ca\u00B4"]]);
+  expect((await drafts()).slice(4)).toEqual(["ca\u00B4"]);
 });
 
 test("a password the reader revealed stays out of every draft", async ({ page }) => {

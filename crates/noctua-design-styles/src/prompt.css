@@ -96,6 +96,23 @@
   scrollbar-gutter: stable;
 }
 
+/* AND IT IS ONE BAR'S ROOM IN BOTH, THE THIN BAR'S, WHATEVER A PAGE ASKS.
+   Under `data-nd-page-scrollbars="drawn"`, or a box's own ask for the drawn
+   bar, WebKitGTK 2.52.4 keeps the gutter at its own bar's width for a box that scrolls
+   nothing, the mirror always and the textarea until it scrolls, and at the
+   drawn bar's once a box scrolls: the textarea's room grew by 4 to 13 pixels
+   as its text ran past the limit (21 against 8 at 96 dots an inch, overlay
+   scrolling off) and the mirror's did not, so the two broke their lines in
+   different places and the block stood a line off its caret. Both keep the
+   thin bar a page has without an ask, which WebKitGTK draws as its own at one
+   width in both, Chromium thin in both. At no weight, so a page's own rule for
+   either still decides it, as it did without an ask; and for the two
+   together, like every property that places a character. */
+:where(.nd-prompt-input, .nd-prompt-mirror) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent) transparent;
+}
+
 .nd-prompt-input {
   display: block;
   overflow: hidden auto;
@@ -159,8 +176,8 @@
 
 /* WITH THE FOCUS IN THE TEXT: FILLED, THE LETTER DRAWN AGAIN IN THE COLOUR
  * MADE FOR IT, AND BLINKING. `step-end` holds each half of the turn, so the
- * block is there or not and never fading. A new block starts the turn again,
- * so it is there while a reader types.
+ * block is there or not and never fading. The script starts the turn again as
+ * it moves the block, so it is there while a reader types.
  *
  * The textarea's own focus, and not the prompt's: with the focus on the send
  * control, typing goes nowhere near the text, and the block says so. The

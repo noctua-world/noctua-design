@@ -10,6 +10,7 @@
 import { expect, test } from "@playwright/test";
 
 import { PAGE, url, showParts } from "./pages.js";
+import { SITE } from "../servers.js";
 
 /**
  * The first menu IN AN EXAMPLE, and the button that opens it.
@@ -39,7 +40,7 @@ test("with the script blocked neither the menu nor its button renders", async ({
   // `menu.js` names it.
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(`http://127.0.0.1:8731${url(PAGE.menu)}`);
+  await page.goto(`${SITE}${url(PAGE.menu)}`);
   await showParts(page);
   await expect(page.locator(".nd-menu[id]").first()).toBeHidden();
 

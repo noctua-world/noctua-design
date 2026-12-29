@@ -13,7 +13,8 @@
 
 import { expect, test } from "@playwright/test";
 
-const ORIGIN = "http://127.0.0.1:8732";
+import { CONSUMER as ORIGIN } from "../servers.js";
+
 const PAGE = `${ORIGIN}/examples/consumer-web/index.html`;
 
 /** The page's painted background, as `#rrggbb`. */

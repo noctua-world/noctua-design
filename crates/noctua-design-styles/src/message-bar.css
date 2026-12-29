@@ -189,6 +189,26 @@
   color: var(--nd-tone-on);
 }
 
+/* A SELECTION ON THE LINE KEEPS THE LINE'S INK, and darkens the line in light
+   mode and lightens it in dark with the page's ink (`base.css` says why);
+   the neutral tone's, which is the page's ink, with the surface at half the
+   share. What an AI slot in the line holds is a chip with a box and an ink
+   of its own, so it takes the page's selection. */
+@layer noctua-defaults {
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone]::selection,
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nd-tone-on);
+    }
+
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"]::selection,
+    .nd-message-bar[data-nd-presentation="line"][data-nd-tone="neutral"] *:not(.nd-ai-slot, .nd-ai-slot *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
+  }
+}
+
 .nd-message-bar[data-nd-presentation="line"] .nd-message-bar-icon {
   color: inherit;
 }

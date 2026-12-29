@@ -185,6 +185,16 @@ fn radius_presets(out: &mut String, spec: &Spec, prefix: &str) {
 /// The thumb is mixed from the foreground color at the point of use, so a
 /// scroller inside a themed subtree gets that theme's thumb rather than the
 /// page's.
+///
+/// WHERE NO PALETTE RESOLVES, around the one part of a page that names one, a
+/// thumb a page or a box asks for is mixed from the ink of the scroller's own
+/// words: with nothing in the token's place it was no color, and the bar was an
+/// empty strip, in Chromium 150 and in `WebKitGTK` 2.52.4. The ask names that
+/// ink and 0.4.3's own two rules read it in the token's place, so where nothing
+/// asks nothing is there and the thumb is no color, as 0.4.3 drew it; and the
+/// token comes first, so a scope inside a box that asks keeps the ink of its
+/// own. The standard property needs none: a value that resolves to no color
+/// leaves the engine's own.
 fn scrollbars(out: &mut String, prefix: &str) {
     writeln!(
         out,
@@ -208,11 +218,226 @@ fn scrollbars(out: &mut String, prefix: &str) {
         \x20 background: transparent;\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 24%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 24%, transparent);\n\
         \x20 border-radius: var(--{prefix}-radius-pill);\n\
         }}\n\n\
         ::-webkit-scrollbar-thumb:hover {{\n\
-        \x20 background: color-mix(in oklab, var(--nc-color-fg) 38%, transparent);\n\
+        \x20 background: color-mix(in oklab, var(--nc-color-fg, var(--nd-scrollbar-ink)) 38%, transparent);\n\
+        }}\n\n\
+        /* The ink of the two above, where no palette resolves, as around the one\n\
+        \x20  part of a page that names one, is what a page or a box that asks for this\n\
+        \x20  bar says, below: with no color the bar is an empty strip. Where nothing\n\
+        \x20  asks, no ink is said and the thumb is what 0.4.3 made it.\n\
+        \x20\n\
+        \x20  And the thumb is no shorter than that page or box says, below too. In a\n\
+        \x20  layer, so a page's own length for its thumb wins, whichever of the two\n\
+        \x20  sheets is linked first; and where nothing asks it is no rule at all: the\n\
+        \x20  thumb has the length a page gives it in any layer, or the engine's own\n\
+        \x20  least. */\n\
+        @layer {{\n\
+        \x20 ::-webkit-scrollbar-thumb {{\n\
+        \x20   min-height: var(--nd-scrollbar-least, revert-layer);\n\
+        \x20   min-width: var(--nd-scrollbar-least, revert-layer);\n\
+        \x20 }}\n\
+        }}\n"
+    )
+    .expect("write");
+    drawn(out, prefix);
+    auto_hide(out);
+}
+
+/// The scrollbar drawn here, where a page or a box asks for it.
+///
+/// `WebKitGTK` draws its own bar in the screen's pixels whatever it zooms the
+/// page by, and reads no `thin`, so beside the page's text it is smaller the
+/// larger the zoom. The bar the rules above describe is laid out in the page's
+/// pixels, and an engine draws it only where both standard properties are
+/// `auto`: that is what the asks below set, with the thumb's least length.
+/// Nothing changes for a page that asks nothing.
+///
+/// A LIST BOX AND A FRAME KEEP THE THIN BAR UNDER EVERY ASK, as in 0.4.3.
+/// `WebKitGTK` 2.52.4 reads the rules of a list box's bar once, as it lays the
+/// box out: after a page went from light to dark its drawn thumb stood in the
+/// light theme's ink, 1.04 to 1 on its ground, until the box was laid out again,
+/// and hidden at rest it came back for no mark. A frame's bar that engine draws
+/// by the rules of the frame's element where the page in it draws none of its
+/// own, and tells its scrolls to that page alone, so one asked to hide itself
+/// never showed its thumb; Chromium draws a frame's bar by its own page.
+///
+/// The thumb's least length is the token's. Left to the engine it is its own
+/// bar's thickness, in the screen's pixels in `WebKitGTK`: 21 of them at every
+/// zoom, so on a long box the thumb shrank with the zoom, and in Chromium 17 of
+/// the page's. The physical `min-height` and `min-width`, of which an engine
+/// reads the one along the bar: a logical `min-block-size` once left a box at
+/// 168 dots an inch with GTK's own bar.
+///
+/// A PAGE'S OWN LENGTH FOR ITS THUMB WINS. A page written for 0.4.3 may set
+/// both standard properties to `auto` and give its thumb a least of its own,
+/// and it asks nothing here. A rule for `::-webkit-scrollbar-thumb:vertical`
+/// outweighed the page's, and with nothing to read it computed to `auto`: a
+/// thumb of 60 pixels fell to 17 in Chromium 150, and to 21 and 12 in
+/// `WebKitGTK` 2.52.4 at 96 and 168 dots an inch. So the length is in a layer,
+/// under every rule outside one, and where nothing asks it is `revert-layer`,
+/// which hands the thumb back to a layer the page named before it. The layer
+/// has no name: named here, `noctua-defaults` would rank under a page's layers
+/// named between this sheet and `components.css`, where 0.4.3 ranked it over.
+///
+/// THE ASK SETS A LENGTH THE PLAIN RULE READS, and repeats itself on no thumb:
+/// a rule for a pseudo-element of any element is one an engine tries on every
+/// element it styles, and one that names the ask climbs to the root at each.
+/// With the ask on both thumbs' rules and the corner's, a page of 166 tables
+/// that asks nothing took `WebKitGTK` 2.52.4 124 milliseconds to lay out at
+/// another width, where 0.4.3 took 116 and this takes 119.
+fn drawn(out: &mut String, prefix: &str) {
+    const DRAWN: &str = "[data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"]";
+    writeln!(
+        out,
+        "/* THE SCROLLBAR DRAWN HERE, WHERE A PAGE OR A BOX ASKS FOR IT.\n\
+        \x20\n\
+        \x20  WebKitGTK draws its own scrollbar in the screen's pixels whatever it\n\
+        \x20  zooms the page by, and reads no `thin`, so beside the page's text it is\n\
+        \x20  smaller the larger the zoom. An engine draws the bar above, laid out in\n\
+        \x20  the page's pixels, only where both standard properties are `auto`, and\n\
+        \x20  that is all these asks set: on the root, `data-nd-page-scrollbars=\"drawn\"`\n\
+        \x20  for every scroller in the page, and on one scroller,\n\
+        \x20  `data-nd-scrollbars=\"drawn\"` for it alone, or `auto-hide` for the same\n\
+        \x20  bar that hides itself, below. The bar takes its room beside what it\n\
+        \x20  scrolls. A box's own ask wins over the page's: `engine` gives it the\n\
+        \x20  thin bar back. A rule of the page's own for a scroller, and a\n\
+        \x20  component's that draws no bar, a drawer's rail, weigh more and win. A\n\
+        \x20  list box and a frame keep the thin bar, below, and so do a `Prompt`'s\n\
+        \x20  two boxes, which `components.css` gives it after this. An engine that\n\
+        \x20  draws no such bar keeps the thin one, as a page that asks nothing does.\n\
+        \x20  WebKitGTK reads an ask as it makes a scroller's bar, so a page writes it\n\
+        \x20  in the markup it serves. */\n\
+        @supports selector(::-webkit-scrollbar) {{\n\
+        \x20 /* THE THUMB IS NEVER SHORTER THAN THE TOKEN, in the page's pixels. Left to\n\
+        \x20    the engine, it is as long as the engine's own bar is thick: in WebKitGTK\n\
+        \x20    21 of the screen's pixels at every zoom, so on a long box 21, 16.8, 14\n\
+        \x20    and 12 of the page's at 96, 120, 144 and 168 dots an inch, and in\n\
+        \x20    Chromium 17 of the page's. A track shorter than it draws no thumb, as\n\
+        \x20    each engine does under its own least. Said here, and read by the thumb's\n\
+        \x20    own rule above: a rule that names the ask on every element's thumb is\n\
+        \x20    one a page that asks nothing pays for. */\n\
+        \x20 :where({DRAWN}) {{\n\
+        \x20   --nd-scrollbar-least: var(--{prefix}-space-8);\n\
+        \x20   --nd-scrollbar-ink: currentcolor;\n\
+        \x20   scrollbar-width: auto;\n\
+        \x20   scrollbar-color: auto;\n\
+        \x20 }}\n\
+        \n\
+        \x20 /* Where both bars are drawn, the corner between them is the box's own\n\
+        \x20    ground, and not the white square an engine fills it with. The window's\n\
+        \x20    is the body's first. A selector for each ask, which costs a page that\n\
+        \x20    asks neither less than both in one `:where()`. */\n\
+        \x20 :where([data-nd-page-scrollbars=\"drawn\"]) ::-webkit-scrollbar-corner,\n\
+        \x20 :where([data-nd-scrollbars=\"drawn\"])::-webkit-scrollbar-corner,\n\
+        \x20 :where([data-nd-scrollbars=\"auto-hide\"])::-webkit-scrollbar-corner {{\n\
+        \x20   background: transparent;\n\
+        \x20 }}\n\
+        }}\n\
+        \n\
+        /* A box that asks for the engine's bar has the thin one, under a page that\n\
+        \x20  asks for the drawn one as under a page that asks nothing.\n\
+        \x20\n\
+        \x20  AND SO HAVE A LIST BOX AND A FRAME, UNDER EVERY ASK. WebKitGTK leaves a\n\
+        \x20  drawn thumb of a `<select>` that scrolls in the ink of the theme it was\n\
+        \x20  first laid out in, and draws a frame's bar by these rules while it tells\n\
+        \x20  the frame's scrolls to the page in it alone. That page asks for itself,\n\
+        \x20  on its own root. */\n\
+        :where([data-nd-scrollbars=\"engine\"], select, iframe, object, embed) {{\n\
+        \x20 scrollbar-width: thin;\n\
+        \x20 scrollbar-color: color-mix(in oklab, var(--nc-color-fg) 24%, transparent)\n\
+        \x20                  transparent;\n\
+        }}\n\
+        \n\
+        /* MORE CONTRAST, WHERE A READER ASKS FOR IT: the drawn thumb in the muted\n\
+        \x20  ink, and in the ink itself under a pointer. */\n\
+        @media (prefers-contrast: more) {{\n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb {{\n\
+        \x20   background: var(--nc-color-fg-muted, currentcolor);\n\
+        \x20 }}\n\
+        \n\
+        \x20 :where({DRAWN})::-webkit-scrollbar-thumb:hover {{\n\
+        \x20   background: var(--nc-color-fg, currentcolor);\n\
+        \x20 }}\n\
+        }}\n\
+        \n\
+        /* UNDER FORCED COLOURS the engine draws its own bar again, in the system's\n\
+        \x20  colours: a thumb drawn here is a fill, which the system paints as the\n\
+        \x20  window. */\n\
+        @media (forced-colors: active) {{\n\
+        \x20 :where({DRAWN}) {{\n\
+        \x20   scrollbar-width: thin;\n\
+        \x20 }}\n\
+        }}\n"
+    )
+    .expect("write");
+}
+
+/// The drawn bar that hides itself, on a box that asks for it.
+///
+/// `dist/scrollbars.js` writes both marks, one on the root it hears and one on
+/// a box whose thumb shows. THE BOX SAYS IT RESTS, by a property nothing reads:
+/// `WebKitGTK` 2.52.4 reads a bar's own rules again only as its box's own style
+/// changes, and on the attribute alone it painted the thumb neither as the mark
+/// came nor as it went. AND THE PROPERTY IS REGISTERED AS NOT INHERITED, or
+/// each mark styled all the box holds again. IT IS NOT WRITTEN WHERE AN ENGINE
+/// CARRIES A SELECTION DOWN: a box that has a `::selection` of its own hands it
+/// to its children there, so Chromium 150 styles each child again at a change
+/// of any property of the box, inherited or not. `base.css` gives each palette
+/// and each theme one, so a box that names either has it, and a page may write
+/// one on any box. A mark on such a box with 4,000 rows of its own styled all
+/// 8,000 elements it held, and without the property styles the box alone. That
+/// engine paints the thumb without.
+///
+/// `visibility` and not a clear fill, so it hides a thumb a page draws in its
+/// own colours, borders and all; `opacity` hid none in Chromium 150. An engine
+/// keeps `:hover` on a thumb that is not painted, and on a pressed one its
+/// pointer has left; `WebKitGTK` on one let go there too, until the pointer
+/// next moves, and nothing here can tell.
+///
+/// THE THUMB'S RULE NAMES THE ASK ON THE BOX ITSELF, so an element that asks
+/// nothing is passed over there and climbs to no root. AND ALL OF IT LEFT OF
+/// THE THUMB IS IN ONE `:where()`: past a `:not(:hover)` on a thumb both
+/// engines take an `:is()` or a `:host()` on an element around the box for a
+/// state of the thumb's, which it is not, and the rule reached no box. The two
+/// roots are two selectors and not one with an `:is()`, in which `WebKitGTK`
+/// heard no change of a shadow root's host. The box's own rule is in none: an
+/// engine tries a `:where()` on every element it styles, and that one more
+/// took `WebKitGTK` 2 milliseconds of the 72 it styles 22,000 in.
+fn auto_hide(out: &mut String) {
+    const RESTS: &str = "[data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]), \
+         :host([data-nd-bars-heard]) [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown])";
+    writeln!(
+        out,
+        "/* THE DRAWN BAR THAT HIDES ITSELF, on a box that asks for `auto-hide`: its\n\
+        \x20  thumb is not painted at rest, and the room it takes is kept, so nothing\n\
+        \x20  moves as it shows. `dist/scrollbars.js` marks the root it hears and each\n\
+        \x20  box whose thumb shows, so with no script it is the drawn bar. A thumb\n\
+        \x20  under a pointer shows, and so does one a pointer drags. For a reader who\n\
+        \x20  asks for more contrast it never hides, nor under forced colours, where\n\
+        \x20  the engine draws its own. */\n\
+        @property --nd-bar-rests {{\n\
+        \x20 syntax: \"*\";\n\
+        \x20 inherits: false;\n\
+        }}\n\
+        \n\
+        @media not (prefers-contrast: more) {{\n\
+        \x20 /* Read by nothing: WebKitGTK reads a bar's rules again only as its box's\n\
+        \x20    own style changes. Not in an engine that carries a selection down,\n\
+        \x20    asked as `components.css` asks: that one paints the thumb without, and\n\
+        \x20    of a box with a selection of its own, as one that names a palette or a\n\
+        \x20    theme has, it would style each child again. */\n\
+        \x20 @supports not (selector(:host-context(*)) and selector(::scroll-marker)) {{\n\
+        \x20   {RESTS} {{\n\
+        \x20     --nd-bar-rests: 1;\n\
+        \x20   }}\n\
+        \x20 }}\n\
+        \n\
+        \x20 :where({RESTS})::-webkit-scrollbar-thumb:not(:hover) {{\n\
+        \x20   visibility: hidden;\n\
+        \x20 }}\n\
         }}\n"
     )
     .expect("write");
@@ -1173,6 +1398,43 @@ mod tests {
             root.contains(&format!("--noctua-glass-blur: {blur}")),
             "the unscoped default is not the default level: {root}"
         );
+    }
+
+    /// A PAGE THAT ASKS FOR NO DRAWN BAR DOES NOT PAY FOR THE ASK.
+    ///
+    /// A rule for a part of any element's scrollbar is one an engine tries on
+    /// every element it styles, and one whose subject may sit anywhere under
+    /// the ask climbs to the root at each. Three of them made `WebKitGTK`
+    /// 2.52.4 lay a page of 166 tables out in 124 milliseconds where 0.4.3's
+    /// sheet took 116. What only a reader who asks for more contrast is
+    /// matched by is not read here. A thumb's rule may name an ask of a box on
+    /// that box alone, where an element that does not ask is passed over.
+    #[test]
+    fn no_part_of_a_scrollbar_climbs_for_the_ask_on_every_element() {
+        let css = bare(&css());
+        let always = css
+            .split_once("@media (prefers-contrast: more) {")
+            .and_then(|(before, more)| Some(before.to_owned() + more.split_once("\n}\n")?.1))
+            .expect("the drawn thumb has no contrast of its own any more");
+        let parts: Vec<String> = selectors(&always)
+            .into_iter()
+            .filter(|one| one.contains("::-webkit-scrollbar"))
+            .collect();
+        assert!(parts.len() >= 8, "the sheet draws no scrollbar: {parts:?}");
+        for one in &parts {
+            assert!(
+                !one.contains(" *"),
+                "`{one}` climbs from every element it is tried on"
+            );
+            assert!(
+                !one.contains("-thumb")
+                    || !one.contains("data-nd-")
+                    || compounds(one)
+                        .last()
+                        .is_some_and(|own| own.starts_with("[data-nd-scrollbars=")),
+                "`{one}` names an ask that a length the plain rule reads can carry"
+            );
+        }
     }
 
     #[test]

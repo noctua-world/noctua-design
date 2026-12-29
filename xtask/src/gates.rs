@@ -270,7 +270,7 @@ fn inspect(
     }
 
     cited_sources(file, text, findings);
-    component_sheet(file, text, breakpoints, findings);
+    stylesheet(file, text, breakpoints, findings);
 
     // Tracked across lines, because a CSS block comment's second line contains
     // no `/*` and a line-by-line strip would read its prose as code. Three of
@@ -799,13 +799,16 @@ struct StyleRule {
     nesting: bool,
 }
 
-/// One at-rule that has a block, as [`seat_twin`] and [`zoom_twin`] read it.
+/// One at-rule that has a block, as [`seat_twin`], [`zoom_twin`] and
+/// [`queries_hold_rules`] read it.
 #[derive(Debug)]
 struct AtRule {
     /// 1-indexed line its prelude starts on.
     line: usize,
     /// The prelude, comments removed and blank space collapsed.
     prelude: String,
+    /// The at-rule preludes around it, outermost first, likewise.
+    context: Vec<String>,
     /// Whether it opens inside a style rule: CSS nesting, whose declarations
     /// written directly in it [`style_rules`] drops.
     nested: bool,
@@ -848,15 +851,6 @@ fn open_block(
             nested = true;
         }
     }
-    if prelude.starts_with('@') {
-        sheet.queries.push(AtRule {
-            line: first,
-            prelude: prelude.clone(),
-            nested,
-        });
-        open.push(OpenBlock::At(prelude));
-        return;
-    }
     let context = open
         .iter()
         .filter_map(|block| match block {
@@ -864,6 +858,16 @@ fn open_block(
             OpenBlock::Rule(_) => None,
         })
         .collect();
+    if prelude.starts_with('@') {
+        sheet.queries.push(AtRule {
+            line: first,
+            prelude: prelude.clone(),
+            context,
+            nested,
+        });
+        open.push(OpenBlock::At(prelude));
+        return;
+    }
     open.push(OpenBlock::Rule(sheet.rules.len()));
     sheet.rules.push(StyleRule {
         lines: (first, line),
@@ -1730,8 +1734,76 @@ fn seat_twin(file: &str, text: &str, findings: &mut Vec<Finding>) -> usize {
     checked
 }
 
-/// The gates that read a component stylesheet rule by rule.
-fn component_sheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
+/// The at-rules a media query may hold: the ones that only ask when the rules
+/// inside them apply.
+const CONDITIONS: [&str; 3] = ["@media", "@supports", "@container"];
+
+/// Refuses, inside a media query, an at-rule that declares something for the
+/// whole sheet, a cascade layer first among them.
+///
+/// `WEBKIT` ANSWERS A MEDIA QUERY AGAIN BY TURNING ITS RULES ON OR OFF, and
+/// cannot where a query of any sheet holds more than rules. It then builds
+/// every style of the page again, and every face the page draws with is
+/// dropped and asked for again, each time any query of any sheet changes its
+/// answer: a window dragged over a breakpoint, a zoom key, a system's change of
+/// colour scheme. One `@layer` inside `(prefers-contrast: more)`, with a reader
+/// who does not ask for it, made a documentation page of 20,900 elements take
+/// 0.47 to 0.54 seconds of the page's thread to cross a breakpoint in place of
+/// 0.05 to 0.08 (`WebKitGTK` 2.52.4), and a `@keyframes`, a `@font-face` or a
+/// `@property` there that nothing uses does the same. Turned inside out, the
+/// layer round the query, the same rules cost nothing, and mean what they
+/// meant.
+///
+/// IT READS EVERY STYLESHEET, the documentation site's included, and not only a
+/// component's: one such query costs the whole page.
+fn queries_hold_rules(file: &str, text: &str, findings: &mut Vec<Finding>) {
+    if Path::new(file)
+        .extension()
+        .is_none_or(|extension| extension != "css")
+    {
+        return;
+    }
+    for rule in &style_rules(text).queries {
+        let Some(query) = rule
+            .context
+            .iter()
+            .find(|around| at_keyword(around) == "@media")
+        else {
+            continue;
+        };
+        if CONDITIONS.contains(&at_keyword(&rule.prelude).as_str()) {
+            continue;
+        }
+        findings.push(Finding {
+            file: file.to_owned(),
+            line: rule.line,
+            message: format!(
+                "`{}` opens inside `{query}`, so WebKit builds every style of the page again and \
+                 drops every face it draws with each time any media query changes its answer. A \
+                 media query holds rules: write a layer round the query, and what a sheet \
+                 declares once outside every query",
+                rule.prelude
+            ),
+        });
+    }
+}
+
+/// The keyword an at-rule's prelude starts with, its `@` included, in lower
+/// case.
+fn at_keyword(prelude: &str) -> String {
+    prelude
+        .char_indices()
+        .take_while(|&(at, here)| {
+            here.is_ascii_alphanumeric() || here == '-' || (at == 0 && here == '@')
+        })
+        .map(|(_, here)| here.to_ascii_lowercase())
+        .collect()
+}
+
+/// The gates that read a stylesheet rule by rule: the first every sheet, the
+/// rest a component's.
+fn stylesheet(file: &str, text: &str, breakpoints: &[String], findings: &mut Vec<Finding>) {
+    queries_hold_rules(file, text, findings);
     seat_twin(file, text, findings);
     focus_corners(file, text, findings);
     zoom_twin(file, text, breakpoints, findings);
@@ -3620,9 +3692,15 @@ mod tests {
     /// and the crate's. One that leaves an ask out leaves whoever reads it
     /// never knowing the ask is there, as the npm package's left out
     /// `data-nd-page-hyphens` while the other two told it.
+    ///
+    /// AND SO IS EACH ASK A PAGE MAKES OF ONE BOX OF ITS OWN, `data-nd-scrollbars`
+    /// on a scroller, and each value a sheet reads either ask with, as the
+    /// sheet writes it: `data-nd-scrollbars="auto-hide"` is the ask a page
+    /// writes, and a README that told the attribute and not the value would
+    /// leave a reader guessing it.
     #[test]
     fn every_ask_a_page_makes_is_told_in_each_readme_a_consumer_reads() {
-        const ASK: &str = "data-nd-page-";
+        const ASKS: [&str; 2] = ["data-nd-page-", "data-nd-scrollbars"];
         let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
         let mut asks = std::collections::BTreeSet::new();
         for entry in std::fs::read_dir(root.join("dist")).expect("dist") {
@@ -3634,18 +3712,37 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&path).expect("readable");
-            for (at, _) in text.match_indices(ASK) {
-                let name: String = text[at + ASK.len()..]
-                    .chars()
-                    .take_while(|c| c.is_ascii_lowercase() || *c == '-')
-                    .collect();
-                asks.insert(format!("{ASK}{name}"));
+            for ask in ASKS {
+                for (at, _) in text.match_indices(ask) {
+                    let rest = &text[at + ask.len()..];
+                    let name: String = rest
+                        .chars()
+                        .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                        .collect();
+                    asks.insert(format!("{ask}{name}"));
+                    // The value, where the sheet writes one: `="drawn"`.
+                    if let Some(value) = rest[name.len()..].strip_prefix("=\"") {
+                        let value: String = value
+                            .chars()
+                            .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                            .collect();
+                        asks.insert(format!("{ask}{name}=\"{value}\""));
+                    }
+                }
             }
         }
         assert!(
             asks.len() > 2,
             "the shipped sheets and behaviours read {asks:?}"
         );
+        for told in [
+            "data-nd-page-scrollbars=\"drawn\"",
+            "data-nd-scrollbars=\"drawn\"",
+            "data-nd-scrollbars=\"engine\"",
+            "data-nd-scrollbars=\"auto-hide\"",
+        ] {
+            assert!(asks.contains(told), "the reading missed {told}: {asks:?}");
+        }
         for readme in [
             "README.md",
             "packages/dist/README.md",
@@ -3659,6 +3756,532 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Each of the three READMEs a consumer reads tells a page that asks for
+    /// the drawn bar to run its modules only once its stylesheets have loaded,
+    /// after it tells the ask. `WebKitGTK` 2.52.4 runs a module before the
+    /// stylesheets in the page's head have loaded, and a size or a place a
+    /// module reads then lays out every scroller with no `::-webkit-scrollbar`
+    /// rule to read: each kept GTK's own bar for the life of the page, the
+    /// window's too, on a page that wrote the ask in its `<html>`, as the
+    /// READMEs say, and enhanced a list that fits from an inline module, as
+    /// they show, wherever a sheet came late. A README that tells the ask and
+    /// not this leaves such a page with GTK's bar.
+    #[test]
+    fn every_readme_that_tells_the_drawn_ask_says_modules_wait_for_the_stylesheets() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            let ask = told
+                .find("data-nd-page-scrollbars=\"drawn\"")
+                .unwrap_or_else(|| panic!("{readme} does not tell the drawn ask"));
+            for said in [
+                "runs a module before the stylesheets in the page's head have loaded",
+                "as `enhanceOptionLists()`",
+                "a classic script, external or written inline and neither `async` nor `defer`",
+                "wait for each sheet's `load`",
+            ] {
+                let at = told.find(said).unwrap_or_else(|| {
+                    panic!("{readme} does not say `{said}` of a page that asks for the drawn bar")
+                });
+                assert!(
+                    at > ask,
+                    "{readme} says `{said}` before it tells the drawn ask"
+                );
+            }
+        }
+    }
+
+    /// Each of the three READMEs a consumer reads tells the limits of the drawn
+    /// bar and of the one that hides itself. The npm package's and the crate's
+    /// left two of them to the repository's: that `auto-hide` on the root is
+    /// the drawn bar, so whoever wrote it on `<html>` and ran
+    /// `enhanceScrollbars()` had a window's thumb that never hides and nothing
+    /// there that says why, and that under forced colours the engine draws its
+    /// own bar. And none said that a `Table` and a `Carousel` are flex layouts
+    /// of their own, so whoever has neither a flex nor a grid layout took the
+    /// second bar `WebKitGTK` draws down their side for no matter of theirs.
+    /// And each said of `auto-hide` alone that a box in a closed shadow root
+    /// has the root's host make its ask, where a `fit` `Table` in a slot of a
+    /// box that asked for `drawn` turned on every frame too, and none said that
+    /// the page's ask reaches no scroller in a shadow root. And each said of
+    /// `WebKitGTK`, whole, that it draws a window that reads from the right
+    /// beside where it answers the pointer, which it does with its compositing
+    /// on alone, so a host that turns it off moved a page into a box for
+    /// nothing.
+    #[test]
+    fn every_readme_a_consumer_reads_tells_the_limits_of_a_drawn_scrollbar() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            for said in [
+                "where an overlay bar took none",
+                "under forced colours the engine draws its own bar again",
+                "a `<select>` with a `size` or `multiple`",
+                "a frame: the page in it asks",
+                "the page's ask does not reach into a shadow root",
+                "reads an ask as it makes a scroller's bar",
+                "a page that reads from the right",
+                "with its compositing on draws a window that scrolls beside a bar that takes room",
+                "`WEBKIT_DISABLE_COMPOSITING_MODE=1`",
+                "a `Table` or a `Carousel`, each a flex layout of its own",
+                "`overflow-x: scroll` on the box that scrolls",
+                "on the root it is the drawn bar",
+                "for a reader who asks for more contrast and under forced colours",
+                "let go with the pointer off it stays until the pointer moves again",
+                "`data-nd-bar-shown`",
+                "a box in a closed shadow root asks for `drawn` or `auto-hide` and scrolls a `fit` `Table`",
+                "the root's host makes the same ask",
+            ] {
+                assert!(
+                    told.to_lowercase().contains(&said.to_lowercase()),
+                    "{readme} does not say `{said}` of a drawn scrollbar"
+                );
+            }
+        }
+    }
+
+    /// The three READMEs a consumer reads say what empties a `title` written on
+    /// a `Tooltip`'s control after it is enhanced: the `Tooltip` released, then
+    /// enhanced. They said it stayed "until it is enhanced again", and a second
+    /// `enhanceTooltips()` passes over a tooltip it holds, so a page that
+    /// renamed a toggle and only enhanced again kept the platform's hint beside
+    /// the bubble. `tooltip.spec.js` holds the script to both.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_what_empties_a_title_written_after_a_tooltip() {
+        const OPENS: &str = "A `title` written on the control after";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            let text = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a title written later"));
+            let rest = &text[start..];
+            let told = &rest[..rest.find(". ").unwrap_or(rest.len())];
+            assert!(
+                told.contains(
+                    "stays until the `Tooltip` is released and enhanced again, since \
+                     `enhanceTooltips()` passes over one it holds"
+                ),
+                "{readme} does not say what empties a title written later:\n{told}"
+            );
+        }
+    }
+
+    /// Every component whose markup writes a `title`, in either half, and every
+    /// behaviour that writes one, is in the list of them the repository's
+    /// README gives under "A control's name, drawn by the platform", where a
+    /// page that asks for no such `title` learns which it loses and which it
+    /// keeps. Both halves write the same ones. A `title` the list leaves out is
+    /// one a host finds drawn in the platform's face and never knew was there.
+    #[test]
+    fn every_title_the_components_write_is_in_the_readmes_list() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // A component, by its file's name, as the list names it.
+        let named = |path: &std::path::Path| -> String {
+            let stem = path.file_stem().and_then(|s| s.to_str()).expect("a name");
+            stem.split('_')
+                .map(|word| {
+                    let mut letters = word.chars();
+                    letters.next().map_or_else(String::new, |first| {
+                        first.to_uppercase().chain(letters).collect()
+                    })
+                })
+                .collect()
+        };
+        let read = |dir: &str, extension: &str| -> Vec<(std::path::PathBuf, String)> {
+            let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
+                .expect(dir)
+                .map(|entry| entry.expect("an entry").path())
+                .filter(|path| path.extension().is_some_and(|e| e == extension))
+                .collect();
+            files.sort();
+            files
+                .into_iter()
+                .map(|path| {
+                    let text = std::fs::read_to_string(&path).expect("readable");
+                    (path, text)
+                })
+                .collect()
+        };
+        // The code on a line, without what a comment says of it.
+        let code = |line: &str| -> String {
+            let line = line.trim_start();
+            if line.starts_with("//") || line.starts_with('*') || line.starts_with("/*") {
+                String::new()
+            } else {
+                line.to_owned()
+            }
+        };
+
+        // DIOXUS: an attribute `title:` or `"title":` in an element, and not
+        // the prop of that name a component declares.
+        let mut dioxus = std::collections::BTreeSet::new();
+        for (path, text) in read("crates/noctua-design/src/components", "rs") {
+            let writes = text.lines().map(code).any(|line| {
+                let value = line
+                    .strip_prefix("title:")
+                    .or_else(|| line.strip_prefix("\"title\":"));
+                value.is_some_and(|value| {
+                    let value = value.trim_start();
+                    !value.starts_with("Option<") && !value.starts_with("String")
+                })
+            });
+            if writes {
+                dioxus.insert(named(&path));
+            }
+        }
+        // REACT: a `title` key in the props it hands `h`, written out or short.
+        let mut react = std::collections::BTreeSet::new();
+        for (path, text) in read("packages/react/src/components", "js") {
+            let writes = text.lines().map(code).any(|line| {
+                !line.starts_with("export function")
+                    && (line.starts_with("title:")
+                        || line == "title,"
+                        || line.contains("props[\"title\"]"))
+            });
+            if writes {
+                react.insert(named(&path));
+            }
+        }
+        assert_eq!(
+            dioxus, react,
+            "the two halves write a `title` on different components"
+        );
+        assert!(
+            dioxus.len() > 10,
+            "the components that write a `title`: {dioxus:?}"
+        );
+        // THE BEHAVIOURS: a `title` set on an element, not the document's.
+        let mut scripts = std::collections::BTreeSet::new();
+        for (path, text) in read("crates/noctua-design-runtime/src", "js") {
+            let writes = text.lines().map(code).any(|line| {
+                line.contains("setAttribute(\"title\"")
+                    || (line.contains(".title = ") && !line.contains("document.title"))
+            });
+            if writes {
+                let file = path.file_name().and_then(|s| s.to_str()).expect("a name");
+                scripts.insert(format!("dist/{file}"));
+            }
+        }
+        assert!(
+            scripts.len() > 5,
+            "the behaviours that write a `title`: {scripts:?}"
+        );
+
+        let text = std::fs::read_to_string(root.join("README.md")).expect("readable");
+        let start = text
+            .find("### A control's name, drawn by the platform")
+            .expect("the README says which `title`s a page that asks loses");
+        let section = &text[start..];
+        let section = &section[..section[4..]
+            .find("\n#")
+            .map_or(section.len(), |end| end + 4)];
+        for name in dioxus.iter().chain(&scripts) {
+            assert!(
+                section.contains(&format!("`{name}`")),
+                "README.md does not say `{name}` writes a `title`"
+            );
+        }
+    }
+
+    /// The three READMEs a consumer reads say the same of a selection, word for
+    /// word once their lines are joined: which engines carry a page's
+    /// selection on a box down to what the box holds, and what a page written
+    /// for 0.4.3 may see change. The npm package's and the crate's said
+    /// Chromium carries it down, where only Chromium 135 and later do, and
+    /// told no page that a selection naming its background alone has its
+    /// links drawn in the page's ink. And none told a page that a part it
+    /// draws on a ground of its own has its selected words in the page's ink
+    /// on the wash over that ground, which read 1.6:1 on a dark block of a
+    /// light page, until it names a selection of its own there. Nor that a
+    /// page's selection on a box, which reached every part the box held in
+    /// 0.4.3, stops in Chromium 135 and later at a solid fill, whose rule
+    /// matches the fill and beats what it would inherit, until the page names
+    /// what the box holds, `.x ::selection`, as well. And they named the note
+    /// of every `Tag` among what keeps its own selection, where only a solid
+    /// or a pressed one is a fill: a soft tag's note takes the page's box.
+    /// And they gave Chromium before 135 as what draws no wash inside a shadow
+    /// root, where 134 does, since it carries a selection down (134.0.6998
+    /// drew the words there in the wash, 133.0.6943 in its own blue); and did
+    /// not say that a page's box, red on a paragraph of its own in 134 under
+    /// 0.4.3, stops there at every element it holds, since 134 parses no
+    /// `::scroll-marker` and is given the wash on every one.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_the_same_of_a_selection() {
+        const OPENS: &str = "**A selection is drawn in the palette**";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // From the passage's opening words to the blank line that ends it.
+        let passage = |readme: &str| -> String {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a selection"));
+            let rest = &text[start..];
+            collapse(&rest[..rest.find("\n\n").unwrap_or(rest.len())])
+        };
+        let told = passage("README.md");
+        for said in [
+            "Chromium 135 and later",
+            "Chromium before 135",
+            "In WebKit, and in Chromium before 134, it does not reach the elements inside a shadow root",
+            "nor any element the box holds in Chromium 134, where 0.4.3 drew it there too",
+            "names its background alone",
+            "in the page's ink",
+            "Four things a page written for 0.4.3 may see change",
+            "no longer reaches a solid fill",
+            "the note a solid or pressed `Tag` holds",
+            "name `.x ::selection` as well as `.x::selection`",
+            "a ground of its own",
+            "`.part::selection` and `.part ::selection`",
+        ] {
+            assert!(
+                told.contains(said),
+                "README.md does not say `{said}` of a selection:\n{told}"
+            );
+        }
+        for readme in [
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            assert_eq!(
+                passage(readme),
+                told,
+                "{readme} says otherwise of a selection than README.md"
+            );
+        }
+    }
+
+    /// The three READMEs a consumer reads say the same of an `OptionList` that
+    /// fits its columns, word for word once their lines are joined, and name
+    /// each page on which a change ends a glide of the reader's that 0.4.3 let
+    /// go on, with what a page writes to keep it. They named one, a page that
+    /// writes `overflow-y: scroll` on its body. A list in a wrapper the
+    /// scrollbar's room brings to its cap, in one `auto` margins centre at a
+    /// width of its own, and one capped itself are laid out in more columns and
+    /// put back at each change too, and a scroll of 272 pixels stopped there at
+    /// 13 to 102 in Chromium 150 and one of 240 at 93 in `WebKitGTK` 2.52.4. In
+    /// a box that scrolls whatever the list saves, one ends only where its
+    /// reader is further down than the box scrolls with the list in more columns.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_where_a_list_that_fits_ends_a_glide() {
+        const OPENS: &str = "An `OptionList` in `columns` with `fit` is drawn";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // From the passage's opening words to the blank line that ends it.
+        let passage = |readme: &str| -> String {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a list that fits"));
+            let rest = &text[start..];
+            collapse(&rest[..rest.find("\n\n").unwrap_or(rest.len())])
+        };
+        let told = passage("README.md");
+        for said in [
+            "but a glide of theirs ends there, which went on in 0.4.3",
+            "in a wrapper that would stand at its `max-inline-size` with the scrollbar gone",
+            "in one centred by `auto` margins at a width of its own",
+            "where you cap the list itself",
+            "as around a wrapper with a `min-block-size` or a height of its own",
+            "a glide ends only where its reader is further down than the box scrolls with the list in more columns",
+            "Write `overflow-y: scroll` on the box that scrolls it, or on `html` where the page does",
+            "write `overflow-y: scroll` on `html` and not on the body",
+            "which ends a glide of the reader's",
+        ] {
+            assert!(
+                told.contains(said),
+                "README.md does not say `{said}` of a list that fits its columns:\n{told}"
+            );
+        }
+        for readme in [
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            assert_eq!(
+                passage(readme),
+                told,
+                "{readme} says otherwise of a list that fits its columns than README.md"
+            );
+        }
+    }
+
+    /// The READMEs of the faces a Latin page draws tell a page written for
+    /// 0.4.3 what a mark typed after its letter now fetches: in Chromium the
+    /// role's alphabet faces of the line's style, where it draws the mark in
+    /// none of this system's faces, and the sans role's as well for a line in
+    /// the display role, whose stack goes on to the sans one's; in `WebKitGTK`
+    /// the role's extended Latin face for any letter typed decomposed, and its
+    /// upright default faces where the line is italic or in the mono role; and in
+    /// Chromium, where a default face cannot be used on a machine with no face
+    /// of its family's name, the role's alphabet faces for any letter typed
+    /// decomposed. None asked for by 0.4.3, and drawn with only where Chromium
+    /// draws a letter whole in the face that holds the letter it composes
+    /// into: a Vietnamese ạ or ờ typed decomposed in the extended Latin face,
+    /// where 0.4.3 drew a face of the machine's. They said only that a face is
+    /// fetched where a page draws a character in its range. Then they said Chromium's first case alone, where `WebKitGTK`
+    /// 2.52.4 fetched 645,016 bytes for a line of Café typed decomposed in
+    /// four roles; and then not Chromium's last, where a page of every role
+    /// and style, on a machine with only `DejaVu` and Liberation faces,
+    /// fetched 1,040,232 bytes in Chromium 150 for such a line with its five
+    /// preloaded faces late, and 2,586,024 with every default face answered
+    /// 404, 5,260 more than Noctua Iosevka's extended Latin now weighs. And
+    /// they said Chromium drew nothing with the faces for Vietnamese
+    /// typed decomposed, and each line as 0.4.3 drew it, where Chromium 151
+    /// drew a serif line of thirty such letters, ạ to ự, 410.83 pixels wide
+    /// with 0.4.3's sheet and 464.25 with this one, in Noto Serif's faces
+    /// alone, where with 0.4.3's it drew 30 of the line's 61 glyphs in Times
+    /// New Roman. And they said a line fetches its role's three whatever the
+    /// role, where Chromium 150 fetched six, 664,580 bytes, for a display line
+    /// of x̃ or of a word struck through. And they said `WebKitGTK` fetched the
+    /// extended Latin face alone, where 2.52.4 also fetched every upright
+    /// default face of the family for an italic line or a mono one, 35,056
+    /// bytes for a mono line in italic; and that it drew each line as 0.4.3
+    /// did, where one whose `line-height` is `normal` was 43 pixels tall at 32
+    /// for 0.4.3's 44, and one in the serif role 44 for 38 where the default
+    /// faces were answered 404 and the extended Latin one was not.
+    #[test]
+    fn the_readmes_of_the_latin_faces_say_what_a_mark_typed_after_its_letter_fetches() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for readme in [
+            "README.md",
+            "crates/noctua-design-fonts/README.md",
+            "packages/fonts/README.md",
+        ] {
+            let told = collapse(&std::fs::read_to_string(root.join(readme)).expect("readable"));
+            for said in [
+                "Three things a page written for 0.4.3 may see change",
+                "a mark typed after its letter",
+                "draws in none of this system's faces",
+                "Greek, Cyrillic and extended Latin faces of the line's style",
+                "in the display role, whose stack goes on to the sans one's, the sans role's three as well, 664,580 bytes",
+                "2,580,764 bytes, which 0.4.3 never asked for",
+                "any letter typed decomposed",
+                "makes WebKitGTK fetch the extended Latin face of the line's role and style",
+                "1,446,608 bytes",
+                "Where such a line is italic, or in the mono role, WebKitGTK fetches the role's upright default faces as well, those the page has not loaded",
+                "52,740 bytes for Noto Sans in italic, 17,528 for Noctua Iosevka in regular or in bold and 35,056 in italic",
+                "a pixel or two shorter where its `line-height` is `normal`",
+                "WebKitGTK fetches the latter for any Latin line and lays the line out on it",
+                "where a default face cannot be used",
+                "on a machine with no face of that family's name",
+                "the same line makes Chromium fetch the role's three alphabet faces of its style",
+                "1,034,972 bytes",
+                "Chromium draws a letter typed so whole in the face that holds the letter it composes into",
+                "where 0.4.3 drew it in a face of the machine's",
+            ] {
+                assert!(
+                    told.contains(said),
+                    "{readme} does not say `{said}` of a mark typed after its letter"
+                );
+            }
+            for unsaid in [
+                "draw nothing on the line with them",
+                "Each line is drawn as 0.4.3 drew it",
+                "WebKitGTK draws each of these lines as 0.4.3 drew it",
+            ] {
+                assert!(
+                    !told.contains(unsaid),
+                    "{readme} says `{unsaid}`, where Chromium draws a Vietnamese letter typed decomposed in the extended Latin face and WebKitGTK may lay the line out at another height"
+                );
+            }
+        }
+    }
+
+    /// Every document that says what becomes of a control's `title` that
+    /// repeats its name says the script empties it. The Tooltip's contract and
+    /// this repository's paragraph on a rail still said `dist/tooltip.js`
+    /// "takes off" that `title` after both scripts began writing `title=""`,
+    /// and one taken off lets the `title` of an element around the control
+    /// reach it: a row's full text on a close button. An agent sent to either
+    /// document would bring that back. So none of them says a script takes a
+    /// `title` off.
+    #[test]
+    fn every_document_says_a_repeated_title_is_emptied_never_taken_off() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        for document in [
+            "AGENTS.md",
+            "README.md",
+            "crates/noctua-design-dist/README.md",
+            "packages/dist/README.md",
+            "spec/components/tooltip.toml",
+            "spec/components/tooltip.cases.toml",
+            "crates/noctua-design-runtime/src/tooltip.js",
+            "crates/noctua-design-runtime/src/titles.js",
+        ] {
+            let text = std::fs::read_to_string(root.join(document)).expect("readable");
+            // Comment markers taken off, so a sentence reads on across lines.
+            let words: Vec<&str> = text
+                .split_whitespace()
+                .filter(|word| !matches!(*word, "#" | "//" | "*" | "///"))
+                .collect();
+            for (at, pair) in words.windows(2).enumerate() {
+                if !matches!(pair[0], "take" | "takes") || !pair[1].starts_with("off") {
+                    continue;
+                }
+                let after = &words[at + 2..(at + 14).min(words.len())];
+                assert!(
+                    !after.iter().any(|word| word.contains("title")),
+                    "{document} says a script takes a `title` off, where it empties it: `{}`",
+                    words[at..(at + 14).min(words.len())].join(" ")
+                );
+            }
+        }
+    }
+
+    /// Every doc of a prop that tells a page of `data-nd-page-titles` names
+    /// the script that answers it, `enhanceTitles()`: no sheet can change an
+    /// attribute, so the ask alone leaves every `title` a component writes.
+    /// `Button`'s `hide_label` said its label is its `title` "unless a page
+    /// asks" and named no script, in the Dioxus and React docs a consumer
+    /// reads, so a page that wrote the ask and loaded no `titles.js` kept the
+    /// `title` of every icon-only button, and the platform's tooltip with it.
+    #[test]
+    fn every_prop_doc_that_names_the_titles_ask_names_the_script_that_answers_it() {
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        let mut seen = 0;
+        for dir in ["spec/components", "spec/i18n"] {
+            let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
+                .expect(dir)
+                .map(|entry| entry.expect("an entry").path())
+                .filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == "toml")
+                })
+                .collect();
+            files.sort();
+            for path in files {
+                let text = std::fs::read_to_string(&path).expect("readable");
+                for line in text
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with('#'))
+                    .filter(|line| line.contains("data-nd-page-titles"))
+                {
+                    seen += 1;
+                    assert!(
+                        line.contains("enhanceTitles()"),
+                        "{} tells a page of `data-nd-page-titles` and not of `enhanceTitles()`: {line}",
+                        path.display()
+                    );
+                }
+            }
+        }
+        assert!(
+            seen > 0,
+            "no prop's doc names the titles ask, so this asks nothing"
+        );
     }
 
     /// Each README that tells a page to say its zoom tells it what that does
@@ -3851,6 +4474,93 @@ mod tests {
             assert_eq!(findings.len(), 1, "{bare}");
             assert_eq!(checked, 1, "{bare}");
         }
+    }
+
+    /// Every stylesheet under a directory.
+    fn sheets(directory: &Path, into: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(directory).expect("readable") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                sheets(&path, into);
+            } else if path.extension().is_some_and(|extension| extension == "css") {
+                into.push(path);
+            }
+        }
+    }
+
+    /// What [`queries_hold_rules`] says about one stylesheet.
+    fn held(text: &str) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        queries_hold_rules("docs-site/assets/shell.css", text, &mut findings);
+        findings
+    }
+
+    /// The defect the gate exists for, a layer in a media query, and the other
+    /// at-rules measured to cost a page the same, at any depth.
+    #[test]
+    fn what_a_sheet_declares_once_is_a_finding_in_a_media_query() {
+        for query in [
+            "@media (prefers-contrast: more) {\n  @layer a {\n    .b { top: 0; }\n  }\n}",
+            "@media (prefers-contrast: more) {\n  @layer { .b { top: 0; } }\n}",
+            "@MEDIA (prefers-contrast: more) {\n  @LAYER a { .b { top: 0; } }\n}",
+            "@media print {\n  @keyframes a { to { top: 0; } }\n}",
+            "@media print {\n  @font-face { font-family: a; }\n}",
+            "@media print {\n  @property --a { inherits: false; }\n}",
+            "@media print { @supports (top: 0) {\n  @layer a { .b { top: 0; } }\n} }",
+        ] {
+            let found = held(query);
+            assert_eq!(found.len(), 1, "{query}");
+            assert_eq!(found[0].line, 2, "{query}");
+        }
+    }
+
+    /// A layer round a query is what the gate asks for, and a condition in a
+    /// condition is no declaration.
+    #[test]
+    fn a_media_query_of_rules_and_conditions_passes() {
+        let sheet = "@layer a { @media (prefers-contrast: more) { .b { top: 0; } } }\n\
+                     @media print { @supports (top: 0) { @media (width >= 1px) { .b { top: 0; } } } }\n\
+                     @media print { @container a (width >= 1px) { .b { top: 0; } } }\n\
+                     @supports (top: 0) { @layer a { .b { top: 0; } } }\n\
+                     @keyframes a { to { top: 0; } }";
+        let found = held(sheet);
+        assert!(found.is_empty(), "{found:?}");
+        // Nor is a source that is not a stylesheet read as one.
+        let mut findings = Vec::new();
+        queries_hold_rules("a.rs", "@media print { @layer a { } }", &mut findings);
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    /// Every sheet that ships is held to it, the generated ones [`inspect`]
+    /// passes over included, since one of them costs the whole page; and
+    /// `inspect` is what asks of a source.
+    #[test]
+    fn no_shipped_sheet_declares_in_a_media_query() {
+        let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
+        let mut found = Vec::new();
+        sheets(&dist, &mut found);
+        let mut queries = 0usize;
+        for path in &found {
+            let text = std::fs::read_to_string(path).expect("readable");
+            queries += style_rules(&text)
+                .queries
+                .iter()
+                .filter(|rule| at_keyword(&rule.prelude) == "@media")
+                .count();
+            let mut findings = Vec::new();
+            queries_hold_rules(&path.to_string_lossy(), &text, &mut findings);
+            assert!(findings.is_empty(), "{findings:?}");
+        }
+        assert!(queries > 0, "no media query read under dist/");
+        let mut findings = Vec::new();
+        inspect(
+            "docs-site/assets/shell.css",
+            "@media print { @layer a { .b { color: inherit; } } }",
+            &[],
+            &std::collections::BTreeSet::new(),
+            &mut findings,
+        );
+        assert!(!findings.is_empty(), "inspect does not ask");
     }
 
     /// What [`focus_corners`] says about one component stylesheet.
@@ -4774,28 +5484,19 @@ mod tests {
     }
 
     /// The component sheet is the only shipped sheet with a state rule in it,
-    /// but for one the rule cannot reach.
+    /// but for three the rule cannot reach.
     ///
     /// [`seat_twin`] reads the component sources, and the other sheets in
-    /// `dist/` are written by emitters it never sees. One of them does hold a
-    /// state rule: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`.
-    /// That is a part the engine draws, with no element behind it to carry an
-    /// attribute, so no seat can be shown there and it is the named exception.
-    /// Anything else arriving in an emitted sheet would be a state no gate held
-    /// to the rule.
+    /// `dist/` are written by emitters it never sees. One of them does hold
+    /// state rules: the hover of `::-webkit-scrollbar-thumb`, in `theme.css`,
+    /// the same hover where a page or a box asks for the drawn bar and a
+    /// reader for more contrast, and the one that shows the thumb of a bar
+    /// that hides itself. That is a part the engine draws, with no element
+    /// behind it to carry an attribute, so no seat can be shown there and the
+    /// three are the named exception. Anything else arriving in an emitted
+    /// sheet would be a state no gate held to the rule.
     #[test]
     fn no_other_shipped_sheet_holds_a_state_a_seat_could_reach() {
-        fn sheets(directory: &Path, into: &mut Vec<PathBuf>) {
-            for entry in std::fs::read_dir(directory).expect("readable") {
-                let path = entry.expect("an entry").path();
-                if path.is_dir() {
-                    sheets(&path, into);
-                } else if path.extension().is_some_and(|extension| extension == "css") {
-                    into.push(path);
-                }
-            }
-        }
-
         let dist = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../dist"));
         let mut found = Vec::new();
         sheets(&dist, &mut found);
@@ -4817,7 +5518,19 @@ mod tests {
         }
         // The reading is live: the sheet that is all state rules shows them.
         assert!(components > 0, "no state rule read out of components.css");
-        assert_eq!(stated, ["::-webkit-scrollbar-thumb:hover"]);
+        assert_eq!(
+            stated,
+            [
+                "::-webkit-scrollbar-thumb:hover",
+                ":where([data-nd-page-scrollbars=\"drawn\"], [data-nd-page-scrollbars=\"drawn\"] *, \
+                 [data-nd-scrollbars=\"drawn\"], [data-nd-scrollbars=\"auto-hide\"])\
+                 ::-webkit-scrollbar-thumb:hover",
+                ":where([data-nd-bars-heard] [data-nd-scrollbars=\"auto-hide\"]\
+                 :not([data-nd-bar-shown]), :host([data-nd-bars-heard]) \
+                 [data-nd-scrollbars=\"auto-hide\"]:not([data-nd-bar-shown]))\
+                 ::-webkit-scrollbar-thumb:not(:hover)",
+            ]
+        );
     }
 
     /// A comment naming a gate must name one that exists.

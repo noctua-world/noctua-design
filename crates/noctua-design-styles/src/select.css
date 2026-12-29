@@ -391,6 +391,19 @@
   color: var(--nc-color-on-accent);
 }
 
+/* A SELECTION ON THE ACTIVE OPTION KEEPS ITS INK, and darkens the accent's
+   fill in light mode and lightens it in dark with the page's ink (`base.css`
+   says why). */
+@layer noctua-defaults {
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-select-item[data-nd-active]::selection,
+    .nd-select-item[data-nd-active] *::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-accent);
+    }
+  }
+}
+
 .nd-select-item[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.5; /* allow-literal: a refused option is dimmed, and there is no color token for "the same color, less of it" */

@@ -662,6 +662,51 @@ mod tests {
         }
     }
 
+    /// What one engine does is told in every locale.
+    ///
+    /// The cross-locale check asserts a key is PRESENT, so a sentence added to
+    /// the English leaves a translation that says less, and nothing says so:
+    /// the `paused` state of a `Log` told what a zoom does to it in `WebKitGTK`
+    /// in English alone. An engine's name is the same word in every language,
+    /// so a translation without it has left that out.
+    #[test]
+    fn an_engine_the_english_names_is_named_in_every_locale() {
+        const ENGINES: [&str; 7] = [
+            "Chromium",
+            "Firefox",
+            "Safari",
+            "WebKit",
+            "WebKitGTK",
+            "WebView2",
+            "WKWebView",
+        ];
+        let catalogue = shipped();
+        let source = catalogue.source();
+        let mut named = 0;
+        let mut left_out = Vec::new();
+
+        for locale in &catalogue.locales {
+            // The pseudo-locale lengthens every word, an engine's name too.
+            if locale.tag == SOURCE || locale.tag == PSEUDO {
+                continue;
+            }
+            for key in &catalogue.keys {
+                for engine in ENGINES {
+                    if !source.message[key].contains(engine) {
+                        continue;
+                    }
+                    named += 1;
+                    if !locale.message[key].contains(engine) {
+                        left_out.push(format!("\n  {}: {key} names no {engine}", locale.tag));
+                    }
+                }
+            }
+        }
+
+        assert!(named > 0, "no message names an engine");
+        assert!(left_out.is_empty(), "{}", left_out.join(""));
+    }
+
     /// A translated term is not reused for a second English one.
     #[test]
     fn a_term_translates_one_english_word() {

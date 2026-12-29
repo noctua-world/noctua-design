@@ -8,8 +8,8 @@ syllable block. About 1.2 MB. A browser fetches only the slices a page draws fro
 
 ```toml
 [build-dependencies]
-noctua-design-dist = "0.4.3"
-noctua-design-fonts-kr = "0.4.3"
+noctua-design-dist = "0.4.4"
+noctua-design-fonts-kr = "0.4.4"
 ```
 
 ```rust
@@ -38,11 +38,11 @@ character in its range.
 ## The other faces
 
 The faces are split across crates because a registry refuses a package over
-10 MB and together they are 17 MB.
+10 MB and together they are 19 MB.
 
 | Crate | Faces |
 |---|---|
-| `noctua-design-fonts` | the Latin faces, the code face, the symbols and eight other scripts |
+| `noctua-design-fonts` | the Latin faces and their Greek, Cyrillic and extended Latin, the code face, the symbols and eight other scripts |
 | `noctua-design-fonts-jp` | Noto Sans JP |
 | `noctua-design-fonts-kr` | Noto Sans KR |
 | `noctua-design-fonts-sc` | Noto Sans SC |

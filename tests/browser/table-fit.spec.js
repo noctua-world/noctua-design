@@ -12,7 +12,7 @@
 // under it, in en and pt-BR, at a scale of 1 and 1.75, and again on every
 // frame of a box that changes width, where it is laid out at its least on none
 // of them, as a face arrives late, enhanced as it starts loading or while it
-// loads, as its root's text size, the page's zoom or the zoom it says on its
+// loads, or fails to, as its root's text size, the page's zoom or the zoom it says on its
 // root changes, as what the table holds changes, a fold in a cell a reader
 // opens or closes included, and as a page draws it again in another font or
 // once a face arrived while it was released, and not when a page draws it
@@ -22,20 +22,29 @@
 // for a frame and gives back leaves it to that box. And in a browser that
 // draws its scrollbars: a table while its room holds its least, and stacked, a
 // table again only once its box holds its least and two scrollbars more, which
-// is all the band costs; a table whose own drawing brings scrollbars, under a
-// `height`, in a page, or both, settles and never turns frame after frame, and
-// one whose drawing brings three, under a `height` in a panel in a page,
-// settles a scrollbar later; and one hidden once judged and shown again in the
-// same box is what it was. A
-// box a page pads or borders is judged on what they leave, and settles, with
-// its scrollbars hidden and drawn; and where scrollbars take no room, a
-// stacked table is held to its room, and settles, where its borders are laid
-// out wider than its style says. A page's own observer around it, and in a
-// browser that draws its scrollbars the one a second table's box is heard by,
-// is told of a turn of its verdict at most once a turn, and of nothing while
-// the verdict holds or around `auto`. Many tables a change reaches are laid
-// out at their least together, then judged, then measured: as they are first
-// drawn, as they turn and as a cell is written in each.
+// is all the band costs, of the width they are at each zoom; a table whose own
+// drawing brings scrollbars, under a `height`, in a page, or both, settles and
+// never turns frame after frame, and one whose drawing brings three, under a
+// `height` in a panel in a page, settles a scrollbar later, the table in the
+// page's tree, in a shadow root or in a slot, where the page itself is the one
+// that scrolls, at the browser's own zoom too, and in boxes that ask for the
+// drawn scrollbar over a page whose own take no room; one in a box that
+// asks for the drawn scrollbar over a page whose own take no room settles too,
+// and in a page that asks for it once a table is judged; and one hidden once
+// judged and shown again in the same box is what it was. A box a page pads or
+// borders is judged on what they leave, and settles, with its scrollbars
+// hidden and drawn; and where scrollbars take no room, a stacked table is held
+// to its room, and settles, where its borders are laid out wider than its
+// style says. A page's own observer around it, and in a browser that draws its
+// scrollbars the one a second table's box is heard by, is told of a turn of
+// its verdict at most once a turn, and of nothing while the verdict holds or
+// around `auto`. Many tables a change reaches are laid out at their least
+// together, then judged, then measured: as they are first drawn, as they turn,
+// as a cell is written in each, as a face comes and as the window is zoomed.
+// Told of faces they were measured in, they are laid out for nothing; a draw
+// of them is three layouts however many there are; stacked, they read a
+// scrollbar once for each ask, however their box moves; and what is around
+// them is heard once for all, until the last is released.
 //
 // AND `auto`, `scroll` AND `stack` ARE 0.4.2'S. Every table on the page is
 // laid out in each, with the sheet the site serves and with 0.4.2's table
@@ -45,12 +54,14 @@
 // layout and of density, and every box, every pinned column's start and every
 // attribute either writes is the same.
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
-import { TOLD } from "./faces.js";
+import { pageListeners, TOLD, TOLD_ONCE_LOADED } from "./faces.js";
+import { OVERLAY_SCROLLBARS } from "./overlay.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 
 /** The page's `fit` example. */
@@ -86,11 +97,12 @@ async function open(page, locale = "en") {
  * Helpers put on `window` in the page, so each test reads the table one way:
  * `ndFit.width(px)` gives the table's frame a width, `ndFit.read()` says what
  * the table is now, and `ndFit.frames()` waits for two frames. Of the `fit`
- * example, or of the table `selector` names.
+ * example, or of the table `selector` names, in the document or in a shadow
+ * root on the page, `window.ndRoot`.
  */
 async function helpers(page, selector = FIT) {
   await page.evaluate((selector) => {
-    const table = document.querySelector(selector);
+    const table = (window.ndRoot ?? document).querySelector(selector);
     const frame = table.closest(".nd-table-frame");
     const scroll = table.closest(".nd-table-scroll");
     const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -573,13 +585,18 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   });
   expect(after, "the face that arrives late is no wider, so this asks nothing").toBeGreaterThan(before + 2);
   const box = Math.round((before + after) / 2);
+  // Where the face loads already, it is a script the page has only now that
+  // enhances the table: the page's own, told that the face loads, would
+  // measure every table it has once it comes.
+  const script = when === "while the face loads" ? "/assets/table.js?late" : "/assets/table.js";
   const judged = await page.evaluate(
-    async ([px, loading]) => {
+    async ([px, loading, script]) => {
       const { table, frame, frames, width } = window.ndFit;
       await width(px);
       const late = new FontFace("NdProbeLate", 'url("/nd-probe-late.woff2")'); // allow-literal: a face the test holds back, which no token names
       document.fonts.add(late);
-      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      const { releaseTables } = await import("/assets/table.js");
+      const { enhanceTables } = await import(script);
       releaseTables(frame);
       // Drawn in the late face, with the face it has now standing in for it.
       table.style.setProperty("font-family", `"NdProbeLate", ${getComputedStyle(table).fontFamily}`);
@@ -598,14 +615,14 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
       await frames();
       return { fit: table.getAttribute("data-nd-fit"), status: late.status, before };
     },
-    [box, when === "while the face loads"],
+    [box, when === "while the face loads", script],
   );
   expect(judged.status, "the face arrived before the table was judged").not.toBe("loaded");
   if (when === "while the face loads") {
     expect(judged.before, "the face was not loading, and said so, before the table was enhanced").toEqual({
       said: true,
       status: "loading",
-      late: "loading",
+      late: engine ? "error" : "loading",
     });
   }
   expect(judged.fit, `its least in the face it has fits a box of ${box}`).toBe("table");
@@ -620,16 +637,74 @@ for (const [told, engine] of Object.entries(TOLD)) for (const when of ENHANCED) 
   expect(now.fit).toBe("stack");
   // AND DRAWN AGAIN AS IT WAS, as a page that draws a region again draws it,
   // it keeps what it measured in the face that came.
-  const again = await page.evaluate(async () => {
+  const again = await page.evaluate(async (script) => {
     const { frame, frames, read } = window.ndFit;
-    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const { releaseTables, enhanceTables } = await import(script);
     releaseTables(frame);
     enhanceTables(frame);
     await frames();
     return read();
-  });
+  }, script);
   holds(again, `drawn again after the face arrived, in a box of ${box}`);
   expect(again.fit).toBe("stack");
+});
+
+for (const [told, engine] of Object.entries(TOLD)) test(`a face that fails to load is measured again, as WebKitGTK swaps its stand-in for the next of the family, ${told}`, async ({ page }) => {
+  // A FACE A PAGE NAMES AND CANNOT HAVE, as a page served without the
+  // typefaces names them. While it loads, WebKitGTK 2.52.4 lays its words out
+  // in a stand-in of its own, and once it has failed in the next of the
+  // family. The docs example was over 20 pixels narrower in the stand-in, and
+  // with the least measured there it stayed a table in a box that much under
+  // its least and scrolled sideways, where 0.4.3 measured it again. Chromium
+  // lays the words out in the next of the family at once, so the test plays
+  // the swap: the family it falls to is written as the face fails, on the
+  // table's own style, which the script does not hear.
+  if (engine) await page.addInitScript(engine);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let fail;
+  const held = new Promise((done) => {
+    fail = done;
+  });
+  await page.route("**/nd-probe-fails.woff2", async (route) => {
+    await held;
+    await route.fulfill({ status: 404 });
+  });
+  await page.route("**/nd-probe-next.woff2", (route) => route.fulfill({ body: face, contentType: "font/woff2" }));
+  await open(page);
+  await helpers(page);
+  const loading = await page.evaluate(async () => {
+    const { table, frame, frames, width, least } = window.ndFit;
+    await width(1280);
+    const next = new FontFace("NdProbeNext", 'url("/nd-probe-next.woff2")'); // allow-literal: a face the test loads, which no token names
+    const fails = new FontFace("NdProbeFails", 'url("/nd-probe-fails.woff2")'); // allow-literal: a face the test holds back and fails, which no token names
+    document.fonts.add(next);
+    document.fonts.add(fails);
+    await next.load();
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    releaseTables(frame);
+    table.style.setProperty("font-family", `"NdProbeFails", ${getComputedStyle(table).fontFamily}`);
+    enhanceTables(frame);
+    await frames();
+    const at = { least: least(), status: fails.status, set: document.fonts.status };
+    table.style.setProperty("font-family", '"NdProbeFails", "NdProbeNext", monospace');
+    await frames();
+    return { ...at, next: least() };
+  });
+  expect(loading.set, "the face failed before the table was judged").toBe("loading");
+  expect(loading.status, "the face says of itself what the engine says of one that loads").toBe(engine ? "error" : "loading");
+  expect(loading.next, "it is no wider in the next of the family, so this asks nothing").toBeGreaterThan(loading.least + 4);
+  fail();
+  const failed = await page.evaluate(async (px) => {
+    const { frames, width, read } = window.ndFit;
+    await document.fonts.ready;
+    await frames();
+    await width(px);
+    return { status: [...document.fonts].find((one) => one.family.includes("NdProbeFails")).status, read: read() };
+  }, loading.next - 2);
+  expect(failed.status, "the face loaded, so this asks nothing").toBe("error");
+  holds(failed.read, `after the face failed, two pixels under its least of ${loading.next}`);
+  expect(failed.read.fit).toBe("stack");
 });
 
 test("a table drawn again in a font it was not measured in is measured again", async ({ page }) => {
@@ -1292,6 +1367,235 @@ test("its box is a stop while it scrolls either way, and only then", async ({ pa
   expect(capped[1].role).toBe("region");
 });
 
+test("rows written in a box of one height make it a stop as they come to scroll it, and no stop as they go", async ({ page }) => {
+  // NEITHER THE BOX NOR THE WIDTH OF WHAT IT HOLDS CHANGES, as in a panel a
+  // page lays out and appends to: a row is heard by what the table holds
+  // alone, and the box is read again there or by nothing.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await helpers(page);
+  const steps = await page.evaluate(async () => {
+    const { table, scroll, width, frames, read, errors } = window.ndFit;
+    const out = [];
+    for (const [px, verdict] of [[1280, "a table"], [320, "stacked"]]) {
+      await width(px);
+      // As tall as what it holds and a little more.
+      scroll.style.setProperty("block-size", `${scroll.scrollHeight + 24}px`);
+      await frames();
+      const box = JSON.stringify(scroll.getBoundingClientRect());
+      out.push([`${verdict}, before`, read()]);
+      const body = table.tBodies[table.tBodies.length - 1];
+      const added = Array.from({ length: 12 }, () => body.lastElementChild.cloneNode(true));
+      body.append(...added);
+      await frames();
+      out.push([`${verdict}, rows appended`, read()]);
+      for (const row of added) row.remove();
+      await frames();
+      out.push([`${verdict}, rows taken out`, read()]);
+      if (JSON.stringify(scroll.getBoundingClientRect()) !== box) throw new Error("the box changed size, so this asks nothing");
+      scroll.style.removeProperty("block-size");
+    }
+    return { out, errors };
+  });
+  expect(steps.out.map(([, at]) => at.tall), "the rows scrolled nothing, so this asks nothing").toEqual([false, true, false, false, true, false]);
+  expect(steps.out.map(([, at]) => at.fit)).toEqual(["table", "table", "table", "stack", "stack", "stack"]);
+  for (const [where, at] of steps.out) holds(at, where);
+  expect(steps.errors).toEqual([]);
+});
+
+test("a table that scrolls nothing is no stop once enhanceTables returns, one in skipped content included", async ({ page }) => {
+  // THE STOP IS SERVED, AND IT GOES BEFORE THE CALL RETURNS, as 0.4.3 took it
+  // off. Left to where the box is heard, which is where a table is judged, it
+  // stood for the rest of the frame: a page that drew a table and focused its
+  // first control in the same task focused the box, and lost the focus to
+  // nothing as the stop went. And a box in skipped content is heard only once
+  // a reader is near it, so there a table with nothing to scroll stayed a
+  // region and a stop: Tab from the control before it went to the box and then
+  // nowhere. A box that does scroll keeps its stop through the call.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  const seen = await page.evaluate(async () => {
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+    const source = markup.querySelector('[data-nd-table="invoices-fit"]').closest(".nd-table-frame");
+    releaseTables(document);
+    const wrap = document.createElement("div");
+    const table = (name) => {
+      const frame = document.importNode(source, true);
+      frame.querySelector(".nd-table").setAttribute("data-nd-table", name);
+      return frame;
+    };
+    const control = (name) => {
+      const button = document.createElement("button");
+      button.id = name;
+      button.textContent = name;
+      return button;
+    };
+    const stop = (name) => {
+      const box = wrap.querySelector(`[data-nd-table="${name}"]`).closest(".nd-table-scroll");
+      return { role: box.getAttribute("role"), tabindex: box.getAttribute("tabindex") };
+    };
+    const at = () => document.activeElement.id || document.activeElement.className || document.activeElement.localName;
+    // A panel drawn and its first stop focused, as a page's router does.
+    document.body.replaceChildren(wrap);
+    wrap.append(table("drawn"), control("first"));
+    const served = stop("drawn");
+    enhanceTables(wrap);
+    wrap.querySelector('button, [tabindex="0"]').focus();
+    const drawn = { called: stop("drawn"), focused: at() };
+    await frames();
+    drawn.later = at();
+    // Sections far down the page, laid out only as a reader is near them.
+    wrap.replaceChildren(
+      ...["one", "two", "three"].flatMap((name) => {
+        const section = document.createElement("section");
+        section.style.cssText = "content-visibility: auto; contain-intrinsic-block-size: 200vh";
+        section.append(control(`before-${name}`), table(name), control(`after-${name}`));
+        const gap = document.createElement("div");
+        gap.style.blockSize = "600vh";
+        return [gap, section];
+      }),
+    );
+    enhanceTables(wrap);
+    const skipped = { called: ["one", "two", "three"].map(stop) };
+    await frames();
+    skipped.judged = [...wrap.querySelectorAll(".nd-table")].map((one) => one.getAttribute("data-nd-fit"));
+    skipped.later = ["one", "two", "three"].map(stop);
+    // And a box with something to scroll.
+    wrap.style.inlineSize = "320px"; // allow-literal: a box width this test asks for, not a step of the scale
+    wrap.replaceChildren(table("capped"));
+    wrap.querySelector(".nd-table").setAttribute("data-nd-height", "short");
+    enhanceTables(wrap);
+    const capped = { called: stop("capped") };
+    await frames();
+    capped.later = stop("capped");
+    return { served, drawn, skipped, capped };
+  });
+  const none = { role: null, tabindex: null };
+  const kept = { role: "region", tabindex: "0" };
+  expect(seen.served, "the table is served with no stop, so this asks nothing").toEqual(kept);
+  expect(seen.drawn, "drawn, and its first stop focused in the same task").toEqual({ called: none, focused: "first", later: "first" });
+  expect(seen.skipped.judged, "a table in skipped content was judged, so this asks nothing of one that is not").toEqual([null, null, null]);
+  expect(seen.skipped.called, "in skipped content, once the call returns").toEqual([none, none, none]);
+  expect(seen.skipped.later, "in skipped content, frames after").toEqual([none, none, none]);
+  expect(seen.capped, "under a height it scrolls in").toEqual({ called: kept, later: kept });
+});
+
+/**
+ * An engine that has no `checkVisibility()`, which WebKit had none of until
+ * the version of Safari 17.4: every box is read there, as 0.4.3 read it.
+ */
+const SEEN = {
+  ...TOLD,
+  "in an engine that does not say whether a box is drawn": () => {
+    delete Element.prototype.checkVisibility;
+  },
+};
+for (const [told, engine] of Object.entries(SEEN)) test(`in skipped content, a table no reader has been near is a stop while it scrolls and only then once its face has come, ${told}`, async ({ page }) => {
+  // ITS BOX IS NOT HEARD, AND THE TAB KEY REACHES IT. Enhanced on a cold load,
+  // a table far down the page is read in the face that stands in for its own.
+  // A few pixels too wide in that one, it kept the stop it was served with
+  // once its own came and it fitted: Tab went from the control before it to
+  // the box, which was then drawn, heard and no stop, and the focus to
+  // nowhere. 0.4.3 took the stop off as the face came, and gave one to a table
+  // the face made too wide. Read once for a face, and not again as the page is
+  // told of one it has.
+  if (engine) await page.addInitScript(engine);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const fonts = "docs-site/dist/assets/fonts";
+  const files = { narrow: readFileSync(`${fonts}/NotoSans.woff2`), broad: readFileSync(`${fonts}/NoctuaIosevka-Regular.woff2`) };
+  const arrive = {};
+  const held = Object.fromEntries(Object.keys(files).map((name) => [name, new Promise((done) => (arrive[name] = done))]));
+  await page.exposeFunction("ndArrive", (name) => arrive[name]());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    const [, when, name] = route.request().url().match(/nd-probe-(\w+)-(\w+)\.woff2/);
+    if (when === "late") await held[name];
+    await route.fulfill({ body: files[name], contentType: "font/woff2" });
+  });
+  await open(page);
+  await many(page, 0);
+  await page.evaluate(async () => {
+    const { wrap, frames, draw, tables, least } = window.ndMany;
+    const { enhanceTables } = await import("/assets/table.js");
+    const add = (when, name) => {
+      const face = new FontFace(`NdProbe-${when}-${name}`, `url("/nd-probe-${when}-${name}.woff2")`); // allow-literal: a face the test loads, which no token names
+      document.fonts.add(face);
+      return face;
+    };
+    await Promise.all([add("early", "narrow").load(), add("early", "broad").load()]);
+    const control = (id) => Object.assign(document.createElement("button"), { id, textContent: id });
+    const section = document.createElement("section");
+    window.ndSkipped = async (from, to) => {
+      // Its least in each face, on the table drawn, so the box stands between.
+      wrap.removeAttribute("style");
+      draw(1);
+      const leasts = [from, to].map((name) => {
+        wrap.style.fontFamily = `"NdProbe-early-${name}"`;
+        return least();
+      });
+      wrap.style.fontFamily = `"NdProbe-late-${to}", "NdProbe-early-${from}"`;
+      wrap.style.inlineSize = `${(leasts[0] + leasts[1]) / 2}px`;
+      const table = tables()[0];
+      const frame = table.closest(".nd-table-frame");
+      const served = frame.cloneNode(true);
+      draw(0);
+      await frames();
+      const fresh = served.querySelector(".nd-table");
+      for (const name of ["data-nd-enhanced", "data-nd-fit"]) fresh.removeAttribute(name);
+      const box = served.querySelector(".nd-table-scroll");
+      box.setAttribute("role", "region");
+      box.setAttribute("tabindex", "0");
+      section.style.cssText = "content-visibility: auto; contain-intrinsic-block-size: 200vh";
+      section.replaceChildren(served);
+      const gap = document.createElement("div");
+      gap.style.blockSize = "600vh";
+      wrap.replaceChildren(control("before"), gap, section, control("after"));
+      const at = () => ({ stop: box.getAttribute("tabindex"), role: box.getAttribute("role"), scrolls: box.scrollWidth > box.clientWidth + 1, judged: fresh.getAttribute("data-nd-fit") });
+      const late = add("late", to);
+      enhanceTables(wrap);
+      const called = at();
+      const loading = late.load();
+      await frames();
+      const waiting = at();
+      await window.ndArrive(to);
+      await loading;
+      await frames();
+      const came = at();
+      // Told again of the faces it has, as WebKitGTK tells them at a zoom.
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      let reads = 0;
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (this === box) reads += 1;
+          return wide.get.call(this);
+        },
+      });
+      document.fonts.dispatchEvent(new Event("loading"));
+      await frames();
+      Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      document.querySelector("#before").focus({ preventScroll: true });
+      return { leasts, called, waiting, came, reads };
+    };
+  });
+  const free = { stop: null, role: null, scrolls: false, judged: null };
+  const kept = { stop: "0", role: "region", scrolls: true, judged: null };
+  for (const [from, to, before, after] of [["broad", "narrow", kept, free], ["narrow", "broad", free, kept]]) {
+    const seen = await page.evaluate(([from, to]) => window.ndSkipped(from, to), [from, to]);
+    const where = `${from} to ${to}, its least from ${seen.leasts[0]} to ${seen.leasts[1]}`;
+    expect(Math.abs(seen.leasts[0] - seen.leasts[1]), `${where}: the two faces are as wide, so this asks nothing`).toBeGreaterThan(4);
+    expect(seen.called, `${where}: once the call returns`).toEqual(before);
+    expect(seen.waiting, `${where}: while its face is on its way`).toEqual(before);
+    expect(seen.came, `${where}: once its face has come`).toEqual(after);
+    expect(seen.reads, `${where}: read again for a face it has`).toBe(0);
+    if (after !== free) continue;
+    await page.keyboard.press("Tab");
+    await page.evaluate(() => window.ndMany.frames());
+    expect(await page.evaluate(() => document.activeElement.id), `${where}: Tab from the control before it`).toBe("after");
+  }
+});
+
 /**
  * Whatever is judged holds what it claims, as a reader sees it, where a
  * scrollbar may stand in the box: judged a table, it scrolls nothing
@@ -1326,7 +1630,8 @@ test("with scrollbars that take room, a table stays one while its room holds its
   // draws its scrollbars, as the docs example is drawn, under `medium`, whose
   // stack scrolls nothing down, and under `short`, whose stack does: reached
   // from a narrower box, stacked a pixel short of two scrollbars over its
-  // least and a table a pixel past them; reached from a wider one, a table a
+  // least, there still once a word in it is written again, which measures it
+  // again, and a table a pixel past them; reached from a wider one, a table a
   // pixel over its least and a scrollbar it may show, and stacked a pixel
   // under its least. And whatever is judged holds what it claims.
   const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
@@ -1348,14 +1653,19 @@ test("with scrollbars that take room, a table stays one while its room holds its
         const at = least();
         const steps = [];
         // The frame's width is the box's, its own scrollbar in it.
+        const words = table.querySelector("tbody .nd-table-value").firstChild;
         for (const [from, over] of [
           [320, 2 * bar - 1],
+          ["there", 2 * bar - 1],
           [320, 2 * bar + 1],
           [1280, cap === "as drawn" ? 1 : bar + 1],
           [1280, -1],
         ]) {
-          await width(from);
-          await width(at + over);
+          if (from === "there") words.data = `${words.data}`;
+          else {
+            await width(from);
+            await width(at + over);
+          }
           await frames();
           steps.push({ from, over, at: read() });
         }
@@ -1364,7 +1674,7 @@ test("with scrollbars that take room, a table stays one while its room holds its
         return { bar, steps };
       }, height);
       expect(bar, `${height}: the browser drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
-      const wanted = ["stack", "table", "table", "stack"];
+      const wanted = ["stack", "stack", "table", "table", "stack"];
       for (const [index, { from, over, at }] of steps.entries()) {
         const where = `${height}, from ${from} to ${over} over its least of ${at.least}, a scrollbar of ${bar}`;
         claims(at, where);
@@ -1376,6 +1686,103 @@ test("with scrollbars that take room, a table stays one while its room holds its
   }
 });
 
+test("with scrollbars that take another width at another zoom, a stacked table is a table again two of those at that zoom over its least", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // A SCROLLBAR'S WIDTH IN THE PAGE'S PIXELS MOVES WITH THE ZOOM. WebKitGTK
+  // 2.52.4 draws its own in the screen's, so with overlay scrolling off it
+  // takes 12 of the page's at 168 dots an inch and 21 at 96. Held to the width
+  // read at the first, a table on a window moved to a screen of the second was
+  // held to two scrollbars of 12, and 24 to 40 pixels over its least, where its
+  // own drawing brings two of 21, it turned on every frame. Chromium keeps a
+  // scrollbar's width at every scale, so the page gives its own the two widths,
+  // at the two resolutions.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    await open(page);
+    const scrollbar = (px) => `::-webkit-scrollbar { inline-size: ${px}px !important; }`;
+    await page.addStyleTag({
+      content: `* { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+        ${scrollbar(21)} @media (resolution: 1.75dppx) { ${scrollbar(12)} }`,
+    });
+    await helpers(page);
+    const cdp = await page.context().newCDPSession(page);
+    for (const [ratio, bar] of [[1.75, 12], [1, 21], [1.75, 12]]) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: Math.round(1400 / ratio),
+        height: Math.round(900 / ratio),
+        deviceScaleFactor: ratio,
+        mobile: false,
+      });
+      const steps = await page.evaluate(async (bar) => {
+        const { frames, width, least, read } = window.ndFit;
+        await frames();
+        const probe = document.createElement("div");
+        probe.style.setProperty("overflow-y", "scroll");
+        document.body.append(probe);
+        const drawn = probe.offsetWidth - probe.clientWidth;
+        probe.remove();
+        const at = least();
+        const steps = [];
+        for (const over of [2 * bar - 1, 2 * bar + 1]) {
+          await width(at - 100);
+          await width(at + over);
+          steps.push({ over, drawn, at: read() });
+        }
+        return steps;
+      }, bar);
+      for (const [index, { over, drawn, at }] of steps.entries()) {
+        const where = `at a scale of ${ratio}, ${over} over its least of ${at.least}`;
+        expect(drawn, `${where}: the scrollbar the browser draws`).toBe(bar);
+        claims(at, where);
+        expect(at.fit, where).toBe(["stack", "table"][index]);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+/**
+ * Gives a page `ndStand`, which puts a table's `frame` in the box `scroller`
+ * of the page `holder`, both the test's own: in the page's tree, or `within` a
+ * shadow root in that box, or a slot in it, with `holder` in the shadow root
+ * around the slot and the table in the page's tree. `ndRoot` is then what a
+ * script is given to enhance, and `helpers` to find, the table in.
+ */
+async function stands(page) {
+  await page.evaluate(() => {
+    window.ndStand = async (frame, holder, scroller, within) => {
+      const host = Object.assign(document.createElement("div"), { className: "nd-probe-host" });
+      document.body.append(within === "a slot" ? host : holder);
+      if (!within) {
+        window.ndRoot = holder;
+        scroller.append(frame);
+        return;
+      }
+      if (within === "a shadow root") scroller.append(host);
+      const shadow = host.attachShadow({ mode: "open" });
+      await Promise.all(
+        [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => {
+          const sheet = link.cloneNode();
+          const loaded = new Promise((done) => sheet.addEventListener("load", done));
+          shadow.append(sheet);
+          return loaded;
+        }),
+      );
+      if (within === "a slot") {
+        scroller.append(document.createElement("slot"));
+        shadow.append(holder);
+      }
+      window.ndRoot = within === "a slot" ? host : shadow;
+      window.ndRoot.append(frame);
+    };
+  });
+}
+
 /**
  * Where a table's own drawing brings a scrollbar its stack does not: its box,
  * under a `height`; the page around it, which scrolls only while it is a
@@ -1383,11 +1790,16 @@ test("with scrollbars that take room, a table stays one while its room holds its
  */
 const BRINGS = ["under a height", "in a page that scrolls", "under a height in a page that scrolls"];
 
-test("with scrollbars that take room, a table whose own drawing brings scrollbars settles, and never turns frame after frame", async ({
-  playwright,
-  browserName,
-  launchOptions,
-}) => {
+/**
+ * Holds a table to its band in each place its own drawing brings scrollbars,
+ * where `asks` says what the table's box and the page around it ask of their
+ * bars, each `null` for one that asks nothing, `within` that the table is in a
+ * shadow root in that page, or in a slot of it with the page itself in the
+ * shadow root around the slot, and `root` what the document's root is given to
+ * ask for before that table is made and once those of the cases before were
+ * judged.
+ */
+async function settles(browser, cases) {
   // A SCROLLBAR THE TABLE BRINGS IS NOT ROOM. Two columns whose headings wrap
   // over several lines at its least, and one row: drawn as a table it is
   // taller than its stack, so where only the table makes its box or its page
@@ -1409,18 +1821,20 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   // table for a frame. Thirty widths watched for 24 frames each, in three
   // places, take 27 seconds on a loaded machine, past the runner's 30 once.
   test.setTimeout(120_000);
-  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await open(page);
-    for (const place of BRINGS) {
+    await stands(page);
+    for (const [where, asks, within = null, root = null] of cases) {
+      const place = `${where}, asking ${asks.join(" and ")}${within ? `, in ${within}` : ""}${root ? `, its root asking ${root} since` : ""}`;
+      if (root) await page.evaluate((root) => document.documentElement.setAttribute("data-nd-page-scrollbars", root), root);
       // The page's own `fit` example, as the page was served, cut down.
-      await page.evaluate(async (where) => {
+      await page.evaluate(async ([where, [own, around], within]) => {
         const { enhanceTables, releaseTables } = await import("/assets/table.js");
-        const before = document.querySelector(".nd-probe-holder");
-        if (before) {
-          releaseTables(before);
-          before.remove();
+        if (window.ndRoot) {
+          releaseTables(window.ndRoot);
+          window.ndHolder.remove();
+          document.querySelector(".nd-probe-host")?.remove();
         }
         const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
         const frame = document.importNode(
@@ -1457,21 +1871,28 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
         holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
         holder.style.setProperty("inline-size", `${innerWidth / 2}px`);
         holder.style.setProperty("block-size", `${innerHeight}px`);
-        holder.append(frame);
-        document.body.append(holder);
-        enhanceTables(holder);
-      }, place);
+        if (own) frame.querySelector(".nd-table-scroll").setAttribute("data-nd-scrollbars", own);
+        if (around) holder.setAttribute("data-nd-scrollbars", around);
+        window.ndHolder = holder;
+        await window.ndStand(frame, holder, holder, within);
+        enhanceTables(window.ndRoot);
+      }, [where, asks, within]);
       await helpers(page, '[data-nd-table="settles"]');
-      const out = await page.evaluate(async (where) => {
+      const out = await page.evaluate(async ([where, [own, around]]) => {
         const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
-        const holder = frame.parentElement;
+        const holder = window.ndHolder;
         const paged = where !== "under a height";
-        // The scrollbar a box draws, read off a box of its own.
-        const probe = document.createElement("div");
-        probe.style.setProperty("overflow-y", "scroll");
-        document.body.append(probe);
-        const bar = probe.offsetWidth - probe.clientWidth;
-        probe.remove();
+        // The scrollbar a box draws, read off a box of its own: one that asks
+        // for nothing, and one that asks as the table's or the page does.
+        const [plain, bar] = [null, own ?? around].map((ask) => {
+          const probe = document.createElement("div");
+          if (ask) probe.setAttribute("data-nd-scrollbars", ask);
+          probe.style.setProperty("overflow-y", "scroll");
+          document.body.append(probe);
+          const width = probe.offsetWidth - probe.clientWidth;
+          probe.remove();
+          return width;
+        });
         // The room the box is given: its frame's width, or the page's width
         // in a page, which a scrollbar of the page's takes from the box.
         const give = (px) => (paged ? holder : frame).style.setProperty("inline-size", `${px}px`);
@@ -1528,10 +1949,11 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
         releaseTables(frame);
         enhanceTables(frame);
         const again = { ...read(), seen: await watch(), laid: gauged().laid };
-        return { bar, heights, steps, again, errors: window.ndFit.errors };
-      }, place);
-      const { bar, heights, steps, again } = out;
+        return { plain, bar, heights, steps, again, errors: window.ndFit.errors };
+      }, [where, asks]);
+      const { plain, bar, heights, steps, again } = out;
       expect(bar, `${place}: a box drew no scrollbar, so this asks nothing`).toBeGreaterThan(1);
+      if (asks.some(Boolean)) expect(plain, `${place}: the page's own scrollbar takes room, so this asks nothing`).toBe(0);
       expect(heights.table, `${place}: its table is not taller than its stack, so this asks nothing`).toBeGreaterThan(
         heights.stack,
       );
@@ -1560,13 +1982,69 @@ test("with scrollbars that take room, a table whose own drawing brings scrollbar
   } finally {
     await browser.close();
   }
-});
+}
 
-test("with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later", async ({
+test("with scrollbars that take room, a table whose own drawing brings scrollbars settles, and never turns frame after frame", async ({
   playwright,
   browserName,
   launchOptions,
 }) => {
+  // And where the page asks for the drawn bar, narrower than its own, once
+  // those tables are judged: a table only two of that bar over its least.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  await settles(browser, [...BRINGS.map((where) => [where, [null, null]]), ["in a page that scrolls", [null, null], null, "drawn"]]);
+});
+
+test("in a box that asks for the drawn scrollbar over a page whose own take no room, a table whose own drawing brings one settles", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE ASK DRAWS A BAR THAT TAKES ROOM WHERE THE PAGE'S OWN TAKES NONE, as
+  // WebKitGTK's takes none by default. Held to the page's own bar there was no
+  // band, and a table up to a bar over its least turned on every frame, 59
+  // turns in 60 in Chromium 150 and in WebKitGTK 2.52.4: in its own box, which
+  // asks, and in one that asks around it, the table in its tree, in a shadow
+  // root in it or in a slot of it, which it is no child of. So it did where the
+  // page asks on its root once a table has been judged, the band left at the
+  // page's own bar, read before.
+  const browser = await playwright[browserName].launch({
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), OVERLAY_SCROLLBARS],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  });
+  await settles(browser, [
+    ["under a height", ["drawn", null]],
+    ["in a page that scrolls", [null, "auto-hide"]],
+    // The widest bar of the two, where the page around it asks for the engine's.
+    ["under a height in a page that scrolls", ["auto-hide", "engine"]],
+    ["in a page that scrolls", [null, "drawn"], "a shadow root"],
+    ["in a page that scrolls", [null, "drawn"], "a slot"],
+    ["in a page that scrolls", [null, null], null, "drawn"],
+  ]);
+});
+
+/**
+ * Where a table whose own drawing brings three scrollbars stands: in the
+ * page's tree, or `within` a shadow root or a slot (`stands`); in a page that
+ * is a box over the document, or `itself` the one that scrolls, at the `zoom`
+ * of the browser's own; and in boxes that ask for the bar `asks` names over a
+ * page whose own take no room.
+ */
+const THREE = {
+  "": {},
+  ", in a shadow root": { within: "a shadow root" },
+  ", in a slot": { within: "a slot" },
+  ", where the page itself scrolls": { itself: true },
+  ", where the page itself scrolls at a browser zoom of 67%": { itself: true, zoom: 0.67 },
+  ", in boxes that ask for the drawn one over a page whose own take none": { asks: "drawn" },
+};
+
+for (const [place, { within = null, itself = false, zoom = 1, asks = null }] of Object.entries(THREE)) test(`with scrollbars that take room, a table whose own drawing brings three scrollbars settles, a scrollbar later${place}`, async ({
+  playwright,
+  browserName,
+  launchOptions,
+}, testInfo) => {
   // THREE IS MORE THAN THE BAND. A box under a `height`, in a panel that
   // scrolls only while it is a table, in a page that does too: drawn as a
   // table, three scrollbars take the box's room. A table two and a half
@@ -1581,12 +2059,53 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
   // it is stacked from either side, and three and a pixel over, a table. And
   // drawn again as it was, held stacked two and a half over, it is not laid
   // out at its least, nor drawn as a table for a frame.
+  //
+  // AND IN A SHADOW ROOT IN THAT PANEL, OR A SLOT OF ONE THAT HOLDS IT. What
+  // three scrollbars take is the drawing's only as far as the boxes around the
+  // table can show as many (`scrollers`), and around a table in a shadow root
+  // or a slot they are no parents of it. Not counted there, its band took no
+  // more than two, and two and a half over its least the table turned on every
+  // frame.
+  //
+  // AND WHERE THE PAGE ITSELF IS THE ONE THAT SCROLLS, the commonest page
+  // there is: its root's `overflow` says nothing of it, so the walk counts it
+  // apart, and in a box over the document that count was one to spare and held
+  // nothing. The three it brings are then as many as are counted, and at a
+  // browser zoom of 67% they take up to 0.0047 pixels more than three read off
+  // a box, which is what the slack in `brought` is for: with none, the table
+  // turned on every frame there, as at 100 and 110 dots an inch in WebKitGTK
+  // 2.52.4 with overlay scrolling off. An emulated resolution keeps a
+  // scrollbar's width in the page's pixels, so the zoom is the browser's,
+  // given in its profile. At 90%, 110% and 175% they may take more than the
+  // slack, and the table turns on every frame there, as in 0.4.3
+  // (`[state.fit]` in the contract), so none of those is asked.
+  //
+  // AND IN BOXES THAT ASK FOR THE DRAWN BAR over a page whose own take no
+  // room, where the bar read is the widest the boxes ask for: read off the
+  // page's own it was none, and nothing was learned from a turn.
   test.setTimeout(120_000);
-  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const options = {
+    ...launchOptions,
+    args: [...(launchOptions.args ?? []), ...(asks ? [OVERLAY_SCROLLBARS] : [])],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
+  };
+  const viewport = { width: 1400, height: 900 };
+  const profile = zoom === 1 ? null : testInfo.outputPath("profile");
+  if (profile) {
+    // What the browser zooms each page to: a power of 1.2, for its one partition.
+    mkdirSync(join(profile, "Default"), { recursive: true });
+    const partition = { default_zoom_level: { x: Math.log(zoom) / Math.log(1.2) } };
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ partition }));
+  }
+  const browser = await (profile
+    ? playwright[browserName].launchPersistentContext(profile, { ...options, viewport })
+    : playwright[browserName].launch(options));
   try {
-    const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    const page = await (profile ? browser.newPage() : browser.newPage({ viewport }));
     await open(page);
-    await page.evaluate(async () => {
+    expect(await page.evaluate(() => devicePixelRatio), "the zoom the page is drawn at").toBeCloseTo(zoom, 5);
+    await stands(page);
+    await page.evaluate(async ([within, itself, asks]) => {
       const { enhanceTables } = await import("/assets/table.js");
       const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
       const frame = document.importNode(
@@ -1608,32 +2127,50 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       client.textContent = Array.from({ length: 60 }, (_, at) => ["one", "two", "six", "ten", "red", "big"][at % 6]).join(" ");
       // A page of its own over the page, which scrolls only once it is told a
       // height, and in it a panel that scrolls only once it is told one.
+      // Or the document itself, holding nothing else, as wide as its root is
+      // told: less than the window by as much as it is to be narrower.
       const holder = document.createElement("div");
       holder.className = "nd-probe-holder";
-      holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
-      holder.style.setProperty("block-size", `${innerHeight}px`);
+      if (itself) {
+        document.body.replaceChildren();
+        document.body.style.cssText = "display: block; min-block-size: 0; margin: 0; padding: 0";
+        window.ndWhole = document.documentElement.getBoundingClientRect().width;
+      } else {
+        holder.style.cssText = "position: fixed; inset-block-start: 0; inset-inline-start: 0; overflow: auto";
+        holder.style.setProperty("block-size", `${innerHeight}px`);
+      }
       const spacer = document.createElement("div");
       spacer.style.setProperty("block-size", "100px"); // allow-literal: a page's own spacer above the panel, not a step of the scale
       const panel = document.createElement("div");
       panel.style.setProperty("overflow-y", "auto");
-      panel.append(frame);
       holder.append(spacer, panel);
-      document.body.append(holder);
-      enhanceTables(holder);
-    });
+      if (asks) for (const box of [frame.querySelector(".nd-table-scroll"), panel, holder]) box.setAttribute("data-nd-scrollbars", asks);
+      window.ndSpacer = spacer;
+      window.ndPanel = panel;
+      window.ndHolder = itself ? document.documentElement : holder;
+      await window.ndStand(frame, holder, panel, within);
+      enhanceTables(window.ndRoot);
+    }, [within, itself, asks]);
     await helpers(page, '[data-nd-table="nested"]');
-    const out = await page.evaluate(async () => {
+    const out = await page.evaluate(async ([itself, asks]) => {
       const { table, frame, scroll, frames, least, read, gauged } = window.ndFit;
-      const panel = frame.parentElement;
-      const holder = panel.parentElement;
-      const probe = document.createElement("div");
-      probe.style.setProperty("overflow-y", "scroll");
-      document.body.append(probe);
-      const bar = probe.offsetWidth - probe.clientWidth;
-      probe.remove();
+      const { ndSpacer: spacer, ndPanel: panel, ndHolder: holder, ndRoot: root } = window;
+      // The scrollbar a box draws, and one that asks as those around the table
+      // do, unrounded, since a zoom gives it a fraction of a pixel.
+      const [plain, bar] = [null, asks].map((ask) => {
+        const probe = document.createElement("div");
+        if (ask) probe.setAttribute("data-nd-scrollbars", ask);
+        probe.style.setProperty("overflow-y", "scroll");
+        const inside = document.createElement("div");
+        probe.append(inside);
+        document.body.append(probe);
+        const width = probe.getBoundingClientRect().width - inside.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      });
       frame.style.setProperty("max-inline-size", "none");
       frame.style.setProperty("flex", "none");
-      const give = (px) => holder.style.setProperty("inline-size", `${px}px`);
+      const give = (px) => holder.style.setProperty("inline-size", itself ? `calc(100% - ${window.ndWhole - px}px)` : `${px}px`);
       give(innerWidth / 2);
       await frames();
       const at = least();
@@ -1653,7 +2190,9 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       const heights = { table: drawn("table", tall), stack: drawn("stack", tall) };
       const stop = (heights.table + heights.stack) / 2;
       panel.style.setProperty("max-block-size", `${stop}px`);
-      holder.style.setProperty("block-size", `${100 + (stop + heights.stack) / 2}px`);
+      const holds = (stop + heights.stack) / 2;
+      if (itself) spacer.style.setProperty("block-size", `${innerHeight - holds}px`);
+      else holder.style.setProperty("block-size", `${100 + holds}px`);
       await frames();
       const scrolled = () => ({
         box: scroll.scrollHeight > scroll.clientHeight + 1,
@@ -1661,6 +2200,12 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
         page: holder.scrollHeight > holder.clientHeight + 1,
       });
       const brings = { table: drawn("table", scrolled), stack: drawn("stack", scrolled) };
+      // `read` takes off the scrollbar the box shows in whole pixels, as the
+      // engine says one, so it is given back the fraction a zoom draws.
+      const told = () => {
+        const [at, whole] = [read(), scroll.offsetWidth - scroll.clientWidth];
+        return { ...at, over: at.over - (whole > 0 ? whole - bar : 0) };
+      };
       const watch = async () => {
         const seen = [];
         for (let index = 0; index < 30; index += 1) {
@@ -1673,9 +2218,9 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       // learned again: a table drawn again where it changed is measured again.
       const fresh = async () => {
         const { releaseTables, enhanceTables } = await import("/assets/table.js");
-        releaseTables(holder);
+        releaseTables(root);
         table.querySelector("tbody tr").dataset.ndStep = String(Math.random());
-        enhanceTables(holder);
+        enhanceTables(root);
       };
       const steps = [];
       for (const from of [at - 100, at + 200]) {
@@ -1687,7 +2232,7 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
           const before = table.getAttribute("data-nd-fit");
           give(at + over);
           const seen = await watch();
-          steps.push({ from: from - at, over, before, at: { ...read(), seen } });
+          steps.push({ from: from - at, over, before, at: { ...told(), seen } });
         }
       }
       // Drawn again as it was, held a scrollbar under three, as a page draws
@@ -1702,13 +2247,14 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
       await frames();
       const { releaseTables, enhanceTables } = await import("/assets/table.js");
       gauged();
-      releaseTables(holder);
-      enhanceTables(holder);
-      const again = { ...read(), seen: await watch(), laid: gauged().laid };
-      return { bar, heights, brings, steps, again, errors: window.ndFit.errors };
-    });
-    const { bar, heights, brings, steps, again } = out;
+      releaseTables(root);
+      enhanceTables(root);
+      const again = { ...told(), seen: await watch(), laid: gauged().laid };
+      return { plain, bar, heights, brings, steps, again, errors: window.ndFit.errors };
+    }, [itself, asks]);
+    const { plain, bar, heights, brings, steps, again } = out;
     expect(bar, "a box drew no scrollbar, so this asks nothing").toBeGreaterThan(1);
+    if (asks) expect(plain, "the page's own scrollbar takes room, so this asks nothing").toBe(0);
     expect(heights.table, "its table is not taller than its stack, so this asks nothing").toBeGreaterThan(heights.stack);
     expect(brings.table, "drawn as a table, its box, the panel and the page do not all scroll, so this asks nothing").toEqual({
       box: true,
@@ -1738,6 +2284,7 @@ test("with scrollbars that take room, a table whose own drawing brings three scr
     expect(out.errors, "what the window heard").toEqual([]);
   } finally {
     await browser.close();
+    if (profile) rmSync(profile, { recursive: true, force: true });
   }
 });
 
@@ -2029,6 +2576,620 @@ test("many tables a change reaches are laid out at their least together, then ju
   expect(Math.max(...judged) < Math.min(...measured), `turned: one table at a time, ${turned.order.join(" ")}`).toBe(
     true,
   );
+});
+
+/**
+ * A page of `count` `fit` tables, the docs example's, each in the page's own
+ * width, and what is asked of it: `watched` runs a change and says every table
+ * set to its least and taken off it, in the order it was, until the page
+ * settles.
+ */
+async function many(page, count) {
+  await page.evaluate(async (count) => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const markup = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+    const source = markup.querySelector('[data-nd-table="invoices-fit"]').closest(".nd-table-frame");
+    releaseTables(document);
+    const wrap = document.createElement("div");
+    document.body.replaceChildren(wrap);
+    const draw = (count) => {
+      releaseTables(wrap);
+      wrap.replaceChildren(
+        ...Array.from({ length: count }, (_, at) => {
+          const frame = document.importNode(source, true);
+          frame.querySelector(".nd-table").setAttribute("data-nd-table", `many-${at}`);
+          return frame;
+        }),
+      );
+      enhanceTables(wrap);
+    };
+    const tables = () => [...wrap.querySelectorAll(".nd-table")];
+    const least = () => {
+      const copy = tables()[0].cloneNode(true);
+      copy.removeAttribute("data-nd-table");
+      copy.setAttribute("data-nd-fit", "table");
+      copy.style.setProperty("inline-size", "min-content", "important");
+      wrap.append(copy);
+      const width = Number.parseFloat(getComputedStyle(copy).inlineSize);
+      copy.remove();
+      return width;
+    };
+    const watched = async (change) => {
+      const order = [];
+      const names = new Map(tables().map((table) => [table.style, table.getAttribute("data-nd-table")]));
+      const style = CSSStyleDeclaration.prototype;
+      const { setProperty, removeProperty } = style;
+      style.setProperty = function (name, value, priority) {
+        if (name === "inline-size" && names.has(this)) order.push([value === "min-content" ? "least" : "back", names.get(this)]);
+        return setProperty.call(this, name, value, priority);
+      };
+      style.removeProperty = function (name) {
+        if (name === "inline-size" && names.has(this)) order.push(["back", names.get(this)]);
+        return removeProperty.call(this, name);
+      };
+      // And how often a box is read before any table is laid out for it.
+      let early = 0;
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (order.length === 0 && this.matches(".nd-table-scroll")) early += 1;
+          return wide.get.call(this);
+        },
+      });
+      try {
+        await change();
+        await frames();
+        await frames();
+      } finally {
+        Object.assign(style, { setProperty, removeProperty });
+        Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      }
+      return { order, early, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
+    };
+    window.ndMany = { wrap, frames, draw, tables, least, watched };
+    draw(count);
+    await frames();
+  }, count);
+}
+
+/** Every one of `count` tables set to its least once, all of them before any is taken off it. */
+function inOnePass({ order }, count, where) {
+  const steps = order.map(([step]) => step).join(" ");
+  const least = order.flatMap(([step], at) => (step === "least" ? [at] : []));
+  const back = order.flatMap(([step], at) => (step === "back" ? [at] : []));
+  expect(least.length, `${where}: the tables laid out at their least, ${steps}`).toBe(count);
+  expect(new Set(least.map((at) => order[at][1])).size, `${where}: a table was laid out at its least twice`).toBe(count);
+  expect(Math.max(...least) < Math.min(...back), `${where}: one table at a time, ${steps}`).toBe(true);
+}
+
+test("many stacked tables read a scrollbar once for each ask around them, and none as their box changes width", async ({ page }) => {
+  // THE BAND'S SCROLLBAR IS READ OFF A BOX PUT IN THE PAGE, A LAYOUT OF IT. Read
+  // for each table at each frame of a box that slides, 160 stacked tables laid
+  // the page out 4,698 times in 30 frames in Chromium 150, where once for each
+  // ask is 29, a frame each.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 6);
+  const { read, seen } = await page.evaluate(async () => {
+    const { wrap, tables, least } = window.ndMany;
+    const at = least();
+    const next = () => new Promise((done) => requestAnimationFrame(done));
+    // The boxes put in the body, by what each asks.
+    const read = [];
+    const watch = new MutationObserver((records) => {
+      for (const { addedNodes } of records) for (const node of addedNodes) read.push(node.getAttribute("data-nd-scrollbars"));
+    });
+    watch.observe(document.body, { childList: true });
+    wrap.setAttribute("data-nd-scrollbars", "drawn");
+    const seen = new Set();
+    for (let frame = 0; frame < 20; frame += 1) {
+      wrap.style.setProperty("inline-size", `${at - 100 + frame}px`);
+      await next();
+      if (frame > 1) for (const table of tables()) seen.add(table.getAttribute("data-nd-fit"));
+    }
+    await next();
+    watch.disconnect();
+    return { read, seen: [...seen] };
+  });
+  expect(seen, "the tables were not stacked throughout, so this asks nothing").toEqual(["stack"]);
+  expect(read.filter((ask) => ask === "drawn"), "the box that asks for the drawn scrollbar").toHaveLength(1);
+  expect(read.filter((ask) => ask === null).length, "the box that asks for nothing").toBeLessThanOrEqual(1);
+});
+
+test("many tables told of a face that has loaded already are measured in one pass, and none where no face came", async ({
+  page,
+}) => {
+  // AS WEBKITGTK 2.52.4 TELLS A FACE IT TAKES FROM ITS MEMORY (`faces.js`):
+  // one `loading` for each face a page draws, after each change of the
+  // resolution, every one of them there and `ready` resolved. Each table
+  // measured again at each by a listener of its own, one at a time, was a
+  // layout of the page or two for every table at every face: Noctua Central's
+  // page of commands, 166 tables, was drawn next 4 to 9 seconds later.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const face = readFileSync("docs-site/dist/assets/fonts/NoctuaIosevka-Regular.woff2");
+  let arrive;
+  const held = new Promise((done) => {
+    arrive = done;
+  });
+  await page.exposeFunction("ndArrive", () => arrive());
+  await page.route("**/nd-probe-*.woff2", async (route) => {
+    if (route.request().url().includes("NdProbeTold")) await held;
+    await route.fulfill({ body: face, contentType: "font/woff2" });
+  });
+  await open(page);
+  await many(page, 8);
+  const steps = await page.evaluate(async () => {
+    const { wrap, frames, draw, least, watched } = window.ndMany;
+    const { releaseTables, enhanceTables } = await import("/assets/table.js");
+    const family = getComputedStyle(wrap).fontFamily;
+    const load = async (name, sizeAdjust) => {
+      const face = new FontFace(name, `url("/nd-probe-${name}-${sizeAdjust}.woff2")`, { sizeAdjust });
+      document.fonts.add(face);
+      await face.load();
+      await frames();
+      return face;
+    };
+    // Its least in its own face and in a wider one, and a box between them.
+    const own = least();
+    const probe = await load("NdProbeBefore", "130%");
+    wrap.style.setProperty("font-family", `"NdProbeBefore", ${family}`);
+    const wide = least();
+    document.fonts.delete(probe);
+    wrap.style.setProperty("font-family", `"NdProbeTold", ${family}`);
+    wrap.style.setProperty("inline-size", `${Math.round((own + wide) / 2)}px`);
+    draw(8);
+    await frames();
+    // Every face the page has now, told of already.
+    await window.ndTell(1);
+    const none = await watched(() => window.ndTell(4));
+    // AND ONE DRAWN AGAIN WHILE THE FACE LOADS, beside those told that it
+    // does, is measured with them once it has.
+    let told;
+    let status;
+    const came = await watched(async () => {
+      const coming = load("NdProbeTold", "130%");
+      await window.ndTell(1);
+      ({ status } = document.fonts);
+      releaseTables(wrap.lastElementChild);
+      enhanceTables(wrap.lastElementChild);
+      await window.ndArrive();
+      told = await coming;
+      await window.ndTell(4);
+    });
+    // THE FACES, NOT HOW MANY: one taken off and another loaded under its
+    // name leave as many loaded as before.
+    const loaded = () => [...document.fonts].filter((face) => face.status === "loaded").length;
+    const before = loaded();
+    let last;
+    const swapped = await watched(async () => {
+      document.fonts.delete(told);
+      last = await load("NdProbeTold", "60%");
+      await window.ndTell(4);
+    });
+    const after = loaded();
+    // And one taken off with none in its place leaves the others, all of them
+    // faces the tables were measured in.
+    const went = await watched(async () => {
+      document.fonts.delete(last);
+      await window.ndTell(4);
+    });
+    return { own, wide, none, status, came, swapped, went, counted: [before, after] };
+  });
+  expect(steps.wide, "the face is no wider, so this asks nothing").toBeGreaterThan(steps.own + 2);
+  expect(steps.none.order, "told of faces it was measured in, a table was laid out at its least").toEqual([]);
+  expect(steps.none.verdicts, "the tables do not fit in their own face, so this asks nothing").toEqual(
+    Array(8).fill("table"),
+  );
+  expect(steps.status, "the face loaded before a table was drawn again, so this asks less").toBe("loading");
+  inOnePass(steps.came, 8, "a face came");
+  expect(steps.came.verdicts, "measured in the face that came").toEqual(Array(8).fill("stack"));
+  expect(steps.counted[1], "another number of faces is loaded, so this asks nothing").toBe(steps.counted[0]);
+  inOnePass(steps.swapped, 8, "a face came in place of another");
+  expect(steps.swapped.verdicts, "measured in the face that came in place of another").toEqual(Array(8).fill("table"));
+  inOnePass(steps.went, 8, "a face went");
+  // Its box is measured once it is judged. Read before as well, as one no
+  // reader has been near is, it is a layout of the page more.
+  expect(steps.went.early, "a face went: a table that has a least had its box read before it").toBe(0);
+});
+
+test("a zoom of the window lays every table out at its least in one pass", async ({ page }) => {
+  // A ZOOM IS A `resize` AT ANOTHER `devicePixelRatio`, which reaches every
+  // table. Heard by a listener of each table's own, they were measured one at
+  // a time, since an engine empties the microtasks after each listener: 166
+  // tables of the docs example took 0.75 seconds to zoom to 1.5 in WebKitGTK
+  // 2.52.4, and take 0.45 in one pass.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 8);
+  const cdp = await page.context().newCDPSession(page);
+  await page.evaluate(() => {
+    const { watched } = window.ndMany;
+    window.ndZoomed = watched(() => new Promise((done) => addEventListener("resize", done, { once: true })));
+  });
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 933, height: 600, deviceScaleFactor: 1.5, mobile: false });
+  const zoomed = await page.evaluate(() => window.ndZoomed);
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  inOnePass(zoomed, 8, "zoomed to 1.5");
+});
+
+test("a window made narrower and a page that writes another property on its root lay no table out at its least", async ({ page }) => {
+  // BOTH ARE HEARD, AND EACH IS A COMPARISON: a `resize` with the ratio the
+  // tables were measured at, which a window dragged by its edge sends at every
+  // frame, and a root whose `style` changed and whose font and zoom did not, as
+  // a page that keeps a width or a colour of its own there writes it.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 8);
+  await page.evaluate(() => {
+    const { watched } = window.ndMany;
+    window.ndResized = watched(() => new Promise((done) => addEventListener("resize", done, { once: true })));
+  });
+  await page.setViewportSize({ width: 1300, height: 900 });
+  expect((await page.evaluate(() => window.ndResized)).order, "a window made narrower").toEqual([]);
+  const said = await page.evaluate(() =>
+    window.ndMany.watched(() => document.documentElement.style.setProperty("--nd-probe-own", "1")),
+  );
+  expect(said.order, "a property of the page's own on its root").toEqual([]);
+});
+
+test("many tables that were never drawn are read by nothing that changes around them, and judged once they are", async ({ page }) => {
+  // A TABLE NEVER DRAWN HAS NO LEAST FOR A CHANGE AROUND IT TO MOVE. A page
+  // keeps its tables in folds, or in a panel no one has opened: the least of
+  // each is measured where its box is first heard, which is once it is drawn.
+  // Asked as the tables with a least are, each was in no face, no font and no
+  // zoom yet, so every step of a window dragged by its edge and every property
+  // a page writes on its root had each of them read, and each read laid out
+  // the fold it is in: 166 tables in closed folds held WebKitGTK 2.52.4 for
+  // 310 milliseconds at a step, where 0.4.3 read none and took 2. So in either
+  // no table is read for a `resize`, a write on the root or a face told, and
+  // each is judged as it is shown.
+  await page.addInitScript(TOLD_ONCE_LOADED);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 6);
+  const seen = await page.evaluate(async () => {
+    const { wrap, frames, draw, tables } = window.ndMany;
+    // Every read of a table's box, of what it scrolls and of its style.
+    const reading = async (change) => {
+      let reads = 0;
+      const inside = (element) => element instanceof Element && wrap.contains(element);
+      const { getComputedStyle: style } = window;
+      const { getClientRects, getBoundingClientRect } = Element.prototype;
+      const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth");
+      window.getComputedStyle = function (element, ...rest) {
+        if (inside(element)) reads += 1;
+        return style.call(window, element, ...rest);
+      };
+      Element.prototype.getClientRects = function () {
+        if (inside(this)) reads += 1;
+        return getClientRects.call(this);
+      };
+      Element.prototype.getBoundingClientRect = function () {
+        if (inside(this)) reads += 1;
+        return getBoundingClientRect.call(this);
+      };
+      Object.defineProperty(Element.prototype, "scrollWidth", {
+        ...wide,
+        get() {
+          if (inside(this)) reads += 1;
+          return wide.get.call(this);
+        },
+      });
+      try {
+        await change();
+        await frames();
+      } finally {
+        window.getComputedStyle = style;
+        Object.assign(Element.prototype, { getClientRects, getBoundingClientRect });
+        Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      }
+      return reads;
+    };
+    const fold = document.createElement("details");
+    fold.append(Object.assign(document.createElement("summary"), { textContent: "Tables" }));
+    const panel = document.createElement("div");
+    document.body.append(fold, panel);
+    const out = {};
+    for (const [where, holder, shut] of [
+      ["in a closed fold", fold, (closed) => (fold.open = !closed)],
+      ["in a hidden panel", panel, (closed) => (panel.hidden = closed)],
+    ]) {
+      shut(true);
+      holder.append(wrap);
+      draw(6);
+      await frames();
+      const resized = await reading(() => {
+        for (let at = 0; at < 3; at += 1) dispatchEvent(new Event("resize"));
+      });
+      const written = await reading(async () => {
+        for (let at = 0; at < 3; at += 1) {
+          document.documentElement.style.setProperty("--nd-probe-own", String(at));
+          await Promise.resolve();
+        }
+      });
+      const told = await reading(() => window.ndTell(2));
+      const shown = await reading(() => shut(false));
+      out[where] = { resized, written, told, shown: shown > 0, verdicts: tables().map((table) => table.getAttribute("data-nd-fit")) };
+    }
+    return out;
+  });
+  for (const [where, at] of Object.entries(seen)) {
+    expect(at.shown, `${where}: no read was counted as they are shown, so this asks nothing`).toBe(true);
+    expect({ resized: at.resized, written: at.written, told: at.told }, `${where}: reads of tables never drawn`).toEqual({
+      resized: 0,
+      written: 0,
+      told: 0,
+    });
+    expect(at.verdicts, `${where}: judged once they are shown`).toEqual(Array(6).fill("table"));
+  }
+});
+
+test("a page of tables drawn again as they were asks for its faces once and works its style out as often, however many it holds", async ({ page }) => {
+  // EVERY TABLE IS READ BEFORE ANY IS WRITTEN, as `releaseTables` and
+  // `enhanceTables` draw a region again: each table compared with its copy, in
+  // the faces and the font it was measured in. Read as each was enhanced, after
+  // the writes of the one before it, the page's style was worked out again for
+  // every table. The styles worked out are the engine's own count.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 4);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const styles = async () =>
+    (await cdp.send("Performance.getMetrics")).metrics.find(({ name }) => name === "RecalcStyleCount").value;
+  const again = async (count) => {
+    await page.evaluate(async (count) => {
+      window.ndMany.draw(count);
+      await window.ndMany.frames();
+      await window.ndMany.frames();
+    }, count);
+    const before = await styles();
+    const { faces, order } = await page.evaluate(async () => {
+      const { wrap, watched } = window.ndMany;
+      const { releaseTables, enhanceTables } = await import("/assets/table.js");
+      const set = Object.getPrototypeOf(document.fonts);
+      const each = set[Symbol.iterator];
+      let faces = 0;
+      set[Symbol.iterator] = function () {
+        faces += 1;
+        return each.call(this);
+      };
+      try {
+        const { order } = await watched(() => {
+          releaseTables(wrap);
+          enhanceTables(wrap);
+        });
+        return { faces, order };
+      } finally {
+        set[Symbol.iterator] = each;
+      }
+    });
+    return { styles: (await styles()) - before, faces, order };
+  };
+  await again(4);
+  const few = await again(4);
+  expect(few.order, "drawn again as they were, a table was laid out at its least, so this asks nothing").toEqual([]);
+  expect(few.faces, "4 tables: the times the page's faces were asked for").toBe(1);
+  expect(await again(24), "24 tables, as 4").toEqual(few);
+});
+
+test("the page around the tables is heard once however many there are, and let go with the last", async ({ page }) => {
+  // WHAT ONE LISTENER OF EACH TABLE'S OWN COST is the two cases above; and one
+  // the last table leaves is left again at every draw, since a page releases
+  // what it drew and enhances what it draws in its place. The page's root is
+  // heard by an observer, which the engine lists nowhere, so the page counts
+  // those that hear it.
+  await page.addInitScript(() => {
+    const hearing = new Set();
+    const { observe, disconnect } = MutationObserver.prototype;
+    MutationObserver.prototype.observe = function (target, options) {
+      if (target === document.documentElement) hearing.add(this);
+      return observe.call(this, target, options);
+    };
+    MutationObserver.prototype.disconnect = function () {
+      hearing.delete(this);
+      return disconnect.call(this);
+    };
+    window.ndHearingRoot = () => hearing.size;
+  });
+  const heard = async () => ({ ...(await pageListeners(page)), root: await page.evaluate(() => window.ndHearingRoot()) });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 0);
+  const without = await heard();
+  const drawn = async (count) => {
+    await page.evaluate(async (count) => {
+      const { draw, frames } = window.ndMany;
+      draw(count);
+      await frames();
+    }, count);
+    return heard();
+  };
+  const once = { loading: without.loading + 1, resize: without.resize + 1, root: without.root + 1 };
+  for (const count of [1, 8, 24]) expect(await drawn(count), `${count} tables`).toEqual(once);
+  expect(await drawn(0), "every table released").toEqual(without);
+});
+
+test("a page of tables released and taken out of the document is kept by nothing", async ({ page }) => {
+  // A ROUTER LEAVES A PAGE OF TABLES FOR ONE WITH NONE. What heard the page
+  // around them is let go with the last, and kept once it was, it held in
+  // Chromium the page it was made for, every table and its boxes, until a page
+  // with a `fit` table came. Asked of the engine's own collection.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 6);
+  await page.evaluate(async () => {
+    const { wrap, tables } = window.ndMany;
+    const { releaseTables } = await import("/assets/table.js");
+    window.ndGone = tables().map((table) => new WeakRef(table));
+    delete window.ndMany;
+    releaseTables(wrap);
+    wrap.remove();
+  });
+  const cdp = await page.context().newCDPSession(page);
+  // Twice, a task apart: what the first lets go may hold what the second finds.
+  await cdp.send("HeapProfiler.collectGarbage");
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+  await cdp.send("HeapProfiler.collectGarbage");
+  const kept = await page.evaluate(() => window.ndGone.filter((one) => one.deref() !== undefined).length);
+  expect(kept, "the tables of 6 still in memory").toBe(0);
+});
+
+test("a table in a document that has no set of faces is judged, and let go, as 0.4.3 judged it", async ({ page }) => {
+  // NO FACES TO WAIT FOR IS NO REASON TO THROW. A document an engine or a
+  // host gives no `document.fonts` draws its words in the faces it has, and
+  // 0.4.3 judged its tables in them.
+  const thrown = [];
+  page.on("pageerror", (error) => thrown.push(String(error)));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 0);
+  const seen = await page.evaluate(async () => {
+    const { wrap, draw, frames, tables } = window.ndMany;
+    const judged = async () => {
+      const verdicts = [];
+      for (const width of ["", "320px"]) { // allow-literal: a box width this test asks for, not a step of the scale
+        wrap.style.inlineSize = width;
+        draw(1);
+        await frames();
+        verdicts.push(tables()[0].getAttribute("data-nd-fit"));
+      }
+      draw(0);
+      return verdicts;
+    };
+    Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+    try {
+      return await judged();
+    } finally {
+      delete document.fonts;
+    }
+  });
+  expect(seen, "judged in a box of 1400, and in one of 320").toEqual(["table", "stack"]);
+  expect(thrown, "what the page threw").toEqual([]);
+});
+
+test("a page of tables is laid out three times to draw it, however many it holds, and read nowhere else", async ({ page }) => {
+  // AS IT IS DRAWN, AT THEIR LEAST AND AS THEY ARE JUDGED. Each table's box
+  // read as it was enhanced, after its own writes and not with every other's,
+  // laid the page out for every table; the font and the faces they were
+  // measured in, read once they were taken off their least, worked its style
+  // out once more; the set of faces asked for its `status` by every table does
+  // so each time in WebKitGTK; and a table that fits, taken off the verdict it
+  // was measured in and given it again, had its cells styled twice to stand
+  // as they stood. A draw of Noctua Central's page of commands, 166 tables,
+  // took half as long again for them. AND ASKED WITH NO TABLE LEFT TO WRITE:
+  // asked by the first, the page was styled before the others were written,
+  // and WebKitGTK 2.52.4 took 1.6 to 3.6 seconds to enhance 166 tables with a
+  // menu and a total, where it takes a third of one. The layouts are the
+  // engine's own count, and so are the times it works the style out: once more
+  // for each table, a container its queries ask the width of, where each box
+  // read after the one before was written worked it out twice.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  await many(page, 4);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const counted = async () => {
+    const { metrics } = await cdp.send("Performance.getMetrics");
+    const of = (name) => metrics.find((metric) => metric.name === name).value;
+    return { layouts: of("LayoutCount"), styles: of("RecalcStyleCount") };
+  };
+  const drawn = async (count) => {
+    const before = await counted();
+    const heard = await page.evaluate(async (count) => {
+      const { wrap, draw, frames } = window.ndMany;
+      const undo = [];
+      const getter = (owner, name, note) => {
+        const own = Object.getOwnPropertyDescriptor(owner, name);
+        Object.defineProperty(owner, name, {
+          ...own,
+          get() {
+            note();
+            return own.get.call(this);
+          },
+        });
+        undo.push(() => Object.defineProperty(owner, name, own));
+      };
+      let asked = 0;
+      let unwritten = 0;
+      let faces = 0;
+      const set = Object.getPrototypeOf(document.fonts);
+      const each = set[Symbol.iterator];
+      set[Symbol.iterator] = function () {
+        faces += 1;
+        return each.call(this);
+      };
+      undo.push(() => {
+        set[Symbol.iterator] = each;
+      });
+      let least = false;
+      let back = false;
+      let late = 0;
+      getter(Object.getPrototypeOf(document.fonts), "status", () => {
+        asked += 1;
+        unwritten += wrap.querySelectorAll("[data-nd-table]:not([data-nd-enhanced])").length;
+      });
+      getter(FontFace.prototype, "status", () => {
+        if (back) late += 1;
+      });
+      const { getComputedStyle } = window;
+      window.getComputedStyle = (element, ...rest) => {
+        if (back && element.matches(".nd-table")) late += 1;
+        return getComputedStyle.call(window, element, ...rest);
+      };
+      const { setProperty, removeProperty } = CSSStyleDeclaration.prototype;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (name === "inline-size" && value === "min-content") least = true;
+        return setProperty.call(this, name, value, priority);
+      };
+      CSSStyleDeclaration.prototype.removeProperty = function (name) {
+        if (name === "inline-size" && least) back = true;
+        return removeProperty.call(this, name);
+      };
+      undo.push(() => {
+        window.getComputedStyle = getComputedStyle;
+        Object.assign(CSSStyleDeclaration.prototype, { setProperty, removeProperty });
+      });
+      const written = [];
+      const watch = new MutationObserver((records) => {
+        for (const { target, oldValue } of records) written.push([target.getAttribute("data-nd-table"), oldValue]);
+      });
+      watch.observe(wrap, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-nd-fit"] });
+      try {
+        draw(count);
+        await frames();
+        await frames();
+      } finally {
+        watch.disconnect();
+        for (const one of undo) one();
+      }
+      return { asked, unwritten, faces, back, late, written };
+    }, count);
+    const after = await counted();
+    return { ...heard, layouts: after.layouts - before.layouts, styles: after.styles - before.styles };
+  };
+  await drawn(4);
+  let few = null;
+  for (const count of [4, 24]) {
+    const { layouts, styles, asked, unwritten, faces, back, late, written } = await drawn(count);
+    const verdicts = await page.evaluate(() => window.ndMany.tables().map((table) => table.getAttribute("data-nd-fit")));
+    const where = `${count} tables`;
+    expect(verdicts, `${where}: not judged tables in a box of 1400, so this asks nothing`).toEqual(Array(count).fill("table"));
+    expect(back, `${where}: none was laid out at its least, so this asks nothing`).toBe(true);
+    expect(layouts, `${where}: the layouts of the page`).toBe(3);
+    few ??= styles;
+    expect(styles, `${where}: the times the page's style was worked out, over ${few} for 4`).toBeLessThanOrEqual(few + count - 4);
+    expect(asked, `${where}: the times the set of faces was asked for its status`).toBe(1);
+    expect(unwritten, `${where}: the tables still to be written as it was asked`).toBe(0);
+    expect(faces, `${where}: the times the page's faces were asked for`).toBe(1);
+    expect(late, `${where}: what they were measured in, read once they were taken off their least`).toBe(0);
+    expect(written, `${where}: a verdict written on each table, once`).toEqual(
+      Array.from({ length: count }, (_, at) => [`many-${at}`, null]),
+    );
+  }
 });
 
 test("a table enhanced or changed while it is not drawn is judged once it is shown", async ({ page }) => {

@@ -276,6 +276,28 @@ pub enum Key {
     SpacingRhythmNext,
     /// `spacing.rhythm.third`
     SpacingRhythmThird,
+    /// `page.scrollbars.title`
+    PageScrollbarsTitle,
+    /// `page.scrollbars.summary`
+    PageScrollbarsSummary,
+    /// `scrollbars.engine.title`
+    ScrollbarsEngineTitle,
+    /// `scrollbars.engine.body`
+    ScrollbarsEngineBody,
+    /// `scrollbars.drawn.title`
+    ScrollbarsDrawnTitle,
+    /// `scrollbars.drawn.body`
+    ScrollbarsDrawnBody,
+    /// `scrollbars.hide.title`
+    ScrollbarsHideTitle,
+    /// `scrollbars.hide.body`
+    ScrollbarsHideBody,
+    /// `scrollbars.theme.title`
+    ScrollbarsThemeTitle,
+    /// `scrollbars.theme.body`
+    ScrollbarsThemeBody,
+    /// `scrollbars.demo.label`
+    ScrollbarsDemoLabel,
     /// `spacing.column.token`
     SpacingColumnToken,
     /// `spacing.column.step`
@@ -7056,7 +7078,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in the order the source locale declares them.
-    pub const ALL: [Self; 3466] = [
+    pub const ALL: [Self; 3477] = [
         Self::AppName,
         Self::AppSkip,
         Self::AppRepository,
@@ -7135,6 +7157,17 @@ impl Key {
         Self::SpacingRhythmSecond,
         Self::SpacingRhythmNext,
         Self::SpacingRhythmThird,
+        Self::PageScrollbarsTitle,
+        Self::PageScrollbarsSummary,
+        Self::ScrollbarsEngineTitle,
+        Self::ScrollbarsEngineBody,
+        Self::ScrollbarsDrawnTitle,
+        Self::ScrollbarsDrawnBody,
+        Self::ScrollbarsHideTitle,
+        Self::ScrollbarsHideBody,
+        Self::ScrollbarsThemeTitle,
+        Self::ScrollbarsThemeBody,
+        Self::ScrollbarsDemoLabel,
         Self::SpacingColumnToken,
         Self::SpacingColumnStep,
         Self::SpacingColumnRem,
@@ -10607,6 +10640,17 @@ impl Key {
             Self::SpacingRhythmSecond => "spacing.rhythm.second",
             Self::SpacingRhythmNext => "spacing.rhythm.next",
             Self::SpacingRhythmThird => "spacing.rhythm.third",
+            Self::PageScrollbarsTitle => "page.scrollbars.title",
+            Self::PageScrollbarsSummary => "page.scrollbars.summary",
+            Self::ScrollbarsEngineTitle => "scrollbars.engine.title",
+            Self::ScrollbarsEngineBody => "scrollbars.engine.body",
+            Self::ScrollbarsDrawnTitle => "scrollbars.drawn.title",
+            Self::ScrollbarsDrawnBody => "scrollbars.drawn.body",
+            Self::ScrollbarsHideTitle => "scrollbars.hide.title",
+            Self::ScrollbarsHideBody => "scrollbars.hide.body",
+            Self::ScrollbarsThemeTitle => "scrollbars.theme.title",
+            Self::ScrollbarsThemeBody => "scrollbars.theme.body",
+            Self::ScrollbarsDemoLabel => "scrollbars.demo.label",
             Self::SpacingColumnToken => "spacing.column.token",
             Self::SpacingColumnStep => "spacing.column.step",
             Self::SpacingColumnRem => "spacing.column.rem",
@@ -14807,6 +14851,27 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "Far enough that the eye knows the subject changed before it reads a word."
                 }
+                Key::PageScrollbarsTitle => "Scrollbars",
+                Key::PageScrollbarsSummary => {
+                    "Draw a scroller's bar at one size at every zoom, and hide it at rest where a box asks."
+                }
+                Key::ScrollbarsEngineTitle => "The bar every scroller draws",
+                Key::ScrollbarsEngineBody => {
+                    "A page that asks nothing has the engine's own bar, thin and in the page's colours. WebKitGTK draws it in the screen's pixels, so it is smaller the larger the zoom. Where it takes room, that is 21 of the page's pixels at 96 dots an inch, 12 at 168."
+                }
+                Key::ScrollbarsDrawnTitle => "One size at every zoom",
+                Key::ScrollbarsDrawnBody => {
+                    "`data-nd-page-scrollbars=\"drawn\"` on the root, or `data-nd-scrollbars=\"drawn\"` on a box, draws the theme's bar, `--noctua-space-2` wide at every zoom, beside what it scrolls. `data-nd-scrollbars=\"engine\"` gives a box the thin bar back."
+                }
+                Key::ScrollbarsHideTitle => "A bar that hides itself",
+                Key::ScrollbarsHideBody => {
+                    "`data-nd-scrollbars=\"auto-hide\"` on a box, with `dist/scrollbars.js`, draws the same bar and hides it at rest. It shows while the box scrolls, while a pointer moves over the box and while its thumb is held. Its room is kept, so nothing moves."
+                }
+                Key::ScrollbarsThemeTitle => "In a theme's colours",
+                Key::ScrollbarsThemeBody => {
+                    "The drawn bar is mixed from the theme's own ink. This theme is red, and so are its bars. The second hides itself."
+                }
+                Key::ScrollbarsDemoLabel => "A box that scrolls",
                 Key::SpacingColumnToken => "Token",
                 Key::SpacingColumnStep => "Step",
                 Key::SpacingColumnRem => "rem",
@@ -18027,7 +18092,7 @@ impl Locale {
                     "A name a script can find this button by. Use it where the behaviour is the caller's own code, such as a toggle. A button that submits a form or follows a link needs no hook. `Disclosure`, `MenuItem` and `Search` spell it the same way."
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role."
+                    "Hides the label and renders the icon alone. `label` is still required and names the control, as an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` empties under `data-nd-page-titles=\"none\"`."
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "Where the content sits when the button is wider than its content: `center`, `start` or `between`. That happens with `fill` or in a stretched row. `start` suits a compound button, and `between` pushes the trailing icon to the far edge."
@@ -19896,7 +19961,7 @@ impl Locale {
                 }
                 Key::ComponentLogPropChildrenDoc => "The lines, oldest first: a `LogLine` each.",
                 Key::ComponentLogStatePausedDoc => {
-                    "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows."
+                    "Set by the script while following has stopped, because the reader scrolled away from the end or held a selection as a line arrived. The resume control shows. In WebKitGTK a change of the page's zoom may set it too."
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => {
                     "Arrow keys / Page Up / Page Down"
@@ -22330,7 +22395,7 @@ impl Locale {
                     "How long a pointer rests before the bubble opens. Focus ignores it. Both waits collapse to the same value under `prefers-reduced-motion`, so `long` is never the quicker of the two."
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "The control the hint is about. One control, which is what the script attaches `aria-describedby` to."
+                    "The control the hint is about. One control: the script points its `aria-describedby` at the bubble, and empties a `title` that only repeats its name as it is enhanced."
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "Set on the root while the bubble is open. The bubble itself is hidden by the `hidden` attribute, which is what keeps its text out of the accessibility tree until then."
@@ -22657,6 +22722,27 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "Longe o bastante para o olho saber que o assunto mudou antes de ler uma palavra."
                 }
+                Key::PageScrollbarsTitle => "Barras de rolagem",
+                Key::PageScrollbarsSummary => {
+                    "Desenhe a barra de rolagem num só tamanho em todo zoom, e a esconda em repouso se uma caixa pedir."
+                }
+                Key::ScrollbarsEngineTitle => "A barra que toda área que rola desenha",
+                Key::ScrollbarsEngineBody => {
+                    "Uma página que não pede nada tem a barra do próprio motor, fina e nas cores da página. O WebKitGTK a desenha nos pixels da tela, então ela diminui quanto maior o zoom. Onde ocupa espaço, são 21 pixels da página a 96 pontos por polegada, e 12 a 168."
+                }
+                Key::ScrollbarsDrawnTitle => "Um só tamanho em todo zoom",
+                Key::ScrollbarsDrawnBody => {
+                    "`data-nd-page-scrollbars=\"drawn\"` na raiz, ou `data-nd-scrollbars=\"drawn\"` numa caixa, desenha a barra do tema, com `--noctua-space-2` em todo zoom, ao lado do que rola. `data-nd-scrollbars=\"engine\"` devolve a barra fina a uma caixa."
+                }
+                Key::ScrollbarsHideTitle => "Uma barra que se esconde",
+                Key::ScrollbarsHideBody => {
+                    "`data-nd-scrollbars=\"auto-hide\"` numa caixa, com `dist/scrollbars.js`, desenha a mesma barra e a esconde em repouso. Ela aparece enquanto a caixa rola, um ponteiro se move sobre ela ou o polegar é arrastado. O espaço dela é mantido."
+                }
+                Key::ScrollbarsThemeTitle => "Nas cores de um tema",
+                Key::ScrollbarsThemeBody => {
+                    "A barra desenhada é misturada da tinta do próprio tema. Este tema é vermelho, e as barras dele também. A segunda se esconde."
+                }
+                Key::ScrollbarsDemoLabel => "Uma caixa que rola",
                 Key::SpacingColumnToken => "Token",
                 Key::SpacingColumnStep => "Degrau",
                 Key::SpacingColumnRem => "rem",
@@ -25915,7 +26001,7 @@ impl Locale {
                     "Um nome pelo qual um script encontra este botão. Use quando o comportamento é código de quem chama, como um alternador. Um botão que envia um formulário ou segue um link não precisa de gancho."
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "Esconde o rótulo e renderiza só o ícone. `label` continua obrigatório e continua nomeando o controle, porque um botão só de ícone sem nome anuncia apenas o papel dele."
+                    "Esconde o rótulo e renderiza só o ícone. `label` continua obrigatório e nomeia o controle, pois um botão só de ícone sem nome anuncia apenas o papel dele. Ele é também o `title`, que `enhanceTitles()` esvazia sob `data-nd-page-titles=\"none\"`."
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "Onde o conteúdo fica quando sobra largura no botão: `center`, `start` ou `between`. Isso acontece com `fill` ou numa linha esticada. `start` serve ao botão composto, e `between` empurra o ícone final para a borda."
@@ -27792,7 +27878,7 @@ impl Locale {
                     "As linhas, da mais antiga para a mais nova: um `LogLine` cada."
                 }
                 Key::ComponentLogStatePausedDoc => {
-                    "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece."
+                    "Escrito pelo script enquanto o acompanhamento está parado, porque a pessoa rolou para longe do fim ou manteve uma seleção quando uma linha chegou. O controle de retomar aparece. No WebKitGTK, uma mudança no zoom da página também pode escrevê-lo."
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => "Setas / Page Up / Page Down",
                 Key::ComponentLogKeyArrowKeysPageUpPageDownAction => {
@@ -30238,7 +30324,7 @@ impl Locale {
                     "Quanto tempo um ponteiro descansa antes de a bolha abrir. O foco ignora isso. As duas esperas caem para o mesmo valor sob `prefers-reduced-motion`, então `long` nunca é a mais rápida."
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "O controle sobre o qual a dica fala. Um só controle, ao qual o script liga o `aria-describedby`."
+                    "O controle sobre o qual a dica fala. Um só controle: o script liga o `aria-describedby` dele à bolha e, ao aprimorá-lo, esvazia um `title` que só repete o nome dele."
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "Definido na raiz enquanto a bolha está aberta. A bolha fica escondida pelo atributo `hidden`, que é o que mantém o texto dela fora da árvore de acessibilidade até lá."
@@ -30571,6 +30657,27 @@ impl Locale {
                 Key::SpacingRhythmThird => {
                     "⟦Faar eenoouugh thaat thee eeyee knoows thee suubjeect chaangeed beefooree iit reeaads aa woord.⟧"
                 }
+                Key::PageScrollbarsTitle => "⟦Scroollbaars⟧",
+                Key::PageScrollbarsSummary => {
+                    "⟦Draaw aa scroolleer's baar aat oonee siizee aat eeveery zoooom, aand hiidee iit aat reest wheeree aa boox aasks.⟧"
+                }
+                Key::ScrollbarsEngineTitle => "⟦Thee baar eeveery scroolleer draaws⟧",
+                Key::ScrollbarsEngineBody => {
+                    "⟦AA paagee thaat aasks noothiing haas thee eengiinee's oown baar, thiin aand iin thee paagee's cooloouurs. WeebKiitGTK draaws iit iin thee screeeen's piixeels, soo iit iis smaalleer thee laargeer thee zoooom. Wheeree iit taakees roooom, thaat iis 21 oof thee paagee's piixeels aat 96 doots aan iinch, 12 aat 168.⟧"
+                }
+                Key::ScrollbarsDrawnTitle => "⟦OOnee siizee aat eeveery zoooom⟧",
+                Key::ScrollbarsDrawnBody => {
+                    "⟦`daataa-nd-paagee-scroollbaars=\"draawn\"` oon thee roooot, oor `daataa-nd-scroollbaars=\"draawn\"` oon aa boox, draaws thee theemee's baar, `--nooctuuaa-spaacee-2` wiidee aat eeveery zoooom, beesiidee whaat iit scroolls. `daataa-nd-scroollbaars=\"eengiinee\"` giivees aa boox thee thiin baar baack.⟧"
+                }
+                Key::ScrollbarsHideTitle => "⟦AA baar thaat hiidees iitseelf⟧",
+                Key::ScrollbarsHideBody => {
+                    "⟦`daataa-nd-scroollbaars=\"aauutoo-hiidee\"` oon aa boox, wiith `diist/scroollbaars.js`, draaws thee saamee baar aand hiidees iit aat reest. IIt shoows whiilee thee boox scroolls, whiilee aa pooiinteer moovees ooveer thee boox aand whiilee iits thuumb iis heeld. IIts roooom iis keept, soo noothiing moovees.⟧"
+                }
+                Key::ScrollbarsThemeTitle => "⟦IIn aa theemee's cooloouurs⟧",
+                Key::ScrollbarsThemeBody => {
+                    "⟦Thee draawn baar iis miixeed froom thee theemee's oown iink. Thiis theemee iis reed, aand soo aaree iits baars. Thee seecoond hiidees iitseelf.⟧"
+                }
+                Key::ScrollbarsDemoLabel => "⟦AA boox thaat scroolls⟧",
                 Key::SpacingColumnToken => "⟦Tookeen⟧",
                 Key::SpacingColumnStep => "⟦Steep⟧",
                 Key::SpacingColumnRem => "⟦reem⟧",
@@ -33951,7 +34058,7 @@ impl Locale {
                     "⟦AA naamee aa scriipt caan fiind thiis buuttoon by. UUsee iit wheeree thee beehaaviioouur iis thee caalleer's oown coodee, suuch aas aa toogglee. AA buuttoon thaat suubmiits aa foorm oor foolloows aa liink neeeeds noo hooook. `Diiscloosuuree`, `MeenuuIIteem` aand `Seeaarch` speell iit thee saamee waay.⟧"
                 }
                 Key::ComponentButtonPropHideLabelDoc => {
-                    "⟦Hiidees thee laabeel aand reendeers thee iicoon aaloonee. `laabeel` iis stiill reequuiireed aand stiill naamees thee coontrool, beecaauusee aan iicoon-oonly buuttoon wiith noo naamee aannoouuncees oonly iits roolee.⟧"
+                    "⟦Hiidees thee laabeel aand reendeers thee iicoon aaloonee. `laabeel` iis stiill reequuiireed aand naamees thee coontrool, aas aan iicoon-oonly buuttoon wiith noo naamee aannoouuncees oonly iits roolee. IIt iis aalsoo iits `tiitlee`, whiich `eenhaanceeTiitlees()` eemptiiees uundeer `daataa-nd-paagee-tiitlees=\"noonee\"`.⟧"
                 }
                 Key::ComponentButtonPropJustifyDoc => {
                     "⟦Wheeree thee coonteent siits wheen thee buuttoon iis wiideer thaan iits coonteent: `ceenteer`, `staart` oor `beetweeeen`. Thaat haappeens wiith `fiill` oor iin aa streetcheed roow. `staart` suuiits aa coompoouund buuttoon, aand `beetweeeen` puushees thee traaiiliing iicoon too thee faar eedgee.⟧"
@@ -35850,7 +35957,7 @@ impl Locale {
                     "⟦Thee liinees, ooldeest fiirst: aa `LoogLiinee` eeaach.⟧"
                 }
                 Key::ComponentLogStatePausedDoc => {
-                    "⟦Seet by thee scriipt whiilee foolloowiing haas stooppeed, beecaauusee thee reeaadeer scroolleed aawaay froom thee eend oor heeld aa seeleectiioon aas aa liinee aarriiveed. Thee reesuumee coontrool shoows.⟧"
+                    "⟦Seet by thee scriipt whiilee foolloowiing haas stooppeed, beecaauusee thee reeaadeer scroolleed aawaay froom thee eend oor heeld aa seeleectiioon aas aa liinee aarriiveed. Thee reesuumee coontrool shoows. IIn WeebKiitGTK aa chaangee oof thee paagee's zoooom maay seet iit toooo.⟧"
                 }
                 Key::ComponentLogKeyArrowKeysPageUpPageDownName => {
                     "⟦AArroow keeys / Paagee UUp / Paagee Doown⟧"
@@ -38316,7 +38423,7 @@ impl Locale {
                     "⟦Hoow loong aa pooiinteer reests beefooree thee buubblee oopeens. Foocuus iignoorees iit. Booth waaiits coollaapsee too thee saamee vaaluuee uundeer `preefeers-reeduuceed-mootiioon`, soo `loong` iis neeveer thee quuiickeer oof thee twoo.⟧"
                 }
                 Key::ComponentTooltipPropChildrenDoc => {
-                    "⟦Thee coontrool thee hiint iis aaboouut. OOnee coontrool, whiich iis whaat thee scriipt aattaachees `aariiaa-deescriibeedby` too.⟧"
+                    "⟦Thee coontrool thee hiint iis aaboouut. OOnee coontrool: thee scriipt pooiints iits `aariiaa-deescriibeedby` aat thee buubblee, aand eemptiiees aa `tiitlee` thaat oonly reepeeaats iits naamee aas iit iis eenhaanceed.⟧"
                 }
                 Key::ComponentTooltipStateShownDoc => {
                     "⟦Seet oon thee roooot whiilee thee buubblee iis oopeen. Thee buubblee iitseelf iis hiiddeen by thee `hiiddeen` aattriibuutee, whiich iis whaat keeeeps iits teext oouut oof thee aacceessiibiiliity treeee uuntiil theen.⟧"

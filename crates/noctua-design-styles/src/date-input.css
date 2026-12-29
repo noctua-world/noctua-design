@@ -167,3 +167,19 @@
   background: var(--nc-color-accent);
   color: var(--nc-color-on-accent);
 }
+
+/* A SELECTION ON THE ACTIVE OPTION KEEPS ITS INK, and darkens the accent's
+   fill in light mode and lightens it in dark with the page's ink (`base.css`
+   says why). The option holds its words and no element, as `date-input.js`
+   writes its text, so the rule names the box alone. A part put in it would
+   need `*::selection` beside it wherever an engine does not carry the box's
+   selection down to it (`base.css`), and the selection suite refuses an
+   option that holds one. */
+@layer noctua-defaults {
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-date-input-option[data-nd-active]::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-accent);
+    }
+  }
+}

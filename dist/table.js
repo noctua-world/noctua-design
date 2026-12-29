@@ -130,13 +130,39 @@ function reader(table) {
 }
 
 export function enhanceTables(root = document) {
-  for (const element of root.querySelectorAll("[data-nd-table]")) {
-    if (element.dataset.ndEnhanced) continue;
-    // Read before anything is written, so the table is compared as it was released.
-    const kept = keptLeast(element);
+  // Every table read before any is written, so each is compared as it was
+  // released, and the page's style is worked out once for all of them.
+  const fresh = [...root.querySelectorAll("[data-nd-table]")].filter((element) => !element.dataset.ndEnhanced);
+  let loaded = null;
+  const now = () => (loaded ??= faces());
+  const kept = fresh.map((element) => keptLeast(element, now));
+  let fits = [];
+  const read = () => {
+    measure(fits);
+    fits = [];
+  };
+  for (const [at, element] of fresh.entries()) {
     element.dataset.ndEnhanced = "table";
-    enhance(element, new AbortController(), kept);
+    // THE `fit` ONES BEFORE A TABLE THAT IS NOT ARE READ BEFORE IT IS WRITTEN,
+    // as in 0.4.3. Otherwise its own read is the first layout of a page just put
+    // in the document, which draws it with a second scrollbar (`enhance`).
+    if (element.getAttribute("data-nd-layout") !== "fit") read();
+    enhance(element, new AbortController(), kept[at]);
+    const state = tables.get(element);
+    if (state.fit) fits.push(state);
   }
+  // A `fit` TABLE THAT SCROLLS NOTHING IS NO STOP ONCE THIS RETURNS, as one of
+  // any other layout is not (`enhance`). Its verdict waits for its box to be
+  // heard (`heardFit`), and what it is served with, `role="region"` and
+  // `tabindex="0"`, may not: a page that draws a table and focuses the first
+  // control in the same task focused the box, whose stop went a frame later
+  // and took the focus to nowhere, and a dialog opened so held no focus. Nor
+  // is a box in skipped content (`content-visibility: auto`) heard until a
+  // reader is near it, so it stayed a stop with nothing to scroll. The boxes of
+  // `fit` tables one after another are read together, once each is written: one
+  // layout for all of them, where each read after its own writes worked the
+  // page's style out again for each.
+  read();
 }
 
 /**
@@ -311,8 +337,19 @@ function enhance(table, binding, kept = null) {
   // anything — it is *nothing matched*, and there are rows.
   applyFilters(state, false);
   wireFit(state, kept);
-  measure(state);
-  recount(state);
+  // A TABLE THAT IS NOT `fit` IS READ IN ITS OWN TURN, BEFORE ITS TOTALS AND ITS
+  // TOOLS ARE WRITTEN, as 0.4.3 read it. Where scrollbars take room, WebKitGTK
+  // 2.52.4 lays a box out for the read with the scrollbar along its foot and no
+  // height for it, so a table wider than its box is drawn with a second
+  // scrollbar, down, over its last row, until something written after the read
+  // lays it out again: its own total, its own tools as they are shown, or the
+  // next table of the call. Read with the `fit` ones, after all of those, the
+  // documentation's tables at widths from 300 to 900 pixels were drawn so in
+  // 112 boxes of 1,242 at 96 dots an inch where 0.4.3 drew 12.
+  if (!state.fit) {
+    measure([state]);
+    recount(state);
+  }
   // THE DISCONNECT IS WRITTEN BESIDE THE OBSERVE, on the signal the listeners
   // take. A second registry of observers is a second list that stops agreeing
   // with the first. A `fit` table's box is heard with every other `fit` box
@@ -320,7 +357,7 @@ function enhance(table, binding, kept = null) {
   const box = scroll ?? table;
   if (state.fit) hearFit(state, box);
   else {
-    const watch = new ResizeObserver(() => measure(state));
+    const watch = new ResizeObserver(() => measure([state]));
     watch.observe(box);
     signal.addEventListener("abort", () => watch.disconnect());
   }
@@ -656,7 +693,13 @@ function order(row) {
 
 function applyFilters(state, announce) {
   const body = state.table.querySelector("tbody");
-  if (!body) return;
+  // NOTHING TO FILTER, AND A FOOT THAT COUNTS NOTHING STILL SAYS SO: a table
+  // written with no `<tbody>` while it has no rows is counted here alone where
+  // it is `fit`.
+  if (!body) {
+    recount(state);
+    return;
+  }
   const query = state.query ?? "";
   const searched = state.columns.filter((one) => one.filterable);
   let visible = 0;
@@ -809,9 +852,9 @@ function recount(state) {
     const next = found ? shape.replace(found[0].trimEnd(), written) : written;
     // A `fit` TABLE'S TOTAL IS WRITTEN ONLY WHERE IT READS OTHERWISE. Its
     // contents are watched (`wireFit`), and a total written again as it was is
-    // a change to them there: enhancement counts the foot twice, so a table with
-    // a total was laid out at its least on every draw, unchanged or not. Every
-    // other table's is written each time, as 0.4.2 wrote it.
+    // a change to them there, so a table with a total was laid out at its least
+    // on every draw, unchanged or not. Every other table's is written each time,
+    // as 0.4.2 wrote it.
     const same = value.childNodes.length === 1 && value.firstChild.nodeType === Node.TEXT_NODE && value.firstChild.data === next;
     if (state.fit === undefined || !same) value.textContent = next;
   }
@@ -1505,15 +1548,17 @@ function wireGrid(state) {
  * SUBTRACTION ONLY. The tab stop and the region role are rendered, and this
  * takes them away from a table that fits — an enhancement may remove a way in
  * and must never be the thing that adds one.
+ *
+ * Every box read before any is written, so the page is laid out once for all
+ * of them.
  */
-function measure(state) {
-  write(state, look(state));
+function measure(states) {
+  const looked = states.map((state) => [state, look(state)]);
+  for (const [state, seen] of looked) write(state, seen);
 }
 
 /**
- * What a table's box holds, read before anything is written, so a delivery of
- * many `fit` boxes reads them all in one layout (`heardFit`). Null where it
- * is what was measured last.
+ * What a table's box holds. Null where it is what was measured last.
  */
 function look(state) {
   const { scroll } = state;
@@ -1576,7 +1621,7 @@ function write(state, looked) {
  * its least is laid out by `gauge`, which is the work, and only when what sets
  * it changes: its rows, cells, words and what hides them, the faces they are
  * drawn in, and the zoom of its window and the font and zoom its root says
- * (`wireZoom`). The box's width comes with each resize, so a drawer that
+ * (`hearPage`). The box's width comes with each resize, so a drawer that
  * animates or a sidebar that opens costs a comparison per frame and a write
  * when the answer changes. Nothing here walks the document, and a table drawn
  * again as it was takes what it measured (`gauged`).
@@ -1605,8 +1650,9 @@ function wireFit(state, kept) {
   //
   // What changes it measures again: at once where its box has been heard, and
   // where it has not, where it first is; with every other table a change in
-  // the same turn reaches (`measureAgain`).
-  const again = () => measureAgain(state);
+  // the same turn reaches (`measureAgain`). What is around it, its page's
+  // faces, zoom and root, is heard once for every table (`hearPage`).
+  //
   // WHAT IS IN IT. Rows that come, go or move, words that change, and what a
   // filter or a hidden column hides. Not `class` or `style`, which the pins
   // write on every resize, and not what this file writes on the table itself.
@@ -1623,7 +1669,7 @@ function wireFit(state, kept) {
   // is measured where the page makes the change while the table is released:
   // the table is not its copy then (`keptLeast`). Only what this file and a
   // reader change in place is heard.
-  const watch = new MutationObserver(again);
+  const watch = new MutationObserver(() => measureAgain(state));
   watch.observe(table, {
     subtree: true,
     childList: true,
@@ -1632,29 +1678,6 @@ function wireFit(state, kept) {
     attributeFilter: ["hidden", "open"],
   });
   signal.addEventListener("abort", () => watch.disconnect());
-  wireZoom(state, again);
-  // AND THE FACES IT IS DRAWN IN, which a late font widens or narrows without
-  // the box moving. Measured once the document's faces are ready: as a face
-  // starts loading, the set's `ready` is a promise that waits for it, in
-  // Chromium 150 and in WebKitGTK 2.52.4 alike. NOT ON `loadingdone`, which
-  // WebKitGTK 2.52.4 never fires, for a `FontFace` loaded by a script or for
-  // a face a stylesheet names: it fires `loading` alone, and a table that
-  // waited for the other kept the least it measured in the face before, 544
-  // pixels where the face that came made it 593, and scrolled sideways in a
-  // box of 549.
-  const fonts = document.fonts;
-  if (!fonts) return;
-  let waiting = false;
-  const settle = () => {
-    if (waiting) return;
-    waiting = true;
-    fonts.ready.then(() => {
-      waiting = false;
-      if (!signal.aborted) again();
-    });
-  };
-  if (fonts.status === "loading") settle();
-  fonts.addEventListener("loading", settle, { signal });
 }
 
 /** The `fit` tables whose least is measured again, at the end of this task. */
@@ -1670,8 +1693,9 @@ const stale = new Set();
  * written in each of them, where `auto`'s took 19 to 35, and 170 to 240 to
  * hear a face load, where `auto`'s took 63 to 68; together, 61 to 71 and 87
  * to 114. Measured where the change is heard, all at once: a microtask after
- * it, before the frame is drawn. A zoom of the window is heard by each table's
- * own `resize` listener, and is measured one table at a time.
+ * it, before the frame is drawn. What reaches every table is heard once for
+ * all of them (`hearPage`), or the first table's microtask runs before the
+ * next has heard it.
  */
 function measureAgain(state) {
   if (stale.size === 0) queueMicrotask(measureStale);
@@ -1685,8 +1709,7 @@ function measureStale() {
   for (const { fit } of states) fit.least = null;
   gaugeAll(states.filter(({ fit }) => fit.room !== undefined));
   for (const state of states) judge(state);
-  const looked = states.map((state) => [state, look(state)]);
-  for (const [state, seen] of looked) write(state, seen);
+  measure(states);
 }
 
 /** Every `fit` table's box, and the table it holds, heard by one observer. */
@@ -1698,12 +1721,138 @@ let hearing = null;
 /** Hears a `fit` table's box with every other, until the table is released. */
 function hearFit(state, box) {
   hearing ??= new ResizeObserver(heardFit);
+  if (fitted.size === 0) hearPage();
   fitted.set(box, state);
   hearing.observe(box);
   state.signal.addEventListener("abort", () => {
     hearing.unobserve(box);
     if (fitted.get(box) === state) fitted.delete(box);
+    if (fitted.size > 0) return;
+    // AND NOT KEPT ONCE IT IS ABORTED. Chromium 150 held the last page of
+    // tables whole through it, every one released and out of the document,
+    // until another page brought a `fit` table.
+    around.abort();
+    around = null;
   });
+}
+
+/** What hears the page around the `fit` tables, while there is one. */
+let around = null;
+
+/**
+ * Measures again every `fit` table whose least `moved`, all in one pass
+ * (`measureAgain`).
+ *
+ * NOT ONE WITH NO LEAST, which has none to move: a table never drawn, in a
+ * closed fold or a panel no one has opened, or one a change reached while it
+ * was hidden. It is measured where its box is next heard, as it is shown. It
+ * has no face, no font and no zoom of its own yet, so each looked moved: read
+ * at every step of a window dragged by its edge and at every property a page
+ * writes on its root, each table laid out the fold it is in, and 166 of them
+ * held WebKitGTK 2.52.4 for 310 milliseconds at a step.
+ */
+function again(moved) {
+  for (const state of fitted.values()) if (state.fit.least !== null && moved(state)) measureAgain(state);
+}
+
+/**
+ * Measures every table drawn in other faces than its least was measured in, once the page's are ready.
+ *
+ * AND THE BOX OF ONE NO READER HAS BEEN NEAR, which has no least and is still
+ * a stop or none: a table in skipped content (`content-visibility: auto`) is
+ * reached by the Tab key though its box is not heard. A few pixels too wide in
+ * the face it was enhanced in, it kept the stop it was served with once its own
+ * face came and it fitted, and Tab went to the box and then nowhere, as the
+ * stop was taken off under the reader. Its box alone is read, once for each
+ * set of faces, and not where nothing draws it, in a closed fold or a hidden
+ * panel, where no key reaches it (`again`).
+ */
+function settle() {
+  document.fonts.ready.then(() => {
+    const loaded = faces();
+    const other = ({ fit }) => fit.faces !== loaded;
+    again(other);
+    // An engine that cannot say whether a box is drawn has every one read, as 0.4.3 read them.
+    const drawn = ({ scroll }) => scroll.checkVisibility?.() !== false;
+    const unheard = [...fitted.values()].filter((state) => state.fit.least === null && other(state) && drawn(state));
+    measure(unheard);
+    for (const { fit } of unheard) fit.faces = loaded;
+  });
+}
+
+/**
+ * What sets a `fit` table's least and is not in it, heard once for every
+ * table, from the first enhanced to the last released: the faces its page
+ * draws in, the zoom it is drawn at, and what its root says.
+ *
+ * ONCE FOR EVERY TABLE, SO ONE CHANGE IS ONE PASS. An engine calls each
+ * listener of an event on its own and empties the microtasks after each, so
+ * tables that each heard their page by a listener of their own were measured
+ * one at a time wherever the answer was at hand, a layout of the page or two
+ * for each (`measureAgain`): Noctua Central's page of commands, 166 tables,
+ * was drawn next 4 to 9 seconds after a change of the screen's resolution,
+ * and is in 0.6 to 0.9 heard once.
+ *
+ * THE FACES IT IS DRAWN IN, which a late font widens or narrows without the
+ * box moving. Measured once the document's faces are ready: as a face starts
+ * loading, the set's `ready` is a promise that waits for it, in Chromium 150
+ * and in WebKitGTK 2.52.4 alike. NOT ON `loadingdone`, which WebKitGTK 2.52.4
+ * never fires, for a `FontFace` loaded by a script or for a face a stylesheet
+ * names: it fires `loading` alone, and a table that waited for the other kept
+ * the least it measured in the face before, 544 pixels where the face that
+ * came made it 593, and scrolled sideways in a box of 549. A face that was
+ * loading before the first table was enhanced was told to none, so the set's
+ * `status` is asked then; read for every table, it brought the page's style
+ * up to date for each in WebKitGTK, 85 to 90 milliseconds of a draw of that
+ * page. AND ONCE EVERY TABLE OF THAT TASK IS WRITTEN: asked by the first
+ * before the others were, it styled the page they were still to be written
+ * into, and WebKitGTK 2.52.4 took 1.6 to 3.6 seconds to enhance 166 tables
+ * with a menu and a total put in the page in one go, where it takes 0.3.
+ *
+ * AND ONLY WHERE A FACE CAME OR WENT (`faces`). WebKitGTK 2.52.4 drops every
+ * face at a zoom and takes each back from its memory as the page is next
+ * laid out, and tells `loading` for each a frame later, its `ready` already
+ * resolved, four times over on that page: every table was measured again at
+ * each, in the faces it had just been measured in.
+ *
+ * AND THE ZOOM IT IS DRAWN AT, where an engine lays its words out at it.
+ * WebKitGTK does: the docs example's least was 544 pixels at a zoom of 1, 555
+ * at 0.75 and 541 at 1.75 in WebKitGTK 2.52.4, where Chromium 150's is 544 at
+ * every scale, so a page zoomed again with a table near its least scrolled it
+ * sideways or stacked one that fit. There a zoom is a `devicePixelRatio` of
+ * its own and a `resize` of the window, read by hand, and its `resolution`
+ * media query does not move with it, so a window's `resize` that finds another
+ * ratio than the least was measured at measures it again. A `resize` at the
+ * same ratio is a comparison.
+ *
+ * AND THE ZOOM ITS PAGE SAYS, on its root, which sizes the glyphs it holds
+ * (`fontOf`). Saying it resizes no box and changes nothing in the table, and
+ * a page that knows its zoom from its host says it after the engine's own
+ * `resize`: Noctua Central a round trip of its web process later. So the
+ * least measured at that `resize` stayed, and a table of `Tag`s with a check
+ * stayed a table in boxes up to six pixels narrower than its least at 1.75
+ * and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The
+ * root's attribute and its `style`, which carries the zoom, are heard, and a
+ * change to either is a comparison of the font and the zoom said (`fontOf`),
+ * so a page that writes other properties on its root lays nothing out.
+ *
+ * AND SO THE TEXT SIZE ITS ROOT'S `style` SETS: not compared, a table whose
+ * least grew from 544 pixels to 680 with its root's text stayed a table in a
+ * box of 600 and scrolled sideways, in Chromium 150 and WebKitGTK 2.52.4
+ * alike. A font or a zoom said anywhere else is measured where the table is
+ * drawn again (`judge` says why).
+ */
+function hearPage() {
+  around = new AbortController();
+  const { signal } = around;
+  document.fonts?.addEventListener("loading", settle, { signal });
+  queueMicrotask(() => {
+    if (document.fonts?.status === "loading") settle();
+  });
+  addEventListener("resize", () => again(({ fit }) => fit.ratio !== devicePixelRatio), { signal });
+  const said = new MutationObserver(() => again(({ table, fit }) => fit.font !== fontOf(table)));
+  said.observe(document.documentElement, { attributeFilter: ["data-nd-page-zoom", "style"] });
+  signal.addEventListener("abort", () => said.disconnect());
 }
 
 /**
@@ -1723,8 +1872,12 @@ function hearFit(state, box) {
  * 0.24 to 0.38, and turns them all in 140 to 210 milliseconds, which is what
  * turning them by hand with no script takes (130 to 180); WebKitGTK at 1.75
  * draws them in 1.5 to 1.7 seconds against 0.74 to 0.88, and turns them in
- * 0.6 to 0.9 against 0.44 to 0.6 by hand. What is left is the layout at
- * their least and the layout of a stack, which `auto` does not draw.
+ * 0.6 to 0.9 against 0.44 to 0.6 by hand. And with nothing read that a draw
+ * does not need (`gaugeAll`, `hearPage`), where `auto` measures each table as
+ * it is enhanced, they are drawn first in 0.26 to 0.34 seconds against 0.27
+ * to 0.3 in Chromium, and in 0.85 to 1 against 0.8 to 0.9 in WebKitGTK at
+ * 1.75. What is left is the layout at their least and the layout of a stack,
+ * which `auto` does not draw.
  *
  * A VERDICT WRITTEN WHERE THE BOX'S SIZE IS HEARD CHANGES THAT SIZE: a `fit`
  * table stacked is taller than one drawn as a table, and its box with it. An
@@ -1782,52 +1935,7 @@ function heardFit(entries) {
       if (!state.signal.aborted) hearing.observe(target);
     });
   }
-  const looked = [...heard.keys()].map((state) => [state, look(state)]);
-  for (const [state, seen] of looked) write(state, seen);
-}
-
-/**
- * AND THE ZOOM IT IS DRAWN AT, where an engine lays its words out at it.
- * WebKitGTK does: the docs example's least was 544 pixels at a zoom of 1, 555
- * at 0.75 and 541 at 1.75 in WebKitGTK 2.52.4, where Chromium 150's is 544 at
- * every scale, so a page zoomed again with a table near its least scrolled it
- * sideways or stacked one that fit. There a zoom is a `devicePixelRatio` of
- * its own and a `resize` of the window, read by hand, and its `resolution`
- * media query does not move with it, so a window's `resize` that finds another
- * ratio than the least was measured at measures it again. A `resize` at the
- * same ratio is a comparison.
- *
- * AND THE ZOOM ITS PAGE SAYS, on its root, which sizes the glyphs it holds
- * (`fontOf`). Saying it resizes no box and changes nothing in the table, and
- * a page that knows its zoom from its host says it after the engine's own
- * `resize`: Noctua Central a round trip of its web process later. So the
- * least measured at that `resize` stayed, and a table of `Tag`s with a check
- * stayed a table in boxes up to six pixels narrower than its least at 1.75
- * and scrolled sideways, in WebKitGTK 2.52.4 and Chromium 150 alike. The
- * root's attribute and its `style`, which carries the zoom, are heard, and a
- * change to either is a comparison of the font and the zoom said (`fontOf`),
- * so a page that writes other properties on its root lays nothing out.
- *
- * AND SO THE TEXT SIZE ITS ROOT'S `style` SETS: not compared, a table whose
- * least grew from 544 pixels to 680 with its root's text stayed a table in a
- * box of 600 and scrolled sideways, in Chromium 150 and WebKitGTK 2.52.4
- * alike. A font or a zoom said anywhere else is measured where the table is
- * drawn again (`judge` says why).
- */
-function wireZoom(state, again) {
-  const { table, fit, signal } = state;
-  addEventListener(
-    "resize",
-    () => {
-      if (fit.least !== null && fit.ratio !== devicePixelRatio) again();
-    },
-    { signal },
-  );
-  const said = new MutationObserver(() => {
-    if (fit.least !== null && fit.font !== fontOf(table)) again();
-  });
-  said.observe(document.documentElement, { attributes: true, attributeFilter: ["data-nd-page-zoom", "style"] });
-  signal.addEventListener("abort", () => said.disconnect());
+  measure([...heard.keys()]);
 }
 
 /**
@@ -1843,6 +1951,12 @@ function gauge(state) {
  * Each table's least, laid out together: every one is set to its least before
  * any is read, so the page is laid out once for all of them (`heardFit`). Says
  * which it measured.
+ *
+ * WHAT IT IS MEASURED IN IS READ WHERE THE PAGE IS LAID OUT ALREADY, the font
+ * before anything is written and the faces beside the least, which its own
+ * layout may load. Read once the tables were taken off their least, both
+ * worked the page's style out once more, 50 milliseconds of a draw of 166
+ * tables in WebKitGTK 2.52.4.
  */
 function gaugeAll(states) {
   const drawn = [];
@@ -1852,8 +1966,14 @@ function gaugeAll(states) {
     // A table stacked again on a least measured again lost to its words, not
     // to a scrollbar it brought.
     fit.turned = null;
-    if (table.isConnected && table.getClientRects().length > 0) drawn.push(state);
+    if (table.getClientRects().length === 0) continue;
+    // What it is measured in, which a table drawn again is compared with.
+    fit.font = fontOf(table);
+    fit.ratio = devicePixelRatio;
+    drawn.push(state);
   }
+  // None to measure is every frame of a drawer that animates, which reads nothing.
+  if (drawn.length === 0) return new Set();
   const kept = drawn.map(({ table }) => {
     const was = {
       judged: table.getAttribute("data-nd-fit"),
@@ -1868,20 +1988,18 @@ function gaugeAll(states) {
   // In layout pixels, as the box's observer tells its width, so a zoom or a
   // `scale()` around the table moves neither, and unrounded (`judge` says why).
   for (const { table, fit } of drawn) fit.least = Number.parseFloat(getComputedStyle(table).inlineSize);
+  const loaded = faces();
+  for (const { fit } of drawn) fit.faces = loaded;
   for (const [at, { table }] of drawn.entries()) {
     const { judged, styled, before, priority } = kept[at];
     if (before) table.style.setProperty("inline-size", before, priority);
     else table.style.removeProperty("inline-size");
     if (!styled) table.removeAttribute("style");
-    if (judged === null) table.removeAttribute("data-nd-fit");
-    else table.setAttribute("data-nd-fit", judged);
-  }
-  // And what it was measured in, which a table drawn again is compared with.
-  const loaded = faces();
-  for (const { table, fit } of drawn) {
-    fit.faces = loaded;
-    fit.font = fontOf(table);
-    fit.ratio = devicePixelRatio;
+    // One not judged yet is left the table it was measured as, which `judge`
+    // takes it for, and judges next. Taken back to neither, the cells of a
+    // table that fits were styled twice more to stand as they stood, 50
+    // milliseconds of a draw of 166 tables in WebKitGTK 2.52.4.
+    if (judged !== null) table.setAttribute("data-nd-fit", judged);
   }
   return new Set(drawn);
 }
@@ -1914,7 +2032,7 @@ function judge(state) {
   if (fit.box === 0 && table.getClientRects().length === 0) return false;
   // NOTHING ELSE IS READ HERE BUT THE BOX AND THE VERDICT, on every frame of a
   // drawer that animates. Not the font it inherits, which its root's `style`
-  // sets and is heard there (`wireZoom`); one a media query of the page's
+  // sets and is heard there (`hearPage`); one a media query of the page's
   // steps, a reader's own text size or a class around it changes is measured
   // where the table is drawn again, or where something else that sets its
   // least changes.
@@ -1976,12 +2094,12 @@ function judge(state) {
   // stacked again where its box is next heard, its room under the box it
   // turned in by more than its band, has shown what its drawing brings, and
   // its band takes that, kept while it is drawn again as it was (`gauged`):
-  // stacked again once, it holds. Only as much as its box and the boxes
-  // around it that may scroll down can show in scrollbars (`brought`): a test
-  // that narrowed a box from 1280 pixels to 320 in the frame after a turn
-  // took 96 scrollbars from it, the page's move, and held a table stacked 21
-  // pixels over its least. One a page narrows in that frame by no more than
-  // those widens the band so as well, the limit of it.
+  // stacked again once, it holds, but at the zooms `brought` says. Only as much
+  // as its box and the boxes around it that may scroll down can show in
+  // scrollbars: a test that narrowed a box from 1280 pixels to 320 in the
+  // frame after a turn took 96 scrollbars from it, the page's move, and held a
+  // table stacked 21 pixels over its least. One a page narrows in that frame by
+  // no more than those widens the band so as well, the limit of it.
   //
   // WHERE SCROLLBARS TAKE NO ROOM, overlay or hidden, there is no band, and a
   // stacked table is held to its room, as a table is. The box less the
@@ -1994,7 +2112,7 @@ function judge(state) {
   // of 1px or 2px, at 1.25 under one of 1px or 0.3px of padding, and at 1.75
   // under one of 3px. The band is two scrollbars wide, far over that.
   const stacked = table.getAttribute("data-nd-fit") === "stack";
-  const over = stacked ? band(fit) : 0;
+  const over = stacked ? band(fit, state.scroll) : 0;
   const now = (over > 0 ? fit.least + over <= fit.box + READ : fit.least <= fit.room + READ) ? "table" : "stack";
   if (typeof fit.turned === "number" && !stacked && now === "stack") brought(fit, state.scroll, fit.turned - fit.room);
   fit.turned = stacked && now === "table" ? fit.box : null;
@@ -2024,20 +2142,34 @@ const BARS = 2;
  * can show, it is what its drawing brings, and its band takes it, in
  * scrollbars, so a zoom that resizes them resizes it. Anything else is a box a
  * page moved. The boxes around it are read only then, which is rare.
+ *
+ * AT SOME ZOOMS AS MANY AS CAN SHOW TAKE A HAIR MORE than that many read off a
+ * box, since an engine lays each out in whole units of its own. In Chromium
+ * 150 it is up to 0.0047 pixels at 67%, which the slack takes, and 0.009 to
+ * 0.014 at 90%, 110% and 175%, which it does not: a table that brings them all
+ * may be taken there for one whose box a page moved, and turn on every frame,
+ * as in 0.4.3 (`[state.fit]` in the contract).
  */
 function brought(fit, box, lost) {
-  if (bar.width <= 0 || lost <= band(fit)) return;
-  if (lost <= (1 + scrollers(box)) * bar.width + READ) fit.bars = lost / bar.width;
+  const width = bar(box);
+  if (width <= 0 || lost <= band(fit, box)) return;
+  if (lost <= (1 + scrollers(box)) * width + READ) fit.bars = lost / width;
 }
+
+/**
+ * The element around one as it is drawn: the slot it is drawn in, or its
+ * parent, or the host of the shadow root it is in. A closed shadow root tells
+ * no script its slots, so no box in it is seen from what a slot of it holds.
+ */
+const outside = (at) => at.assignedSlot ?? at.parentElement ?? at.getRootNode().host ?? null;
 
 /**
  * How many boxes around `box` may show a scrollbar down: each whose overflow
  * lets it scroll, and the page. More than do, never fewer.
  */
 function scrollers(box) {
-  const around = (at) => at.parentElement ?? at.getRootNode().host ?? null;
   let count = 0;
-  for (let at = around(box); at; at = around(at)) {
+  for (let at = outside(box); at; at = outside(at)) {
     if (at === document.documentElement) return count + 1;
     const down = getComputedStyle(at).overflowY;
     if (down === "auto" || down === "scroll") count += 1;
@@ -2045,28 +2177,65 @@ function scrollers(box) {
   return count;
 }
 
-/** The scrollbar a box shows where scrollbars take room, at the zoom it was read at. */
-let bar = { ratio: 0, width: 0 };
+/** How wide the scrollbar of a box is by what the box asks for, at the zoom and under the page's ask they were read at. */
+let probed = { ratio: 0, page: null, widths: new Map() };
 
 /**
- * What a stacked table's box must hold over its least to be a table again:
- * `BARS` scrollbars, or what a turn showed it brings (`brought`), the
- * scrollbar read once for each zoom off a box of its own in the page, none
- * where scrollbars take no room. Laid out only where a stacked table is
- * judged, once.
+ * How wide the scrollbar is of a box in the page that asks for `ask`, the
+ * empty string for one that asks for nothing: read once for each zoom off a
+ * box of its own, 0 where scrollbars take no room.
+ *
+ * AND ONCE FOR EACH ASK OF THE PAGE'S, on its root, which draws every box's
+ * bar. One written once a table was judged left the band at the bar before:
+ * where that took no room, a table up to the drawn bar over its least turned
+ * on every frame in Chromium 150 and in WebKitGTK 2.52.4.
  */
-function band(fit) {
-  if (bar.ratio !== devicePixelRatio) {
+function asked(ask) {
+  const page = document.documentElement.getAttribute("data-nd-page-scrollbars");
+  if (probed.ratio !== devicePixelRatio || probed.page !== page) probed = { ratio: devicePixelRatio, page, widths: new Map() };
+  if (!probed.widths.has(ask)) {
     const probe = document.createElement("div");
     probe.style.cssText = "position: absolute; inset: 0; border: 0; padding: 0; overflow-y: scroll; visibility: hidden";
+    if (ask) probe.setAttribute("data-nd-scrollbars", ask);
     const inside = document.createElement("div");
     inside.style.cssText = "margin: 0; border: 0; padding: 0";
     probe.append(inside);
     (document.body ?? document.documentElement).append(probe);
-    bar = { ratio: devicePixelRatio, width: probe.getBoundingClientRect().width - inside.getBoundingClientRect().width };
+    probed.widths.set(ask, probe.getBoundingClientRect().width - inside.getBoundingClientRect().width);
     probe.remove();
   }
-  return (fit.bars ?? BARS) * bar.width;
+  return probed.widths.get(ask);
+}
+
+/**
+ * The scrollbar a table's drawing may bring to its box: the widest of the
+ * page's own and of each its box or a box around it asks for.
+ *
+ * THE ASK DRAWS A BAR THAT TAKES ROOM IN A PAGE WHOSE OWN TAKE NONE. Read off
+ * the page alone the band was none there, and in a panel that asks for `drawn`
+ * or `auto-hide` and scrolls only while it holds the table as one, a table up
+ * to that bar over its least turned on every frame, 59 turns in 60 in Chromium
+ * 150 and in WebKitGTK 2.52.4 with overlay scrollbars. And in a panel around a
+ * slot the table is drawn in, which is no ancestor of it. A panel in a closed
+ * shadow root is not seen (`outside`), so its host asks as the panel does.
+ */
+function bar(box) {
+  let widest = asked("");
+  for (let at = box; at; at = outside(at)) {
+    const ask = at.getAttribute("data-nd-scrollbars");
+    if (ask) widest = Math.max(widest, asked(ask));
+  }
+  return widest;
+}
+
+/**
+ * What a stacked table's box must hold over its least to be a table again:
+ * `BARS` scrollbars (`bar`), or what a turn showed it brings (`brought`), and
+ * nothing where scrollbars take no room. Asked only where a stacked table is
+ * judged.
+ */
+function band(fit, box) {
+  return (fit.bars ?? BARS) * bar(box);
 }
 
 /** The longhands of a box's own padding and borders across it, in its writing mode. */
@@ -2081,22 +2250,47 @@ function edges(box) {
 /**
  * What a released table measured, and what it measured it in, if it comes back
  * as it went and the page draws it in what it was measured in, at that zoom.
+ * `now` says the faces loaded, asked once for every table of a draw.
  */
-function keptLeast(table) {
+function keptLeast(table, now) {
   const kept = gauged.get(table);
   if (!kept) return null;
   gauged.delete(table);
   if (!kept.copy.isEqualNode(table)) return null;
-  if (kept.faces !== faces() || kept.font !== fontOf(table) || kept.ratio !== devicePixelRatio) return null;
+  if (kept.faces !== now() || kept.font !== fontOf(table) || kept.ratio !== devicePixelRatio) return null;
   const { least, faces: loaded, font, ratio, bars } = kept;
   return { least, faces: loaded, font, ratio, bars };
 }
 
-/** How many faces the document has loaded, which a late font changes. */
+/** The faces the document was done with when they were last asked for. */
+let had = new Set();
+
+/**
+ * The faces the document is done with, loaded or failed, which a late font
+ * changes: the same set as was last answered, while they are the same ones.
+ *
+ * THE FACES, NOT HOW MANY. A page that takes a face off and loads another
+ * under its name has as many loaded as before, and compared by their count
+ * its tables kept the least they measured in the first. Held here while they
+ * are loaded, since WebKitGTK makes the object a page reads a face by anew
+ * once nothing holds it.
+ *
+ * AND ONE THAT FAILED, ONCE NONE LOADS, as each does on a page served without
+ * the typefaces. WebKitGTK 2.52.4 lays words out in a stand-in while their
+ * face loads, over 20 pixels narrower for the docs example, and in the next of
+ * the family once it has failed: with the loaded ones compared alone, a table
+ * first measured in the stand-in kept that least and scrolled sideways, where
+ * 0.4.3 measured it again. The set says when, not the face: that engine says
+ * `error` of one with `font-display: swap` for as long as it loads, and
+ * `loaded` of the same object once it came, so taken at its word it was the
+ * same face before and after, and the table kept the stand-in's least, up to
+ * 43 pixels past its box.
+ */
 function faces() {
-  let loaded = 0;
-  for (const face of document.fonts ?? []) if (face.status === "loaded") loaded += 1;
-  return loaded;
+  const failed = (status) => status === "error" && document.fonts.status !== "loading";
+  const now = new Set([...(document.fonts ?? [])].filter(({ status }) => status === "loaded" || failed(status)));
+  if (now.size !== had.size || [...now].some((face) => !had.has(face))) had = now;
+  return had;
 }
 
 /**

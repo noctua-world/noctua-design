@@ -11,6 +11,7 @@
 import { test, expect } from "@playwright/test";
 import { PAGE, showParts, url } from "./pages.js";
 import { extremes } from "./pixels.js";
+import { SITE } from "../servers.js";
 
 // THE ONE ASSERTION THAT MATTERS MOST IS THAT THE NATIVE VALUE FOLLOWS.
 //
@@ -420,7 +421,7 @@ test("the chip beside an option is that option's palette", async ({ page }) => {
 test("with the script blocked the select is still a select", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const noScript = await context.newPage();
-  await noScript.goto(`http://127.0.0.1:8731${url(PAGE.select)}`);
+  await noScript.goto(`${SITE}${url(PAGE.select)}`);
   await showParts(noScript);
 
   const native = noScript.locator("#nd-select-palette");

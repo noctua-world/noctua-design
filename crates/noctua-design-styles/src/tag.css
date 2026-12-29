@@ -205,6 +205,51 @@
   border-color: var(--nd-tone, var(--nc-color-accent));
 }
 
+/* A SELECTION ON THE FILL KEEPS THE FILL'S INK, and darkens the fill in light
+   mode and lightens it in dark with the page's ink (`base.css` says why);
+   the neutral tone's, which is the page's ink, with the surface at half the
+   share. The AI mark a tag holds gives up its box and draws in the tag's
+   ink, so it is selected as the tag is; the note it opens is a box of the
+   page's, so it is not, and what is left out is a note inside a tag alone: a
+   tag in a note of the page's, an Info's, is drawn as any tag. The pressed
+   rule weighs what the solid tone's does and comes after it, so it draws a
+   pressed tag of any tone; the neutral tone's weighs more, and its ground
+   wins over both. That ground is written twice, for the solid tag and for the
+   pressed one: Firefox before 121 reads no `:has()` and drops a rule whose
+   list names one, and in one rule with the pressed tag's the solid tag's went
+   too, so its fill was mixed with its own colour and no word of it looked
+   selected. */
+@layer noctua-defaults {
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-tag[data-nd-variant="solid"]::selection,
+    .nd-tag[data-nd-variant="solid"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-subtle);
+    }
+
+    .nd-tag[data-nd-variant="solid"][data-nd-tone]::selection,
+    .nd-tag[data-nd-variant="solid"][data-nd-tone] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      color: var(--nd-tone-on);
+    }
+
+    .nd-tag[data-nd-variant]:has(> [aria-pressed="true"])::selection,
+    .nd-tag[data-nd-variant]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nd-tone-on, var(--nc-color-on-accent));
+    }
+
+    .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"]::selection,
+    .nd-tag[data-nd-variant="solid"][data-nd-tone="neutral"] *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
+
+    .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"])::selection,
+    .nd-tag[data-nd-variant][data-nd-tone="neutral"]:has(> [aria-pressed="true"]) *:not(.nd-tag .nd-note, .nd-tag .nd-note *)::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
+  }
+}
+
 /* --- The remove control ---
  *
  * A real `Button`, so it has the target size, the focus ring and the disabled

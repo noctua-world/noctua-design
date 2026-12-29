@@ -292,6 +292,19 @@ timeout leaves its one behind, because Node has no lock to tell a running suite'
 site's deploy hangs off `check` and nothing else, and rerunning a job reruns its dependents: on
 `main` that redeploys Pages, and a second rerun fails on a duplicate `github-pages` artifact.
 
+**Two suites on one machine need two pairs of ports.** The suite serves the built site on
+`NOCTUA_SITE_PORT` and the repository root, for `examples/consumer-web/`, on
+`NOCTUA_CONSUMER_PORT`: 8731 and 8732 when unset, and `cargo xtask docs --verify` hands both to it
+unchanged. Each server is reused when something already listens on its port, so a second
+checkout's suite on the first one's pair runs against the first one's site and says nothing: give
+every checkout that runs the suite beside another a pair of its own, such as
+`NOCTUA_SITE_PORT=8761 NOCTUA_CONSUMER_PORT=8762 cargo xtask docs --verify`. A value that is not a
+port, or one port for both, stops the run. `tests/servers.js` is the one place the ports are read,
+and `tests/browser/servers.spec.js` fails on an origin or a server anywhere in the suite with its
+port written out. Both servers listen on 127.0.0.1 alone (`--bind`), since `python3 -m http.server`
+given no address serves the repository root, `.git` with it, on every interface while the suite
+runs; the same spec starts each and fails where it answers past the loopback address.
+
 > ⚠️ **`cargo xtask dev` runs the code it started with.** It is a long-running
 > `target/debug/xtask`, so editing an emitter does not change the emitter it uses. It watches
 > `crates/` and `xtask/src` and **stops rebuilding**, loudly, rather than rebuilding wrongly;
@@ -402,6 +415,7 @@ of these carries measured rules, not description:
 | a menu | `crates/noctua-design-runtime/src/menu.js` |
 | a switch, a segmented choice — anything that answers a click by choosing | `crates/noctua-design-runtime/src/choice.js` |
 | a second seat's hover, focus, press or drag | `crates/noctua-design-runtime/src/seats.js` |
+| a `title` a control carries, and the page that asks for none | `crates/noctua-design-runtime/src/titles.js` |
 | how a list filtered by typing matches, ranks or marks | `crates/noctua-design-runtime/src/search-match.js`, and "The fuzzy matcher" below |
 | a list walked by the keyboard, its active option, or the control that drives one | `crates/noctua-design-runtime/src/option-list.js` |
 | the prompt, its block cursor, or anything drawn over a text control | `crates/noctua-design-runtime/src/prompt.js` |
@@ -410,6 +424,7 @@ of these carries measured rules, not description:
 | a control that records a shortcut: the keys it takes, the order a chord is written in, a key's label | `crates/noctua-design-runtime/src/key-capture.js` |
 | a log: the end it follows, and what stops it | `crates/noctua-design-runtime/src/log.js` |
 | a footer line: when it is cut, and what measures it again | `crates/noctua-design-runtime/src/footer-line.js` |
+| a scroller's bars: the drawn bar a page or a box asks for, and the one that hides itself | `crates/noctua-design-emit/src/appearance.rs` (`drawn`, `auto_hide`), `crates/noctua-design-runtime/src/scrollbars.js` |
 | a message's countdown: the deadline it draws to, how it is frozen, and when the time left is said | `crates/noctua-design-runtime/src/message-bar.js` |
 | a dialog that asks for an answer: where the focus starts, what Escape answers, and `shown` | `crates/noctua-design-runtime/src/dialog.js` |
 | a flow of tasks: what it says, and where the focus goes when its task changes | `crates/noctua-design-runtime/src/task-flow.js` |
@@ -699,24 +714,116 @@ under a rule in a layer of the page's spacing every side, named after the system
 named before them, and the sides that stay at zero are the ones 0.4.0 shipped so, which
 `UNLAYERED` holds by part and side, with a paragraph's and a heading's `mt-4` and `mb-6` under
 Tailwind's four layers named first.
-**`@layer noctua-defaults` holds two rules, and both reach only a line `dist/footer-line.js`
-has enhanced**: the cut a `FooterLine` makes across the part of the page's that gives way, which
-only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of a `FooterLine` with
-an expanded notice, which no release before declared. Written in the layer, the part's own
-overflow and the page's beat the cut, and a page's own rows on the line beat the system's (see
-"The window's footer"), in a layer the page names after the system's sheets or in none.
-`base.css` names the layer before any rule; a page that names its own layers first ranks the
-layer over them, so where it loads the script its layered overflow on that part loses to the cut,
-and its layered rows on an expanded notice line to the system's, which the three READMEs say
-where a page imports Tailwind. 0.4.2 told a page that does not load the script that it may link
+**`@layer noctua-defaults` holds three things.** Two are rules that reach only a line
+`dist/footer-line.js` has enhanced: the cut a `FooterLine` makes across the part of the page's
+that gives way, which only that script, new in 0.4.1, asks for; and, from 0.4.3, the least rows of
+a `FooterLine` with an expanded notice, which no release before declared. The third, from 0.4.4,
+is a selection's colours (see "A selection is drawn in the palette"). Written in the layer, the
+part's own overflow and the page's beat the cut, a page's own rows on the line beat the system's
+(see "The window's footer"), and a page's own `::selection` beats the system's, in a layer the
+page names after the system's sheets or in none. `base.css` names the layer before any rule; a
+page that names its own layers first ranks the layer over them, so its layered selection loses to
+the system's where a rule of the system's reaches, and where it loads the script its layered
+overflow on that part loses to the cut, and its layered rows on an expanded notice line to the
+system's, which the three READMEs say where a page imports Tailwind. 0.4.2
+told a page that does not load the script that it may link
 its sheets in either order, and it still may: declared on every line, the rows beat such a page's
 `max-content` rows in Tailwind's `utilities`, its layers named first, and stood the content of a
 line six lines tall 84 pixels down it where 0.4.2 drew it at 32. The corners a control that draws no box of its own rounds its ring with are not in the
 layer: they are set with the focus, outside any layer, as in 0.4.0 (see "A ring follows the shape
 of what it marks"). No check of this repository can see a consumer's page, so a release that
-changes what is in the layer says so in its notes.
+changes what is in the layer says so in its notes. **One rule stands in a layer with no name**, the
+least length of a scrollbar's thumb, in `dist/theme.css` (see "A scroller's bar is the engine's"):
+that sheet is linked before `components.css`, and naming `noctua-defaults` there would rank it
+under a layer a page names between the two, where 0.4.3 ranked it over.
+**A layer goes round a media query, never inside one**, and no `@keyframes`, `@font-face` or
+`@property` stands in one either. WebKit answers a query again by turning its rules on or off, and
+where a query of any sheet holds one of those it builds every style of the page again and drops
+every face it draws with, each time any query of any sheet changes its answer. One `@layer` in
+`(prefers-contrast: more)`, with a reader who does not ask for it, made a page of 20,900 elements
+take 470 to 540 milliseconds of its thread to cross a breakpoint where it takes 50 to 80, and 1,380
+to 1,500 to move between 96 and 144 dots an inch where it takes 965 to 1,020, with every face asked
+for again (WebKitGTK 2.52.4); one of the other three that nothing uses does the same. Chromium
+shows nothing of it. `gates::queries_hold_rules` refuses, in every stylesheet and in what ships, an
+at-rule in a media query that is not a condition of its own.
 **`box-sizing` is the one thing still left to the page**: the shell sets `border-box` on
 everything, and a component declares it only where it measured a need.
+
+**A selection is drawn in the palette, in every engine that reads `color-mix()` and on every
+desktop.** Until 0.4.4 no sheet
+named a `::selection`, so each engine drew its own: Chromium a saturated blue with every word on it
+turned white, and WebKitGTK the GTK theme's, which stood 1.05:1 from a solid accent button under
+Adwaita and left the muted line at 3.49:1 under Adwaita's dark theme. `base.css` draws a wash of the
+accent, a `color-mix()` with `transparent` at `--nd-veil-selection` (32%, and 40% under
+`prefers-contrast: more`), under the page's ink. The nine sheets that draw words on a solid fill
+keep the fill's own ink there, and darken the fill in light mode and lighten it in dark with the
+page's ink at the same share; the neutral tone, whose fill is the page's ink, with the surface at
+half of it, which moves that fill toward its ink. A `DatePicker`'s chosen days, filled with the
+accent's own border colour, keep the 32% under `more` too: at 40% the numeral fell to 4.26:1 to
+4.49:1 in dark mode in 26 of the 39 palettes, and at 32% it reads 4.56:1 or better in all. **Name
+the ink in every `::selection` rule**: one that names only a background leaves each word in the ink
+it had, and the muted line read 4.04:1 on a wash. **A box with its own fill and ink inside a fill is
+left out of the fill's rule**, as an AI slot in a button or a line and the note a tag's AI mark
+opens are, or it is drawn in an ink that was never solved against it. **Where no palette resolves
+the wash is `--nc-gray-14`**, the neutral ramp's, which `ramp.css` declares on the root, and the
+words keep their own ink: around the one part of a page that names a palette the accent is no
+colour, and mixed from it with nothing in its place the ground was none either, so every word there
+was drawn as not selected, in both engines, where 0.4.3 left the engine's own. **Where an engine
+carries a selection down, the wash is written where colours change and carried from there**:
+Chromium 134 and later draw an element in its parent's selection where no rule of the element's
+gives a colour, so a page's rule on a box reached everything in it under 0.4.3, and a wash on every
+element was each element's own, which took the box's paragraphs and bold words from the page's
+colours. There the wash is on the root, every scope that names its palette or its mode (a bare
+`data-noctua-scope` resolves its parent's colours again, so it takes its parent's selection, a
+page's box's as in 0.4.3) and what a fill's rule leaves out, **and no rule reaches any other
+element**, so a page's selection that names it, or a box around it, is drawn there as 0.4.3 drew it,
+one in a layer named first too. **One a page writes on its root alone meets a rule here**: in a
+layer named first it loses to the root's own, and so on every word, and outside any layer it stops
+at a body that names the page's palette, as the READMEs' own page does, which is a scope. **A page's
+box still stops at what a rule here matches itself**, such a scope, what a fill's rule leaves out
+(an AI slot in a solid button or an alert line, a note in a solid or pressed tag) and the words of a
+solid fill: a rule that matches an element beats what it would inherit, so a page's `.x::selection`
+that reached a solid `Button`'s and `Tag`'s words under 0.4.3 leaves them in the fill's own
+selection (measured in Chromium 150: the page's red on the box's words, an `Info`'s note and an
+`AILabel` outside a fill, the fill's own on the button, the tag and a badge's mark). **So what a
+fill leaves out is named inside that fill alone**: an AI slot or a note anywhere else is drawn on
+the page's ground, and a rule on every one of them took a page's box from an `Info`'s note and every
+`AILabel` a paragraph holds, which 0.4.3 drew in it, and one on the note of every tag took it from a
+soft tag's note, 62 levels off in Chromium 151. No rule can give a fill its own ink and yield to a
+page's box, so the READMEs name it, and a selection on the root alone, as the first of four things a
+page written for 0.4.3 may see change, with the cure, `.x ::selection` beside `.x::selection`, which
+outside a layer beats every rule here. WebKit carries nothing down and draws an element no rule
+matches in the platform's colours, so there every element has the wash, but the elements inside a
+shadow root, which no rule of a page's sheet matches: under Adwaita, WebKitGTK 2.52.4 drew one's
+words in the theme's 194, 218, 247 beside the page's 202, 220, 242, and in the page's once that root
+linked these sheets or wrote a rule of its own, as the READMEs say. Which engine carries it down
+is asked of `:host-context()`, which only Chromium has, together with `::scroll-marker`, which
+Chromium parses from 135: Chromium up to 133 has `:host-context()` and carries nothing down, and
+asked of that alone it would be left with the engine's own colours on every word (`base.css` says
+why the two). Chromium 134 carries a selection down and parses no `::scroll-marker`, so it has the
+wash on every element, and a page's box stops there at its own words, as the READMEs say. **Every
+`::selection` rule stands under `@supports (color: color-mix(in oklab, red, red))`**, which Chromium
+answers from 111, Safari from 16.2 and Firefox from 113: an older engine keeps a mix that holds a
+`var()` as it reads the sheet and finds no colour in it as it draws, so the ground was transparent,
+and the rule took the engine's own highlight away, so no word looked selected, where 0.4.3 had that
+highlight and a page has it there again.
+**And a box that has no other rule for its ground shares no list with one named by
+`:has()`**: Firefox before 121 drops the whole of such a list, and a neutral solid tag's words,
+listed with a pressed tag's, looked not selected there. **`--nd-veil-selection` is internal**, no
+API: a
+page draws a selection of its own with a `::selection` rule of its own.
+`tests/browser/selection.spec.js` holds the wash, its ink and how far it stands in every palette,
+mode and surface; every fill site in every palette, every tone and the neutral tone in every
+palette, at rest and under `more`; the cascade on either side of the layer, in an engine that
+carries a selection down and in one that does not; words around the one part of a page that names a
+palette, in both of those engines and on a light and a dark page; a page's selection on its root
+alone, where it is drawn and where it stops; a page's rule on a box reaching what it holds, an
+`Info`'s note and an `AILabel` among it, but a solid fill, and reaching the fill too once it names
+what the box holds; forced colours; and 0.4.3's pixels until something is selected. **The suite runs
+Chromium alone, so WebKitGTK is measured by hand**, off the X window, since a WebKit snapshot leaves
+a selection out: under Adwaita, Adwaita:dark, HighContrast and HighContrastInverse, at a zoom of 1
+and 1.75, it drew these rules within two levels of Chromium. A change to them is measured there
+again.
 
 **Every duration is a pair.** `spec/tokens.toml` declares each duration with its reduced-motion
 collapse, and the emitter writes the value at `:root` and the collapse inside
@@ -1077,9 +1184,10 @@ anything else is refused.
 
 **Two things are outside the rule, and they are the whole list.** The documentation site's own
 chrome in `docs-site/assets/shell.css` is not held to it. And `::-webkit-scrollbar-thumb:hover`
-in `dist/theme.css` has no twin, because a scrollbar thumb is a part the engine draws and no
-element is there to carry an attribute; a test beside the gate fails on any other state rule in a
-shipped sheet that is not `components.css`.
+in `dist/theme.css` has no twin, nor does the same hover where a page or a box asks for the drawn
+bar and a reader for more contrast, nor the one a hidden thumb shows under, because a scrollbar
+thumb is a part the engine draws and no element is there to carry an attribute; a test beside the
+gate fails on any other state rule in a shipped sheet that is not `components.css`.
 
 **The source gates do not walk the compiler crates.** They are about component and styling
 source: a component hardcoding `13px` sits between two steps for ever, while a compiler that
@@ -1254,9 +1362,8 @@ that names the list in `aria-controls` and goes on being typed in. The active op
 `data-nd-active` on the option and `aria-activedescendant` on whatever holds the focus, and
 `dist/option-list.js` answers the keys from either. The list's `name` is its listbox's id, for
 `Menu`'s reason: the caller writes it on one component and `controls` on the other. A key with
-Shift or Alt held, a key an input method is using (`isComposing`, or `keyCode` 229, which is how
-WebKit sends the key that commits a composition), and Enter or an arrow with Control or Command
-are the control's and never the list's. **It moves the page only as far as the active option
+Shift or Alt held, a key an input method took (`keyCode` 229), and Enter or an arrow with Control
+or Command are the control's and never the list's. **It moves the page only as far as the active option
 needs**: a move scrolls the box that holds the option and, where the option would otherwise leave
 the window, the page, each the least way, because with the focus held elsewhere the active option
 is the only sign of where the keyboard is. An option already active when the list is enhanced is
@@ -1285,9 +1392,21 @@ writing the text an option holds and which a list heard only for its children ne
 is heard as it starts loading** (`loading`) and measured once the page's faces are `ready`, as a
 `fit` table's is: WebKitGTK 2.52.4 never fires `loadingdone`, so a list that waited for it kept the
 column it measured in the face before, and a list enhanced while a face loads, which heard none of
-its `loading`, waits for the set too; `option-list.spec.js` tells a page of a face as each engine
-tells it (`tests/browser/faces.js`), and holds a list with no face arriving late to 0.4.2's script
-(`tests/browser/option-list-0.4.2.js`). Words an
+its `loading`, waits for the set too. One listener hears them for every list that fits, and a list
+is measured again only where the faces loaded, or failed once none loads, or the zoom of the window,
+are not those it was measured in, since WebKitGTK tells `loading` for each face a page draws at
+every change of its
+resolution, with none that came. That `loading` is all that tells a list in a box of one size of the
+zoom: a menu in Russian needed a column of 322.69 pixels at 96 dots an inch and 313.98 at 168, and
+kept in the narrower it wrapped its widest name at 96. A page that draws no face a stylesheet names
+says no `loading` at a zoom, its words in faces of the reader's own or of a script's, or its files
+all failed, so there the list keeps the column of the zoom before until its next read, as 0.4.3 left
+it: the contract says so, and promises no more. A list that is not drawn is asked once for
+each of them as well: asked at every wait, 80 of them enhanced in a closed panel while a face loaded
+held WebKitGTK for 355 to 370 milliseconds as it came, where 0.4.3 took 35 to 37;
+`option-list.spec.js` tells a page of a face as each engine tells it (`tests/browser/faces.js`), and
+holds a list with no face arriving late to 0.4.2's script (`tests/browser/option-list-0.4.2.js`).
+Words an
 option draws in a shadow root are counted as they are drawn at a measure, but a change inside a
 shadow root is heard only where it changes the list's size, since no observer hears into one.
 **Each measure lays the whole list out twice more**, as one column for the read and back as it was,
@@ -1312,13 +1431,182 @@ by every row removed, added or hidden above them. **And held at its size through
 whose names wrap where it is drawn is shorter as one column on one line, so for the read what scrolls
 it, the window or a drawer, had less to scroll, took back the room a reader had scrolled into, and did
 not give it back; a reader at the end was moved up by every wrapped line at any change heard, a name
-written again as it was among them. So the list keeps the block size it was laid out at, a
-`min-block-size` written over the page's own, which is given back as it was, with no `style` left on a
-list the page gave none. It is written through the object model, as the column is: a style written as
+written again as it was among them. And a list drawn in columns is taller as one, so for the read what
+scrolls it had more to scroll, and where scrollbars take room it drew one, beside which a column fewer
+fitted, and the list stayed there: in WebKitGTK 2.52.4 at a zoom of 1.04 the leader menu of a drawer
+166 pixels tall was drawn in one column 280 tall beside a scrollbar where two 160 tall fitted with
+none. So the list keeps the block size it was laid out at, its least and its most, a `min-block-size`
+and a `max-block-size` written over the page's own, which are given back as they were, with no `style`
+left on a list the page gave none, and what the list holds past that is clipped by the list, and its
+width on one line by its root, on which the script writes the clip for the read: a rule that found the
+root by the list it holds, `:has()`, had Chromium 150 style every part of every option twice at each
+read, 8,008 elements for a list of a thousand where 0.4.3 styled two, and a keystroke that filters it
+took 111 to 113 milliseconds where 0.4.3 took 65 to 67, as it takes now. **The root is clipped along
+its line alone**: the component puts a caller's own `class` there, so a page may make it the box that
+scrolls the list, and clipped both ways it was no box that scrolls for the read, which ended a
+reader's glide at each name written, in Chromium 150 and WebKitGTK 2.52.4; and a root a page holds
+shorter than the list took what runs past it from the box around for the read, whose reader was back
+at its start. 0.4.3 did neither. With nothing clipped down the list, a root that scrolls and has
+nothing to drew its scrollbar for the read and kept a list of two columns in one, at seven widths of
+twelve in WebKitGTK at 96 dpi. **And the list clips with `hidden`, not `clip`**: a list read in no
+columns is a box that keeps its children's margins in only if its `overflow` makes it one, and
+`clip` does not. On a page with no reset the first group's label has a browser's margin, which ran
+out over the list for the read and made what scrolls it taller, so a box with less than that to
+spare drew its scrollbar and the list in one column as it was made wider, at 16 frames of 30 in
+WebKitGTK at 96 dpi. A `display: flow-root` holds it too, and makes the options' boxes again at each
+key of a filter.
+`option-list.spec.js` reads what scrolls the list down and across inside a read, and holds the menu in
+a drawer and in the page, where scrollbars take no room, to 0.4.3's band and script
+(`tests/browser/option-list-0.4.3.css`, `tests/browser/option-list-0.4.3.js`). It is written through the object model, as the column is: a style written as
 an attribute is one a page's policy may refuse, as Noctua's own window's `style-src 'self'` does, and a
 hold refused there held nothing. And the list is held, not its root, whose last child is the note: on a
 page with no reset its margins are the browser's, and a root held at a size stops them passing through
-its edge, which moved what follows by as much. **A width written where a size is heard is not heard on**: the column it writes from a
+its edge, which moved what follows by as much. **And a scrollbar a moment brought does not keep it in
+fewer columns**: where scrollbars take room and the room holds a column more without one, two layouts
+keep themselves, more columns with nothing to scroll and fewer beside the scrollbar they need, and an
+engine keeps the one it had, so a narrower window made wide again, a drawer given a smaller share and
+its own again, or shut and opened, left the leader menu in one column beside a scrollbar where two
+fitted with none: in a drawer in WebKitGTK 2.52.4 with overlay scrolling off at 96, 100, 120, 144 and
+168 dpi, and in Chromium 150 with its scrollbars drawn in a drawer given its share again and where
+the page scrolls the menu. So the list is counted against its room and the scrollbar together, read
+held at its size in the columns that holds, and where what the read saves is as much as the box has
+to scroll, laid out in them for one layout and given back its style in the same task: the box drops
+its scrollbar there, and the list stands in them in the room it leaves. Nothing is held past the
+task: a hold kept until the scrollbar went drew the list past its room for one to three frames while
+a drawer slid in WebKitGTK, and a list held at no size was drawn back by WebKitGTK one option to a
+column. A list that would scroll in more columns too is read and not laid out: laid out there, it
+kept its scrollbar, was laid out again at every frame, and in WebKitGTK the box took back the place a
+reader had scrolled to. The read asks no pixel to spare: one asked kept a page that two columns
+filled to a pixel of the window in one column. What a box has to scroll is said in whole pixels, and
+what the list saves is a fraction of one, so a list whose columns would leave its box fewer than two
+pixels to spare may stay beside its scrollbar, as in 0.4.3, which the contract and the READMEs say:
+with up to 1.2 to spare in WebKitGTK 2.52.4 at 100 to 168 dpi, in boxes stepped a quarter of a pixel,
+and in Chromium 150 only in a box within a pixel of its columns' height. What it saves rounded up drew
+most of those in their columns, and had WebKitGTK lay out 15 lists of 36 in more columns and put them
+back, at each change, in boxes up to a pixel and a half too short for them, which 0.4.3 read once.
+`option-list.spec.js` holds a list a fraction of a pixel tall whose box has a pixel to spare. **Nor is
+it read where its length says it would scroll**: `more` columns share out what stands at least as tall
+as the list does now, so it saves in them at most its height less its height over `more`, and where its
+box has more to scroll than that nothing is read. Read all the same, twice at each key that filters it,
+a list of a thousand options in a box of 400 pixels was laid out nine times for a key where 0.4.3 laid
+it out five, and the key took Chromium 150 101 to 112 milliseconds where it takes 60 to 62, and 59 to
+61 in 0.4.3.
+`option-list.spec.js` counts the engine's layouts beside 0.4.3's. **And the box that scrolls the
+list holds on to no row for that read** (`overflow-anchor: none`, written for it and given back):
+Chromium 150 keeps a row a
+reader sees in place from one layout to the next, and after a layout in more columns, where the rows
+stand elsewhere, it held on to none, so the next option removed, hidden or added above a reader moved
+the rows they saw by up to its height, at each change, where 0.4.3 moved them by none. And the read
+is taken to a hair: what the options reach was scaled by the
+list's drawn width over the one an engine says in six digits, so a list 731.71875 pixels wide said
+731.719 and read its options a hair lower than they reach, and a box exactly as tall as the list in
+two columns kept it in one beside the scrollbar. A width within a 64th of a pixel of the drawn one
+is no scale. The box that scrolls the list is heard while the list
+stands beside its scrollbar that way, from the next frame, since a drawer given a larger share
+changes that box and not the list, and let go once the list is laid out in more; the page is not
+heard. **A scrollbar is never taken away inside the delivery that told of a size** (`told`): the box is
+wider without it, and all it holds, so whatever else was heard there, a second list or a paragraph a
+page watches itself, was a size WebKitGTK 2.52.4 said it did not deliver, at 20 of 24 widths a box of
+two lists was made wider to, where 0.4.3 said none. The list is read again in the next frame and freed
+there, one frame after the size that let it. Heard whatever keeps the list there,
+**and the end of a transition around it as well**: a
+drawer that opens is, until its slide ends, a share of what it holds, so it is shorter with the list
+in two columns and its scrollbar stays through the layout in them. Let go before that layout, the
+menu stood in one column, scrolled, in a drawer shut and opened, at five widths of 136 walked in
+WebKitGTK 2.52.4 at 96 dpi and at three at 168; heard for the box's size alone, still at the three,
+where the drawer was at its share a frame before its slide ended. It is none at either now, and no
+loop message is said as the drawer shuts and opens. **For either the list is read only once the box
+has no more to scroll than the list would save** (`scrollsStill`), against what the last read found
+or its length says at most: read at every frame its box slid, each list beside the scrollbar was
+laid out four times at each,
+and a panel of eight that opened over 200 milliseconds in WebKitGTK 2.52.4 drew 13 to 16 of its 18
+frames and one of sixteen 7 or 8, where 0.4.3 drew them all, as it does now. **Each list is read by
+itself**: several in one box stay beside a scrollbar that no one of them could free alone, as in
+0.4.3, which the contract and the READMEs say. **And only what the list saves is counted**: beside a
+paragraph in the box that takes a line fewer without the scrollbar, the box has more to scroll than
+the list saves, and the list stays beside a scrollbar the two would not need, as in 0.4.3, which
+they say too. A box's scrollbar is read off the whole pixels it says the room inside it in, half a
+pixel short: read in full, a box a fraction too narrow for two columns counted them, and its list
+was laid out in them again at every frame; the page's is its
+whole pixels. A box that keeps its scrollbar's room,
+`overflow: scroll` or a `scrollbar-gutter` that stays, is left alone: laid out in more columns there,
+the list scrolled nothing for the layout and the box took back a reader's place. Not heard: a box
+whose `overflow` alone changes, what else the box that scrolls the list holds growing or shrinking,
+a slide that is no CSS transition and ends at a size its box had already,
+a page whose height alone changes and, where the page scrolls the list, the window's height alone,
+which are drawn in the columns their room holds at the next read: the box is heard for its own size
+alone, since hearing what else it holds or the window would be an observer for each of its children
+and a read at each resize, and a test holds the list beside its scrollbar through both until a name
+written again frees it. `option-list.spec.js` walks the menu in a drawer and in the page
+with the scrollbars Chromium draws, at a scale of 1 and 1.75, a box a fraction too narrow and one
+with borders among them, and asks that nothing is read again and again once the menu stands; and it
+holds both, where scrollbars take no room, hidden or Chromium's overlay scrollbars, to 0.4.3's band
+and script. It holds the box let go with the free as well, no loop message with something heard beside
+the list, and a slide that ends with no size changed in it. **And a reader's glide goes on**: a
+list that would scroll in more columns too is read held at its size, and one the room does not reach
+is left alone, so a name written while the box glides to its end leaves the glide its way, as in
+0.4.3; with either laid out in more columns and put back, the glide stopped where it was. **And only
+a list the room reaches is freed**: one in a wrapper of a width of its own, a
+centred column at its cap or a fixed box over a page that scrolls was laid out in more columns all
+the same, the box dropped its scrollbar for that layout and took back the reader's place, and the
+list stood beside the scrollbar again as wide as before, so the next frame freed it again: three
+reads a frame in Chromium 150 and in WebKitGTK 2.52.4, and a box nobody could scroll, where 0.4.3
+read it once. So the list is freed only where it and every box up to the one that scrolls it take the
+whole width of what holds them at no cap they stand at (`reaches`), and a free the room reached
+short of a column (a cap the scrollbar's width reaches, or a box centred at a width of its own,
+whose `auto` margins an engine reports as what they come to) puts the reader back where they were
+and is no free: across too, where the box was a scrollbar wider for that layout, and at once
+(`behavior: "instant"`), since under a page's `scroll-behavior: smooth` a place written is glided to
+and a change on the way took the way for the place. **A glide of the reader's ends there all the
+same**, where 0.4.3 let it go on, and in a list its page caps itself, whose cap `reaches` does not
+read. With a name written 60 milliseconds into it, one of 272 pixels stopped at 13 in a box and at
+102 in the window in Chromium 150, at 7 layouts a change in place of 3, and one of 240 at 93 in
+WebKitGTK 2.52.4 at 96 dpi with overlay scrolling off. Under a cap that is so in a box no more than a
+scrollbar wider than the cap; a centred box, or a list capped itself, less than a scrollbar short of
+a column more has it in a box of any width that holds it. **The place is written back only where
+that layout moved it**, since a place written ends a glide, the one the box is at too: a box that
+scrolls whatever the list saves, around a wrapper with a `min-height` or a height of its own, a list
+with one, or something positioned that reaches as far, holds its reader through it. Written back
+there all the same, a glide down 158 pixels of a page with a header and a `main` at least as tall as
+the window ended at 98 in Chromium 150, and one of 100 pixels in a box around a wrapper of a set
+height at 80 in WebKitGTK 2.52.4, where 0.4.3 let each reach its end, as each does now, at the same
+7 layouts a change. One whose reader is further down than the box scrolls with the list in more
+columns still ends there, which the contract and the READMEs say. A box given `overflow-y: scroll`,
+or `html` where the page scrolls, keeps its scrollbar's room and has none of it, which the READMEs
+say. The page's room is the root's, less the root's own margin and border, which the
+width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
+either side kept the menu in one column beside the page's scrollbar where two fit with none. In
+quirks mode the body scrolls the page and says the window's room, so either on the root or the body
+keeps the list beside the scrollbar.
+**The box that scrolls the list is the nearest whose `overflow-y` is neither `visible` nor `clip`**
+(`scrollerOf`), so a wrapper between that clips, `overflow: hidden` or `overflow-x: hidden`, whose
+`overflow-y` computes to `auto`, is taken for it though it scrolls nothing, and the list stays
+beside the outer scrollbar as 0.4.3 left it: the contract and the READMEs say so, and `clip` is the
+clip that is passed over. The body is never taken for it, since its `overflow` is the window's, so a
+body that scrolls itself, under a root whose own is not `visible`, keeps the list beside its
+scrollbar as well, which they say too. **Nor is a body's `overflow-y: scroll` read as a scrollbar
+that stays** where the window takes it, since the root's own computes to `visible` still: a menu
+that would fit the window in two columns is laid out in them at each change there and put back, its
+reader in place but a glide of theirs over. So it was at 10 window widths of 160 in Chromium 150 and
+at 11 of 90 in WebKitGTK 2.52.4 at 96 dpi with overlay scrolling off, where a glide to 120 pixels
+down stopped at 84 to 99 and went all the way with 0.4.3's script. On `html` it is read, which the
+contract and the READMEs say. **The list's own root is the first box asked**, so a list whose root
+scrolls, or clips with `hidden`, stays beside the scrollbars, as in 0.4.3, which they say as well:
+counted against the scrollbar of a box around it, it was laid out in more columns at every change,
+and its root had less to scroll for that layout and took back the place its reader had scrolled to.
+A name written again put a reader 234 pixels down at 9, and ended a glide, in WebKitGTK 2.52.4 at 96
+dpi, and an option removed moved one up in Chromium 150.
+**Whether it was freed nothing asks**: given its own style back, the list stands in the columns its
+room holds as the engine counts them, and its own new size, told in that frame, has it read again and
+its box let go; a list that was not freed has its reader put back and no size to be told. Counted
+instead from the room the root took back, in the few decimals an engine writes a width in, a bottom
+drawer whose room held two columns of a Russian menu to WebKitGTK 2.52.4's own step at 168 dots an
+inch read a few thousandths of a pixel short of them; and a list whose items its page caps, which
+`reaches` does not read, was freed again at every frame, and its reader could not scroll. At that one
+width the count still finds a column more than the list stands in, so each later change there lays it
+out twice more for nothing. `option-list.spec.js` holds six such boxes, that list among them, to
+0.4.3's script beside the engine's bar and the drawn one.
+**A width written where a size is heard is not heard on**: the column it writes from a
 size it heard changes that size, and an engine says a change left unheard in that delivery on the
 window (`ResizeObserver loop completed with undelivered notifications`), so where it writes there
 it stops hearing the list until the next frame, which tells the size then. Written a frame later
@@ -1349,7 +1637,13 @@ sees, and a `Tooltip` whose `text` is that same name is how a rail shows it. `di
 writes no `aria-describedby` where the hint is the control's `aria-label` or all of its text, and
 hides that bubble from assistive technology: described by its own name a control is read out
 twice, and a bubble in the accessibility tree would be a child a `role="tablist"` may not have.
-Every ring in a rail is drawn inside its control, as in a footer.
+It also empties the control's `title` where that is its `aria-label` again, as
+`Button { hide_label }` writes it, and on release gives it back where it is still empty or gone:
+left on, WebKitGTK drew it as a GTK window beside the bubble under the same resting pointer, and
+Chromium and WebKitGTK read it as that same description. Emptied, never taken off, because an
+element with no `title` is given the hint of the nearest element around it that has one, and an
+empty one lets no hint around it through. `tests/browser/tooltip.spec.js` holds it against 0.4.3's script, a byte copy in
+`tests/browser/tooltip-0.4.3.js`. Every ring in a rail is drawn inside its control, as in a footer.
 
 **Half a rail is the smallest target only at the default root size.** `--noctua-shell-rail` is in
 `rem` and `--noctua-target-min` in `px`, so under a root below sixteen pixels a control in a rail
@@ -1555,6 +1849,16 @@ nothing. The block is filled and blinking with the focus in the text, an outline
 the focus on the send control, or in a read-only prompt, and absent in a disabled one. It blinks on `--noctua-duration-blink`, and under `prefers-reduced-motion` the stylesheet
 says `animation: none`: a repeating animation has no zero-length form.
 
+**The block is one element, moved, and never one made anew.** WebKitGTK with compositing off, as
+Noctua's window runs it on Linux, does not paint again the place of a visible box taken out of a
+hidden one, nor of one hidden and moved in the same layout: a new block for every place left a
+filled one wherever the caret had been, and one beside every selection. The script moves the one
+block, starts its blink again through `getAnimations()`, and says `data-nd-selecting` once it has
+moved. It puts the block and the two texts around it together again only where another script has
+split, wrapped or taken out one of them, as a highlighter or `normalize()` does to the text of a
+whole page. Nothing the suite runs paints so: `tests/browser/prompt.spec.js` holds the element and
+the order, and the pictures were taken in WebKitGTK, at 96 and 168 dots an inch.
+
 **It sends nothing itself.** Enter and the send control say `nd-prompt-send`, with the prompt's
 name and text, and the text afterwards is the caller's to set. A value the caller writes is drawn
 like one that was typed, because the script wraps the element's `value`. A prompt that names a
@@ -1738,10 +2042,23 @@ and scrolls what does not fit, so that box needs a height of its own, as a drawe
 
 **It follows its end until the reader leaves it.** With `follow`, `dist/log.js` brings each line
 added into view. A reader who scrolls away from the end stops it, and so does a selection held
-inside the log when a line arrives, so the text being read or copied does not move. Back at the
-end it follows again, and the resume control takes the reader there. That control stands outside
-the region, because a control inside a `role="log"` would be read as a line. The script says
+inside the log when a line arrives, so the text being read or copied does not move. Back at the end
+it follows again, and the resume control takes the reader there. That control stands outside the
+region, because a control inside a `role="log"` would be read as a line. The script says
 `nd-log-follow` each time following changes, and never adds, removes or rewrites a line.
+
+**In WebKitGTK a change of the page's zoom may stop it too, as in 0.4.3.** The engine scrolls the
+region itself then, away from its end, and the script takes that `scroll` for the reader's: 2.52.4
+stopped a log on screen after 350 of 630 changes of zoom and resolution, and the resume control
+takes the reader back. Three repairs were measured and none is kept. The window's `resize` is told
+after that scroll as well as before it, so a log taken to its end there still stopped after 79 of
+the 630, and a listener on the window lays out every log nobody draws: over ten steps of a window
+dragged, 20 of 1,000 lines each in closed folds cost Chromium 150 210 layouts and 1.1 seconds, where
+the page alone takes 10 and 3 milliseconds. Taking a scroll told at a new `devicePixelRatio` for the
+engine's stopped it after none, and would take back the reader's first scroll wherever the ratio had
+changed and nothing was laid out, as a screen of another density may change it. Asking for a new
+width of the region as well misses a window that keeps its size between two screens. A scroll does
+not say who made it. `log.spec.js` holds that a log nobody draws costs a resize nothing.
 
 **A line is inline parts a space apart**, so a selection copies one line of text a line and
 nothing a stylesheet draws. Its level is a word in a box tinted with its tone, in the page's own
@@ -1828,10 +2145,10 @@ done goes on to the next in order rather than staying put, as this site's does.
 because the root draws them twice and a Dioxus component cannot look inside its children. `current`
 and `done` say where the reader is, and the children are the current task's controls, drawn with
 the values the caller kept. `dist/task-flow.js` says every change and makes none:
-`nd-task-flow-draft` whenever a control changes, `nd-task-flow-finish` with the whole `FormData` in
-place of the post, and `nd-task-flow-go` for a done task or the back control. A draft never holds a
-file, nor a password or a one-time code the flow tells for a secret, so what a caller keeps across
-a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
+`nd-task-flow-draft` whenever a control changes, a letter an input method is composing once it is
+finished or left, `nd-task-flow-finish` with the whole `FormData` in place of the post, and
+`nd-task-flow-go` for a done task or the back control. A draft never holds a file, nor a password
+or a one-time code the flow tells for a secret, so what a caller keeps across a reload holds none. **The flow tells a secret by what a reveal does not change, and by the
 component that draws it.** `Input`'s reveal control turns its box into `type="text"`, and an
 `OtpField` with `autocomplete` off draws boxes of `type="text"` with no token. A secret the flow
 tells is therefore the box of an `Input` that draws a reveal control, every box of an `OtpField`,
@@ -2201,48 +2518,74 @@ scrollbar it does not need). So **a turn back to a table that its own drawing un
 band by what it showed the drawing brings**: a stacked table turned into a table and stacked again
 where its box is next heard, its room under the box it turned in by more than its band, has shown
 what its drawing takes, its band takes that, kept while it is drawn again as it was, and it
-settles stacked, at most three turns from a wider box or a narrower one. Only as many scrollbars as
+settles stacked, at most three turns from a wider box or a narrower one. **Not at every zoom, a
+limit 0.4.3 has too**: where a zoom draws a scrollbar a fraction of a pixel wide, as many as can show
+may take more room than that many read off a box, by more than the 0.005 pixels a width is read to,
+and a table that brings all of them, in a page that scrolls itself, is taken for one whose box a page
+moved and turns on every frame, at some widths between two and three scrollbars over its least.
+Measured at 17 of those widths: Chromium 150 with its scrollbars drawn at a zoom of 90%, 110% and
+175%, where they take 0.009 to 0.014 pixels more, and not at 50%, 67% (0.0047), 75%, 80%, 100%, 125%
+or 150%; WebKitGTK 2.52.4 with overlay scrolling off at 120, 124, 125, 150 and 200 dots an inch, and
+not at 96, 100, 110, 144, 168, 175 or 192; and under the drawn bar in Chromium at 110%, and in
+WebKitGTK at 110, 150, 175 and 200, and at 100, 124 and 125 at the three widths asked there. With a
+sixteenth of a pixel in place of the 0.005 it settled at every one of them. Only as many scrollbars as
 its own box and the boxes around it that may scroll down can show are taken: a test that narrowed a
 box from 1280 pixels to 320 in the frame after a turn took 96 scrollbars from it, the page's move
 and not the drawing's, and held a table stacked 21 pixels over its least. A box a page narrows in
-the frame after such a turn by no more than those widens the band so as well, the limit of it. The scrollbar is read once at each `devicePixelRatio`, off a box of its own
-laid out in the page's body where a stacked table is first judged, and is none under overlay or
-hidden scrollbars, WebKitGTK's default and the runner's, where there is no band. A table not yet
-judged is judged as a table is, so a table that brings a scrollbar from its first draw turns once.
-Nothing else is learned from a box that moves: a box a page narrows for a frame and gives back
-leaves the table to that box. `table-fit.spec.js` holds the band's edges and the settling in a
-browser that draws its scrollbars, under a `height`, in a page that scrolls, and both, and the
-settling a scrollbar later under a `height` in a panel in a page.
-**And both unrounded**: compared as whole pixels, the table's `offsetWidth` against the box's
-`clientWidth`, a least of 609.15 was judged to
-fit a box of 608.6, both 609, in WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device
-pixel sideways with no tab stop. A box within 0.005 pixels of the least may be judged either way,
-since Chromium 150 writes a computed length to six figures; and WebKitGTK at a zoom tells a box's
-width up to a sixty-fourth of a pixel under its layout, so there a box less than that wider than
-the least may stack (one as wide as the least did, at 1.75). What the judgement cannot see is the
-engine's: at a few widths WebKitGTK 2.52.4 draws a table's last column a layout unit past a table
-exactly as wide as its box, a Japanese table's 0.75 pixels over its least at a zoom of 1, as the
-same table under `auto` does at the same widths. Where scrollbars take no room, WebKitGTK's
-default, the box scrolls a pixel sideways. **Where they take room it scrolls a scrollbar and a
-pixel**, with overlay scrolling off: where the box ends just under a half pixel and the column
-just past it, the two round a pixel apart, that pixel brings a scrollbar along the box's foot and
-that one a scrollbar down beside it, and the table is not laid out again in what they leave. The
-docs example in a box of 607.47 at a zoom of 1 (its least 544.34) scrolls 22 pixels sideways and
-21 down, its last column and its last row under the scrollbars until a reader scrolls them, and
-stays a table, since its room still holds its least; at 1.75, the zoom said (540.49), 13 and 12 in
-a box of 598.55. **Less than a scrollbar past its least it is stacked instead**, though its box
-holds its least: what the two scrollbars leave of its room does not, so it is stacked where its
-box is next heard, and stays stacked until its box holds the band; drawn fresh there, it is laid
-out as a table first, as any table not yet judged is. The docs example is stacked so in a box of
-544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box at which it already scrolled a
-scrollbar and a pixel**, a box at another such width scrolls only a pixel, with at most the
-scrollbar along its foot, and the table stays one, less than a scrollbar past its least or more
-(the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at 589.48). Swept a
-sixty-fourth of a pixel apart, each width reached from a box of 1280, every width from the least
-to 90 past it at which the docs example scrolled a pixel with overlay scrolling on was stacked
-with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75), and
-scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept at
-boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
+the frame after such a turn by no more than those widens the band so as well, the limit of it. The
+scrollbar is read once at each `devicePixelRatio` and for each ask of the page's root
+(`data-nd-page-scrollbars`: one written once a table was judged left the band at the bar before, and
+over a bar that took no room a table turned on every frame), off a box of its own laid out in the
+page's body where a stacked table is first judged, and is none under overlay or hidden scrollbars,
+WebKitGTK's default and the runner's, where there is no band. **And once for each ask on the table's box or a
+box around it** (`data-nd-scrollbars`), off a box that asks the same, the widest of them the band's,
+and one around a slot the table is drawn in is around it, though no ancestor of it:
+a box that asks for the drawn bar draws one that takes room over a page whose own take none, and
+held to the page's alone a table up to that bar over its least, in a panel that asks and scrolls
+only while it is a table, turned on every frame, 59 turns in 60 in Chromium 150 and in WebKitGTK
+2.52.4 with overlay scrolling on. A closed shadow root tells no script its slots, so a panel in one
+is not seen from a table slotted into it, and the READMEs have the root's host make the same ask. A
+table not yet judged is judged as a table is, so a table that
+brings a scrollbar from its first draw turns once. Nothing else is learned from a box that moves: a
+box a page narrows for a frame and gives back leaves the table to that box. `table-fit.spec.js`
+holds the band's edges and the settling in a browser that draws its scrollbars, under a `height`, in
+a page that scrolls, and both, and the settling a scrollbar later under a `height` in a panel in a
+page, the table in the page's tree, in a shadow root in the panel and in a slot in it, where the
+page itself is the one that scrolls, at a browser zoom of 67% too, which is what holds the slack, and
+in boxes that ask for the drawn bar over a page whose own take no room,
+and the settling over overlay scrollbars in a box that asks for the drawn one, its own, one
+around it and both, the table in its tree, in a shadow root in it or in a slot of it. It holds the
+band to the width
+the scrollbar has at each zoom, and many stacked tables in a box that slides to one read of it for
+each ask. **And both unrounded**: compared as whole pixels, the table's `offsetWidth`
+against the box's `clientWidth`, a least of 609.15 was judged to fit a box of 608.6, both 609, in
+WebKitGTK 2.52.4 at a zoom of 1.75, and the box scrolled a device pixel sideways with no tab stop. A
+box within 0.005 pixels of the least may be judged either way, since Chromium 150 writes a computed
+length to six figures; and WebKitGTK at a zoom tells a box's width up to a sixty-fourth of a pixel
+under its layout, so there a box less than that wider than the least may stack (one as wide as the
+least did, at 1.75). What the judgement cannot see is the engine's: at a few widths WebKitGTK 2.52.4
+draws a table's last column a layout unit past a table exactly as wide as its box, a Japanese
+table's 0.75 pixels over its least at a zoom of 1, as the same table under `auto` does at the same
+widths. Where scrollbars take no room, WebKitGTK's default, the box scrolls a pixel sideways.
+**Where they take room it scrolls a scrollbar and a pixel**, with overlay scrolling off: where the
+box ends just under a half pixel and the column just past it, the two round a pixel apart, that
+pixel brings a scrollbar along the box's foot and that one a scrollbar down beside it, and the table
+is not laid out again in what they leave. The docs example in a box of 607.47 at a zoom of 1 (its
+least 544.34) scrolls 22 pixels sideways and 21 down, its last column and its last row under the
+scrollbars until a reader scrolls them, and stays a table, since its room still holds its least; at
+1.75, the zoom said (540.49), 13 and 12 in a box of 598.55. **Less than a scrollbar past its least
+it is stacked instead**, though its box holds its least: what the two scrollbars leave of its room
+does not, so it is stacked where its box is next heard, and stays stacked until its box holds the
+band; drawn fresh there, it is laid out as a table first, as any table not yet judged is. The docs
+example is stacked so in a box of 544.48 at a zoom of 1 and of 540.85 at 1.75. **Reached from a box
+at which it already scrolled a scrollbar and a pixel**, a box at another such width scrolls only a
+pixel, with at most the scrollbar along its foot, and the table stays one, less than a scrollbar
+past its least or more (the docs example from a box of 569.48 at a zoom of 1, at 544.48 and at
+589.48). Swept a sixty-fourth of a pixel apart, each width reached from a box of 1280, every width
+from the least to 90 past it at which the docs example scrolled a pixel with overlay scrolling on
+was stacked with it off where it was less than a scrollbar past (five at a zoom of 1, four at 1.75),
+and scrolled a scrollbar and a pixel where it was not (110 at a zoom of 1, and 128 at 1.75). Swept
+at boxes 45/64 of a pixel apart from the least to 90 past it, up to four of the 125 or so widths at
 which each docs table was judged a table drew its last column past its box at a zoom of 1 and up
 to seven at 1.75 (none of the one under a `height`, whose box scrolls down already), and `auto`
 at as many or more; none on the device-pixel grid, and none in Chromium 150 with its scrollbars
@@ -2254,9 +2597,17 @@ enhancement, as rows, words or `hidden` change inside it (a `MutationObserver`),
 `open` is all a reader's click changes, and not heard, a table judged a table scrolled sideways once
 a fold holding a fragment of code was opened, and one drawn with it open stayed stacked once it was
 closed, in WebKitGTK 2.52.4 and Chromium 150; and as a face loads, once the face set is `ready`
-again: WebKitGTK 2.52.4
-fires `loading` and never `loadingdone`, so a table that waited for that kept the least it measured
-in the face before; and as the zoom changes, a window's `resize` at another `devicePixelRatio`,
+again, where a face came or went: WebKitGTK 2.52.4 fires `loading` and never `loadingdone`, so a
+table that waited for that kept the least it measured in the face before, and it fires `loading` for
+each face a page draws at every change of its resolution, taken from its memory, `ready` already
+resolved, so the faces loaded are compared, not counted, since one taken off and another loaded
+under its name leave as many, and with them the ones that failed, once none loads: WebKitGTK lays
+words out in a stand-in while their face loads, and on a page served without the typefaces a table
+measured in it kept a least over 20 pixels short of the one it has in the next of the family, and
+scrolled sideways where 0.4.3 measured it again, and it says `error` of a face with `font-display:
+swap` for as long as that one loads, so a failure is the set's to say and not the face's; and as the
+zoom changes, a window's `resize` at another
+`devicePixelRatio`,
 since WebKitGTK lays words out at the zoom it draws them at (the docs example's least was 544 at a
 zoom of 1 and 555 at 0.75 in 2.52.4) and its `resolution` query does not move with it; and as its
 page says another zoom on its root (`data-nd-page-zoom` and `--nd-page-zoom`), which sizes every
@@ -2284,10 +2635,20 @@ a table under a CSS `zoom` that changes keeps the least it measured until someth
 it changes. **A table that
 is not drawn lays nothing out**: enhanced or changed under a `display: none`, a closed panel, a
 drawer's page that is not shown or a tab that is not chosen, it is measured once it is shown, where
-its box is first heard. Read there, its least is not a number, which fits no box and is never
-measured again: a table enhanced so stayed stacked in a box of 1280 once it was shown. **And one
-hidden once judged keeps its verdict**: its observer tells a box of none, and judged on it a table a
-pixel or a scrollbar wider than its least was stacked as it was hidden and, shown again in the same
+its box is first heard, and nothing around it has it read before, a `resize`, a write on the root or
+a face told (`again`): asked, 166 tables in closed folds held WebKitGTK 2.52.4 for 310 milliseconds
+at each step of a window's resize, where 0.4.3 took 2. Read there, its least is not a number, which
+fits no box and is never measured again: a table enhanced so stayed stacked in a box of 1280 once it
+was shown. **But the Tab key reaches a table in skipped content** (`content-visibility: auto`),
+whose box is heard only once a reader is near it: what makes it a stop or none is the one read
+`enhanceTables` makes, and one a few pixels too wide in the face it was enhanced in kept the stop it
+was served with once its own face had come and it fitted, so Tab went to a box with nothing to
+scroll and then nowhere, as the stop was taken off under the reader. So once the faces are ready the
+boxes of the tables not yet measured, and drawn by `checkVisibility`, are read again together, once
+for each set of faces, and no table is laid out at its least for it; `table-fit.spec.js` holds the
+stop, that count and that a closed fold's are read by nothing. **And one hidden once judged keeps
+its verdict**: its observer tells a box of none, and judged on it a table a pixel or a scrollbar
+wider than its least was stacked as it was hidden and, shown again in the same
 box, stayed stacked short of the band, in Chromium 150 with its scrollbars drawn and in WebKitGTK
 2.52.4 with overlay scrolling off; a `Tabs` panel is hidden so. A box of none is judged only where
 the table is drawn in it, which is read there and nowhere else, so a box a page narrows to nothing
@@ -2298,17 +2659,48 @@ nothing walks the document. **One observer, so a delivery lays the page out once
 in it**: every box is read, every table whose least is not known is laid out at it and read back
 together, every verdict is written, and then every box is measured; and a change that reaches many
 tables in one task, a face that loads or a cell a page writes in each, measures them together in a
-microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out
-at its least after the one before had written its verdict, a layout of the page for each: 200
-tables of the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s
-0.3 to 0.4, and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150
-draws them first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to
-210 milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at
-1.75 draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to
-0.6 by hand. What is left is the layout at their least and the layout of a stack, which `auto` does
-not draw. `table-fit.spec.js` holds the order of that work: every table set to its least before
-any is taken off it, as it is first drawn and as a cell is written in each, and every verdict
-written before any box is measured. Where it writes, the box is not heard
+microtask, before the frame is drawn. Each heard by an observer of its own, a table was laid out at
+its least after the one before had written its verdict, a layout of the page for each: 200 tables of
+the docs example were drawn first in 1.1 to 1.5 seconds in Chromium 150 against `auto`'s 0.3 to 0.4,
+and in 2.3 against 0.6 in WebKitGTK 2.52.4 at a zoom of 1.75. Together, Chromium 150 draws them
+first in 0.5 to 0.8 seconds against `auto`'s 0.24 to 0.38 and turns them all in 140 to 210
+milliseconds, what turning them by hand with no script takes (130 to 180); WebKitGTK 2.52.4 at 1.75
+draws them in 1.5 to 1.7 against 0.74 to 0.88, and turns them in 0.6 to 0.9 against 0.44 to 0.6 by
+hand. What is left is the layout at their least and the layout of a stack, which `auto` does not
+draw. **A draw reads nothing it does not need**: the boxes of `fit` tables one after another are
+measured together once each is enhanced, before any one's verdict, and not each after its own
+writes, the faces' `status` is asked once and not for each table, and once no table of that task is
+left to write, the font and the faces a least was measured in are read before the tables are taken
+off it, each of which worked the page's style out again, and a table not judged yet is left the
+table it was measured as. Asked by the first table before the others were written, that `status` had
+WebKitGTK 2.52.4 take 1.6 to 3.6 seconds to enhance 166 tables with a menu and a total put in the
+page in one go, where it takes 0.3. So the 200 are drawn first in 0.26 to 0.34 seconds in Chromium
+150, and in 0.85 to 1 in WebKitGTK at 1.75, and a draw of Noctua Central's page of commands takes
+0.39 to 0.44 seconds to be drawn, where it took 0.53 to 0.63. **A table that is not `fit` is
+measured in its own turn, before its totals are written again and its tools are shown, and the `fit`
+ones before it are measured before it is written**, each as in 0.4.3: where scrollbars take room,
+WebKitGTK 2.52.4 lays a box out for the read with the scrollbar along its foot and no height for it,
+so a table wider than its box is drawn with a second scrollbar, down, over its last row, until
+something written after the read lays it out again, its own total, its own tools or the next table
+of the call. Measured together with the `fit` ones, once all of those were written, the
+documentation's tables at widths from 300 to 900 pixels, in each of the three layouts, were drawn so
+in 112 boxes of 1,242 at 96 dots an inch, and in 469, 420 and 257 at 120, 144 and 168, where 0.4.3
+drew 12, 424, 332 and 172 so and these are 12, 423, 332 and 172. So `auto` and `scroll` cost what
+they did in 0.4.3: 166 of the documentation's tables put in a page in one go take WebKitGTK 2.52.4
+1.9 seconds to enhance, and 1.3 as `fit`, where 0.4.3 took 1.9 for either. `table.spec.js` holds the
+order. **What is around the tables is heard once for all of them**,
+from the first enhanced to the last released (`hearPage`): the faces, the window's `resize` and the
+root. An engine empties the microtasks after each listener it calls, so tables that each heard them
+by a listener of their own were measured one at a time at every one: Noctua Central's page of
+commands, 166 tables, opened first in a fresh window at 96 dots an inch, was drawn after 4.3 to 4.6
+seconds and answered a key 1 to 2 seconds late, and moved to 144 and back it was drawn next after
+3.8 to 4 and answered one 1 to 1.1 late; heard once, 0.9 and 0.6 to 0.9 seconds, and a key within
+0.02 and 0.16 (WebKitGTK 2.52.4, debug builds, three windows of each). `table-fit.spec.js` holds the
+order of that work: every table set to its least before any is taken off it, as it is first drawn,
+as a cell is written in each, as a face comes and as the window is zoomed, and every verdict written
+before any box is measured; and that no table is laid out at its least where a page is told of faces
+it was measured in, as WebKitGTK tells them, that a draw is three layouts however many tables it
+holds, and that the page is let go with the last. Where it writes, the box is not heard
 again until the next frame, since the verdict changes the box's height inside the delivery that
 heard it, and the window would hear an undelivered notification; and so it is where the table is
 laid out at its least there, which may resize the box too (a fresh table under a `height` in a
@@ -2532,6 +2924,134 @@ both draw every part as without the ask, so nothing here shows where a word brea
 every other `Code` under the ask inherits the page's own `hyphens`, and that no part's least width
 moves. The ask is told in the three READMEs and, in both languages, in the docs of `Heading`'s
 `children`, `OptionItem`'s `label` and `Code`'s `children`.
+
+**A scroller's bar is the engine's unless a page or the box asks.** `dist/theme.css` gives every
+scroller the thin bar in the page's colours, as 0.4.3 did, and `scrollbars.spec.js` holds a page
+that asks nothing to what 0.4.3's rules draw (`tests/browser/theme-0.4.3.css`). WebKitGTK draws that
+bar in
+the screen's pixels and reads no `thin`: at 96, 120, 144 and 168 dots an inch it took 21, 17, 14 and
+12 of the page's pixels with overlay scrolling off, and its overlay thumb was 3 device pixels at all
+four. An engine draws `::-webkit-scrollbar` only where both standard properties are `auto`, so
+`data-nd-page-scrollbars="drawn"` on the root, or `data-nd-scrollbars="drawn"` on one scroller, sets
+exactly that, behind `@supports selector(::-webkit-scrollbar)`, and the theme's bar is
+`--noctua-space-2` in the page's pixels: 8 at every scale in Chromium 150 and at those four
+resolutions in WebKitGTK 2.52.4, its thumb as wide, 8, 10, 12 and 14 of the screen's. WebKitGTK
+rounds a bar down to a whole one of those, so a screen that is not at one of the four exactly gets a
+little less: 7.3 where the page is zoomed by 1.4976, as an X server asked for 144 dots an inch says
+of itself. **Its thumb is never shorter than `--noctua-space-8`**, set with the physical
+`min-height` and `min-width`, of which an engine reads the one along the bar. Left to the engine,
+the thumb of a box whose content is many times its size was as long as the engine's own bar is
+thick: 21 of the screen's pixels in WebKitGTK 2.52.4 at every zoom, so 21, 16.8, 14 and 12 of the
+page's at 96, 120, 144 and 168 dots an inch, overlay scrolling on and off alike, and 17 of the
+page's in Chromium 150. With the rule it was 32 at all four in WebKitGTK and in Chromium at a scale
+of 1 and 1.75; `scrollbars.spec.js` holds it in Chromium. A track shorter than the least draws no
+thumb, as each engine does under its own. **A page's own length for its thumb wins.** A page written
+for 0.4.3 may set both standard properties to `auto` and give `::-webkit-scrollbar-thumb` a least of
+its own, asking nothing: a rule of the system's for each axis's thumb outweighed that one and, with
+nothing to read, computed to `auto`, so a thumb of 60 pixels fell to 17 in Chromium 150 and to 21
+and 12 in WebKitGTK 2.52.4 at 96 and 168 dots an inch. So the least is one rule in a layer, whose
+value where nothing asks is `revert-layer`: a page that asks nothing draws the length it gives its
+thumb wherever it writes it, and under the ask a page's own wins but in a layer named before the
+system's sheets. `scrollbars.spec.js` holds each case. The ask sets a length the thumb's plain rule
+reads, `--nd-scrollbar-least`, and names itself in no thumb's rule: a rule for a part of any
+element's bar is tried on every element an engine styles, and with the ask on both thumbs' and the
+corner's, each climbing to the root for it, a page of 166 tables that asks nothing took WebKitGTK
+2.52.4 124 milliseconds to lay out at another width where 0.4.3 took 116. It takes 119 now, the
+corner's rule a selector for each ask, and a test in `appearance.rs` holds both.
+`data-nd-scrollbars="engine"` gives one box the thin bar back. **Where no palette resolves the drawn
+thumb is mixed from `currentcolor`**, the ink of the scroller's own words: around the one part of a
+page that names a palette the system's ink is no colour, and mixed from it with nothing in its place
+the thumb was none either, so a bar asked for there was an empty strip in both engines, the window's
+too, where the page had the engine's own until it asked. Not the grey a selection falls to there:
+the words' ink follows a light page and a dark one, and at the thumb's share the grey stands 1.3:1
+from white where it stands 1.8:1. **The ask names that ink** (`--nd-scrollbar-ink`) and 0.4.3's own
+two rules for the thumb read it where the token resolves to nothing: where nothing asks there is
+none, so a page that asks nothing has the thumb 0.4.3 gave it, and a scope inside a box that asks
+keeps its own ink. `scrollbars.spec.js` holds it on both, at rest, under a pointer and under more
+contrast, that nothing is drawn where nothing asks, and that where a palette resolves a box that
+asks nothing, both standard properties `auto` by the page's own style, has 0.4.3's thumb at rest and
+under a pointer. **A `Prompt`'s two boxes keep the
+thin bar under every ask** (`prompt.css`, at no weight and after `theme.css`): WebKitGTK 2.52.4
+reserves a box that scrolls nothing at its own bar's width and one that scrolls at the drawn bar's,
+so under `drawn` the textarea's room grew by 13 pixels at 96 dots an inch and 4 at 168 once its text
+ran past its height, the mirror's did not, and at 168 the two broke a line apart at 163 words and
+drew the caret a line off. With the rule the two rooms were 21 and 21, 12 and 12, and 0 and 0 with
+overlay scrolling on, and no line broke apart; `prompt.spec.js` holds both boxes at the thin bar
+under the page's ask and a box's. **A list box and a frame keep it too**, with no weight in
+`theme.css`: WebKitGTK 2.52.4 reads the rules of the bar of a `<select>` with a `size` or `multiple`
+once, as it lays the box out, so after a page went dark a drawn thumb stood in the light theme's
+ink, 1.04 to 1 on its ground, and one hidden at rest came back for no mark. And it draws a frame's
+bar by the rules of the frame's element where the page in it draws none, and tells its scrolls to
+that page alone, so one that asked for `auto-hide` never showed its thumb; Chromium draws a frame's
+bar by its own page. `scrollbars.spec.js` holds both at the thin bar under every ask. **And
+WebKitGTK reads an ask only as it makes a scroller's bar**: `drawn` or `engine` written on the root
+or on a box already laid out, neither changed its bar (21 stayed 21 at 96 dots an inch, 12 at 168)
+until the box was laid out again from `display: none`, and taking the page's ask off left the drawn
+8; Chromium draws the bar afresh at once. So the READMEs say to write the asks in the markup a page
+serves. **And beside a window's bar that takes room WebKitGTK 2.52.4 with its compositing on draws a
+page that reads from the right as far left of where it answers the pointer as that bar is wide**: 8
+beside the drawn one at 96 and 168 dots an inch, and 21 and 12 beside its own with overlay scrolling
+off, on a page with no sheet of ours too. It draws none so beside an overlay bar or with its
+compositing off, nor a box that scrolls inside such a page. Nothing a stylesheet says mends it, so
+the READMEs have such a page scroll in a box or ask on its boxes. **And with its compositing off it
+paints no page under a window's bar that takes room**: the strip was white under a red page and 30,
+30, 30 under a dark one beside the drawn bar, at 96 and 168 dots an inch, and white beside its own
+under 0.4.3's sheets, a dark page's too. A ground on the track mends it and is not written here: the
+ground under a window is the page's to say, and `--noctua-backdrop` on the track covered the one a
+page wrote on its root, which Chromium 150 draws there. The READMEs give a page the rule. **And in a
+flex or a grid layout, however far out, a `Table`'s and a `Carousel`'s own root among them, it gives
+a box the room of a bar along its foot only once all around the box is laid out**: a box as tall as
+what it holds then lies past its container by the bar, or scrolls down by it. Under the ask, in a
+window 820 pixels wide, all 13 code blocks that scrolled on the site's own page had the whole bar
+cut off by their surface, and tables and carousels drew a second bar down their side; beside GTK's
+own bar where it takes room it is so in 0.4.3 too. So a `CodeBlock` keeps the drawn bar's room under
+the asks, out of its foot's padding (`code-block.css`), which `scrollbars.spec.js` holds to the
+height of one with no bar, and the READMEs give a page `overflow-x: scroll` for the others, which
+leaves the room under a table that fits. Under forced colours the drawn thumb was the window's white
+on the window's white, a fill the system forces, so there the asks set `scrollbar-width: thin` and
+the engine draws its own bar.
+
+**`data-nd-scrollbars="auto-hide"` is the drawn bar with its thumb hidden at rest**: one more
+selector in each of `drawn`'s rules, and one rule that hides. The engine draws the bar and moves it,
+and `dist/scrollbars.js` says when a box is not at rest and nothing else: no element, no observer,
+no style or layout read. It writes two marks, and the sheet hides a thumb under the first alone:
+`data-nd-bars-heard` on the root it hears, a shadow root's host for a shadow root, and
+`data-nd-bar-shown` on a box whose thumb shows. So the bar is the drawn one with no script; one call
+for the document hears a box drawn after it, which is hidden from its first paint, and a page that
+draws itself region by region calls nothing for a region. **A pointer is over every box on its
+event's path** (`composedPath`), not over the ancestors of its target alone: what a slot holds
+stands in the page's own tree, and the box that scrolls it in the shadow root around the slot. Each
+is asked and marked by `Element.prototype`'s own methods, since a form answers `matches` or
+`dataset` with a control of that name. **Where the root asks for the drawn bar and the body asks
+too**, a window's bar is drawn by the body's rules and its scroll is told of the document, so the
+script takes that scroll for the body's. A body that asks alone has the engine's bar along its
+window, as where nothing asks, since the root's `thin` is the window's. **A mark changes a
+registered property of the box, `--nd-bar-rests`, that nothing reads**: WebKitGTK 2.52.4 reads a
+bar's rules again only where the box's own style changes, and a mark that changed none repainted
+nothing. **It is not inherited**: over a box of 22,000 elements in one child a mark took 0.02
+milliseconds of styling there, 7 where 25,000 were its own children, and 72 with it inherited. **And
+it is not written where an engine carries a selection down**, asked as `base.css` asks it: a box
+with a `::selection` of its own hands it to its children there, so Chromium 150 styles each of them
+again at any change of the box's own style, and it paints the thumb without the property. `base.css`
+gives each palette and each theme a selection, and a page may give any box one: written there, a
+mark on a box that names a palette, with 4,000 rows of its own, styled the 8,000 elements it held,
+and it styles the box alone. Nor may a rule tell every element to take its parent's selection, with
+which any box was such a box. A fade needs a property the thumb inherits in transition, which styles
+the whole box at each frame, so the bar comes and goes at once. **The thumb is hidden by
+`visibility`, not by its fill**: a page's own thumb, its borders among them, is hidden whatever it
+weighs, and `opacity: 0` hides none in Chromium 150. It shows under `:hover`, which both engines
+keep on a pressed thumb the pointer has left, so a drag needs no `:active`. WebKitGTK 2.52.4 keeps
+it on one let go with the pointer off it as well, until the pointer next moves, so that thumb stays
+till then. And the second mark goes with a box a page copies, where no wait takes it off. Both are
+told in the READMEs and mended nowhere. **The whole of the selector left of the part is one
+`:where()`**: after a state on a scrollbar's part both engines read an `:is()`, a `:where()` or a
+`:host()` on an ancestor as another state of the bar, and the rule never matches. **And `:host()` is
+a selector of its own in the list**: within an `:is()` WebKitGTK does not read it again as the
+host's mark changes. It never hides under `(prefers-contrast: more)`, nor where the engine draws its
+own bar, under forced colours, in Firefox, and in a list box and a frame, which have the thin one.
+What only WebKitGTK shows was measured by hand and is written in `scrollbars.spec.js`, which holds
+the rest. The asks are told in the three READMEs, which `gates.rs` holds for every ask and value the
+shipped sheets read, and for the limits of the drawn bar and of the one that hides itself.
 
 ## The documentation site
 
@@ -2872,6 +3392,19 @@ beside `base.html`, and the gate would pass a package whose link a fresh checkou
 How browsers behave, each of which has cost real debugging time here, and none of which logs
 anything.
 
+- **A `title` is drawn by the platform, never by the page.** Every engine draws one under a
+  resting pointer as a hint of its own, in the toolkit's face and theme — WebKitGTK as a GTK window
+  in its own face, one size under any page zoom — and Chromium and WebKitGTK read a `title` beside
+  an `aria-label` as the description, so the name is said twice. Every icon-only control here
+  writes its name into both. A page that names its controls elsewhere asks
+  `data-nd-page-titles="none"` and runs `dist/titles.js`, which empties, under the ask, every
+  `title` that is its element's own `aria-label`, and keeps it empty as a framework or a script
+  writes it again; a `title` that says something else stays, and a page that asks nothing keeps
+  every one. **Emptied, never taken off:** an element with no `title` is given the hint of the
+  nearest element around it that has one, so a control whose `title` was removed inside a row
+  titled with its full text drew the row's words, in WebKitGTK as a GTK window. The README lists every `title` the components write, and
+  `every_title_the_components_write_is_in_the_readmes_list` fails on one it leaves out;
+  `tests/browser/titles.spec.js` holds the ask.
 - **An unregistered custom property reads back as its own source text.**
   `getPropertyValue("--nd-pitch")` answers `var(--noctua-scene-tilt)`, a string a script cannot
   compute with. Declare an `@property` for every custom property a script and the stylesheet
@@ -2962,6 +3495,56 @@ anything.
   which keeps the unzoomed size, is exact. **So place a glyph without reading its box**: a glyph
   a row centres stays centred whatever zoom, font size or width a page gives it, where each of
   them moved a margin read off the box.
+- **WebKit draws an opaque `::selection` background translucent, and leaves the selection out
+  of a snapshot.** A solid step is then one colour in Chromium and another in WebKitGTK, so a
+  selection is written as a mix with `transparent`, which both draw alike; and a picture of a
+  WebKitGTK selection is read off the window, not off `get_snapshot()`.
+- **Chromium works out a `::selection` rule for every element it restyles**, selected or not, and
+  passes one by at once only where the selector names the box it is for outside `:is()` and
+  `:where()` (measured, not read in its source). Written as
+  `:is(BOX, BOX *)::selection`, the fills' twenty rules took a walk of focus over the Lineage page
+  from 11 seconds to 21, against a budget of 30; as a list of selectors, `BOX::selection` and
+  `BOX *::selection`, to 12 to 16. `selection.spec.js` holds the form, since a clock on a loaded
+  machine is too loud a test.
+- **WebKit paints a selection slower the more pieces of text it covers, and slower still under a
+  `::selection` rule**, a limit 0.4.4 brings. Dragged in WebKitGTK 2.52.4 at 96 dpi over 1,501
+  pieces, highlighted code set smaller than the design sets it, a frame took the page's main thread
+  59 to 68 ms, against 29 to 33 in 0.4.3; over a window full of a `CodeBlock` at its own size, each
+  word a token of its own, some 570 pieces, 16 to 22 against 8 to 16; and over prose 4 against 3. In
+  one window that swapped its rules, the 1,501 took 48 to 74 with the system's, 37 to 38 with one
+  plain rule in their place and 24 to 30 with none. That the engine works the style out for each
+  piece at each paint is read off those numbers, not in its source.
+- **A `::selection` rule that matches every element takes a box's selection from what it holds
+  in Chromium**, which since 134 draws an element in its parent's selection where no rule of the
+  element's gives a colour: a page's `.x::selection` reached x's paragraphs and bold words under
+  0.4.3 and stopped at x's own words once a sheet wrote a wash on every element. WebKit carries
+  nothing down, and there an element no rule matches is drawn in the platform's colours. The two
+  are told apart by `@supports selector(:host-context(*)) and selector(::scroll-marker)`, and only
+  the second is given the wash on every element. **Nor may a rule say `inherit` in one**: in
+  Chromium 134 and later that is what no rule at all draws, but a page's selection in a layer named
+  before the system's loses to it on every word, and any change of a box's own style has the engine
+  style each of its children again; in WebKit and in Chromium before 134, which has
+  `:host-context()` too, it is the element's own ground, and that Chromium draws a transparent one as
+  no selection. `selection.spec.js` holds the condition, since the suite has no Chromium that old.
+- **`isComposing` does not say an input method has the key.** It says a composition is open, and
+  WebKitGTK tells no `compositionend` for one the page left by moving the focus: every key pressed
+  anywhere on the page after it is marked `isComposing`, until another composition ends, and that
+  one starts with a `compositionupdate`. A handler that turned those away left the page deaf to its
+  own keys. A key an input method took is `keyCode` 229, in every engine, and that is all a handler
+  asks; one that must know a composition is open in its own field ends it at `focusout` as well.
+  Where the composition left was a dead key's, `preventDefault` on such a key does not keep it from
+  being typed either: a handler that answers a key that writes, a prompt's Enter, a tag's comma or
+  the search's `/`, refuses its `beforeinput` too. Nor from what its Enter does in a field: the
+  engine presses the form's default button and submits it, in the task of the key and with no event
+  a handler can tell from a reader's press, so an Enter that picks an option or a tag in a form
+  submits it too, as in 0.4.3, which the READMEs say, with the `form=""` that takes a field out of
+  its form. And a value written since loses the next letter composed, and the caret with it:
+  `dist/prompt.js` puts its caret back, and a field of the caller's own gets it back when the focus
+  leaves and returns.
+- **`currentColor` mixed into a `::selection`'s `color` reads two ways.** WebKit takes the
+  element's own ink, and Chromium the ink of the parent's highlight, which is black where no
+  ancestor names one. In a `::selection`'s background, it is the selection's own `color` in
+  both. Name the colour instead.
 - **Forced colours emulated before a navigation can miss the page it loads.** Chromium then
   matches `(forced-colors: active)` and forces no colour, in 4 to 9 of 20 loads at eight
   workers, so a test passes on what the media query alone changes, or fails on a prompt's caret

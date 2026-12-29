@@ -358,6 +358,9 @@ test("slash opens it, and never while something is being typed into", async ({ p
   await page.locator("h1").click();
   await page.keyboard.press("/");
   await expect(page.locator(PALETTE.dialog)).toBeVisible();
+  // The one that opened it is not typed, and the next is the reader's own.
+  await page.keyboard.type("/x");
+  await expect(page.locator(PALETTE.box)).toHaveValue("/x");
 });
 
 test("the first Escape clears and the second closes", async ({ page }) => {

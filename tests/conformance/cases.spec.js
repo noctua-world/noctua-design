@@ -21,6 +21,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { SITE } from "../servers.js";
+
 const CASES = JSON.parse(readFileSync("dist/component-cases.json", "utf8")).case;
 
 // THE PLATFORM'S BOOLEAN ATTRIBUTES, WHERE PRESENCE IS THE STATE.
@@ -35,7 +37,7 @@ const CASES = JSON.parse(readFileSync("dist/component-cases.json", "utf8")).case
 const BOOLEAN = new Set([
   "checked", "disabled", "hidden", "multiple", "open", "readonly", "required", "selected",
 ]);
-const PAGE = "http://127.0.0.1:8731/conformance/";
+const PAGE = `${SITE}/conformance/`;
 
 /** The element a case is about: what the implementation drew, first child. */
 const rootOf = (page, id, impl) =>

@@ -18,7 +18,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { LOCALES, PAGE, forceColours, showParts, url } from "./pages.js";
+import { LOCALES, PAGE, forceColours, leftComposing, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
 
 // THE ENGINE'S SCROLLBARS ARE LEFT ON. The runner hides every scrollbar, so
@@ -164,9 +164,11 @@ async function agree(page, what, edge = "left", name) {
 
 // Written as escapes, so what each text holds can be read and no editor
 // reorders it: a combining acute, an emoji of four people held by three
-// zero-width joiners, and two scripts written from the right.
+// zero-width joiners, one that starts its text, a hand and its skin tone, and
+// two scripts written from the right.
 const ACUTE = "cafe\u0301 noir";
 const FAMILY = "a\u{1F469}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}b";
+const THUMB = "\u{1F44D}\u{1F3FD} noir";
 const HEBREW = "\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD";
 const ARABIC = "\u0633\u0644\u0627\u0645 \u0639\u0644\u064A\u0643\u0645";
 
@@ -261,6 +263,8 @@ test("a block at the end of a full line takes no room, so the line does not turn
 });
 
 test("the block is a whole cluster: a letter with its mark, an emoji with its joiners", async ({ page }) => {
+  const thrown = [];
+  page.on("pageerror", (error) => thrown.push(String(error)));
   await open(page);
   // Before the `e` that carries the acute: the block is both.
   await put(page, ACUTE, 3);
@@ -282,6 +286,14 @@ test("the block is a whole cluster: a letter with its mark, an emoji with its jo
   await put(page, FAMILY, FAMILY.length - 1);
   expect((await drawn(page)).under).toBe("b");
   await agree(page, "after a joined emoji");
+
+  // AND INSIDE THE FIRST CLUSTER OF THE TEXT, which has no text before it for
+  // the turn of a line to be looked for in: looked for, every draw threw.
+  for (const caret of [1, 2, 3]) {
+    await put(page, THUMB, caret);
+    expect(await drawn(page), `caret ${caret} of the first cluster`).toMatchObject({ before: "", under: THUMB.slice(0, 4) });
+  }
+  expect(thrown, "what the page threw").toEqual([]);
 });
 
 test("an engine with no segmenter still keeps a cluster whole", async ({ page }) => {
@@ -388,6 +400,11 @@ test("where a line turns, the block is at whichever end of it the engine put the
   const first = await offset();
   expect(text[first - 1], "End stopped before the line turned").not.toBe("\n");
   const end = await agree(page, "End on a line that turned");
+  // AND IT IS A BLOCK, which stands on no letter. `agree` reads its left edge
+  // and its line, which a block of no width has too, in a mirror a letter short.
+  expect(end.at.width, "the block at the end of a line that turned").toBeGreaterThan(3);
+  const there = await drawn(page);
+  expect({ ...there, text: there.before + there.after }, "the mirror there").toMatchObject({ under: "", end: true, text: `${text}\u200B` });
   // A VERTICAL ARROW KEPT AT THE END OF A LINE stays at the end of the next.
   await page.keyboard.press("ArrowDown");
   await settle(page);
@@ -512,6 +529,12 @@ test("each line of the text takes its own direction, in both boxes", async ({ pa
   }
   await put(page, rtlFirst, 2);
   await agree(page, "caret 2 on the line from the right", "right");
+  // AT ITS END, where the block stands before no letter and is pointed the way
+  // its line runs. It is one block for every line, so one that kept the way of
+  // the last line it ended, the line from the left above, would stand past the
+  // end of this one.
+  await put(page, rtlFirst, HEBREW.length);
+  await agree(page, "the end of the line from the right", "right");
   // A LINE WITH NO LETTER ON IT runs from the left, whatever is above it.
   await put(page, `${HEBREW}\n`, HEBREW.length + 1);
   await agree(page, "an empty line under one from the right");
@@ -560,6 +583,52 @@ test("the two boxes are one box, at every width and in every locale", async ({ p
         expect(one.over, `${where}: the prompt runs past its stage`).toBeLessThanOrEqual(0.5);
       }
     }
+  }
+});
+
+test("the two boxes keep one bar's room under an ask for the drawn bar, the page's or a box's", async ({ page }) => {
+  // THE DRAWN BAR IS NOT THE PROMPT'S. Under `data-nd-page-scrollbars="drawn"`
+  // WebKitGTK kept the mirror's gutter, a box that scrolls nothing, at its own
+  // bar's width, and gave the textarea the drawn bar's once it scrolled: the
+  // two broke their lines in different places and the block stood a line off
+  // its caret. The suite runs Chromium, which keeps both at the drawn bar's
+  // width, so what is held here is what WebKitGTK was measured to need: the
+  // two boxes keep the thin bar a page has without an ask, in the page's
+  // colours, under the page's ask and under a box's own, and their text is
+  // given one width once the textarea scrolls.
+  await open(page);
+  const read = () =>
+    prompt(page).evaluate((root) => {
+      const text = root.querySelector(".nd-prompt-input");
+      const mirror = root.querySelector(".nd-prompt-mirror");
+      return {
+        bars: [getComputedStyle(text).scrollbarWidth, getComputedStyle(mirror).scrollbarWidth],
+        colours: [getComputedStyle(text).scrollbarColor, getComputedStyle(mirror).scrollbarColor],
+        inner: text.clientWidth - mirror.clientWidth,
+        scrolls: text.scrollHeight > text.clientHeight,
+      };
+    });
+  const before = await read();
+  await put(page, "word ".repeat(400).trimEnd(), 1995);
+  for (const [ask, set] of [
+    ["the page's", () => document.documentElement.setAttribute("data-nd-page-scrollbars", "drawn")],
+    [
+      "a box's",
+      () => {
+        document.documentElement.removeAttribute("data-nd-page-scrollbars");
+        for (const box of document.querySelectorAll(".nd-prompt-input, .nd-prompt-mirror")) box.setAttribute("data-nd-scrollbars", "drawn");
+      },
+    ],
+  ]) {
+    await page.evaluate(set);
+    await settle(page);
+    const now = await read();
+    expect(now.scrolls, `${ask}: the textarea does not scroll, so this asks nothing`).toBe(true);
+    expect(now.bars, `${ask}: the two boxes are not given the thin bar a page has without an ask`).toEqual(before.bars);
+    expect(now.bars, `${ask}: a page without an ask gives the prompt no thin bar, so this asks nothing`).toEqual(["thin", "thin"]);
+    expect(now.colours, `${ask}: the two boxes' bars are not in the colours a page has without an ask`).toEqual(before.colours);
+    expect(new Set(now.colours).size, `${ask}: the two boxes draw their bars in different colours`).toBe(1);
+    expect(now.inner, `${ask}: the two boxes give their text different widths`).toBe(0);
   }
 });
 
@@ -655,6 +724,112 @@ test("an input method composes in the textarea, and Enter that confirms it sends
 
   await page.keyboard.press("Enter");
   expect(await page.evaluate(() => window.sent)).toEqual([{ name: "example-prompt", value }]);
+  // With no composition left, a line broken next with no key, as a keyboard on
+  // the screen breaks one, is the reader's.
+  expect(await breaks(box)).toBe(true);
+});
+
+/** Whether the engine may break the line in the text it is about to, or write in it another way. */
+const breaks = (box, inputType = "insertLineBreak") =>
+  box.evaluate((el, inputType) => {
+    const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType });
+    el.dispatchEvent(event);
+    return !event.defaultPrevented;
+  }, inputType);
+
+// WHAT WEBKITGTK TELLS OF A COMPOSITION THE PAGE LEAVES, and no Chromium does:
+// no `compositionend`, every key after it marked `isComposing` with its own
+// code, the line broken in spite of an Enter that was prevented, and a next
+// composition that begins with an update. Told here in that order.
+test("a composition the page leaves by moving the focus ends there, and the prompt hears its keys", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.sent = [];
+    document.addEventListener("nd-prompt-send", (event) => window.sent.push(event.detail.value));
+  });
+  const root = prompt(page);
+  const box = input(page);
+  await box.focus();
+  await page.keyboard.type("caf");
+  const compose = (type, data = "\u00B4") =>
+    box.evaluate((el, [what, letter]) => {
+      el.dispatchEvent(new CompositionEvent(what, { bubbles: true, data: letter }));
+    }, [type, data]);
+  await compose("compositionstart");
+  await compose("compositionupdate");
+  await expect(root).toHaveAttribute("data-nd-composing", "");
+  await expect(block(page)).toBeHidden();
+
+  await root.locator(".nd-prompt-send").focus();
+  await expect(root, "a composition the keyboard left is still under way").not.toHaveAttribute("data-nd-composing");
+  await expect(block(page)).toBeVisible();
+
+  // BACK IN THE TEXT, THE READER'S ENTER IS THE READER'S, and breaks no line.
+  await box.focus();
+  await leftComposing(page);
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => window.sent), "Enter sent nothing").toEqual(["caf"]);
+  expect(await breaks(box), "the Enter that sent broke the line too").toBe(false);
+  // And refuses no more: a text pasted with no key after it is the reader's.
+  expect(await breaks(box, "insertFromPaste"), "a paste after the Enter that sent").toBe(true);
+  // Shift with Enter still breaks it.
+  await page.keyboard.press("Shift+Enter");
+  await expect(box).toHaveValue("caf\n");
+  expect(await breaks(box)).toBe(true);
+  // A KEY THE INPUT METHOD TOOK is still its own, with nothing composing.
+  await box.evaluate((el) => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, keyCode: 229 }));
+  });
+  expect(await page.evaluate(() => window.sent)).toEqual(["caf"]);
+
+  // THE NEXT COMPOSITION BEGINS WITH AN UPDATE, and hides the block as one
+  // does. Its Enter is the input method's until it ends.
+  await compose("compositionupdate");
+  await expect(root).toHaveAttribute("data-nd-composing", "");
+  await expect(block(page)).toBeHidden();
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => window.sent), "Enter sent a composition that was not finished").toEqual(["caf"]);
+  await compose("compositionend", "\u00E9");
+  await expect(root).not.toHaveAttribute("data-nd-composing");
+  await expect(block(page)).toBeVisible();
+});
+
+// WebKitGTK composes the next letter in the text that went, where the value was
+// written after the page left a composition, and leaves the page with no
+// selection. What is typed with none goes nowhere there. Chromium types it all
+// the same, so the selection is what is read here.
+test("a caret the engine drops after a composition the page left is put back where it was", async ({ page }) => {
+  await open(page);
+  const box = input(page);
+  const drop = () => page.evaluate(() => document.getSelection().removeAllRanges());
+  const ranges = () => page.evaluate(() => document.getSelection().rangeCount);
+  await put(page, "caf", 3);
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await drop();
+  await settle(page);
+  expect(await ranges(), "the caret was moved under a composition").toBe(0);
+  await prompt(page).locator(".nd-prompt-send").focus();
+  await put(page, "written", 4);
+  await drop();
+  await settle(page);
+  expect(await ranges(), "the text has the focus and no caret").toBe(1);
+  expect(await box.evaluate((el) => [el.selectionStart, el.selectionEnd])).toEqual([4, 4]);
+  await page.keyboard.type("xy");
+  await expect(box).toHaveValue("writxyten");
+
+  // AND ONLY THEN. A page that takes its own selection away keeps it away.
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true })));
+  await drop();
+  await settle(page);
+  expect(await ranges()).toBe(0);
+
+  // NOR WITH THE KEYBOARD ELSEWHERE. A text the page writes then has its caret
+  // at its end, and the place that was kept is one in the text that went.
+  await box.evaluate((el) => el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })));
+  await prompt(page).locator(".nd-prompt-send").focus();
+  await drop();
+  await box.evaluate((el) => { el.value = "written by the page"; });
+  expect(await box.evaluate((el) => el.selectionStart), "the caret is where it was in the text that went").toBe(19);
 });
 
 test("the clipboard is the engine's: copy, cut and paste go through the textarea", async ({ browser }) => {
@@ -800,6 +975,137 @@ test("the block blinks, and for a reader who asked for less movement it stays", 
   const none = await picture(page);
   await sheet.evaluate((node) => node.remove());
   expect(await differing(page, still, none), "under reduced motion there is no block at all").toBeGreaterThan(0);
+});
+
+// WebKitGTK with compositing off leaves a block drawn where it was when it is
+// taken out of the mirror, and when it is hidden in the layout that moves it.
+// No engine here paints so, so this holds what the pictures taken there need:
+// one block, moved, never taken out to be put back, and hidden only after.
+test("the block is one element that moves, and is hidden only once it has", async ({ page }) => {
+  await open(page);
+  await put(page, "one two\nthree four", 12);
+  await prompt(page).evaluate((root) => {
+    window.block = root.querySelector(".nd-prompt-cursor");
+    window.moves = [];
+    // `parts` is the mirror's own three nodes put in or taken out. The letter
+    // under the block is written in the block, which is a `childList` too.
+    const mirror = root.querySelector(".nd-prompt-mirror");
+    new MutationObserver((records) => {
+      for (const record of records) window.moves.push(record.target === mirror ? "parts" : record.type);
+    }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-nd-selecting"] });
+  });
+  const same = () =>
+    prompt(page).evaluate((root) => {
+      const all = root.querySelectorAll(".nd-prompt-cursor");
+      return all.length === 1 && all[0] === window.block;
+    });
+  const box = input(page);
+  // THE TURN OF THE BLINK STARTS AGAIN WITH EVERY MOVE. Set to an hour, a turn
+  // that was not started again is still past it.
+  const hour = 3_600_000;
+  const act = {
+    "the left arrow": () => page.keyboard.press("ArrowLeft"),
+    "a letter": () => page.keyboard.type("x"),
+    "the up arrow": () => page.keyboard.press("ArrowUp"),
+    "End": () => page.keyboard.press("End"),
+    "a click": () => box.click({ position: { x: 12, y: 12 } }),
+    "a value written": () => box.evaluate((el) => { el.value = "another text"; }),
+  };
+  for (const [what, move] of Object.entries(act)) {
+    await block(page).evaluate((span, at) => {
+      for (const turn of span.getAnimations()) turn.currentTime = at;
+    }, hour);
+    await move();
+    await settle(page);
+    expect(await same(), `${what} made another block`).toBe(true);
+    const turns = await block(page).evaluate((span) => span.getAnimations().map((turn) => turn.currentTime));
+    expect(turns.length, `${what}: the block does not blink`).toBe(1);
+    expect(turns[0], `${what} left the blink where it was`).toBeLessThan(hour);
+    // THE SAME BLOCK PUT BACK IS STILL ONE TAKEN OUT, and its place is what that
+    // engine leaves drawn.
+    const drew = await page.evaluate(() => window.moves.splice(0));
+    expect(drew, `${what} drew nothing`).toContain("characterData");
+    expect(drew, `${what} took the block out of the mirror`).not.toContain("parts");
+  }
+
+  await put(page, "one two three", 5);
+  await page.evaluate(() => {
+    window.moves = [];
+  });
+  await page.keyboard.press("Shift+ArrowLeft");
+  await settle(page);
+  await expect(prompt(page)).toHaveAttribute("data-nd-selecting", "");
+  const moves = await page.evaluate(() => window.moves);
+  expect(moves, "the selection moved no block").toContain("characterData");
+  expect(moves, "the selection took the block out of the mirror").not.toContain("parts");
+  expect(moves.indexOf("attributes"), "the block was hidden before it moved").toBeGreaterThan(moves.lastIndexOf("characterData"));
+  expect(await same()).toBe(true);
+
+  // A MIRROR SOMEBODY EMPTIED, as a renderer that draws the prompt again does,
+  // is drawn again.
+  await page.keyboard.press("ArrowLeft");
+  await prompt(page).locator(".nd-prompt-mirror").evaluate((mirror) => mirror.replaceChildren());
+  await settle(page);
+  await page.evaluate(() => {
+    window.moves = [];
+  });
+  await page.keyboard.press("ArrowRight");
+  await settle(page);
+  expect(await drawn(page)).toMatchObject({ before: "one t", under: "w" });
+  expect(await page.evaluate(() => window.moves), "parts put back that this did not hear, so it asks nothing above").toContain("parts");
+});
+
+// THE TEXT OF A WHOLE PAGE IS OTHER SCRIPTS' TOO, the mirror's with it. A
+// highlighter splits a text and wraps a piece of it, and `normalize()` takes
+// out one that is empty. The next draw writes the mirror whole, as 0.4.3 did at
+// every one.
+test("a mirror another script has changed is put together again by the next draw", async ({ page }) => {
+  await open(page);
+  const mirror = prompt(page).locator(".nd-prompt-mirror");
+  const text = "one two\nthree four";
+  const scripts = {
+    "a word marked before the caret": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.firstChild.splitText(4);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "a word marked after the caret": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.lastChild.splitText(3);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "the word at the caret marked": (box) => {
+      const mark = document.createElement("mark");
+      const word = box.lastChild;
+      word.splitText(4);
+      word.replaceWith(mark);
+      mark.append(word);
+    },
+    "a word put before the text": (box) => box.prepend("said "),
+  };
+  for (const [what, script] of Object.entries(scripts)) {
+    await put(page, text, 9);
+    await mirror.evaluate(script);
+    await page.keyboard.press("ArrowRight");
+    await settle(page);
+    expect(await drawn(page), what).toEqual({ before: text.slice(0, 10), under: "r", after: `${text.slice(11)}\u200B`, end: false });
+    expect(await mirror.evaluate((box) => box.childNodes.length), what).toBe(3);
+    await agree(page, what);
+  }
+
+  // AN EMPTY PROMPT HAS AN EMPTY TEXT BEFORE ITS BLOCK, which `normalize()`
+  // takes out, and the mirror is what the prompt grows by.
+  await put(page, "", 0);
+  await page.evaluate(() => document.body.normalize());
+  await page.keyboard.type("one");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("two");
+  await settle(page);
+  expect(await drawn(page)).toMatchObject({ before: "one\ntwo", end: true });
+  const hidden = await input(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(hidden, "the prompt did not grow with its text").toBeLessThanOrEqual(0);
 });
 
 test("the block is filled with the focus, an outline without it, and gone when disabled", async ({ page }) => {

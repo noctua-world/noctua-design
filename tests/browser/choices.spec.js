@@ -21,6 +21,7 @@
 import { test, expect } from "@playwright/test";
 import { PAGE, showParts, url } from "./pages.js";
 import { contrast, extremes } from "./pixels.js";
+import { SITE } from "../servers.js";
 
 /** The controls the page renders, as against the specimens in the variant grid. */
 const REAL = ".nd-choice:has(.nd-choice-input)";
@@ -348,7 +349,7 @@ test("every label points at a control, and every control has one", async ({ page
 test("with the script blocked a checkbox group is still a form", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const noScript = await context.newPage();
-  await noScript.goto(`http://127.0.0.1:8731${url(PAGE.checkbox)}`);
+  await noScript.goto(`${SITE}${url(PAGE.checkbox)}`);
 
   // Real controls, with the value that would be submitted on them.
   const input = noScript.locator("#nd-apply-work");
@@ -375,7 +376,7 @@ test("with the script blocked a checkbox group is still a form", async ({ browse
 test("with the script blocked a radiogroup is still a form", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const noScript = await context.newPage();
-  await noScript.goto(`http://127.0.0.1:8731${url(PAGE.radio)}`);
+  await noScript.goto(`${SITE}${url(PAGE.radio)}`);
   await expect(noScript.locator("#nd-contact-email")).toBeChecked();
   const chosen = noScript.locator("#nd-contact-phone");
   await chosen.check();

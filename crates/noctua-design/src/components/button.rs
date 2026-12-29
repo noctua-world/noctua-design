@@ -228,7 +228,7 @@ pub fn Button(
     label_alt: Option<String>,
     /// A name a script can find this button by. Use it where the behaviour is the caller's own code, such as a toggle. A button that submits a form or follows a link needs no hook. `Disclosure`, `MenuItem` and `Search` spell it the same way.
     action: Option<String>,
-    /// Hides the label and renders the icon alone. `label` is still required and still names the control, because an icon-only button with no name announces only its role.
+    /// Hides the label and renders the icon alone. `label` is still required and names the control, as an icon-only button with no name announces only its role. It is also its `title`, which `enhanceTitles()` empties under `data-nd-page-titles="none"`.
     #[props(default = false)]
     hide_label: bool,
     /// Where the content sits when the button is wider than its content: `center`, `start` or `between`. That happens with `fill` or in a stretched row. `start` suits a compound button, and `between` pushes the trailing icon to the far edge.

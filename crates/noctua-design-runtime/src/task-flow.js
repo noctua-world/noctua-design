@@ -14,7 +14,8 @@
 // 1. IT SAYS EVERY CHANGE, from the flow's root, bubbling, each with the flow's
 //    `name` and the number of the task it is about:
 //    - `nd-task-flow-draft` with `draft` whenever a control of the task
-//      changes, and only when what it holds did change;
+//      changes, and only when what it holds did change. A letter an input
+//      method is composing is said once it is finished, or left unfinished;
 //    - `nd-task-flow-finish` with `draft` and `data`, the whole `FormData`,
 //      when the task is submitted, in place of the post;
 //    - `nd-task-flow-go` when a done task in the list or the back control is
@@ -168,7 +169,16 @@ function enhance(flow) {
   // `input` on every key, and a switch or a picker this system enhances says
   // `change` once it has chosen. The comparison above keeps the pair a control
   // sends for one change from being said twice.
-  flow.addEventListener("input", changed, { signal });
+  //
+  // NOT A LETTER HALF COMPOSED, which a caller would keep, and draw again under
+  // the input method: a draft waits for `compositionend`, which comes after the
+  // last edit and, in WebKitGTK, is told an edit too early as well. A
+  // composition the keyboard leaves open ends there with no word of it, and the
+  // `change` told as it leaves says what it left.
+  flow.addEventListener("input", (event) => {
+    if (!event.isComposing) changed(event);
+  }, { signal });
+  flow.addEventListener("compositionend", changed, { signal });
   flow.addEventListener("change", changed, { signal });
 
   flow.addEventListener("submit", (event) => {

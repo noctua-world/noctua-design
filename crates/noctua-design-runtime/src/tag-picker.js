@@ -476,12 +476,21 @@ function closePicker(state) {
 }
 
 function onPickerKey(state, event) {
-  if (event.isComposing) return;
+  // A key an input method took, which comes as 229. Not `isComposing`, which
+  // WebKitGTK says of every key after a composition the page left.
+  if (event.keyCode === 229) return;
 
   // A separator is a keystroke, never an encoding — which is the whole reason
   // this is a `<select multiple>` and not one string with commas in it.
   if (state.separators.includes(event.key)) {
     event.preventDefault();
+    // AND IT IS NOT TYPED. After a composition the page left, WebKitGTK types a
+    // key that was prevented all the same, into the box this empties.
+    if (event.isComposing) {
+      state.box.addEventListener("beforeinput", (typed) => {
+        if (typed.data === event.key) typed.preventDefault();
+      }, { signal: state.signal, once: true });
+    }
     commit(state, state.box.value);
     return;
   }

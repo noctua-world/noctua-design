@@ -4741,6 +4741,26 @@ pub(crate) const CASES: &[(&str, &str, &[Node])] = &[
         }],
     ),
     (
+        "Tooltip",
+        "case-tooltip-4",
+        &[Node::Component {
+            name: "Tooltip",
+            props: &[
+                ("name", Value::Data("close")),
+                ("text", Value::Data("Close the page")),
+            ],
+            children: &[Node::Component {
+                name: "Button",
+                props: &[
+                    ("hide_label", Value::Bool(true)),
+                    ("icon", Value::Data("close")),
+                    ("label", Value::Data("Close the page")),
+                ],
+                children: &[],
+            }],
+        }],
+    ),
+    (
         "Tree",
         "case-tree-0",
         &[Node::Component {

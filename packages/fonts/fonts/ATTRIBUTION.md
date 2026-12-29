@@ -88,9 +88,12 @@ rather than trusted.
 
 ## Why they are subset
 
-The upstream faces carry Greek, Cyrillic, Vietnamese, IPA and several thousand
-glyphs this project does not render. Shipping them unsubset would dominate every
-other performance decision made anywhere in the design system.
+The upstream faces carry all of Latin, Greek and Cyrillic, and symbols, in
+several thousand glyphs a Latin page never draws. Shipping them whole in the
+default payload would dominate every other performance decision made anywhere in
+the design system. So each default face is cut to the `latin` repertoire below,
+and the rest of its alphabets are faces of their own, fetched only when a page
+draws one of their letters ("The rest of group A", below).
 
 | File | Before | After | |
 |---|---|---|---|
@@ -174,10 +177,47 @@ for f in Regular Bold Italic; do
     --output-file="$OUT/NoctuaIosevka-${f}.woff2" $FLAGS
 done
 
+# The rest of group A: three more faces from each of the nine files above, cut
+# to one alphabet each. Every block whole, as an on-demand face is never
+# subset to a repertoire (NOCTUA.md §7.5); `locl` kept for the Serbian,
+# Macedonian and Bulgarian forms, but in Iosevka's extended Latin, below. The
+# combining marks go with Greek and Cyrillic too: a mark is drawn with the face
+# of the letter under it, so a stressed Cyrillic vowel needs them in the
+# Cyrillic face. The fourteen Coptic letters in the middle of the Greek block,
+# U+03E2-03EF, are left out: none of the nine faces holds them.
+GREEK="U+0300-036F,U+0370-03E1,U+03F0-03FF,U+1F00-1FFF"
+CYRILLIC="U+0300-036F,U+0400-052F,U+1C80-1C8F,U+2116,U+2DE0-2DFF,U+A640-A69F"
+LATINEXT="U+0180-024F,U+0250-02FF,U+0300-036F,U+1D00-1DFF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF,U+AB30-AB6F"
+ON_DEMAND="--flavor=woff2 --layout-features=kern,ccmp,mark,mkmk,locl --desubroutinize --no-hinting --drop-tables+=DSIG"
+for f in NotoSans NotoSans-Italic NotoSerif NotoSerif-Italic \
+         NotoSansDisplay NotoSansDisplay-Italic; do
+  fonttools varLib.instancer "$F/noctua-noto/${f}-VariableFont_wdth,wght.woff2" \
+    wdth=100 -o "/tmp/${f}.ttf"
+  for a in Greek:$GREEK Cyrillic:$CYRILLIC LatinExt:$LATINEXT; do
+    pyftsubset "/tmp/${f}.ttf" --output-file="$OUT/${f}-${a%%:*}.woff2" \
+      --unicodes="${a#*:}" $ON_DEMAND
+  done
+  rm -f "/tmp/${f}.ttf"
+done
+for f in Regular Bold Italic; do
+  for a in Greek:$GREEK Cyrillic:$CYRILLIC LatinExt:$LATINEXT; do
+    # `locl` left out of the extended Latin: "Iosevka's extended Latin", below.
+    case $a in LatinExt:*) cut=${ON_DEMAND/,locl/} ;; *) cut=$ON_DEMAND ;; esac
+    pyftsubset "$F/noctua-iosevka/WOFF2/NoctuaIosevka-${f}.woff2" \
+      --output-file="$OUT/NoctuaIosevka-${f}-${a%%:*}.woff2" \
+      --unicodes="${a#*:}" $cut
+  done
+done
+
 # The two symbols faces are copied whole — see above.
 cp "$F/symbols-nerd-font/SymbolsNerdFont-Regular.woff2" "$OUT/"
 cp "$F/symbols-nerd-font/SymbolsNerdFontMono-Regular.woff2" "$OUT/"
 ```
+
+Run with fonttools 4.61.1 on the `noctua-fonts` v1.0.0 faces, each checked
+against its `SHA256SUMS`, the recipe writes every Noto and Noctua Iosevka file
+above byte for byte. Another fonttools may write other bytes for the same
+glyphs, so a recut with one is compared to these before it replaces them.
 
 ### The repertoire, and why each part of it
 
@@ -200,6 +240,21 @@ cp "$F/symbols-nerd-font/SymbolsNerdFontMono-Regular.woff2" "$OUT/"
 wider than the subset promises glyphs the file does not have, and the browser
 renders tofu rather than falling through to the next family — which is silent,
 and looks like a missing font rather than a wrong declaration.
+
+The one exception is the block of combining marks, `U+0300-036F`, which
+`range.latin` declares and these files do not hold, both on purpose. In the
+files, WebKitGTK draws a mark the face cannot compose into one of its letters
+off that letter (a Vietnamese tone typed after its vowel inside the
+circumflex). In the range, the default face, whose family every stack names
+before the family of the three below, holds the marks while it loads, so
+Chromium fetches none of the three for a Latin letter typed decomposed that composes into one it holds, Café
+as C, a, f, e and U+0301. A mark the default face composes into none of its
+letters still fetches all three of its style in Chromium, which draws it in a
+face of the machine's, as 0.4.3 did: a word struck through or underlined with
+U+0336 or U+0332, x̃ or n̈, or a Vietnamese vowel typed decomposed with a tone
+over its circumflex or breve, ế as e, U+0302 and U+0301. A mark the file lacks
+is drawn from the next face in both engines; `spec/fonts.toml` says it in
+full.
 
 ---
 
@@ -236,6 +291,72 @@ must travel wherever the fonts do. `NOCTUA.md §7.8`.
 - **MIT** — Symbols Nerd Font. Requires the copyright notice and permission
   notice to travel with it. Its icon sets keep their own upstream terms (see
   above); CC BY 4.0, for Codicons and Font Awesome, asks for attribution.
+
+## The rest of group A
+
+Group A is Latin, Greek and Cyrillic (`NOCTUA.md §7.2`), and Noctua Iosevka
+covers the same three. The default faces carry `latin` alone, so beside each of
+the nine is a face for each other alphabet, cut from the same upstream file by
+the recipe above and declared in `spec/fonts.toml` with the same style and
+weight: `-Greek`, `-Cyrillic` and `-LatinExt` after the default face's name.
+Without them a Greek word, a Russian key label or a Vietnamese tone was drawn in
+whatever the machine's fontconfig picks, beside the served Latin on one line.
+
+They are declared as a family of their own, the default family's name and
+`Alphabets`, which a stack names after the default family and the other scripts
+it names, before the machine's faces. Chromium draws a family none of whose
+faces it can use, a file answered 404 or an `optional` face that missed the
+first paint, in the machine's face of the same name, and a family with a face
+it can still use in none of its own: as more faces of the default family, these
+made a page whose default faces were late or missing draw its Latin in the
+stack's next face, where 0.4.3 drew the machine's Noto Serif or Noctua Iosevka.
+And WebKitGTK lays such a line out on the face of the stack's next family: named
+right after the default family, these made it lay inline code out 20 pixels
+tall where 0.4.3 laid it out 34, on Noto Sans Arabic's face. Where the machine
+has no face of the name, a line with a mark typed after its letter fetches
+them as it looks for the mark, and is drawn with none, but for a letter the
+mark composes into one they hold, a Vietnamese ạ or ờ typed decomposed, which
+Chromium draws whole in the extended Latin face, where 0.4.3 drew it in a face
+of the machine's.
+
+None is preloaded and every one is `swap`, as for the script faces below: in
+Chromium a Latin page fetches none of them, and a page fetches only the alphabet
+and style it draws, but for a Latin line with a mark the default face composes
+into none of its letters, which fetches all three of its role and style, above.
+On a page that draws one in every role and style, that is all 27, 2,580,764
+bytes. WebKitGTK fetches the extended Latin face of the role and style for a
+line with any letter typed decomposed, and draws nothing with it: all nine on
+such a page, 1,446,608 bytes. Where that line is italic, or drawn in Noctua
+Iosevka, it fetches the default family's upright faces too, those the page has
+not loaded, and draws nothing with them either. No range meets `latin` but in
+the combining marks, which all four share. The numero sign, `U+2116` (№), is in
+the Cyrillic range: Russian and Ukrainian number with it, and `latin` does not
+carry it, so a Latin page that draws one fetches the Cyrillic face of its style.
+
+| Face | `-Greek` | `-Cyrillic` | `-LatinExt` |
+|---|---|---|---|
+| `NotoSans` | 43,708 | 96,648 | 193,948 |
+| `NotoSans-Italic` | 47,104 | 113,644 | 218,356 |
+| `NotoSerif` | 47,060 | 116,040 | 213,272 |
+| `NotoSerif-Italic` | 55,032 | 152,256 | 274,044 |
+| `NotoSansDisplay` | 56,636 | 92,104 | 181,536 |
+| `NotoSansDisplay-Italic` | 60,628 | 103,772 | 193,412 |
+| `NoctuaIosevka-Regular` | 15,704 | 31,408 | 54,500 |
+| `NoctuaIosevka-Bold` | 15,676 | 31,224 | 54,020 |
+| `NoctuaIosevka-Italic` | 17,744 | 37,768 | 63,520 |
+
+**Iosevka's extended Latin is cut without `locl`.** In a page that says it is
+in Vietnamese, that feature takes the 24 letters with a tone over a circumflex
+or a breve, ấ ầ ẩ ắ ằ ẳ ế ề ể ố ồ ổ and their capitals, apart into the letter
+and a tone the font then places beside the accent. WebKitGTK 2.52.4 does not
+place it, and drew the tone into the accent, where 0.4.3 drew the letter whole
+in a face of the machine's. Without the feature each is the font's own composed
+glyph in both engines, the one every other page draws. What it also held here
+is the phonetic alphabets' forms of a few letters, a superscript i with its dot
+for the Turkic languages, a superscript z for Polish and a letter's for
+Bulgarian. No other extended Latin face has the Vietnamese one.
+
+They are under their family's licence, which is already here.
 
 ## The script faces
 

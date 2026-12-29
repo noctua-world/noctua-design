@@ -11,7 +11,7 @@
 //!
 //! # Why they are not inside `dist/`, and why there is more than one crate
 //!
-//! Measured, not preferred. The faces come to 16.8 MB and are already
+//! Measured, not preferred. The faces come to 19.4 MB and are already
 //! compressed, and crates.io refuses a package over 10 MB. The Simplified
 //! Chinese slices alone are 8.7 MB. So no one crate can hold them all, with
 //! `dist/` or without it, and the cut follows the one line `spec/fonts.toml`
@@ -109,11 +109,14 @@ impl Carrier {
 /// licence there is one a package carries.
 #[must_use]
 pub fn licence_of(family: &str) -> &'static str {
+    // A default family's other alphabets are cut from its own upstream file
+    // and declared as a family of their own (`spec/fonts.toml`), under its
+    // licence.
     match family {
-        "Noto Sans" => "OFL-Noto_Sans.txt",
-        "Noto Serif" => "OFL-Noto_Serif.txt",
-        "Noto Sans Display" => "OFL-Noto_Sans_Display.txt",
-        "Noctua Iosevka" => "OFL-Iosevka.txt",
+        "Noto Sans" | "Noto Sans Alphabets" => "OFL-Noto_Sans.txt",
+        "Noto Serif" | "Noto Serif Alphabets" => "OFL-Noto_Serif.txt",
+        "Noto Sans Display" | "Noto Sans Display Alphabets" => "OFL-Noto_Sans_Display.txt",
+        "Noctua Iosevka" | "Noctua Iosevka Alphabets" => "OFL-Iosevka.txt",
         "Symbols Nerd Font" | "Symbols Nerd Font Mono" => "LICENSE-NerdFontsSymbolsOnly.txt",
         // Every other family is a Noto face for one script, and one text
         // covers them all: `ATTRIBUTION.md`, "Licence obligations".
@@ -511,6 +514,33 @@ mod tests {
                     "{name} is a licence in {SOURCE} that no package carries"
                 );
             }
+        }
+    }
+
+    /// A default family's other alphabets, a family of their own, are under
+    /// the default family's licence: they are cut from its upstream file, and
+    /// the text that covers the script faces is not theirs to name.
+    #[test]
+    fn a_default_familys_alphabets_are_under_its_licence() {
+        let (_, fonts, _) = shipped();
+        let defaults: BTreeSet<&str> = fonts
+            .face
+            .iter()
+            .filter(|face| face.range == "latin")
+            .map(|face| face.family.as_str())
+            .collect();
+        assert!(!defaults.is_empty(), "no face is cut to `latin`");
+        for family in defaults {
+            let alphabets = format!("{family} Alphabets");
+            assert!(
+                fonts.face.iter().any(|face| face.family == alphabets),
+                "{family} has no family of its other alphabets"
+            );
+            assert_eq!(
+                licence_of(&alphabets),
+                licence_of(family),
+                "{alphabets} is not under {family}'s licence"
+            );
         }
     }
 

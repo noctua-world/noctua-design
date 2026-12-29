@@ -259,6 +259,28 @@
   background: var(--nd-tone, var(--nc-color-subtle));
 }
 
+/* A SELECTION ON A SOLID MARK KEEPS THE MARK'S INK, and darkens the mark in
+   light mode and lightens it in dark with the page's ink (`base.css` says
+   why); the neutral tone's, which is the page's ink, with the surface at
+   half the share. The mark holds its two letters and nothing else, so each
+   rule names the mark alone. */
+@layer noctua-defaults {
+  @supports (color: color-mix(in oklab, red, red)) {
+    .nd-ai-label[data-nd-variant="solid"] .nd-ai-label-mark::selection {
+      background-color: color-mix(in oklab, var(--nc-color-fg) var(--nd-veil-selection), transparent);
+      color: var(--nc-color-on-subtle);
+    }
+
+    .nd-ai-label[data-nd-variant="solid"][data-nd-tone] .nd-ai-label-mark::selection {
+      color: var(--nd-tone-on, var(--nc-color-on-subtle));
+    }
+
+    .nd-ai-label[data-nd-variant="solid"][data-nd-tone="neutral"] .nd-ai-label-mark::selection {
+      background-color: color-mix(in oklab, var(--nc-color-surface) calc(var(--nd-veil-selection) / 2), transparent);
+    }
+  }
+}
+
 .nd-ai-label[data-nd-variant="outline"][data-nd-tone] .nd-ai-label-mark {
   color: var(--nc-color-fg);
   border-color: var(--nd-tone-border, var(--nc-color-border));

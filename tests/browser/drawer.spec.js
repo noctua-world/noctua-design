@@ -949,10 +949,11 @@ test("an input method's Escape is not the reader's, and dismisses nothing", asyn
         el.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
       }
     }, inits);
-  // AS AN INPUT METHOD SENDS IT: marked as composing, or with the code an
-  // engine reports for a key the input method took. WebKit sends the key
-  // that cancels a composition after `compositionend`, with that code.
-  await send([{ key: "Escape", keyCode: 229 }, { key: "Escape", isComposing: true }]);
+  // AS AN INPUT METHOD SENDS IT: with the code an engine reports for a key
+  // the input method took, marked as composing or not. WebKit sends the key
+  // that cancels a composition after `compositionend`, with that code. The
+  // mark alone is not one: `composition.spec.js`.
+  await send([{ key: "Escape", keyCode: 229 }, { key: "Escape", keyCode: 229, isComposing: true }]);
   expect(await page.evaluate(() => window.said), "an input method's Escape dismissed the drawer").toEqual([]);
   // The same key from the same place, the reader's own, is heard: the path
   // is live, and only the input method's key was turned away.

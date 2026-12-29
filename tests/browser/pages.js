@@ -38,6 +38,9 @@ export const PAGE = {
   // one has a box that scrolls, which is what `material.spec.js` is looking
   // for when it asserts that a scrollable element carries no radius.
   codeBlock: "code-block/",
+  // The scrollbars page: a box that asks nothing, one that asks for the drawn
+  // bar and one that asks for it to hide itself, and both in a red theme, live.
+  scrollbars: "scrollbars/",
   // The scene. On this list because the width x locale sweep and the no-shadow
   // sweep only cover the pages named here — and this is the one page that
   // draws in three dimensions, where "nothing scrolls sideways" is a claim
@@ -379,6 +382,17 @@ export async function showParts(page) {
 }
 
 /**
+ * Marks every key pressed on the page from now on as WebKitGTK does once the
+ * page left a composition by moving the focus: `isComposing`, with the key's
+ * own code, until another composition ends. No Chromium does it.
+ */
+export async function leftComposing(page) {
+  await page.evaluate(() => {
+    Object.defineProperty(KeyboardEvent.prototype, "isComposing", { configurable: true, get: () => true });
+  });
+}
+
+/**
  * Puts one frame's stage at a named width.
  *
  * THE WIDTH IS A MENU NOW, not a row of five stops. Five stops side by side is
@@ -525,7 +539,15 @@ export async function stopClock(page) {
  */
 export async function forceColours(page) {
   await page.emulateMedia({ forcedColors: "active" });
-  const forced = await page.evaluate(() => {
+  expect(await forcesColours(page), "the page matches forced colours, and the engine does not force them").toBe(true);
+}
+
+/**
+ * Whether the engine forces the page's colours now, read as `forceColours`
+ * reads it: by the shadow it takes away, not by a colour.
+ */
+export function forcesColours(page) {
+  return page.evaluate(() => {
     const shadowless = (adjust) => {
       const mark = document.createElement("i");
       mark.style.boxShadow = "0 0 0 1px"; // allow-literal: a shadow asked to be taken away, never drawn
@@ -537,7 +559,6 @@ export async function forceColours(page) {
     };
     return shadowless("auto") && !shadowless("none");
   });
-  expect(forced, "the page matches forced colours, and the engine does not force them").toBe(true);
 }
 
 // --- Whole-site walks ---------------------------------------------------------

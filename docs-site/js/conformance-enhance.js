@@ -30,12 +30,14 @@ import { enhanceSplits, releaseSplits } from "../assets/split.js";
 import { enhanceKeyCaptures, releaseKeyCaptures } from "../assets/key-capture.js";
 import { enhanceLogs, releaseLogs } from "../assets/log.js";
 import { enhanceFooterLines, releaseFooterLines } from "../assets/footer-line.js";
+import { enhanceScrollbars, releaseScrollbars } from "../assets/scrollbars.js";
 import { enhanceTaskFlows, releaseTaskFlows } from "../assets/task-flow.js";
 import { releaseTabs, enhanceTabs } from "../assets/tabs.js";
 import { enhanceDateInputs, releaseDateInputs } from "../assets/date-input.js";
 import { enhanceChoices, releaseChoices } from "../assets/choice.js";
 import { enhanceSearches, releaseSearches } from "../assets/search.js";
 import { enhanceSeats, releaseSeats } from "../assets/seats.js";
+import { enhanceTitles, releaseTitles } from "../assets/titles.js";
 
 /// Everything this system ships, turned on.
 export function enhance(root = document) {
@@ -63,12 +65,14 @@ export function enhance(root = document) {
   enhanceKeyCaptures(root);
   enhanceLogs(root);
   enhanceFooterLines(root);
+  enhanceScrollbars(root);
   enhanceTaskFlows(root);
   enhanceTabs(root);
   enhanceDateInputs(root);
   enhanceChoices(root);
   enhanceSearches(root);
   enhanceSeats(root);
+  enhanceTitles(root);
 }
 
 /// And off again.
@@ -99,10 +103,12 @@ export function release(root = document) {
   releaseKeyCaptures(root);
   releaseLogs(root);
   releaseFooterLines(root);
+  releaseScrollbars(root);
   releaseTaskFlows(root);
   releaseTabs(root);
   releaseDateInputs(root);
   releaseChoices(root);
   releaseSearches(root);
   releaseSeats(root);
+  releaseTitles(root);
 }

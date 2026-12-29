@@ -6,6 +6,7 @@
 
 import { test, expect } from "@playwright/test";
 import { ANY, LOCALES, PAGE, SCOPED, SIDEBAR, forceColours, url, walker } from "./pages.js";
+import { SITE } from "../servers.js";
 
 // Every walk in this file declares its tests through this line, so that a
 // report names this file rather than `pages.js` (`walker` says why).
@@ -357,7 +358,7 @@ test("changing a setting causes no layout shift", async ({ page }) => {
 test("with no script the page is complete and follows the system", async ({ page, browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: "dark" });
   const noScript = await context.newPage();
-  await noScript.goto(`http://127.0.0.1:8731${url(ANY)}`);
+  await noScript.goto(`${SITE}${url(ANY)}`);
 
   // Nothing is hidden by markup and unhidden by script, so the navigation and
   // the content are both there.
