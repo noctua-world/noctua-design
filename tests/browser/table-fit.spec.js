@@ -61,6 +61,7 @@ import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
 import { pageListeners, TOLD, TOLD_ONCE_LOADED } from "./faces.js";
+import { OVERLAY_SCROLLBARS } from "./overlay.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 
 /** The page's `fit` example. */
@@ -2009,7 +2010,7 @@ test("in a box that asks for the drawn scrollbar over a page whose own take no r
   // page's own bar, read before.
   const browser = await playwright[browserName].launch({
     ...launchOptions,
-    args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
+    args: [...(launchOptions.args ?? []), OVERLAY_SCROLLBARS],
     ignoreDefaultArgs: ["--hide-scrollbars"],
   });
   await settles(browser, [
@@ -2085,7 +2086,7 @@ for (const [place, { within = null, itself = false, zoom = 1, asks = null }] of 
   test.setTimeout(120_000);
   const options = {
     ...launchOptions,
-    args: [...(launchOptions.args ?? []), ...(asks ? ["--enable-features=OverlayScrollbar"] : [])],
+    args: [...(launchOptions.args ?? []), ...(asks ? [OVERLAY_SCROLLBARS] : [])],
     ignoreDefaultArgs: ["--hide-scrollbars"],
   };
   const viewport = { width: 1400, height: 900 };

@@ -11,6 +11,7 @@ import { expect, test } from "@playwright/test";
 
 import { released, servedAndReleased } from "./bands.js";
 import { pageListeners, TOLD, TOLD_ONCE_LOADED } from "./faces.js";
+import { OVERLAY_SCROLLBARS } from "./overlay.js";
 import { OFFERED, PAGE, showParts, url } from "./pages.js";
 import { contrast, differing, extremes } from "./pixels.js";
 
@@ -3263,7 +3264,7 @@ test("where scrollbars take no room, a list in a drawer or the page is drawn and
   test.setTimeout(120_000);
   const overlay = await playwright[browserName].launch({
     ...launchOptions,
-    args: [...(launchOptions.args ?? []), "--enable-features=OverlayScrollbar"],
+    args: [...(launchOptions.args ?? []), OVERLAY_SCROLLBARS],
     ignoreDefaultArgs: ["--hide-scrollbars"],
   });
   try {
