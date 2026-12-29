@@ -4983,6 +4983,135 @@ test("in columns a name written as a reader glides down the box lets the glide g
   }
 });
 
+/** Boxes that scroll still whatever a list in them saves, and how tall each is of the list in one column. */
+const SCROLLS_STILL = [
+  { name: "in a box around a wrapper of a set height", box: 0.65, wrap: { blockSize: 1.1 } },
+  // In two columns the box scrolls less than in one, and further than a glide
+  // has gone as the name is written.
+  { name: "in a box around a wrapper with a least height", box: 0.55, wrap: { minBlockSize: 0.95 } },
+  { name: "in a box around a list with a least height of its own", box: 0.65, list: { minBlockSize: 1.1 } },
+  { name: "in a page with a header and a main at least as tall as the window", page: true },
+];
+
+test("in columns a name written as a reader glides lets the glide go on in a box that scrolls whatever the list saves, as 0.4.3 let it", async ({
+  playwright,
+  browserName,
+  launchOptions,
+}) => {
+  // THE PLACE IS WRITTEN BACK ONLY WHERE THE LAYOUT IN MORE COLUMNS MOVED IT. A
+  // list that would save as much height as its box has to scroll is laid out in
+  // more columns for one layout, and its box written back where its reader was.
+  // A place written ends a glide, though it is the one the box is at, and a
+  // box that something else in it keeps as tall, a wrapper or a list with a
+  // height of its own or a page's `main` with a `min-height: 100vh`, scrolls
+  // still in that layout and holds its reader: there each name written as a
+  // reader glided ended the glide where it was, 98 pixels down of 158 in
+  // Chromium 150 and 80 of 100 in WebKitGTK 2.52.4, where 0.4.3 let it reach
+  // its end. AND ONE WHO WAS MOVED IS PUT BACK: at the end of a box that scrolls
+  // less with the list in two columns, a name written again leaves them there.
+  // Against 0.4.3's band and script. The runner hides every scrollbar, so this
+  // browser draws them, as a window does.
+  const browser = await playwright[browserName].launch({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    for (const kept of SCROLLS_STILL) {
+      const drive = async (as043) => {
+        const context = await browser.newContext({ viewport: { width: 1000, height: 600 }, reducedMotion: "no-preference" });
+        try {
+          const page = await context.newPage();
+          const body = kept.page
+            ? `<div style="block-size: var(--noctua-space-32)"></div><main style="min-block-size: 100vh">${LEADER}</main>`
+            : `<div id="nd-probe-box" style="overflow-y: auto"><div id="nd-probe-wrap">${LEADER}</div></div>`;
+          const thrown = await openBare(page, body, as043);
+          const sizes = await page.evaluate(async (kept) => {
+            window.ndFrames = (count) =>
+              new Promise((done) => {
+                const next = (left) => (left <= 0 ? done() : requestAnimationFrame(() => next(left - 1)));
+                next(count);
+              });
+            const items = document.querySelector(".nd-option-list-items");
+            const probe = document.createElement("div");
+            probe.style.overflowY = "scroll";
+            document.body.append(probe);
+            const bar = probe.offsetWidth - probe.clientWidth;
+            probe.remove();
+            // Two menus long, so there is a way to glide.
+            items.append(...[...items.children].map((item) => item.cloneNode(true)));
+            await window.ndFrames(4);
+            const style = getComputedStyle(items);
+            const two = 2 * Number.parseFloat(style.columnWidth) + (Number.parseFloat(style.columnGap) || 0);
+            const tall = items.children.length * items.children[0].offsetHeight;
+            if (!kept.page) {
+              const box = document.getElementById("nd-probe-box");
+              const held = (of, set = {}) => {
+                for (const [name, share] of Object.entries(set)) of.style[name] = `${share * tall}px`;
+              };
+              held(box, { blockSize: kept.box });
+              held(document.getElementById("nd-probe-wrap"), kept.wrap);
+              held(items, kept.list);
+              box.style.inlineSize = `${two + bar / 2}px`;
+            }
+            return { bar, width: Math.round(two + bar / 2), height: Math.ceil(tall) };
+          }, kept);
+          if (kept.page) await page.setViewportSize({ width: sizes.width, height: sizes.height });
+          const read = await page.evaluate(async (kept) => {
+            const items = document.querySelector(".nd-option-list-items");
+            const label = items.querySelector(".nd-option-item-label");
+            const scroller = kept.page ? document.scrollingElement : document.getElementById("nd-probe-box");
+            await window.ndFrames(12);
+            let measured = 0;
+            new MutationObserver((records) => {
+              measured += records.filter((record) => record.oldValue === null).length;
+            }).observe(items, { attributes: true, attributeFilter: ["data-nd-measuring"], attributeOldValue: true });
+            const columns = new Set([...items.children].map((item) => Math.round(item.getBoundingClientRect().left))).size;
+            const end = scroller.scrollHeight - scroller.clientHeight;
+            scroller.scrollTo({ top: end, behavior: "smooth" });
+            for (let left = 60; left > 0 && scroller.scrollTop === 0; left -= 1) await window.ndFrames(1);
+            const begun = scroller.scrollTop;
+            // A name written again as it was, as a framework writes it.
+            label.textContent = `${label.textContent}`;
+            let last = -1;
+            for (let left = 200; left > 0 && last !== scroller.scrollTop; left -= 1) {
+              last = scroller.scrollTop;
+              await window.ndFrames(4);
+            }
+            const [stopped, written] = [scroller.scrollTop, measured];
+            scroller.scrollTo({ top: end, behavior: "instant" });
+            await window.ndFrames(2);
+            label.textContent = `${label.textContent}`;
+            await window.ndFrames(4);
+            return { columns, end, begun, written, stopped, rested: scroller.scrollTop, errors: window.ndErrors };
+          }, kept);
+          return { ...read, bar: sizes.bar, errors: [...thrown, ...read.errors] };
+        } finally {
+          await context.close();
+        }
+      };
+      const now = await drive(false);
+      const then = await drive(true);
+      const { name } = kept;
+      expect(now.bar, `${name}: this browser draws scrollbars that take room`).toBeGreaterThan(0);
+      for (const [read, of] of [
+        [then, "0.4.3's"],
+        [now, "this one's"],
+      ]) {
+        expect(read.columns, `${name}: ${of} list stands in one column beside the scrollbar`).toBe(1);
+        expect(read.begun, `${name}: ${of} box had glided nowhere, so this asks nothing`).toBeGreaterThan(0);
+        expect(read.begun, `${name}: ${of} box was at its end already, so this asks nothing`).toBeLessThan(read.end);
+      }
+      // Read, read again in two columns, and laid out in them.
+      expect({ now: now.written, then: then.written }, `${name}: laid out in two columns for the name, else this asks nothing`).toEqual({ now: 3, then: 1 });
+      expect(now.end, `${name}: as much to scroll as with 0.4.3`).toBe(then.end);
+      expect(Math.abs(then.stopped - then.end), `${name}: 0.4.3's glide stopped short of the end`).toBeLessThan(1);
+      expect(Math.abs(now.stopped - now.end), `${name}: the glide stopped at ${now.stopped} of ${now.end}`).toBeLessThan(1);
+      expect(now.rested, `${name}: a reader at the end, once a name is written`).toBe(then.rested);
+      expect(Math.abs(then.rested - then.end), `${name}: 0.4.3's reader was not at the end`).toBeLessThan(1);
+      expect([...now.errors, ...then.errors], `${name}: an observer loop, or a throw`).toEqual([]);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("in columns an option gone above what a reader sees moves none of the rows they see, where a scrollbar keeps the list in fewer columns", async ({
   playwright,
   browserName,

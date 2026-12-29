@@ -4037,7 +4037,9 @@ mod tests {
     /// scrollbar's room brings to its cap, in one `auto` margins centre at a
     /// width of its own, and one capped itself are laid out in more columns and
     /// put back at each change too, and a scroll of 272 pixels stopped there at
-    /// 13 to 102 in Chromium 150 and one of 240 at 93 in `WebKitGTK` 2.52.4.
+    /// 13 to 102 in Chromium 150 and one of 240 at 93 in `WebKitGTK` 2.52.4. In
+    /// a box that scrolls whatever the list saves, one ends only where its
+    /// reader is further down than the box scrolls with the list in more columns.
     #[test]
     fn the_readmes_a_consumer_reads_say_where_a_list_that_fits_ends_a_glide() {
         const OPENS: &str = "An `OptionList` in `columns` with `fit` is drawn";
@@ -4057,6 +4059,8 @@ mod tests {
             "in a wrapper that would stand at its `max-inline-size` with the scrollbar gone",
             "in one centred by `auto` margins at a width of its own",
             "where you cap the list itself",
+            "as around a wrapper with a `min-block-size` or a height of its own",
+            "a glide ends only where its reader is further down than the box scrolls with the list in more columns",
             "Write `overflow-y: scroll` on the box that scrolls it, or on `html` where the page does",
             "write `overflow-y: scroll` on `html` and not on the body",
             "which ends a glide of the reader's",

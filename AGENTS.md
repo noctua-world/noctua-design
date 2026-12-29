@@ -1563,9 +1563,17 @@ read. With a name written 60 milliseconds into it, one of 272 pixels stopped at 
 102 in the window in Chromium 150, at 7 layouts a change in place of 3, and one of 240 at 93 in
 WebKitGTK 2.52.4 at 96 dpi with overlay scrolling off. Under a cap that is so in a box no more than a
 scrollbar wider than the cap; a centred box, or a list capped itself, less than a scrollbar short of
-a column more has it in a box of any width that holds it. A box given `overflow-y: scroll`, or
-`html` where the page scrolls, keeps its scrollbar's room and has none of it, which the READMEs say.
-The page's room is the root's, less the root's own margin and border, which the
+a column more has it in a box of any width that holds it. **The place is written back only where
+that layout moved it**, since a place written ends a glide, the one the box is at too: a box that
+scrolls whatever the list saves, around a wrapper with a `min-height` or a height of its own, a list
+with one, or something positioned that reaches as far, holds its reader through it. Written back
+there all the same, a glide down 158 pixels of a page with a header and a `main` at least as tall as
+the window ended at 98 in Chromium 150, and one of 100 pixels in a box around a wrapper of a set
+height at 80 in WebKitGTK 2.52.4, where 0.4.3 let each reach its end, as each does now, at the same
+7 layouts a change. One whose reader is further down than the box scrolls with the list in more
+columns still ends there, which the contract and the READMEs say. A box given `overflow-y: scroll`,
+or `html` where the page scrolls, keeps its scrollbar's room and has none of it, which the READMEs
+say. The page's room is the root's, less the root's own margin and border, which the
 width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
 either side kept the menu in one column beside the page's scrollbar where two fit with none. In
 quirks mode the body scrolls the page and says the window's room, so either on the root or the body

@@ -623,8 +623,14 @@ function freeOfBar(state, style, told) {
   // put back where they were, across too, where the box was a scrollbar wider
   // for it. AT ONCE, whatever the page asks: under its `scroll-behavior:
   // smooth` a place written is one the box glides to, and a change on the way
-  // there took the way for the place.
-  scroller.scrollTo({ top, left, behavior: "instant" });
+  // there took the way for the place. AND ONLY WHERE THAT LAYOUT MOVED THEM,
+  // since a place written ends a glide, the place the box is at too. A box that
+  // scrolls whatever the list saves, as around a wrapper with a `min-height` or
+  // a height of its own, holds its reader through that layout: put back there
+  // all the same, a glide down 158 pixels of a page with a header and a `main`
+  // at least as tall as the window ended at 98 in Chromium 150, at a name
+  // written on the way, where 0.4.3 let it reach its end.
+  if (scroller.scrollTop !== top || scroller.scrollLeft !== left) scroller.scrollTo({ top, left, behavior: "instant" });
 }
 
 /** Whether a box has more to scroll than the list saves in the columns its room holds with no scrollbar (`freeOfBar`). */

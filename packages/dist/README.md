@@ -274,27 +274,31 @@ of that width, each change lays the list out in more columns and puts it back
 beside the scrollbar: its reader stays where they were, but a glide of theirs
 ends there, which went on in 0.4.3. It is so in a wrapper that would stand at
 its `max-inline-size` with the scrollbar gone, in one centred by `auto` margins
-at a width of its own, and where you cap the list itself. Write
-`overflow-y: scroll` on the box that scrolls it, or on `html` where the page
-does, and the list is left alone, beside a scrollbar that always shows. The box
-taken to scroll it is the nearest around it whose `overflow-y` is neither
-`visible` nor `clip`: a wrapper that clips what it holds with
-`overflow: hidden`, or with `overflow-x: hidden`, which turns its `overflow-y`
-to `auto`, is taken for that box, so the list stays beside the scrollbar of the
-box around the wrapper, as in 0.4.3. Clip such a wrapper with `overflow: clip`
-or `overflow-x: clip` instead. The body is never taken for it, since its
-`overflow` is the window's: a body that scrolls itself, as under a root with an
-`overflow` of its own, keeps the list beside its scrollbar, as in 0.4.3. Scroll
-such a page in a box inside the body instead. To keep the window's scrollbar at
-all times, write `overflow-y: scroll` on `html` and not on the body: on the body
-it is not read as one that stays, and at some widths each change then lays the
-list out in more columns and puts it back, which ends a glide of the reader's.
-The box is looked for no further than a shadow root the list is in, so a list in
-a shadow root that no box in it scrolls stays beside the scrollbar, as in 0.4.3.
-The room a scrollbar takes is read in whole pixels, so a list whose room holds a
-column more without the scrollbar by less than a pixel may stay beside it. What
-the box has to scroll is read so too, and a list whose columns would leave it
-fewer than two pixels to spare may stay beside its scrollbar, as in 0.4.3.
+at a width of its own, and where you cap the list itself. A box may scroll still
+though the list saves as much height as the box has to scroll, as around a
+wrapper with a `min-block-size` or a height of its own: each change does the
+same there, but a glide ends only where its reader is further down than the box
+scrolls with the list in more columns. Write `overflow-y: scroll` on the box
+that scrolls it, or on `html` where the page does, and the list is left alone,
+beside a scrollbar that always shows. The box taken to scroll it is the nearest
+around it whose `overflow-y` is neither `visible` nor `clip`: a wrapper that
+clips what it holds with `overflow: hidden`, or with `overflow-x: hidden`, which
+turns its `overflow-y` to `auto`, is taken for that box, so the list stays
+beside the scrollbar of the box around the wrapper, as in 0.4.3. Clip such a
+wrapper with `overflow: clip` or `overflow-x: clip` instead. The body is never
+taken for it, since its `overflow` is the window's: a body that scrolls itself,
+as under a root with an `overflow` of its own, keeps the list beside its
+scrollbar, as in 0.4.3. Scroll such a page in a box inside the body instead. To
+keep the window's scrollbar at all times, write `overflow-y: scroll` on `html`
+and not on the body: on the body it is not read as one that stays, and at some
+widths each change then lays the list out in more columns and puts it back,
+which ends a glide of the reader's. The box is looked for no further than a
+shadow root the list is in, so a list in a shadow root that no box in it scrolls
+stays beside the scrollbar, as in 0.4.3. The room a scrollbar takes is read in
+whole pixels, so a list whose room holds a column more without the scrollbar by
+less than a pixel may stay beside it. What the box has to scroll is read so too,
+and a list whose columns would leave it fewer than two pixels to spare may stay
+beside its scrollbar, as in 0.4.3.
 
 In WebKitGTK a letter left half composed, a dead key with the focus moved away
 before the letter after it, has the engine do what each later key does though a

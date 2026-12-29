@@ -116,28 +116,32 @@ doc = "How the options are laid out: `rows`, one under another, or `columns`, wh
 # reaches or a box centred at a width of its own, is laid out in them for one
 # layout at each read and put back, its reader where they were, but a glide of
 # theirs ends there, which 0.4.3 let go on. It is so of a list its page caps
-# itself too, whose cap is not read. A list whose own root scrolls or clips with
-# `hidden`, by a class its page gives it, stays in the columns beside the
-# scrollbar as well, as 0.4.3 left it. A page in quirks mode whose root or body
-# has a margin or a border keeps the list beside the page's scrollbar too, since
-# the body says the window's room there. The box that scrolls the list is taken
-# to be the nearest around it whose `overflow-y` is neither `visible` nor `clip`,
-# so a wrapper that clips with
-# `overflow: hidden`, or with `overflow-x: hidden`, whose `overflow-y` an
-# engine computes as `auto`, is taken for it, though it scrolls nothing: the
-# list stays beside the scrollbar of the box around it, as 0.4.3 left it, and
-# a wrapper that clips with `clip` is passed over. The body is never taken for
-# it, since its `overflow` is the window's: one that scrolls itself, under a
-# root whose own `overflow` is not `visible`, keeps the list beside its
-# scrollbar, as 0.4.3 left it. Nor is a body's `overflow-y: scroll` read as a
-# scrollbar that stays where the window takes it, under a root whose own is
-# `visible` in standards mode: a list that would leave the window nothing to
-# scroll in the columns its room holds without that scrollbar is laid out in
-# them for one layout at each read and put back beside it, its reader where they
-# were, but a glide of theirs ends there. Written on the root it is read, and
-# the list is left alone. The box is looked for no further than a shadow root
-# the list is in, so a list in a shadow root that no box in it scrolls stays
-# beside the scrollbar, as 0.4.3 left it. A box
+# itself too, whose cap is not read. A box may scroll still though the list
+# saves as much height as the box has to scroll, as around a wrapper with a
+# `min-block-size` or a height of its own: the list is laid out in them and put
+# back there too, but a glide ends only where its reader is further down than
+# the box scrolls with the list in more columns. A list whose own root scrolls
+# or clips with `hidden`, by a class its page gives it, stays in the columns
+# beside the scrollbar as well, as 0.4.3 left it. A page in quirks mode whose
+# root or body has a margin or a border keeps the list beside the page's
+# scrollbar too, since the body says the window's room there. The box that
+# scrolls the list is taken to be the nearest around it whose `overflow-y` is
+# neither `visible` nor `clip`, so a wrapper that clips with `overflow: hidden`,
+# or with `overflow-x: hidden`, whose `overflow-y` an engine computes as `auto`,
+# is taken for it, though it scrolls nothing: the list stays beside the
+# scrollbar of the box around it, as 0.4.3 left it, and a wrapper that clips
+# with `clip` is passed over. The body is never taken for it, since its
+# `overflow` is the window's: one that scrolls itself, under a root whose own
+# `overflow` is not `visible`, keeps the list beside its scrollbar, as 0.4.3
+# left it. Nor is a body's `overflow-y: scroll` read as a scrollbar that stays
+# where the window takes it, under a root whose own is `visible` in standards
+# mode: a list that would leave the window nothing to scroll in the columns its
+# room holds without that scrollbar is laid out in them for one layout at each
+# read and put back beside it, its reader where they were, but a glide of theirs
+# ends there. Written on the root it is read, and the list is left alone. The
+# box is looked for no further than a shadow root the list is in, so a list in a
+# shadow root that no box in it scrolls stays beside the scrollbar, as 0.4.3
+# left it. A box
 # whose `overflow` alone changes, what else the box that scrolls the list
 # holds growing or shrinking, a slide that is no CSS transition and ends at a
 # size its box had already, a page whose height alone changes and, where the
