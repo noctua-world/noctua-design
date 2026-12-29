@@ -279,8 +279,17 @@ takes the whole width of what holds it at no cap of its own: a list in a wrapper
 of a width of its own, in a column at its `max-inline-size` or in a fixed box
 over a page that scrolls stays beside the scrollbar, as in 0.4.3, and so does
 one whose own root you give a class with an `overflow` other than `visible` or
-`clip`. The box taken to scroll it is the nearest around it whose `overflow-y`
-is neither `visible` nor `clip`: a wrapper that clips what it holds with
+`clip`. Where a column more would leave the box that scrolls it nothing to
+scroll and the scrollbar's width would make room for it, but the list gets less
+of that width, each change lays the list out in more columns and puts it back
+beside the scrollbar: its reader stays where they were, but a glide of theirs
+ends there, which went on in 0.4.3. It is so in a wrapper that would stand at
+its `max-inline-size` with the scrollbar gone, in one centred by `auto` margins
+at a width of its own, and where you cap the list itself. Write
+`overflow-y: scroll` on the box that scrolls it, or on `html` where the page
+does, and the list is left alone, beside a scrollbar that always shows. The box
+taken to scroll it is the nearest around it whose `overflow-y` is neither
+`visible` nor `clip`: a wrapper that clips what it holds with
 `overflow: hidden`, or with `overflow-x: hidden`, which turns its `overflow-y`
 to `auto`, is taken for that box, so the list stays beside the scrollbar of the
 box around the wrapper, as in 0.4.3. Clip such a wrapper with `overflow: clip`

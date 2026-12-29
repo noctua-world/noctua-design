@@ -4029,6 +4029,55 @@ mod tests {
         }
     }
 
+    /// The three READMEs a consumer reads say the same of an `OptionList` that
+    /// fits its columns, word for word once their lines are joined, and name
+    /// each page on which a change ends a glide of the reader's that 0.4.3 let
+    /// go on, with what a page writes to keep it. They named one, a page that
+    /// writes `overflow-y: scroll` on its body. A list in a wrapper the
+    /// scrollbar's room brings to its cap, in one `auto` margins centre at a
+    /// width of its own, and one capped itself are laid out in more columns and
+    /// put back at each change too, and a scroll of 272 pixels stopped there at
+    /// 13 to 102 in Chromium 150 and one of 240 at 93 in `WebKitGTK` 2.52.4.
+    #[test]
+    fn the_readmes_a_consumer_reads_say_where_a_list_that_fits_ends_a_glide() {
+        const OPENS: &str = "An `OptionList` in `columns` with `fit` is drawn";
+        let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+        // From the passage's opening words to the blank line that ends it.
+        let passage = |readme: &str| -> String {
+            let text = std::fs::read_to_string(root.join(readme)).expect("readable");
+            let start = text
+                .find(OPENS)
+                .unwrap_or_else(|| panic!("{readme} says nothing of a list that fits"));
+            let rest = &text[start..];
+            collapse(&rest[..rest.find("\n\n").unwrap_or(rest.len())])
+        };
+        let told = passage("README.md");
+        for said in [
+            "but a glide of theirs ends there, which went on in 0.4.3",
+            "in a wrapper that would stand at its `max-inline-size` with the scrollbar gone",
+            "in one centred by `auto` margins at a width of its own",
+            "where you cap the list itself",
+            "Write `overflow-y: scroll` on the box that scrolls it, or on `html` where the page does",
+            "write `overflow-y: scroll` on `html` and not on the body",
+            "which ends a glide of the reader's",
+        ] {
+            assert!(
+                told.contains(said),
+                "README.md does not say `{said}` of a list that fits its columns:\n{told}"
+            );
+        }
+        for readme in [
+            "packages/dist/README.md",
+            "crates/noctua-design-dist/README.md",
+        ] {
+            assert_eq!(
+                passage(readme),
+                told,
+                "{readme} says otherwise of a list that fits its columns than README.md"
+            );
+        }
+    }
+
     /// The READMEs of the faces a Latin page draws tell a page written for
     /// 0.4.3 what a mark typed after its letter now fetches: in Chromium the
     /// role's alphabet faces of the line's style, where it draws the mark in

@@ -1557,7 +1557,15 @@ short of a column (a cap the scrollbar's width reaches, or a box centred at a wi
 whose `auto` margins an engine reports as what they come to) puts the reader back where they were
 and is no free: across too, where the box was a scrollbar wider for that layout, and at once
 (`behavior: "instant"`), since under a page's `scroll-behavior: smooth` a place written is glided to
-and a change on the way took the way for the place. The page's room is the root's, less the root's own margin and border, which the
+and a change on the way took the way for the place. **A glide of the reader's ends there all the
+same**, where 0.4.3 let it go on, and in a list its page caps itself, whose cap `reaches` does not
+read. With a name written 60 milliseconds into it, one of 272 pixels stopped at 13 in a box and at
+102 in the window in Chromium 150, at 7 layouts a change in place of 3, and one of 240 at 93 in
+WebKitGTK 2.52.4 at 96 dpi with overlay scrolling off. Under a cap that is so in a box no more than a
+scrollbar wider than the cap; a centred box, or a list capped itself, less than a scrollbar short of
+a column more has it in a box of any width that holds it. A box given `overflow-y: scroll`, or
+`html` where the page scrolls, keeps its scrollbar's room and has none of it, which the READMEs say.
+The page's room is the root's, less the root's own margin and border, which the
 width a root says it holds takes in, in standards mode: left in, a root with a pixel of each on
 either side kept the menu in one column beside the page's scrollbar where two fit with none. In
 quirks mode the body scrolls the page and says the window's room, so either on the root or the body
